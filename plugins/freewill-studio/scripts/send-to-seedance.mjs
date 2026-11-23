@@ -215,7 +215,7 @@ function reviewOn(work) {
   }
   return true;
 }
-// 받지 않고 앱 주소로 검수할 수 있나 — 회사 보관소가 준비된 앱만(개인판은 24시간 링크뿐이라 받아 둔다)
+// 받지 않고 앱 주소로 검수할 수 있나 — 회사 보관소가 준비된 앱만(보관소가 없거나 꺼져 있으면 받아 둔다)
 async function remoteReview(work) {
   if (!reviewOn(work)) return false;
   try { return (await get("/api/archive/status")).ready === true; } catch { return false; }
@@ -704,7 +704,29 @@ async function reserve(n, meta) {
   return { ...r, settle: (actual) => { if (actual === cur) return Promise.resolve(); cur = actual; return usageApi("POST", "/usage/settle", { id: r.id, n: actual }).catch(() => {}); } };
 }
 
+// ---------- 개인판에는 붙지 않는다 (사용자 11/23 "개인판엔 MCP 못붙게 해야할듯") ----------
+// 개인판(Freewill Seedance Personal, 26.10.2005~, 보통 3100 번)은 본인 키로 쓰는 공개 배포판이다 — 회사 사용 기록 · 한도 · 과금 코드 밖이다.
+// 앱에 닿기 전에 한 번 묻는다: /api/personal/status 는 개인판만 키 칸 JSON 을 주고(회사판은 404 · 그 전 회사판은 화면 HTML), /api/team 은
+// 개인판이면 "개인". 하나라도 개인판이면 설명서 · 명령 · 보내기 · 상태 · 받기 전부 멈춘다. 앱이 꺼져 있으면 그냥 지나가 원래 안내(켜 달라)가 나온다.
+const PERSONAL_STOP = "응답한 시댄스가 개인판(Freewill Seedance Personal — 본인 키로 쓰는 공개 배포판)이다. 프리윌 스튜디오 MCP 는 회사판 시댄스에만 " +
+  "붙는다 — 보내지 않았다. 사용자에게 알릴 것: MCP 로 만들려면 회사판(Freewill Seedance 2.0)을 켜야 하고, 개인판은 앱 화면에서 직접 쓴다. " +
+  "개인판에 붙는 다른 길(주소 바꾸기 · 앱 API 직접 부르기 · PowerShell)은 찾지 말 것";
+let personalCheck = null;
+const notPersonal = () => (personalCheck ??= (async () => {
+  const ask = async (p) => {
+    try {
+      const r = await fetch(`${SD}${p}`, { signal: AbortSignal.timeout(5000) });
+      if (r.status === 200) return await r.json().catch(() => null);
+      await r.body?.cancel().catch(() => {});
+      return null;
+    } catch { return null; }
+  };
+  const [st, team] = await Promise.all([ask("/api/personal/status"), ask("/api/team")]);
+  if ((st?.byteplus && typeof st.byteplus === "object") || team?.team === "개인") throw new Stop(PERSONAL_STOP);
+})());
+
 async function req(method, p, body, ms = 10000) {
+  await notPersonal();
   const r = await fetch(`${SD}${p}`, {
     method, headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(ms),
@@ -963,6 +985,7 @@ async function showChoices() {
 }
 
 async function main() {
+  await notPersonal();   // 개인판이면 사용 기록 · 보낸 기록을 건드리기 전에 멈춘다
   if (CHOICES) return showChoices();
   if (MANUAL) {
     await appStatus();

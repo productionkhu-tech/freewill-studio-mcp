@@ -212,10 +212,15 @@ function Send-SD($path, $obj) {
     if ($_.ErrorDetails.Message) { $_.ErrorDetails.Message | ConvertFrom-Json } else { throw }
   }
 }
+if ((Get-SD "/api/team").team -eq "개인") {   # 개인판(Freewill Seedance Personal)에는 붙지 않는다 — 회사판만
+  throw "개인판 시댄스다 — 프리윌 스튜디오 MCP 는 회사판에만 붙는다. 보내지 않았다(회사판을 켜 달라고 할 것)"
+}
 $s = Get-SD "/api/agent/status"
 $m = Get-SD "/api/agent/manual"      # 앱이 낸 사용 설명서 — $m.text 를 읽고, $m.version 을 기억한다
 ```
 
+0. **개인판이면 멈춘다.** 본인 키로 쓰는 공개 배포판(26.10.2005~, 주황 아이콘 · 보통 3100 번)은 MCP 대상이 아니다 — 회사판을 켜 달라고 하고,
+   개인판에 붙는 다른 길(주소 바꾸기 · 다른 명령)을 찾지 않는다.
 1. 상태 확인 — 연결이 안 되면 앱이 꺼진 것. 응답이 JSON 이 아니거나 `ok` 가 없으면 **에이전트 연결 전 버전**(앱을 껐다 켜서
    업데이트하게 한다). `screenAlive` 가 false 면 앱 창이 닫혔거나 멈춘 것, `project` 가 비었으면 프로젝트를 열게,
    `billing` 이 비었으면 설정 패널 맨 위에서 과금 프로젝트를 고르게 하고 멈춘다. `composer` 가 false 면 갤러리 화면이다.

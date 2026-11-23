@@ -95,6 +95,12 @@ async function seedance() {
   const [probe, latest] = await Promise.all([reach(`${SD}/api/team`, 1500), latestRelease("freewill-seedance")]);
   const team = probe.json;
   if (!team && !probe.off) out.push(`- **연결 못 함 (${probe.code})** — ${BLOCKED}`);
+  // 개인판(본인 키로 쓰는 공개 배포판, 26.10.2005~)에는 MCP 가 붙지 않는다(사용자 11/23) — 상태 · 설명서 · 화면 코드를 읽지 않는다
+  if (team?.team === "개인") {
+    out.push("- **개인판(Freewill Seedance Personal)이 응답함 — MCP 대상 아님.** 프리윌 스튜디오 MCP 는 회사판 시댄스에만 붙는다(send-to-seedance 도 멈춘다). " +
+      "MCP 로 만들려면 회사판(Freewill Seedance 2.0)을 켜 달라고 하고, 개인판은 앱 화면에서 직접 쓰게 한다. 개인판에 붙는 다른 길을 찾지 말 것.");
+    return out;
+  }
 
   if (!res && !team) {
     out.push("- **설치돼 있지 않거나 찾지 못함** — 사용자에게 시댄스 설치 여부를 확인할 것.");
