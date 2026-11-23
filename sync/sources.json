@@ -181,7 +181,7 @@
       "models": [],
       "license": "MIT — Copyright (c) 2026 O-Side Media (사본 폴더에 LICENSE.md 같이 보관)",
       "path": "skills/higgsfield-acting",
-      "use": "연기 층 — 원하는 것·장애물·전술·비트·서브텍스트·듣기·시선, 인물별 연기 프로필과 장면별 고쳐 쓰기",
+      "use": "원작자가 2026-11 회수(제3자 자료) — 안내만 남음. 연기는 seedance-quality 2절",
       "skip": "—"
     },
     {
@@ -329,7 +329,7 @@
       "models": [],
       "license": "MIT — Copyright (c) 2026 O-Side Media (사본 폴더에 LICENSE.md 같이 보관)",
       "path": "skills/higgsfield-gpt-image-2",
-      "use": "2.5 기준 기록(공식 2.6 이 먼저) — Flare·Sunburst 고르기, 품질 단계, 글자, 투명 배경, 레퍼런스 시트(/reference-sheet-workflow), 정지 광고(/static-ads-workflow)",
+      "use": "2.5 모델 안내(공식 2.6 이 먼저) — Flare·Sunburst · 품질 · 투명 배경. 프롬프트 형식 · 광고 재현은 원작자가 2026-11 회수",
       "skip": "Higgsfield 파라미터 이름"
     },
     {

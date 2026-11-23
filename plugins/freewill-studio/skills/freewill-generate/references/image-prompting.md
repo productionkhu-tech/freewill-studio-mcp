@@ -142,7 +142,7 @@
 
 출처: O-Side Media [higgsfield-ai-prompt-skill](https://github.com/OSideMedia/higgsfield-ai-prompt-skill)(MIT, © 2026 O-Side Media) —
 `official:higgsfield-gpt-image-2`(+ `/reference-sheet-workflow`) · `official:higgsfield-image-shots` · `official:higgsfield-character-design` ·
-`official:higgsfield-cinema/reference-sheet-types` · `official:higgsfield/image-models` · `official:higgsfield/templates/ad-asset-prep` 를 우리 말로 옮겼다(원문은 매일 동기화).
+`official:higgsfield-cinema/reference-sheet-types` · `official:higgsfield/image-models` · `official:higgsfield/templates/ad-asset-prep` 를 우리 말로 옮겼다(원문은 매일 동기화). 원작자가 2026-11 에 GPT 2.0 프롬프트 형식 · 광고 재현 · 레퍼런스 시트 예시를 제3자 자료라 회수해, 그 부분은 원문에 더 없고 이 문서의 정리가 우리 기준이다.
 
 ## 8. 아나모픽 룩 — 렌즈 이름이 아니라 증거를 쓴다
 
