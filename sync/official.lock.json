@@ -159,10 +159,10 @@
         "seedream"
       ],
       "version": null,
-      "hash": "e5fdd843fbe44d0b6c2f34bf41e52d9adf46ecac9d19058d51075237f37ff02b",
+      "hash": "f226f6f286b6d7d2195b828c0fef8bb4140ef575ea42d119465f9c4b5a918646",
       "digest": null,
-      "appliedAt": "2026-11-20",
-      "chars": 12551,
+      "appliedAt": "2026-11-25",
+      "chars": 12560,
       "files": []
     },
     "gpt-image": {
@@ -176,10 +176,10 @@
         "gpt-image"
       ],
       "version": null,
-      "hash": "aa09974744c30207bcf03ae93d433ef8c9002043fb0d52688ef7a71031edc0d6",
+      "hash": "03766f9c3c92d159ccc151cdf53011c9f18725f6e48a5d16591811c0cbfc9f70",
       "digest": null,
-      "appliedAt": "2026-11-21",
-      "chars": 82879,
+      "appliedAt": "2026-11-25",
+      "chars": 88921,
       "files": []
     },
     "higgsfield-seedance-2-5": {
