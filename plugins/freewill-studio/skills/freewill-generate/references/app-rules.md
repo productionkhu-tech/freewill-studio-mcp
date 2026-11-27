@@ -32,7 +32,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 | `gemini-3.1-flash-image` | 512px / 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-nano-banana-2.1` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | Nano Banana 2.1 — thinking high. 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite: ultra-fast & low-cost. 1K only (2K/4K unsupported). |
-| `seedream-5-5-261028` ★ | 1K / 1.5K / 2K (2K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K, png. Can return a transparent background. |
+| `seedream-5-5-261028` ★ | 1K / 1.5K / 2K / 4K (4K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K/4K (4K = 3840x2160 at 16:9), png. Can return a transparent background. |
 | `seedream-5-0-pro-260628` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Pro - high precision. 1K/1.5K/2K, png. 1.5K costs the same as 1K. |
 | `seedream-5-0-flash-260915` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Flash - faster and cheaper than Pro. 1K/1.5K/2K, png. |
 | `seedream-4-5-251128` | 2K / 4K (2K) | — | 최대 14장 | — | BytePlus Seedream 4.5 - jpeg. 2K/4K. |
