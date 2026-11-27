@@ -327,7 +327,7 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
      dry-run 이 지금 프로젝트에 연결된 엘리먼트를 보여 주고, 없는 `@{이름}` 은 보내기 전에 멈춘다. 레퍼런스 블록의 줄은 모두 `@{이름}`·`[Image N]`
      으로 시작한다 — 안 묶인 줄("the trophy is …")은 그림이 안 붙는다(dry-run "확인할 것"). 카드의 '엘리먼트' 줄은 dry-run 의 `@{이름} = …` 그대로.
 1. 작업 목록을 JSON 파일로 쓴다 (임시 폴더). 형식은 스크립트 머리말에 있다:
-   `{"guide", "manual", "project", "billing", "work", "defaults": {"model", "mode", "ratio", "duration", "resolution", "draft", "output_count", "generate_audio", "output_format"}, "jobs": [{"name", "prompt", "refs": [경로 또는 {"path", "role"}]}]}`
+   `{"guide", "manual", "project", "billing", "work", "defaults": {"model", "mode", "ratio", "duration", "resolution", "draft", "output_count", "generate_audio", "output_format"}, "jobs": [{"name", "prompt", "refs": [경로 · {"path", "role"} · 에셋 {"asset", "type"}]}]}`
    - `work` 는 작업 폴더 — 있으면 dry-run 이 작업 페이지 '보낼 것'에 레퍼런스를 그림으로 올린다. `output_format` 은 2.5 면 늘 적는다(처음에 정한 값, 기본 `mov`).
    - `guide` 는 이 지침 맨 위의 **지침 버전** 그대로. 지침이 그 사이 바뀌었으면 스크립트가 "지침이 바뀌었다" 며 멈춘다 —
      start 를 다시 받아 읽고 바뀐 규칙대로 고친다(대화가 길어져도 낡은 지침으로 나가지 않게).
@@ -360,7 +360,8 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
    넣은 것도 같이 세고, 넘으면 앞의 것이 끝나는 대로 이어서 넣는다(사용자 10/21).
    영상이 7개 이상이면 처음부터 백그라운드로 돌리고 진행만 알린다. `output_count` 는 꼭 적는다.
    보내는 순간 "앱이 업데이트됐습니다" 로 멈추면 2번의 처리와 같다(그 전까지 보낸 건 출력에 나온다).
-5. 끝나면 짧게 보고한다 — 성공·실패와 이유(앱의 경고 문구가 그대로 나온다: 권한 없음, 레퍼런스 거절 등).
+5. 끝나면 짧게 보고한다 — 성공·실패와 이유(앱의 경고 문구가 그대로 나온다: 권한 없음, 레퍼런스 거절 등). 실패 카드 밑 `→` 줄은 다음 할 일이다.
+   기다리는 이유(얼굴 인증 · BytePlus 차례)가 나오면 그대로 알리고 다시 보내지 않는다(app-rules).
    영상 주소(24시간짜리)가 나오면 열어 보고 요청과 다른 점을 말한다. 나중에 상태만 볼 때: `--status <id>`.
    끊겼으면 같은 명령을 다시 실행 — 이미 보낸 건 안 보내고 이어서 받는다. 또 만들기는 사용자에게 물은 뒤 그 작업만 `--again=이름,이름`.
 
@@ -395,7 +396,7 @@ node "<플러그인 폴더>/scripts/send-to-seedance.mjs" --do elements.add @<�
   이미지 경로) → `collection.bind`(`project` 나 `projectId` 필수, 다른 작업 컬렉션이 연결돼 있으면 먼저 묻는다) → 프롬프트에서 `@{이름}`.
   같은 이름은 건너뛰니 다시 돌려도 안전하고, 고칠 때는 `element.update`.
 - 결과 다루기: `cards.list`(최신순 · 상태 · 초안 여부) · `card.get` · `card.star`(채택) · `card.download`(다운로드 폴더에
-  저장 — 넘길 파일만, 보려고 받지 않는다) · `card.cancel`(대기 중만).
+  저장 — 넘길 파일만, 보려고 받지 않는다) · `card.cancel`(대기 · 차례 기다리는 카드).
 - **과금되는 명령(💰 `card.final` 초안 → 1080p · 4K 본편, `card.regenerate`)은 생성과 똑같이 확인 카드를 받은 뒤에만.**
   하루 200개 한도도 생성과 같이 센다. `--do` 는 동시 수를 세지 않으니 3개씩 보내고 끝난 걸 본 뒤 다음 3개. 본편은 초안의 코드로 과금 — 인자에 `"billing"`(스크립트가 알려 줌).
 - `billing.list` 는 과금 프로젝트별 영상 수·토큰·2.5/4K 권한(크레딧 대시보드의 숫자)을 보여 줄 때만 — 고르는 건 사람이 앱에서.

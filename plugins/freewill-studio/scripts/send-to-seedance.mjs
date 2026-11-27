@@ -67,9 +67,14 @@
 //       { "name": "cut_01", "prompt": "The woman in [Image 1] walks ...",
 //         "refs": [{ "path": "C:/path/a.png", "why": "her face and coat only — the pose comes from the text" }] },
 //       { "name": "cut_02", "prompt": "...", "mode": "image_to_video_first_last",
-//         "refs": [{ "path": "C:/a.png", "role": "first_frame", "why": "…" }, { "path": "C:/b.png", "role": "last_frame", "why": "…" }] }
+//         "refs": [{ "path": "C:/a.png", "role": "first_frame", "why": "…" }, { "path": "C:/b.png", "role": "last_frame", "why": "…" }] },
+//       { "name": "cut_03", "prompt": "The actor in [Image 1] ...",
+//         "refs": [{ "asset": "asset-20260410114236-8cdfz", "type": "image", "why": "…" }] }
 //     ]
 //   }
+// BytePlus 에셋 ID 레퍼런스(앱 26.11.2601~, 설명서 features 의 asset_refs): { "asset", "type": "image" | "video" | "audio" } — 파일이 아니라 앱이
+// 주소 그대로 보낸다. 지금 과금 코드(BytePlus 프로젝트)에 등록된 에셋만 된다. Omni 는 안 받는다. 종류를 모르면 사용자에게 묻는다(글자 하나는 앱이 거절).
+// 첫·끝 프레임은 first_frame 을 먼저 놓아 보낸다 — 옛 앱(~26.11.1802)은 role 보다 순서로 첫 프레임을 정한다(거꾸로면 영상도 거꾸로, 앱 실측 11/24).
 // 설정 키와 값의 범위는 설명서에. 카드에 보일 값은 전부 적는다 — model · mode(Omni 는 omniTask) · draft(있는 모델) · resolution(초안이면 빼도 됨) ·
 // ratio · duration(모드가 고정하면 빼도 됨) · output_count · generate_audio(Omni 는 없음) · output_format(있는 모델). 비면 보내지 않는다.
 // 레퍼런스 순서가 프롬프트의 [Image N]·[Video N]·[Audio N] 번호다(종류별로 센다). 첫·끝 프레임은 role 로 정한다.
@@ -154,7 +159,7 @@ const PRINT_KEYS = ["model", "mode", "ratio", "aspect", "duration", "resolution"
 const takePrint = (spec, j) => crypto.createHash("sha256").update(JSON.stringify([
   String(j.prompt ?? "").replace(/\s+/g, " ").trim(),
   ...PRINT_KEYS.map((k) => String(j[k] ?? spec.defaults?.[k] ?? "")),
-  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || "")).toLowerCase()),
+  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || r?.asset || "")).toLowerCase()),
 ])).digest("hex").slice(0, 12);
 const BOM = new RegExp("^" + String.fromCharCode(0xfeff));
 const ASSET_KINDS = [...Object.values(ASSET_EN), ...Object.keys(ASSET_EN)];
@@ -259,6 +264,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 따옴표 안(대사·화면 글자)은 한국어여도 된다. 첫·끝 프레임은 앱이 role 로 묶고 알약(바인딩 표시)으로 안 바꾼다.
 const KINDS = { Image: /\.(png|jpe?g|webp|gif|bmp|tiff?|heic|heif)$/i, Video: /\.(mp4|mov|m4v|webm)$/i, Audio: /\.(wav|mp3)$/i };
 const FRAME_MODES = ["image_to_video_first", "image_to_video_first_last"];
+// BytePlus 에셋 레퍼런스(앱 26.11.2601~) — 파일이 아니라 type 으로만 종류를 안다. [Image N] 같은 번호에는 넘긴 순서대로 파일과 같이 센다.
+// 에셋 ID 모양은 앱과 같게(asset-YYYYMMDDhhmmss-xxxxx, 앞에 asset:// 가 붙어도) — 'asset-01.png' 같은 파일 이름은 에셋으로 보지 않는다.
+const ASSET_ID = /^(?:asset:\/\/)?asset-\d{8,}-[A-Za-z0-9]+$/i;
+const looksAsset = (p) => /^\s*asset:\/\//i.test(String(p ?? "")) || ASSET_ID.test(String(p ?? "").trim());
+const ASSET_TYPE = { image: "Image", image_url: "Image", video: "Video", video_url: "Video", audio: "Audio", audio_url: "Audio" };
+const isAsset = (r) => r?.asset !== undefined && r?.asset !== null;
+const refKind = (r) => (isAsset(r) ? ASSET_TYPE[r.type] : Object.keys(KINDS).find((k) => KINDS[k].test(String(r?.path || ""))));
+const refName = (r) => (isAsset(r) ? `에셋 ${String(r.asset).replace(/^asset:\/\//i, "")}` : path.basename(String(r?.path || "")));
 // 타임코드 구간 — "0–2s", "2 to 5s", "0:00 to 0:03" → [[0, 2], [2, 5], [0, 3]]
 function timecodes(s) {
   const out = [];
@@ -304,7 +317,7 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     if (marks.length) out.push("첫·끝 프레임 모드는 그림을 refs 의 role 로 묶는다 — [Image N] 을 쓰지 말고 그 장면에서 무엇이 일어나는지만 쓴다(앱이 프레임은 알약으로 안 바꿔 글자로 남는다)");
   } else {
     const have = { Image: 0, Video: 0, Audio: 0 };
-    for (const r of j.refs) for (const k of Object.keys(KINDS)) if (KINDS[k].test(r.path)) have[k]++;
+    for (const r of j.refs) { const k = refKind(r); if (k) have[k]++; }
     for (const [m, k, n] of marks) if (Number(n) > have[k]) out.push(`${m} — 넘긴 레퍼런스 중 ${k} 는 ${have[k]}개뿐이다`);
     if ((mode === "multimodal_reference" || omniTask === "reference_to_video") && j.refs.length && !marks.length) {
       out.push("레퍼런스→영상인데 [Image N] 이 없다 — 레퍼런스마다 맡을 역할을 [Image 1] 처럼 적어 묶는다(앱이 알약으로 바인딩한다)");
@@ -496,7 +509,9 @@ const AGAIN_ARG = args.find((a) => a === "--again" || a.startsWith("--again="));
 const AGAIN = new Set((AGAIN_ARG || "").slice(8).split(",").map((s) => s.trim()).filter(Boolean));
 const RUN_AT = Date.now();
 const LEDGER = path.join(os.homedir(), ".freewill-studio", "seedance-sent.json");
-const UNSURE = /응답이 없습니다|연락이 끊겼|없는 작업|없는 명령|사라짐/;
+// "과금됐을 수 있어요" — 앱(26.11.2601~)이 BytePlus 로 보내는 중에 끊겨 받았는지 모르는 실패. "요청이 나가지 않아 과금이 없어요" 는 다시 보내도 된다(시댄스 회신 11/27)
+const MAYBE_CHARGED = /과금됐을 수 있어요/;
+const UNSURE = /응답이 없습니다|연락이 끊겼|없는 작업|없는 명령|사라짐|과금됐을 수 있어요/;
 // 기록 파일은 여러 실행(Claude · Codex · 백그라운드)이 같이 쓴다 — 잠금 안에서 읽고 고치고 쓴다. 깨진 파일은 빈 기록으로 보지 않는다(보내지 않음).
 const sleepSync = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 function ledgerLocked(fn) {
@@ -567,11 +582,15 @@ const fileSig = (fp) => { try { return crypto.createHash("sha256").update(fs.rea
 // 업데이트 전에 보낸 줄(내용 지문이 없다) — 그 뒤 설정을 적어 키가 바뀌면 같은 작업인지 알 수 없으니, 이름이 같으면 묻는다. 24시간이면 사라진다
 const oldLine = (j, project) => readLedger().filter((x) => !x.same && x.name === j.name && x.project === project && !String(x.key).startsWith("do:")).pop();
 // 앱이 알려 준 요청의 끝 — "다시"(확실히 안 만들어짐) · "멈춤"(사람이 앱에서 취소) · "모름"(들어갔는지 모름) · null(만들었거나 만드는 중).
-// 앱은 카드가 전부 실패해도 요청을 done 으로 올린다 — 카드가 있고 전부 실패면 상태와 상관없이 "다시"(11/2 검수), 사람이 취소한 것이면 "멈춤"(다시 안 보냄)
-const CANCELLED = /취소했습니다|cancell?ed/i;
+// 앱은 카드가 전부 실패해도 요청을 done 으로 올린다 — 카드가 있고 전부 실패면 상태와 상관없이 "다시"(11/2 검수), 사람이 취소한 것이면 "멈춤"(다시 안 보냄),
+// 보내는 중에 끊겨 BytePlus 가 받았는지 모르는 카드("과금됐을 수 있어요")가 있으면 "모름". 기다리던 카드를 취소하면 "…취소했어요"(26.11.2701~)
+const CANCELLED = /취소했(?:습니다|어요)|cancell?ed/i;
 const outcome = (j) => {
   const cards = j.messages || [];
-  if (cards.length && cards.every((c) => c.status === "failed")) return cards.some((c) => CANCELLED.test(String(c.error || ""))) ? "멈춤" : "다시";
+  if (cards.length && cards.every((c) => c.status === "failed")) {
+    if (cards.some((c) => MAYBE_CHARGED.test(String(c.error || "")))) return "모름";
+    return cards.some((c) => CANCELLED.test(String(c.error || ""))) ? "멈춤" : "다시";
+  }
   if (j.status !== "failed" || cards.length) return null;
   return UNSURE.test(String(j.error || "")) ? "모름" : "다시";
 };
@@ -825,31 +844,39 @@ async function sendCommand(manual, name, cargs) {
 
 // 열린 프로젝트에서 아직 안 끝난(대기·생성 중) 영상 — 카드 하나가 영상 하나다. 명령이 없는 앱(26.10.304)이면
 // 이번에 보낸 요청의 카드만 센다.
-async function inFlight(manual, project, ownIds = [], projectId = "") {
+async function inFlightCards(manual, project, ownIds = [], projectId = "") {
   try {
     const r = await sendCommand(manual, "cards.list", { ...(projectId ? { projectId } : { project }), limit: 100 });
-    return (r?.cards || []).filter((c) => !DONE.has(c.status)).length;
+    return (r?.cards || []).filter((c) => !DONE.has(c.status));
   } catch (e) {
     if (e instanceof Stop && e.quiet) throw e;   // 앱이 업데이트됨 — 새 설명서를 이미 보여 줬다
-    let n = 0;
+    const out = [];
     for (const id of ownIds) {
       const j = await get(`/api/agent/jobs/${encodeURIComponent(id)}`);
-      n += (j.messages || []).filter((c) => !DONE.has(c.status)).length;
+      out.push(...(j.messages || []).filter((c) => !DONE.has(c.status)));
     }
-    return n;
+    return out;
   }
 }
+const inFlight = async (...a) => (await inFlightCards(...a)).length;
 
 async function waitForRoom(manual, project, need, ownIds, projectId = "") {
-  let last = -1, changedAt = Date.now();
+  let last = "", changedAt = Date.now();
   for (;;) {
-    const n = await inFlight(manual, project, ownIds, projectId);
+    const cards = await inFlightCards(manual, project, ownIds, projectId);
+    const n = cards.length;
     if (n + need <= MAX_IN_FLIGHT) return;
-    if (n !== last) {
-      log(`  기다리는 중 — "${project}" 에서 진행 중인 영상 ${n}개(동시 ${MAX_IN_FLIGHT}개까지 — 2판 3덩이). 끝나는 대로 이어서 보낸다`);
-      last = n;
+    // 기다리는 이유가 붙은 카드(앱 26.11.2701~ waiting — 얼굴 인증 · BytePlus 차례)는 멈춘 게 아니다 — 아래 45분 판단에서 뺀다(시댄스 회신 11/27)
+    const waits = cards.filter((c) => c.waiting);
+    const sig = `${n}|${waits.map((c) => c.waiting).sort().join(",")}`;
+    if (sig !== last) {
+      log(`  기다리는 중 — "${project}" 에서 진행 중인 영상 ${n}개(동시 ${MAX_IN_FLIGHT}개까지 — 2판 3덩이). 끝나는 대로 이어서 보낸다` +
+        (waits.length ? ` · 그중 ${waits.length}개는 ${[...new Set(waits.map((c) => WAIT_SHORT[c.waiting] || c.waiting))].join(" · ")}` : ""));
+      for (const c of waits) tellWait(c);
+      last = sig;
       changedAt = Date.now();
     }
+    if (waits.length) changedAt = Date.now();
     if (Date.now() - changedAt > 45 * 60 * 1000) fail(`진행 중인 영상이 45분째 ${n}개 그대로 — 앱 화면을 확인해 달라고 할 것`);
     await sleep(10000);
   }
@@ -879,7 +906,33 @@ async function quota(n, what) {
   return `${owner.e} · ${host} · 오늘 남은 한도 ${q.limit - q.used}개`;
 }
 
-const cardLine = (c) => `${c.status}${c.taskId ? ` · ${c.taskId}` : ""}${c.error ? ` · ${c.error}` : ""}${c.videoUrl ? `\n      ${c.videoUrl}` : ""}`;
+// 기다리는 카드(앱 26.11.2701~, features wait_reason) — queued 인데 아직 BytePlus 작업이 없는 이유. 둘 다 아직 과금 전이다
+const WAIT_SHORT = { certifying: "얼굴 인증 중", queue_full: "BytePlus 차례 기다리는 중" };
+const WAIT_TELL = {
+  certifying: "얼굴 인증 중 — 실사 얼굴이라 앱이 그 그림 · 영상을 BytePlus 에셋으로 인증한 뒤 같은 카드로 다시 보낸다(보통 10초 안팎, 영상이면 몇 분 · " +
+    "과금 없음 · 할 일 없음). 사용자에게 \"얼굴 인증 중이라 잠깐 기다려요\" 라고만 알린다",
+  queue_full: "BytePlus 가 붐벼서 차례를 기다리는 중 — 자리가 나면 같은 카드로 저절로 나간다(몇 분, 길면 몇 시간 · 6시간 넘으면 실패 · 아직 과금 없음). " +
+    "같은 것을 다시 보내지 말 것(나중에 둘 다 만들어져 두 번 과금). 사용자에게 \"BytePlus 가 붐벼서 차례를 기다리는 중 — 자리가 나면 저절로 나가요\" 라고 알리고, " +
+    "그만두고 싶다고 하면 --do card.cancel {\"id\":\"<카드 id>\"}(아직 안 나갔으면 과금 없음). 앱을 끄면 기다리던 카드는 실패로 남는다",
+};
+const told = new Set();
+const tellWait = (c) => { if (c?.waiting && !told.has(c.waiting)) { told.add(c.waiting); log(`  ${WAIT_TELL[c.waiting] || `기다리는 중(${c.waiting})`}`); } };
+const waitText = (c) => (c.waiting ? `${WAIT_SHORT[c.waiting] || c.waiting}${c.waiting === "queue_full" && c.tries ? `(${c.tries}번째 확인)` : ""}` : "");
+// 실패 카드의 다음 할 일 — 앱 error 원문(BytePlus 코드 + 앱이 붙인 [ ] 표)으로 가른다(시댄스 회신 11/23 · 11/27)
+function failHint(err) {
+  const e = String(err || "");
+  if (MAYBE_CHARGED.test(e)) return "보내는 중에 끊겨 BytePlus 가 받았는지 모른다 — 바로 다시 보내지 말고 사용자에게 앱 카드 · 크레딧을 확인받을 것(같은 명령을 다시 돌려도 이 작업은 건너뛴다)";
+  if (/요청이 나가지 않아 과금이 없어요/.test(e)) return "연결도 되기 전에 끊겨 과금 없음 — 같은 명령을 다시 실행하면 이 작업만 다시 보낸다";
+  if (/PolicyViolation/i.test(e)) return "저작권 · 유명인 · 유명 캐릭터로 막혔다 — 인증으로 풀리지 않는다. 사용자에게 소재(인물 · 캐릭터 · 로고)를 바꾸자고 할 것";
+  if (/\[자동 인증 못 함\]/.test(e)) {
+    return "얼굴 자동 인증을 못 했다 — 위 이유를 사용자에게 그대로 전하고 다른 길을 고르게 한다: 실존 배우 본인이면 BytePlus Real-human 에셋 ID 를 refs 에 " +
+      "{\"asset\",\"type\"}(26.11.2601~) · 같은 BytePlus 계정이 30일 안에 만든 원본(시댄스 영상 · 그 마지막 프레임 · 시드림 결과)을 손대지 않고 그대로 · 그림체로";
+  }
+  if (/PrivacyInformation/i.test(e)) return "실사 얼굴로 막혔다(과금 없음) — 이 PC 시댄스가 26.11.2601 전 판이면 자동 인증이 없다. 사용자에게 앱을 껐다 켜 업데이트해 달라고 한 뒤 같은 명령을 다시";
+  return "";
+}
+const cardLine = (c) => `${c.status}${c.waiting ? ` · ${waitText(c)}` : ""}${c.taskId ? ` · ${c.taskId}` : ""}${c.error ? ` · ${c.error}` : ""}` +
+  `${c.status === "failed" && failHint(c.error) ? `\n      → ${failHint(c.error)}` : ""}${c.videoUrl ? `\n      ${c.videoUrl}` : ""}`;
 
 async function showStatus(ids) {
   for (const id of ids) {
@@ -888,6 +941,7 @@ async function showStatus(ids) {
     log(`${j.name || id} — ${j.status}${j.project ? ` · ${j.project}` : ""}${j.error ? `\n  ${j.error}` : ""}`);
     for (const w of j.warnings || []) log(`    앱 경고: ${w}`);
     for (const c of j.messages || []) log(`    카드 ${cardLine(c)}`);
+    for (const c of j.messages || []) if (c.status === "queued") tellWait(c);
   }
 }
 
@@ -1082,12 +1136,28 @@ async function main() {
   const defaults = spec.defaults || {};
   const jobs = (spec.jobs || []).filter((j) => j && String(j.prompt || "").trim());
   if (!jobs.length) fail("보낼 작업이 없음 (prompt 가 빈 작업은 뺀다)");
+  // 에셋을 경로 자리에 주면 종류를 몰라 앱이 거절한다 — 보내기 전에 고치게(시댄스 회신 11/23)
+  const ASSET_FORM = (v) => `"${String(v).trim()}" 은 BytePlus 에셋 ID 다 — refs 에 {"asset": "${String(v).trim()}", "type": "image" | "video" | "audio", "why": "…"} 로 적는다. ` +
+    "종류(사진 · 영상 · 소리)를 모르면 사용자에게 물을 것";
   for (const j of jobs) {
     j.refs = (j.refs || []).map((r) => (typeof r === "string" ? { path: r } : r));
-    for (const r of j.refs) {
+    for (const [i, r] of j.refs.entries()) {
+      if (!r || typeof r !== "object" || Array.isArray(r)) fail(`${j.name || "(이름 없음)"}: refs[${i}] 는 경로 글자 · {"path","why"} · {"asset","type","why"} 중 하나다`);
+      if (isAsset(r)) {
+        if (r.path !== undefined && r.path !== null) fail(`${j.name || "(이름 없음)"}: refs[${i}] 에 path 와 asset 을 같이 적었다 — 하나만`);
+        const id = String(r.asset).trim();
+        if (!ASSET_ID.test(id)) fail(`${j.name || "(이름 없음)"}: refs[${i}].asset "${id.slice(0, 80)}" 은 BytePlus 에셋 ID 모양이 아니다 — 예: "asset-20260410114236-8cdfz" 또는 "asset://asset-20260410114236-8cdfz"`);
+        if (!ASSET_TYPE[r.type]) fail(`${j.name || "(이름 없음)"}: 에셋 ${id} 의 type 이 ${JSON.stringify(r.type ?? null)} — "image" · "video" · "audio" 중 하나로 적는다(모르면 사용자에게 물을 것)`);
+        r.asset = id;   // 앱에 주소 그대로 — 파일이 아니라 있는지 보지 않는다
+        continue;
+      }
+      if (looksAsset(r.path)) fail(`${j.name || "(이름 없음)"}: ${ASSET_FORM(r.path)}`);
       if (!r?.path || !fs.existsSync(r.path) || !fs.statSync(r.path).isFile()) fail(`레퍼런스 파일이 없음: ${r?.path}`);
       r.path = path.resolve(r.path);   // 앱 서버는 자기 폴더 기준으로 읽으므로 절대 경로로
     }
+    // 첫 · 끝 프레임은 first_frame 을 먼저 — 옛 앱(~26.11.1802)은 role 보다 순서로 첫 프레임을 정한다(거꾸로면 영상도 거꾸로, 앱 실측 11/24)
+    const fi = j.refs.findIndex((r) => r.role === "first_frame"), li = j.refs.findIndex((r) => r.role === "last_frame");
+    if (li >= 0 && fi > li) j.refs.splice(li, 0, ...j.refs.splice(fi, 1));
   }
   // 작업 폴더(사용자가 알려 준 프로젝트 폴더) — 영상을 씬·컷(또는 에셋 종류) 폴더에 놓는다. 자리를 못 정한 작업이 있으면 보내기 전에 멈춘다.
   const WORKDIR = spec.work ? path.resolve(String(spec.work)) : "";
@@ -1113,6 +1183,12 @@ async function main() {
   // 레퍼런스 칸도 그대로, 카드만 그 프로젝트에 생긴다(사용자 10/20 "탭 이동 없이"). 과금('프로젝트 코드')은 앱 전체에 하나고(26.10.2004~),
   // 코드가 없거나 확인 카드와 다르면 보내지 않고 사람에게 묻는다((가) 과금은 사람만).
   const anyProject = (s.features || []).includes("send-any-project");
+  // 에셋 ID 레퍼런스는 26.11.2601~(features asset_refs) — 옛 앱은 { asset } 을 "path 칸이 없다" 로 거절한다
+  const assetJobs = jobs.filter((j) => j.refs.some(isAsset));
+  if (assetJobs.length && !(s.features || []).includes("asset_refs")) {
+    fail(`에셋 ID 레퍼런스(${assetJobs.map((j) => j.name || "(이름 없음)").join(", ")})는 시댄스 26.11.2601 부터 받는다 — 이 PC 앱은 그 전 판이다. ` +
+      "사용자에게 앱을 껐다 켜 업데이트해 달라고 할 것(그 전엔 그 그림 · 영상 파일을 경로로)");
+  }
   let target = null;   // { id, name, group, billing: { name, id } | null, allowedModels, fourK }
   if (anyProject) {
     let list = [];
@@ -1232,7 +1308,7 @@ async function main() {
     }
     return Object.entries(shown).map(([k, v]) => `${k}=${v}`).join(" ");
   };
-  const KINDS_OF = (j, kind) => j.refs.filter((r) => KINDS[kind].test(r.path)).length;
+  const KINDS_OF = (j, kind) => j.refs.filter((r) => refKind(r) === kind).length;
   // 앱 설정은 과금만 따른다(사용자 11/6) — 안 적은 칸은 프로젝트에 남아 있는 값으로 나가, 같은 카드 줄이 480p 5초가 되기도 1080p 30초가 되기도 한다.
   // 틀린 값도 여기서 멈춘다 — 앱은 작업을 받을 때 하나씩 거절해, 뒤쪽 작업이 걸리면 앞 작업은 이미 나간 뒤다. 이미 보낸 작업은 보지 않는다(값을 적게 하면 키가 바뀌어 또 나간다)
   const OWN = new Set(["name", "prompt", "refs", "prompt_language", "user_format", "scene", "cut", "asset", "covers", "version", "key", "legacy", "nth", "same", "refSig", "final"]);
@@ -1251,6 +1327,7 @@ async function main() {
     if (!m) { out.push(`앱에 없는 모델 ${st.model} — 있는 모델: ${modelsTable.map((x) => x.id).join(", ")}`); return out; }
     const omni = m.provider === "gemini";
     const mo = modeInfo(j);
+    if (omni && j.refs.some(isAsset)) out.push("Gemini Omni 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
     if (omni) { need("omniTask"); allowed("omniTask", (m.tasks || []).map((t) => t.id)); }
     else { need("mode"); allowed("mode", (m.modes || []).map((x) => x.id)); }
     if (m.draft) need("draft", "초안이면 true, 본편이면 false");
@@ -1320,7 +1397,7 @@ async function main() {
   for (const j of jobs) {
     const miss = j.refs.filter((r) => !String(r.why ?? "").trim());
     if (!miss.length) continue;
-    const msg = `레퍼런스 ${miss.map((r) => path.basename(r.path)).join(", ")} 에 넣는 이유(why)가 없다 — refs 를 {"path","why"} 로 적는다: ` +
+    const msg = `레퍼런스 ${miss.map(refName).join(", ")} 에 넣는 이유(why)가 없다 — refs 를 {"path","why"}(에셋은 {"asset","type","why"}) 로 적는다: ` +
       `그 그림·영상에서 가져올 것, 같이 끌려올 수 있는 것(다른 인물·글자·구도·그림체, 영상이면 움직임·카메라·속도·컷 리듬)과 막는 법을 한 줄로. ` +
       `이유를 못 쓰면 빼고 글이나 엘리먼트 @{이름} 으로(seedance-prompting 2절)`;
     if (userFormat(j)) log(`  확인: ${nameOf(j)} — ${msg}`);
@@ -1368,7 +1445,7 @@ async function main() {
     // 끝의 _A · _B 를 뗀 것이 연결된 컬렉션의 엘리먼트 이름이면 @{이름} 으로. 엘리먼트와 다른 그림을 일부러 쓰면 그 ref 에 "as_file": "이유".
     if (library && elementMode(j)) {
       const byLower = new Map([...library.values()].map((e) => [e.name.toLowerCase(), e]));
-      for (const r of j.refs.filter((x) => !x.role && KINDS.Image.test(x.path) && !String(x.as_file ?? "").trim())) {
+      for (const r of j.refs.filter((x) => !x.role && !isAsset(x) && KINDS.Image.test(x.path) && !String(x.as_file ?? "").trim())) {
         const stem = path.basename(r.path).replace(/\.[^.]+$/, "").toLowerCase();
         const e = byLower.get(stem) || byLower.get(stem.replace(/_[a-z]$/, ""));
         if (!e) continue;
@@ -1422,12 +1499,14 @@ async function main() {
   const hash = (v) => crypto.createHash("sha256").update(JSON.stringify(v)).digest("hex").slice(0, 24);
   const seen = {}, seenSame = {};
   for (const j of jobs) {
+    // 에셋은 ID · 종류가 곧 내용이다(파일이 없다) — 파일 레퍼런스의 키는 예전과 같다(보낸 기록과 맞게)
+    const assetSig = (r) => `asset:${String(r.asset).replace(/^asset:\/\//i, "")}:${ASSET_TYPE[r.type]}`;
     const key = hash([target?.id || project, String(j.prompt).replace(/\s+/g, " ").trim(), Object.entries(settingsOf(j)).map(([k, v]) => [k, String(v)]),
-      j.refs.map((r) => [win(r.path), r.role || ""]), WORKDIR, placeRel(j)]);
+      j.refs.map((r) => [isAsset(r) ? assetSig(r) : win(r.path), r.role || ""]), WORKDIR, placeRel(j)]);
     j.nth = seen[key] = (seen[key] || 0) + 1;
     j.key = `${key}#${j.nth}`;
     j.legacy = hash([target?.id || project, String(j.prompt), settingsOf(j), j.refs.map((r) => [r.path, r.role || ""]), WORKDIR, placeRel(j) || SAVE_TO || ""]);
-    j.refSig = hash(j.refs.map((r) => [fileSig(r.path), r.role || ""]));
+    j.refSig = hash(j.refs.map((r) => [isAsset(r) ? assetSig(r) : fileSig(r.path), r.role || ""]));
     // 같은 파일에 일부러 여럿 적은 것(컷만 달라도)은 몇 번째인지로 가른다
     const same = hash([billing, String(j.prompt).replace(/\s+/g, " ").trim(), Object.entries(settingsOf(j)).map(([k, v]) => [k, String(v)]).sort(), j.refSig]);
     seenSame[same] = (seenSame[same] || 0) + 1;
@@ -1522,10 +1601,11 @@ async function main() {
       // 레퍼런스마다 무엇을 왜 — 확인 카드에 그대로 옮긴다
       const seen = {};
       for (const r of j.refs) {
-        const kind = Object.keys(KINDS).find((k) => KINDS[k].test(r.path)) || "File";
+        const kind = refKind(r) || "File";
         seen[kind] = (seen[kind] || 0) + 1;
-        log(`     ${r.role || `[${kind} ${seen[kind]}]`} ${path.basename(r.path)} — ${String(r.why ?? "").trim() || "(이유 없음)"}`);
+        log(`     ${r.role || `[${kind} ${seen[kind]}]`} ${refName(r)} — ${String(r.why ?? "").trim() || "(이유 없음)"}`);
       }
+      if (j.refs.some(isAsset)) log(`     에셋 ID 는 지금 과금 코드 "${billing}" 의 BytePlus 프로젝트에 등록된 것만 된다 — 다른 팀 에셋이면 앱이 거절한다`);
       if (WORKDIR) {
         const pl = placeOf(spec, j, WORKDIR, resTail(st));
         log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "V", `.${st.output_format || (modelOf(j) && !modelOf(j).outputFormats?.length ? "mp4" : "mov")}`, j.name, resTail(st))}${videosOf(j) > 1 ? ` 부터 ${videosOf(j)}개` : ""}` +
@@ -1606,6 +1686,7 @@ async function main() {
     const { r, res, cards, rsv, rid } = out;
     if (res.status === "failed") {
       console.error(`멈춤: ${j.name} 실패 — ${res.error || "이유 없음"}`);
+      if (failHint(res.error)) console.error(`  → ${failHint(res.error)}`);
       if (out.unsure) {
         console.error(`  앱에 들어갔을 수 있다 — 다시 보내지 말 것(다시 실행해도 이 작업은 멈춘다). 사용자에게 시댄스 "${project}" 프로젝트에 ` +
           `이 카드가 생겼는지 봐 달라고 하고(또는 --do cards.list), 없으면 사용자 확인 뒤 --again=${j.name}`);
@@ -1640,13 +1721,15 @@ async function main() {
       const j = await jobView(all.find((x) => x.id === id), spec.manual);
       if (j.http !== 200) { lost.add(id); open = open.filter((x) => x !== id); continue; }
       const cards = j.messages || [];
-      const line = cards.map((c) => c.status).join(", ");
-      if (last.get(id) !== line) { log(`  ${j.name}: ${line || j.status}`); last.set(id, line); }
+      // 기다리는 이유(얼굴 인증 · BytePlus 차례)도 같이 — 몇 번째 확인인지(tries)는 바뀔 때마다 찍지 않는다
+      const line = cards.map((c) => (c.waiting ? `${c.status}(${WAIT_SHORT[c.waiting] || c.waiting})` : c.status)).join(", ");
+      if (last.get(id) !== line) { log(`  ${j.name}: ${line || j.status}`); last.set(id, line); for (const c of cards) tellWait(c); }
       if (j.status === "done" || j.status === "failed") open = open.filter((x) => x !== id);
     }
     if (open.length) await sleep(5000);
   }
-  if (open.length) log(`아직 안 끝난 요청 ${open.length}건 — 앱 화면에서 계속 진행된다(같은 명령을 다시 실행하면 보내지 않고 이어서 지켜본다)`);
+  if (open.length) log(`아직 안 끝난 요청 ${open.length}건 — 앱 화면에서 계속 진행된다(같은 명령을 다시 실행하면 보내지 않고 이어서 지켜본다)` +
+    `${told.has("queue_full") ? ". BytePlus 차례를 기다리는 카드는 자리가 나면 저절로 나간다 — 다시 보내지 말 것" : ""}`);
   await showStatus(all.map((x) => x.id));
   if (WORKDIR) await placeResults(all, spec, WORKDIR);
   else if (SAVE_TO) await saveResults(all, spec.manual);
@@ -1665,9 +1748,12 @@ async function main() {
     }
     if (!cards.every((c) => DONE.has(c.status) || c.status === "missing")) continue;
     // 받지 못한 영상이 있으면 '끝'으로 적지 않는다 — 다시 실행하면 이어 받는다(예전엔 "놓았다"고 말하고 파일이 없었다)
-    if (!NOT_PLACED.has(x.id)) ledgerSet(x.rid, outcome(j) === "다시" ? null : { state: "끝" });
+    // 보내는 중에 끊겨 받았는지 모르는 카드("과금됐을 수 있어요")만 남았으면 '모름' — 다시 실행해도 보내지 않고 확인하라고 한다
+    const oc = outcome(j);
+    if (!NOT_PLACED.has(x.id)) ledgerSet(x.rid, oc === "다시" ? null : oc === "모름" ? { state: "모름", note: "보내는 중에 끊김 — 과금됐을 수 있음(앱 카드 확인)" } : { state: "끝" });
     failedCards += cards.filter((c) => c.status === "failed" && !CANCELLED.test(String(c.error || ""))).length;   // 사람이 취소한 것은 실패가 아니다
-    if (x.rsv && j.http === 200 && cards.length) await x.rsv.settle(cards.filter((c) => c.status === "succeeded").length);
+    // 과금됐을 수 있는 실패도 센다(모자라게 세지 않는다)
+    if (x.rsv && j.http === 200 && cards.length) await x.rsv.settle(cards.filter((c) => c.status === "succeeded" || (c.status === "failed" && MAYBE_CHARGED.test(String(c.error || "")))).length);
   }
   if (NOT_PLACED.size || failedCards) {
     if (NOT_PLACED.size) console.error(`받지 못한 영상이 있다 — 앱이 다 받은 뒤 같은 명령을 다시 실행하면 이어 받는다(새로 만들지 않는다)`);

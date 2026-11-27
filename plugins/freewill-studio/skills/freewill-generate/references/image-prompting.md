@@ -118,7 +118,7 @@
   `Match the exposure of this plate to the master plate (the second image, the same room), keeping everything else identical. CHANGE: exposure and light level only.`
 - 소품은 움직임 시험이 필요 없다. 연기할 인물은 굳히기 전에 짧은 시댄스 초안(480p)으로 움직여 본다 — 그림이 좋을수록 영상이 선명하다.
 - (시험할 것) 출처는 "한 시트에 읽히는 얼굴은 하나 — 전신 칸의 머리는 지운다"고 한다(전신 칸의 작은 얼굴로 생김새가 평균으로 흐려진다는 이유).
-  우리는 시드림 원본 3칸 그대로가 기본이다(손댄 시트가 BytePlus 실사 인물 필터에 걸렸다) — 영상에서 얼굴이 흐려지는 게 보일 때만 따로 시험한다.
+  우리는 시드림 원본 3칸 그대로가 기본이다 — 영상에서 얼굴이 흐려지는 게 보일 때만 따로 시험한다.
 
 ## 6. 고칠 때
 

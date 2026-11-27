@@ -216,7 +216,7 @@ const PRINT_KEYS = ["model", "mode", "ratio", "aspect", "duration", "resolution"
 const takePrint = (spec, j) => crypto.createHash("sha256").update(JSON.stringify([
   String(j.prompt ?? "").replace(/\s+/g, " ").trim(),
   ...PRINT_KEYS.map((k) => String(j[k] ?? spec.defaults?.[k] ?? "")),
-  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || "")).toLowerCase()),
+  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || r?.asset || "")).toLowerCase()),
 ])).digest("hex").slice(0, 12);
 // 11/2 낮 판이 남긴 지문(프롬프트 글만) — 그때 받은 줄도 찾게
 const promptOnly = (p) => crypto.createHash("sha256").update(String(p ?? "").replace(/\s+/g, " ").trim()).digest("hex").slice(0, 12);
@@ -241,7 +241,7 @@ function readPrompts() {
         const p = map.byKey.get(`${name}#${print}`) || { name, print, prompt: String(j.prompt), file: f,
           model: j.model ?? spec.defaults?.model ?? "", mode: j.mode ?? spec.defaults?.mode ?? "",
           duration: j.duration ?? spec.defaults?.duration ?? "", ratio: j.ratio ?? j.aspect ?? spec.defaults?.ratio ?? spec.defaults?.aspect ?? "",
-          refs: (j.refs || []).map((r) => (typeof r === "string" ? r : r?.path || "")).filter(Boolean),
+          refs: (j.refs || []).map((r) => (typeof r === "string" ? r : r?.path || r?.asset || "")).filter(Boolean),
           elements: [...new Set([...String(j.prompt).matchAll(/@\{([^}\n]+)\}/g)].map((m) => m[1].trim()))] };
         map.set(name, p);
         map.byKey.set(`${name}#${print}`, p);
@@ -568,6 +568,11 @@ ${ver.vers.map((v) => {
       const p = typeof r === "string" ? r : r.path;
       const role = typeof r === "string" ? "" : r.role || "";
       const why = typeof r === "string" ? "" : String(r.why || "").trim();
+      // BytePlus 에셋 ID(시댄스 26.11.2601~) — 이 PC 에 파일이 없다. ID 와 종류만
+      if (r && typeof r === "object" && r.asset) {
+        return `<figure class="ref"><div class="miss">BytePlus 에셋<br>${esc(String(r.type || ""))}</div>` +
+          `<figcaption><b>${esc(String(r.asset).replace(/^asset:\/\//i, ""))}</b>${role ? ` · ${esc(role)}` : ""}<span class="why${why ? "" : " nowhy"}">${why ? esc(why) : "넣는 이유가 없다"}</span></figcaption></figure>`;
+      }
       const ok = p && fs.existsSync(p);
       // 그림 밑에 넣는 이유(why) — 무엇을 가져오고 무엇이 끌려오지 않게 했는지(사용자 10/20 "생각 없이 넣지 말고")
       return `<figure class="ref">${ok ? (VIDEO.test(p) ? `<video src="${mediaUrl(path.resolve(p), served)}" preload="metadata" muted></video>` : `<img src="${mediaUrl(path.resolve(p), served)}" loading="lazy" alt="">`) : `<div class="miss">파일 없음</div>`}` +
@@ -893,7 +898,7 @@ function runServer(port) {
       if (req.method === "GET" && u.pathname.startsWith("/r/")) {
         // 보낼 것의 바깥 레퍼런스 — 보낼것.json 에 적힌 파일만
         const p = Buffer.from(u.pathname.slice(3), "base64url").toString();
-        const listed = (readJson(PLAN).jobs || []).some((j) => (j.refs || []).some((r) => path.resolve(typeof r === "string" ? r : r.path || "") === path.resolve(p)));
+        const listed = (readJson(PLAN).jobs || []).some((j) => (j.refs || []).some((r) => { const f = typeof r === "string" ? r : r?.path; return Boolean(f) && path.resolve(f) === path.resolve(p); }));
         if (!listed) { res.writeHead(403); return res.end(); }
         return sendFile(req, res, p);
       }

@@ -493,7 +493,7 @@ const PRINT_KEYS = ["model", "mode", "ratio", "aspect", "duration", "resolution"
 const takePrint = (spec, j) => crypto.createHash("sha256").update(JSON.stringify([
   String(j.prompt ?? "").replace(/\s+/g, " ").trim(),
   ...PRINT_KEYS.map((k) => String(j[k] ?? spec.defaults?.[k] ?? "")),
-  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || "")).toLowerCase()),
+  (j.refs || []).map((r) => path.basename(String(typeof r === "string" ? r : r?.path || r?.asset || "")).toLowerCase()),
 ])).digest("hex").slice(0, 12);
 const BOM = new RegExp("^" + String.fromCharCode(0xfeff));
 const ASSET_KINDS = [...Object.values(ASSET_EN), ...Object.keys(ASSET_EN)];
