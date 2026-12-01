@@ -176,10 +176,10 @@
         "gpt-image"
       ],
       "version": null,
-      "hash": "74e85f3a465092ab699d3d1e0695ee182aeced260ca517b3cb8848e87e8e71dc",
+      "hash": "40075132f32d6db4f515d7d62954e3fbc8bb70943e77916ef1ff813901c22d3c",
       "digest": null,
-      "appliedAt": "2026-11-30",
-      "chars": 92046,
+      "appliedAt": "2026-12-01",
+      "chars": 88992,
       "files": []
     },
     "higgsfield-seedance-2-5": {
@@ -569,10 +569,10 @@
         "seedream-5-5"
       ],
       "version": null,
-      "hash": "db057458441ef530cebe99f0d86ba36925132ec22d1de734fa7ff7f1a194abcd",
+      "hash": "ab70216258824644d13c73b995e82538acc53fc5ac5462e23dd951a9b17245b4",
       "digest": null,
-      "appliedAt": "2026-11-27",
-      "chars": 11496,
+      "appliedAt": "2026-12-01",
+      "chars": 11358,
       "files": []
     },
     "seed-audio-1-5-pe": {
