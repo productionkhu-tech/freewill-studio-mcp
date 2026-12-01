@@ -128,7 +128,7 @@ FINAL FRAME
 [The literal last frame: who or what is where, what is held still, what is still moving.]
 
 PERFORMANCE
-[When someone acts: what they want, what is in the way, what their body and eyes do about it. One driver for the shot — the breath, the weight or the eye-line — and every change caused by the one before it, a chain rather than a list of beats. When a face or a hand carries the beat, close with the frame test sentence.]
+[When someone acts: each person on screen gets their acting profile rewritten for this shot, one prose paragraph starting with @{name} (section 11) — what they want, what is in the way, what their body and eyes do about it. One driver for the shot — the breath, the weight or the eye-line — and every change caused by the one before it, a chain rather than a list of beats. When a face or a hand carries the beat, close with the frame test sentence.]
 
 PHYSICS
 [Weight, inertia, contact, cloth and hair delay, liquids, particles — cause and effect.]
@@ -140,7 +140,7 @@ COLOR GRADE
 [When the look is stylised: palette tied to material + light + role; hex values when a look is set.]
 
 AUDIO
-[<sound effects>, {dialogue}, and music only inside one round-bracket cue — a round bracket anywhere else in the prompt is also read as music, so asides use dashes or commas. Offscreen sources named as offscreen. If nobody speaks: No dialogue or narration; mouths stay closed. No subtitles or on-screen text. With no music either, close with the silent-piece sentence instead.]
+[A speaking character's fixed voice sentence goes verbatim with their line (section 11). <sound effects>, {dialogue}, and music only inside one round-bracket cue — a round bracket anywhere else in the prompt is also read as music, so asides use dashes or commas. Offscreen sources named as offscreen. If nobody speaks: No dialogue or narration; mouths stay closed. No subtitles or on-screen text. With no music either, close with the silent-piece sentence instead.]
 
 STYLE
 [Overall look in words — photoreal, film texture, real time or slow motion per shot. No director, film or equipment names.]
@@ -338,7 +338,61 @@ One telephone, on the nightstand only. One recorder, on the desk only. The room 
 O-Side 문서 안의 상대 경로는 이렇게 받는다 — `../higgsfield-<이름>/SKILL.md` → `official:higgsfield-<이름>`, `../shared/<파일>.md` →
 `official:higgsfield/skills/shared/<파일>`, `../../templates/<경로>.md` → `official:higgsfield/templates/<경로>`, 루트의 `vocab.md` 같은 파일 → `official:higgsfield/<파일>`.
 
-## 11. 보내기 전에
+## 11. 연기 블록 쓰는 법 — 인물 연기 프로필 · 장면마다 고쳐 쓰기 · 목소리 고정
+
+사람이 연기하는 컷의 PERFORMANCE 는 이 절대로 쓴다(사용자 12/1 "연기는 이 기준으로" — 세미나 연기 자료를 우리 말로 옮김. 원문은 재배포 권리가
+확인되지 않아 옮겨 적지 않는다). 연기 원칙 — 원하는 것 · 장애물 · 전술 · 듣기 · 눈 · 원인 사슬 · 대사 장면 과제 — 과 나쁜 연기 표 · 척도는 `seedance-quality.md` 2절.
+
+**연기는 감정을 보여 주는 게 아니라 압력 속의 행동이다.** 원하는 것이 있고 그걸 막는 것이 있어서 움직인다. 감정은 그 싸움에서 저절로 나오는 것 — 직접 쓰지 않는다.
+
+**① 인물 연기 프로필 — 다시 나오는 인물마다 한 번.** 작업을 시작할 때 인물마다 영어 산문 한 덩어리(150–220단어)를 만들어 계획 · 프롬프트 북에 둔다.
+이 인물이 어떻게 움직이고 말하는지의 기준이다. 순서는 고정:
+1. 나이 · 체격 · 자세 — 몸이 이력을 말하게(직업 · 옛 부상 · 스스로를 어떻게 보는지가 몸에 보이게)
+2. 그 몸을 설명하는 속 동력 한 구절
+3. 목소리 성질 — 음역 · 결 · 억양 · 빠르기 · 말투, 감정이 차오르면 어떻게 깨지는지
+4. 버릇 — **버릇마다 계기**(`[버릇] when [언제 · 왜]`, 계기 없는 버릇은 장식이다), 감정을 숨기는 행동, 얼굴의 가면
+5. 눈의 생기 — `seedance-quality.md` 2절 '눈에 일을 준다'를 이 인물의 결로
+6. 걸음 — 따옴표로 이름 붙인 걸음(`a "corridor patrol"`) + 무게 · 보폭 · 발 딛는 곳 · 상체 · 팔 · 머리
+7. **가면이 깨지는 조건** — `However, when …, …` 를 한 번은 꼭. 겉과 그게 무너지는 정확한 계기 — 두 진실을 함께 지닌 인물이 사람으로 보인다
+8. (맞으면) 얼굴이 정말 풀리는 대상 **하나** — 둘이 아니라 하나
+
+보이는 행동만 쓴다(`nervous` 대신 침 삼킴 · 떨리는 아랫입술 · 입으로 길게 들이쉬고 오므린 입술로 짧게 내쉬는 숨). **옷 · 카메라 · 색은 넣지 않는다** —
+프로필은 옷이 바뀌어도 살아남아야 한다(옷은 ACTIVE REFERENCES · 시트). 몸은 네 값으로 정한다: 무게중심(가슴 · 턱이 높으면 자신 · 공격 · 서열, 어깨가 처지면
+피로 · 두려움 · 복종) · 빠르기(급하고 들쭉날쭉 / 느리고 아낌 — 가장 위험한 사람이 가장 덜 움직인다) · 열림(펼친 어깨 · 손바닥 / 팔짱 · 숙인 고개) ·
+숨(높고 빠름 / 낮고 느림 — 숨이 가장 정직하다. 방금 뛴 사람은 고른 목소리로 말하지 못한다).
+예(지어낸 인물 — 틀로만):
+```
+Character acting as MINJA. Late 50s, a retired school principal, narrow-shouldered and very upright, her spine held a little too straight, as if a staff room is still watching her. One engine: she cannot bear to be the one who loses control. Vocal profile: a clear, precise mid-range voice with every consonant finished, slowing down and getting quieter, never louder, as she gets angry. Key physical habits: she straightens things that are already straight whenever a conversation turns against her; she smooths the cuff of her left sleeve just before she lies; her default face is a pleasant, attentive half-smile that hides that she is grading everyone in the room. Eye life: steady, measuring eyes moving from face to hands and back, slow deliberate blinks, a quick double blink when she is caught off guard. Walking style: a quiet "corridor patrol" — short even steps landing heel first, hands folded in front, head level. However, when someone mentions her late husband, the posture gives way for one breath: the shoulders drop, a hand finds the back of a chair, and she has to look at the floor before the half-smile comes back. Her face only truly softens for her granddaughter's drawings.
+```
+
+**② 장면마다 고쳐 쓴다 — 붙여 넣지 않는다.** PERFORMANCE 에는 화면에 있는 인물만, 인물마다 이 장면에 맞게 다시 쓴 산문 한 덩어리(엘리먼트면 `@{이름}` 으로 시작해 묶는다).
+- 그대로 둔다: 정체 · 목소리 성질 · 대표 버릇과 그 계기 · 눈의 생기 · 감정의 흐름 — 컷이 바뀌어도 같은 사람으로 보이게 하는 몫. 프로필과 어긋나지 않는다.
+- 이 장면에 맞춘다: 자세(앉음 · 섬 · 뜀 · 숨음) · 행동과 박자 · 지금 감정 · 시간대에 맞게 골라 키우고, 바꾸고, 뺀다.
+- **못 하는 행동은 지우지 말고 옮긴다** — 서성이는 사람이 소파에 앉아 있으면 그 불안은 다리 떨기 · 손목 털기 · 종이 찢기로 나간다. 힘은 그대로, 나가는 곳만 바뀐다.
+- 목록 · 소제목 · 라벨 없이 그 인물의 결로 쓴 산문.
+
+**③ 목소리는 고정 — 장면마다 바꾸지 않는다.** 인물마다 목소리 문장 하나(1–2문장):
+`"A [age]-year-old [origin · accent]. [Timbre and register]; [pace and delivery]; [temper — and how it shifts under pressure]."`
+그 인물이 말하는 컷이면 AUDIO 의 그 대사 줄에 **글자 그대로** 붙이고, 말하지 않으면 뺀다. 연기 문단의 목소리 성질(빨라짐 · 갈라짐 · 속삭임)과 어긋나지 않게.
+말의 결 — 가장 무서운 말은 가장 조용하게(소리 지르기는 약한 쪽의 것) · 멈춤은 그 안에서 무언가 일어날 때만(판단 · 결정 · 대답 거부) ·
+대사 글자는 사용자가 준 그대로 두고, 전달에 끊김 · 겹침 · 흐린 끝을 적는다(너무 반듯한 전달은 길거리 인물을 죽인다).
+
+**④ 큰 몸동작은 과정 말고 그 한가운데 상태로.** 모델은 넘어가는 과정에서 무너지고 상태는 잘 그린다 — `reaches into the bag, pulls the stone out, winds up`
+대신 `mid-throw, arm fully extended, the stone just leaving his fingers`. 박자마다 상태를 잇는다. `seedance-quality.md` 1절 2(한 방향 · 끝에 닿는 움직임)는
+그대로 — 그 끝을 상태로 적는다. 감정 변화는 2절 원인 사슬로.
+
+**⑤ 여럿 · 공간.**
+- 반응은 물결처럼 — 하나가 먼저, 다음이 반 박자 뒤, 셋째는 끝내 못 알아챈다. 똑같이 동시에 하지 않는다(일부러 맞춘 코미디만 예외).
+- 사건 뒤 가장 값진 화면은 그걸 본 사람의 얼굴이다. 위협 앞에서는 모두 멈춘다 — 부산함 → 정지가 구두점.
+- 움직임엔 동기가 있다 — 다가감(고조) · 등 돌림(무시 · 얼굴 숨기기) · 상대가 앉았는데 일어섬(주도권) · 싸우다 앉음(역설적 힘) · 문턱에서 멈춤(결정) · 짐 싸기 시작(몸으로 하는 최후통첩).
+- 강한 사람은 조용하고 가만하고, 약한 사람이 만지작거리고 소리친다. 위험은 위험한 사람이 아니라 둘레의 긴장으로 — 폭력은 예고 없이 온다(뜸 들이는 위협 · 느린 고개 돌리기 X).
+- 닳는 건 쌓인다 — 이야기 동안 지쳐 가는 인물은 장면이 바뀌어도 되돌리지 않는다(더 무겁고, 더 느리게).
+
+**⑥ 넣기 전 점검(연기)** — 화면의 인물마다: 상대를 향한 동사로 된 원하는 것 · 실패하면 잃는 것(인물이 겁낼 만큼) · 보이는 박자 변화 2–4번 ·
+상대 말이 끝나기 전에 시작하는 반응 · 손의 일과 그 멈춤 · 동기 있는 거리 변화 · 계기 있는 버릇 · 가면과 금 · 눈의 생기 · (말하면) 목소리 문장 그대로 ·
+상태로 쓴 큰 동작 · 옷 · 카메라 · 색 없음 · 척도(`seedance-quality.md` 2절) 4 이상.
+
+## 12. 보내기 전에
 
 1. `references/prompt-logic.md` 대로 한 블록씩 대조하고 모순을 고친다.
 2. `references/seedance-quality.md` 1절 열 가지(컷 규칙 · 끝에 닿는 움직임 · 원인 사슬 · 개수 · 세트 잠금 · 배분 · 잴 수 있는 말 · 동사 · 처음부터 · 한 줄씩 고치기)를 대조한다.
