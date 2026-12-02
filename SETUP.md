@@ -1,6 +1,6 @@
 # 프리윌 스튜디오 MCP 세팅
 
-**사람이 할 일**: 이 파일을 Claude 데스크톱(Code 탭)이나 Codex 대화창에 끌어다 놓고 "이대로 세팅해 줘"라고 보내기.
+**사람이 할 일**: 이 파일을 Claude 데스크톱(Code 탭) · Codex · Antigravity 대화창에 끌어다 놓고 "이대로 세팅해 줘"라고 보내기.
 파일 대신 이 주소를 붙여 넣어도 됨: https://github.com/productionkhu-tech/freewill-studio-mcp/blob/main/SETUP.md
 그다음엔 실행 승인, 회사 구글 계정(@studiofreewill.com) 고르기, 새 대화 열기만 하면 됨.
 세팅이 끝난 뒤 새 대화에 이 파일을 다시 넣고 "확인해 줘"라고 하면 연결 상태를 확인해 줌.
@@ -40,7 +40,7 @@
 - 나노바나나·시댄스를 켜 두고 말로 시키면 됨. 예: "나노바나나 2.1 2K로 이 콘티 10컷, 두 장씩", "3번만 더 어둡게 다시", "오늘 시댄스 크레딧 얼마 썼어?"
 - 작업을 시작할 때 프로젝트 폴더와 프로젝트 코드(예: ABC)를 알려 주면 결과가 그 안의 씬 → 컷 폴더에 회사 이름 규칙으로 정리됨
 
-도구가 없으면 지금 도는 곳에 따라 1(Codex) 또는 2(Claude)로 간다.
+도구가 없으면 지금 도는 곳에 따라 1(Codex) · 2(Claude) · 3(Antigravity)로 간다.
 
 ### 1. Codex (앱·CLI)
 
@@ -80,9 +80,26 @@ Claude 커넥터는 Claude 계정에 붙는 것이라 에이전트가 대신 추
    - 관리자만 추가할 수 있다고 나옴 → TA팀에 요청
    - "계정 불일치" → 브라우저의 claude.ai 가 데스크톱과 다른 Claude 계정으로 로그인된 상태. 데스크톱과 같은 계정으로 claude.ai 웹에 로그인해 거기서 설정 → 커넥터 → 연결(데스크톱에도 같이 연결됨). 크롬 프로필이 여러 개면 그 계정이 로그인된 프로필 창에서.
 
-### 3. 알려 줄 것
+### 3. Antigravity (구글)
 
-- 앱으로 보내기까지 되는 곳: Claude 데스크톱 Code 탭, Codex 앱
+설정 파일은 에이전트가 고치고, 로그인은 사람이 안티그래비티 화면에서 누른다. 플러그인은 없다 — 커넥터만으로 쓴다.
+
+1. 안티그래비티의 **전역 MCP 설정 파일** `mcp_config.json` 을 연다(안티그래비티 화면의 MCP Servers 에서 원문 설정으로 여는 그 파일).
+   버전마다 자리가 다르다 — 예: `%USERPROFILE%\.gemini\config\mcp_config.json` · `%USERPROFILE%\.gemini\antigravity\mcp_config.json`.
+   어느 것인지 모르면 짐작해서 만들지 말고 사용자에게 화면에서 열어 달라고 한다. 파일이 비어 있으면 `{ "mcpServers": {} }` 로 시작한다.
+2. `mcpServers` 안에 아래 한 항목만 더한다. 다른 서버 · 항목은 바꾸거나 지우지 않는다. `freewill` 이 이미 있고 주소가 같으면 그대로 둔다.
+   ```json
+   "freewill": { "url": "https://freewill-mcp.production-khu.workers.dev/mcp" }
+   ```
+3. 사용자에게 이 순서를 그대로 보여 준다.
+   1. 안티그래비티 화면 **Skills & Customizations → Installed → MCP Servers**(또는 `…` → MCP Servers). `freewill` 이 안 보이면 새로고침
+   2. `freewill` 의 **Authenticate** → 브라우저에서 회사 구글 계정(@studiofreewill.com) 고르기
+   3. 새 대화를 열고 이 파일을 넣어 "확인해 줘"
+4. 안티그래비티 터미널은 샌드박스에서 이 PC 의 앱 주소(127.0.0.1)를 막는다 — 앱 상태 읽기(read-local-apps) · 보내기 스크립트는 **샌드박스 밖 실행 승인**을 받고 돌린다.
+
+### 4. 알려 줄 것
+
+- 앱으로 보내기까지 되는 곳: Claude 데스크톱 Code 탭, Codex 앱, Antigravity(샌드박스 밖 실행 승인)
 - 프롬프트·설정 정리까지만 되는 곳: claude.ai 웹, Claude 일반 채팅, Cowork, ChatGPT 웹
 - 보내려면 이 PC에 나노바나나·시댄스가 깔려 있고 켜져 있어야 함(완전히 껐다 켜면 자동 업데이트). 없으면 TA팀에 문의
 - 과금(나노바나나 탭의 팀·프로젝트, 시댄스 프로젝트 코드)은 사람이 고름 — 안 골라져 있으면 에이전트가 물어봄(나노바나나는 명단에서 고르면 넣어 주고, 시댄스는 앱에서)
