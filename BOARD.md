@@ -30,13 +30,15 @@
 1. 이 대화의 도구 목록에 이름이 `freewill_board` 로 끝나는 도구가 있으면 **깔려서 켜진 상태** — 설치 · 업데이트할 것이 없다(보드 서버가 새 대화마다 최신 판을 받는다).
    보드를 띄워 달라고 했으면 바로 그 도구를 부른다. 설치 · 업데이트를 물었으면 "이미 깔려 있어요. 업데이트는 새 대화를 열면 자동이에요. 보드 아래 줄 ⓘ(판 정보)에서 받은 판 시각을 볼 수 있어요"라고 알린다.
    판 정보에 '옛 껍데기'라고 나오면 아래 설치 명령을 한 번 더 돌리면 된다(업데이트가 된다).
-2. 도구가 없으면 **깔려 있는데 꺼졌을 수 있다** — 먼저 읽기만 해서 본다(실행 파일 찾기는 2 · 3번에 적힌 방법).
-   - Claude: `& $cl plugin list` 에 `freewill-studio-dev@freewill-dev` 가 `disabled` 면 → 사용자에게 "보드가 꺼져 있어요. 켤까요?"라고 묻고, 좋다면
-     `& $cl plugin enable freewill-studio-dev@freewill-dev` → "새 대화를 열어 주세요(앱을 다시 켤 필요 없어요)".
-   - Codex: `& $cx plugin list` 에 `freewill-studio-dev@freewill-dev  installed, disabled` 면 → 똑같이 묻고, 좋다면(Codex 는 켜는 명령이 없다)
-     `~/.codex/config.toml` 을 같은 폴더에 사본(`config.toml.bak-board-on-<날짜>`)으로 남긴 뒤, `[plugins."freewill-studio-dev@freewill-dev"]` 아래
-     `enabled = false` **한 줄만** `enabled = true` 로 바꾼다(다른 줄은 건드리지 않는다) → "GPT 앱을 한 번 껐다 켜고 새 대화를 열어 주세요".
-   - 목록에 아예 없으면 아래 1번부터(설치).
+2. 도구가 없으면 **"안 깔림"이라고 바로 말하지 말고**, 깔려 있는데 꺼졌는지 먼저 본다 — **설정 파일을 읽기만** 하면 된다(명령 · 승인 필요 없음, 샌드박스에서도 됨).
+   - Claude: `~/.claude/settings.json` 의 `enabledPlugins` 에 `"freewill-studio-dev@freewill-dev": false` 가 있으면 꺼진 것.
+   - Codex: `~/.codex/config.toml` 에 `[plugins."freewill-studio-dev@freewill-dev"]` 와 그 아래 `enabled = false` 가 있으면 꺼진 것.
+   - 두 파일 다 그 이름이 없으면 안 깔린 것 → 아래 1번부터(설치).
+   꺼져 있으면 사용자에게 "보드가 깔려 있는데 꺼져 있어요. 켤까요?"라고 묻고, 좋다면(실행 파일 찾기는 2 · 3번에 적힌 방법):
+   - Claude: `& $cl plugin enable freewill-studio-dev@freewill-dev` → "새 대화를 열어 주세요(앱을 다시 켤 필요 없어요)".
+   - Codex: 켜는 명령이 없다 — `~/.codex/config.toml` 을 같은 폴더에 사본(`config.toml.bak-board-on-<날짜>`)으로 남긴 뒤, `[plugins."freewill-studio-dev@freewill-dev"]` 아래
+     `enabled = false` **한 줄만** `enabled = true` 로 바꾼다(다른 줄은 건드리지 않는다. 파일 쓰기라 샌드박스 밖 승인) → "GPT 앱을 한 번 껐다 켜고 새 대화를 열어 주세요".
+   켜기는 사용자가 좋다고 할 때만 한다(일부러 꺼 둔 것일 수 있다).
 
 ### 1. 먼저 확인(읽기만)
 
