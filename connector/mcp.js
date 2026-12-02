@@ -37,6 +37,7 @@ const GUIDES = {
   "fight-choreography": `${SKILL}/references/fight-choreography.md`,
   "work-folder": `${SKILL}/references/work-folder.md`,
   versions: `${SKILL}/official/VERSIONS.md`,
+  board: "BOARD.md",   // 채팅 안 검수 보드 설치 · 확인(로컬 플러그인 freewill-studio-dev) — 깔고 나면 업데이트는 보드가 새 대화마다 스스로
   "official:sd25-pe": `${SKILL}/official/sd25-pe/SKILL.md`,
   "official:sd2-pe": `${SKILL}/official/sd2-pe/SKILL.md`,
   "official:gemini-omni-flash-api": `${SKILL}/official/gemini-omni-flash-api/SKILL.md`,
@@ -61,6 +62,7 @@ const INSTRUCTIONS = [
   "사용자가 자기 프롬프트·다른 형식을 주거나, 같은 일을 하는 개인 스킬이 설치돼 있으면(이름을 안 불러도) 프롬프트는 그걸 따른다. 그래도 팀·프로젝트는 사람이 고르고(에이전트가 짐작해 넣지 않는다), 보내기 전 확인 카드를 받고,",
   "생성은 사용자가 띄워 둔 앱으로 보낸다는 규칙은 그대로다.",
   "질문 도구(AskUserQuestion 등)가 없는 클라이언트(Codex)는 확인 카드·선택지 질문의 답을 freewill_ask 선택 창으로 받는다.",
+  "사용자가 프리윌 보드(채팅 안 검수 보드)를 깔거나 업데이트해 달라고 하면 freewill_guide(topic=\"board\") 를 받아 그대로 따른다.",
 ].join(" ");
 
 const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub 최신본, ${REPO_URL}).
@@ -87,7 +89,8 @@ const TOOLS = [
     title: "프리윌 스튜디오 지침",
     description:
       "나노바나나·시댄스 생성/프롬프트 작업 지침과 모델별 공식 프롬프트 가이드(BytePlus·Google·OpenAI 공식 스킬·문서, 없으면 Higgsfield)를 " +
-      "GitHub 최신본으로 받는다. 처음에는 topic=\"start\" 를 받아 그 절차를 따른다 — 어느 모델에 어느 가이드인지는 start 4단계 표.",
+      "GitHub 최신본으로 받는다. 처음에는 topic=\"start\" 를 받아 그 절차를 따른다 — 어느 모델에 어느 가이드인지는 start 4단계 표. " +
+      "프리윌 보드(채팅 안 검수 보드) 설치 · 업데이트 · 확인은 topic=\"board\".",
     inputSchema: {
       type: "object",
       properties: {
