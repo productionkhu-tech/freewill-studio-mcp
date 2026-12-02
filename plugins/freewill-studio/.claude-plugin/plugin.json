@@ -1,6 +1,6 @@
 {
   "name": "freewill-studio",
-  "description": "나노바나나(이미지)·시댄스(영상)를 Claude 대화로 — 프리윌 스튜디오 MCP 커넥터(회사 구글 로그인)가 같이 설치된다. 모델별 공식 가이드로 프롬프트를 쓰고, 앱 규칙대로 묻고, 확인 후 앱으로 보낸다.",
+  "description": "프리윌 스튜디오 — 채팅 안 검수 보드(작업 폴더의 이미지 · 영상을 씬 · 컷대로 보고 OK · KEEP · NG) + 생성 지침. 커넥터(프리윌 스튜디오 MCP)는 Claude 설정 → 커넥터에서 연결한다(이 플러그인에는 넣지 않음 — 두 번 잡히지 않게).",
   "author": {
     "name": "프리윌루전"
   },
@@ -9,12 +9,16 @@
     "nanobanana",
     "prompt",
     "image",
-    "video"
+    "video",
+    "review",
+    "board"
   ],
   "mcpServers": {
-    "freewill": {
-      "type": "http",
-      "url": "https://freewill-mcp.production-khu.workers.dev/mcp"
+    "board": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/board/server.mjs"
+      ]
     }
   }
 }

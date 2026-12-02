@@ -56,17 +56,15 @@
    if (-not $cx) { $cx = (Get-Command codex -ErrorAction SilentlyContinue).Source }
    if (-not $cx) { $cx = (Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
    ```
-2. 마켓플레이스와 플러그인을 넣는다 — **프리윌 플러그인(커넥터가 들어 있음)과 채팅 안 검수 보드를 같이.**
+2. 마켓플레이스와 플러그인을 넣는다. **플러그인 하나에 커넥터와 채팅 안 검수 보드가 같이 들어 있다.**
    ```powershell
    & $cx plugin marketplace add https://github.com/productionkhu-tech/freewill-studio-mcp.git
    & $cx plugin add freewill-studio@freewill
-   & $cx plugin marketplace add https://github.com/productionkhu-tech/freewill-studio-mcp-dev.git
-   & $cx plugin add freewill-studio-dev@freewill-dev
    ```
-   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade <이름>`(freewill · freewill-dev)을 실행하고 `plugin add` 를 다시 한다.
-   보드는 Node 가 있어야 돈다 — `node -v` 가 안 되면 보드 두 줄은 건너뛰고 "보드는 Node(LTS)가 있어야 해요 — TA팀 문의"라고 알린다.
-   `~/.codex/config.toml` 에 `[plugins."freewill-studio-dev@freewill-dev"]` 아래 `enabled = false` 가 있으면(누가 꺼 둔 것) 켤지 묻는다(`freewill_guide("board")` 0번).
-3. `& $cx mcp list` 에 `freewill`(커넥터)과 `freewill_mcp_dev`(보드)가 보이는지 확인한다. `freewill` 이 두 줄이면(예전에 손으로 넣은 것) 지우지 말고 사용자에게 알린 뒤 TA팀에 문의하라고 한다.
+   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade freewill` 을 실행하고 `plugin add` 를 다시 한다(예전에 깐 사람도 이걸로 보드가 들어온다).
+   보드는 Node 가 있어야 돈다 — `node -v` 가 안 되면 "보드는 Node(LTS)가 있어야 해요 — TA팀 문의"라고 알린다(커넥터는 그대로 된다).
+   시험용 개발판(`freewill-studio-dev@freewill-dev`)이 켜져 있으면 보드가 두 번 잡히니 끌지 묻는다(`freewill_guide("board")` 0번).
+3. `& $cx mcp list` 에 `freewill`(커넥터)과 `freewill_board`(보드)가 보이는지 확인한다. `freewill` 이 두 줄이면(예전에 손으로 넣은 것) 지우지 말고 사용자에게 알린 뒤 TA팀에 문의하라고 한다.
 4. 로그인 — **브라우저가 저절로 뜨고, 같은 링크를 채팅에도 바로 보여 준다.** 로그인 명령은 끝날 때까지 기다려야 하므로 작은 창을 따로 띄워 돌리고, 나온 링크를 파일에서 읽는다.
    ```powershell
    $log = Join-Path $env:TEMP "freewill-login.txt"; Remove-Item $log -ErrorAction SilentlyContinue
@@ -81,18 +79,18 @@
 ### 2. Claude (데스크톱 앱)
 
 Claude 커넥터는 Claude 계정에 붙는 것이라 에이전트가 대신 추가할 수 없다. 사람이 설정에서 누르도록 안내한다.
-프리윌 플러그인(freewill-studio)은 설치하지 않는다 — 커넥터만으로 되고, 같이 깔면 같은 도구가 두 번 잡힌다.
-**채팅 안 검수 보드(freewill-studio-dev)는 설치한다** — 이 PC 의 작업 폴더를 읽는 로컬 보드라 커넥터와 겹치지 않는다.
+**프리윌 플러그인(freewill-studio)도 설치한다** — Claude 용 플러그인에는 커넥터가 없고 채팅 안 검수 보드 · 지침만 있어서(이 PC 의 작업 폴더를 읽는 로컬 보드) 커넥터와 겹치지 않는다.
 
-0. 명령을 쓸 수 있으면(Code 탭) 먼저 보드를 깐다(실행 승인). `node -v` 가 안 되면 건너뛰고 "보드는 Node(LTS)가 있어야 해요 — TA팀 문의"라고 알린다.
+0. 명령을 쓸 수 있으면(Code 탭) 먼저 플러그인을 깐다(실행 승인). `node -v` 가 안 되면 "보드는 Node(LTS)가 있어야 해요 — TA팀 문의"라고 알린다.
    ```powershell
    $cl = (Get-Command claude -ErrorAction SilentlyContinue).Source
    if (-not $cl) { $cl = (Get-ChildItem "$env:LOCALAPPDATA\Claude-Data\*\claude-code\*\*\claude.exe", "$env:LOCALAPPDATA\Claude-Data\*\claude-code\*\claude.exe", "$env:APPDATA\Claude\claude-code\*\*\claude.exe", "$env:APPDATA\Claude\claude-code\*\claude.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
-   & $cl plugin marketplace add productionkhu-tech/freewill-studio-mcp-dev
-   & $cl plugin install freewill-studio-dev@freewill-dev
+   & $cl plugin marketplace add productionkhu-tech/freewill-studio-mcp
+   & $cl plugin install freewill-studio@freewill
    ```
-   이미 있다고 하면 `& $cl plugin marketplace update freewill-dev` → `& $cl plugin update freewill-studio-dev@freewill-dev`. 꺼져 있으면(`~/.claude/settings.json` 의 `enabledPlugins` 에 `false`) 켤지 묻고 `& $cl plugin enable freewill-studio-dev@freewill-dev`.
-   Mac 은 `command -v claude`. claude 실행 파일을 못 찾으면 보드는 건너뛰고 커넥터만 — "보드는 나중에 '보드 깔아 줘'로"라고 알린다.
+   이미 있다고 하면 `& $cl plugin marketplace update freewill` → `& $cl plugin update freewill-studio@freewill`. 꺼져 있으면(`~/.claude/settings.json` 의 `enabledPlugins` 에 `false`) 켤지 묻고 `& $cl plugin enable freewill-studio@freewill`.
+   시험용 개발판(`freewill-studio-dev@freewill-dev`)이 켜져 있으면 보드가 두 번 잡히니 끌지 묻는다(`& $cl plugin disable freewill-studio-dev@freewill-dev`).
+   Mac 은 `command -v claude`. claude 실행 파일을 못 찾으면 플러그인은 건너뛰고 커넥터만 — "보드는 나중에 '보드 깔아 줘'로"라고 알린다.
 1. 명령을 쓸 수 있으면(Code 탭) 연결 주소를 클립보드에 넣어 두고, 넣었다고 알린다.
    - Windows: `Set-Clipboard -Value "https://freewill-mcp.production-khu.workers.dev/mcp"`
    - Mac: `printf %s "https://freewill-mcp.production-khu.workers.dev/mcp" | pbcopy`

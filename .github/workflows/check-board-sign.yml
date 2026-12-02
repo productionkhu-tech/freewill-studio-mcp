@@ -1,0 +1,30 @@
+name: 보드 서버 판 서명 검사
+
+# 채팅 안 보드의 서버 속(logic · board.html · make-review · hook-logic)은 팀원 PC 가 새 대화마다 board/live.json 의 서명을 확인한 뒤 받는다.
+# 서명 없이 고쳐 올리면 팀원은 전에 받은 판에 머문다(안전하지만 안 퍼짐) — 그걸 놓치지 않게 푸시마다 본다. 서명은 관리 PC 에서 tools/sign-live.mjs.
+
+on:
+  push:
+    paths:
+      - "plugins/freewill-studio/board/**"
+      - "plugins/freewill-studio/hooks/**"
+      - "plugins/freewill-studio/scripts/make-review.mjs"
+      - "plugins/freewill-studio/.codex-mcp.json"
+      - "plugins/freewill-studio/.claude-plugin/plugin.json"
+      - "tools/**"
+      - ".github/workflows/check-board-sign.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/sign-live.mjs --check
+      - run: node tools/live-test.mjs

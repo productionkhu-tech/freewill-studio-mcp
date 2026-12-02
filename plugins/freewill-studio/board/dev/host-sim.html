@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>흉내 호스트 — 프리윌 보드</title>
+<style>
+body{margin:0;background:#0f0f10;color:#ddd;font-family:system-ui,"Malgun Gothic",sans-serif}
+#wrap{padding:12px} iframe{width:100%;border:0;border-radius:16px;background:#18181A;display:block;height:600px}
+#log{border-top:1px solid #2a2a2e;padding:10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:pre-wrap}
+#log div{border-bottom:1px solid #222;padding:4px 0}
+.full #wrap{padding:0} .full iframe{height:100vh;border-radius:0}
+#qa{padding:10px;font:13px/1.6 system-ui,"Malgun Gothic",sans-serif} #qa table{border-collapse:collapse;width:100%} #qa td{border-bottom:1px solid #2a2a2e;padding:4px 6px;vertical-align:top}
+#qa .ok{color:#77AB46} #qa .no{color:#F96960}
+</style></head>
+<body><div id="qa"></div><div id="wrap"><iframe id="f" sandbox="allow-scripts allow-same-origin"></iframe></div><div id="log"><b>호스트 기록</b></div>
+<script>
+// 흉내 호스트. ?claude=1 이면 12/2 실제 Claude Code 에서 확인한 규칙을 그대로 흉내 낸다:
+//  - 기능 목록: openLinks · updateModelContext(text,image) · message(text) · serverResources · logging (serverTools · downloadFile 없음)
+//  - resources/read → "Resource unavailable: read_failed" · ui/open-link → isError · ui/download-file → Method not found · tools/call → Method not found
+//  - ui/message: 보드 안을 누른 직후(1초)에만, 누름 하나에 요청 하나(채팅 · 링크 · 크게 보기가 같은 누름을 쓴다), 아니면 거절(_reason)
+//  - 크게 보기(fullscreen) 됨 · 크기 알림 반영
+// ?codex=1 이면 12/2 실제 Codex(chatgpt 26.1120) 에서 본 것을 흉내 낸다:
+//  - 기능 목록: downloadFile · experimental · logging · openLinks · serverResources · serverTools · message · updateModelContext · sandbox
+//  - 리소스 읽기 · 도구 부르기 됨 · 영상 blob: · data: 둘 다 CSP(media-src)로 막힘 · 이 PC 주소 링크는 '됨'이라 답하고 실제로는 안 엶
+//  - board_save 는 진짜 복사하지 않고 됐다고만 답함(QA 가 다운로드 폴더를 어지르지 않게)
+// ?qa=1 이면 qa.js 를 불러 자동 점검을 돌린다. ?work=<작업 폴더> &scene=S030 은 freewill_board 인자로.
+const q = new URLSearchParams(location.search);
+const CLAUDE = q.has("claude"), CODEX = q.has("codex");
+// &tools=1 — Claude 1.0.0 처럼 화면이 "앱이 불러도 됨"(visibility 에 app) 도구를 누름 없이 부를 수 있음(12/2 Claude 앱 코드 확인). 그 밖의 도구는 막음
+// &real=1 — 12/2 실제 Claude 기록 그대로: 채팅 넣기 · 전체 화면 늘 거절, 앱 도구는 됨(tools=1 포함)
+const REAL = CLAUDE && q.get("real") === "1";
+const CTOOLS = CLAUDE && (q.get("tools") === "1" || REAL), APP_TOOLS = ["board_data", "board_pick", "board_reveal", "board_media"];
+const f = document.getElementById("f"), logEl = document.getElementById("log");
+f.src = CODEX ? "/board-codex.html" + (q.has("nodirect") ? "?nodirect=1" : "") : "/board.html" + (q.has("forceB") ? "?forceB=1" : q.has("forceC") ? "?forceC=1" : "");
+window.__reqs = []; window.__sizes = []; window.__errors = []; window.__rejectNext = false;
+const log = (t, o) => { const d = document.createElement("div"); d.textContent = `${t} ${o ? JSON.stringify(o).slice(0, 400) : ""}`; logEl.appendChild(d); };
+const send = (m) => f.contentWindow.postMessage(m, "*");
+const CAPS = CODEX ? { downloadFile: {}, experimental: {}, logging: {}, openLinks: {}, serverResources: {}, serverTools: {}, message: { text: {} }, updateModelContext: { text: {} }, sandbox: {} }
+  : CLAUDE ? { openLinks: {}, updateModelContext: { text: {}, image: {} }, message: { text: {} }, serverResources: {}, logging: {}, ...(CTOOLS ? { serverTools: {} } : {}),
+    sandbox: { csp: { connectDomains: ["http://127.0.0.1:7961"], resourceDomains: ["http://127.0.0.1:7961"] } } }
+  : { openLinks: {}, serverTools: {}, message: { text: {} }, updateModelContext: { text: {}, structuredContent: {} }, downloadFile: {} };
+// 누름 기록(보드 안 클릭) — 흉내라 같은 출처라서 들여다볼 수 있다
+let lastPress = 0, pressUsed = true;
+f.addEventListener("load", () => {
+  const w = f.contentWindow;
+  w.document.addEventListener("click", () => { lastPress = Date.now(); pressUsed = false; }, true);
+  w.addEventListener("error", (e) => window.__errors.push(String(e.message || e)));
+  const ce = w.console.error.bind(w.console); w.console.error = (...a) => { window.__errors.push(a.map(String).join(" ")); ce(...a); };
+});
+const takePress = () => { const fresh = Date.now() - lastPress < 1000 && !pressUsed; if (fresh) pressUsed = true; return fresh; };
+const REASON = "The host takes a message only right after the person presses something inside this view. (흉내)";
+window.addEventListener("message", async (e) => {
+  if (e.source !== f.contentWindow) return; const m = e.data; if (!m || m.jsonrpc !== "2.0") return;
+  if (m.method) window.__reqs.push({ at: Date.now(), method: m.method, params: m.params });
+  const reply = (result) => send({ jsonrpc: "2.0", id: m.id, result });
+  const fail = (code, message) => send({ jsonrpc: "2.0", id: m.id, error: { code, message } });
+  switch (m.method) {
+    case "ui/initialize":
+      log("← ui/initialize"); reply({ protocolVersion: "2026-01-26", hostInfo: { name: CODEX ? "chatgpt(흉내)" : CLAUDE ? "Claude(흉내)" : "host-sim", version: "0.2" }, hostCapabilities: CAPS,
+        hostContext: { theme: "dark", displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] } }); break;
+    case "ui/notifications/initialized": {
+      log("← initialized"); send({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: { view: "review" } } });
+      const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify({ name: "freewill_board", arguments: { work: q.get("work") || undefined, scene: q.get("scene") || undefined } }) })).json();
+      send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: r }); log("→ tool-result", r.structuredContent); break; }
+    case "tools/call":
+      if (CLAUDE && !(CTOOLS && APP_TOOLS.includes(m.params.name))) { log(`← tools/call ${m.params.name} (막음)`); fail(CTOOLS ? -32600 : -32601, CTOOLS ? `The host refused this app call to the tool "${m.params.name}" (흉내)` : "Method not found"); break; }
+      if (["board_save", "board_reveal", "board_reveal_take"].includes(m.params.name)) { log(`← tools/call ${m.params.name} (흉내: 됐다고만)`, m.params.arguments); reply({ content: [{ type: "text", text: "흉내" }], structuredContent: m.params.name === "board_save" ? { saved: true, name: `${m.params.arguments.id}.mp4`, dir: "(흉내)" } : { ok: true, note: "탐색기에서 열었음(흉내)" } }); break; }
+      { const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify(m.params) })).json(); reply(r); } break;
+    case "resources/read":
+      if (CLAUDE) { fail(-32603, "Resource unavailable: read_failed"); break; }
+      if (String(m.params.uri).startsWith("freewill://pick/")) { reply({ contents: [{ uri: m.params.uri, mimeType: "application/json", text: "{\"saved\":0,\"sim\":true}" }] }); break; }   // 흉내 호스트는 고르기를 서버(데모 데이터)에 남기지 않음
+      { const r = await fetch("/sim/read", { method: "POST", body: JSON.stringify(m.params) }); const j = await r.json(); r.ok ? reply(j) : fail(-32002, j.error); } break;
+    case "ui/message": {
+      const text = m.params.content?.[0]?.text;
+      const ok = !REAL && (CLAUDE ? takePress() : true) && !window.__rejectNext;
+      if (window.__rejectNext) window.__rejectNext = false;
+      log(`← ui/message ${ok ? "받음" : "거절"}`, text); ok ? reply({}) : reply({ isError: true, _reason: REASON }); break; }
+    case "ui/update-model-context": log("← ui/update-model-context"); reply({}); break;
+    // 링크: ?link=ok 면 메시지와 같은 누름 규칙으로 받아 줌(제대로 시험 안 된 부분 — 두 경우 다 돌린다), 아니면 거절
+    case "ui/open-link": {
+      if (CODEX) { log("← ui/open-link (흉내: 됨이라 답하고 안 엶)", m.params); reply({}); break; }
+      if (!CLAUDE) { log("← ui/open-link", m.params); reply({}); break; }
+      const ok = q.get("link") === "ok" && takePress(); log(`← ui/open-link ${ok ? "받음" : "거절"}`, m.params); if (ok) fetch(m.params.url).catch(() => {}); reply(ok ? {} : { isError: true }); break; }
+    case "ui/download-file": if (CLAUDE) { log("← ui/download-file (없음)"); fail(-32601, "Method not found"); } else { log("← ui/download-file"); reply({}); } break;
+    case "ui/request-display-mode": if (REAL) { log("← ui/request-display-mode (실제 Claude: 거절)", m.params); reply({ mode: "inline" }); break; } if (CLAUDE) takePress(); log("← ui/request-display-mode", m.params); document.body.classList.toggle("full", m.params.mode === "fullscreen"); reply({ mode: m.params.mode }); break;
+    case "ui/notifications/size-changed": window.__sizes.push(m.params.height); if (!document.body.classList.contains("full")) f.style.height = Math.min(m.params.height, 4000) + "px"; break;
+    default: if (m.id !== undefined) { log(`← ${m.method} (모름)`); reply({}); }
+  }
+});
+if (q.has("qa")) { const s = document.createElement("script"); s.src = "/qa.js?t=" + Date.now(); document.body.appendChild(s); }
+</script></body></html>
