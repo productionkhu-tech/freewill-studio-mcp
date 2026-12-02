@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>프리윌 보드</title>
+<style>html,body{margin:0;background:#18181A;color:#EBEBEB;font-family:"Pretendard",-apple-system,"Malgun Gothic",sans-serif}.loading{padding:32px 16px;text-align:center;color:#8C8C8C;font-size:13px;line-height:20px}</style>
+<style id="app-css"></style>
+</head>
+<body>
+<main class="board" id="app"><div class="loading">보드를 여는 중…</div></main>
+<script>
+// 고정 틀 — 이 파일은 바뀌지 않는다. 보드 내용(app.js · app.css)은 도구를 부를 때마다 결과의 _meta["freewill/app"] 로 실려 온다.
+// 그래서 보드를 고쳐도 같은 대화에서 다시 부르기만 하면 최신 판이 뜬다(호스트가 이 틀을 기억해 둬도 상관없음).
+window.Bridge = (() => {
+  let nextId = 1; const pending = new Map(); const handlers = {};
+  const inFrame = window.parent && window.parent !== window;
+  const post = (o) => { if (inFrame) window.parent.postMessage(o, "*"); };
+  window.addEventListener("message", (e) => {
+    if (e.source !== window.parent) return;
+    const m = e.data; if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.id !== null && !m.method) { const p = pending.get(m.id); if (p) { pending.delete(m.id); m.error ? p.rej(Object.assign(new Error(m.error.message || "error"), m.error)) : p.res(m.result); } return; }
+    if (m.method) { const h = handlers[m.method];
+      if (m.id !== undefined && m.id !== null) Promise.resolve(h ? h(m.params || {}) : {}).then((r) => post({ jsonrpc: "2.0", id: m.id, result: r ?? {} }));
+      else if (h) h(m.params || {}); }
+  });
+  const request = (method, params, timeout = 15000) => new Promise((res, rej) => {
+    if (!inFrame) return rej(new Error("호스트 없음"));
+    const id = nextId++; pending.set(id, { res, rej }); post({ jsonrpc: "2.0", id, method, params });
+    setTimeout(() => { if (pending.has(id)) { pending.delete(id); rej(new Error(`시간 초과 ${method}`)); } }, timeout);
+  });
+  return { inFrame, request, notify: (method, params) => post({ jsonrpc: "2.0", method, params }), on: (m, h) => (handlers[m] = h) };
+})();
+window.__boot = { csp: [] };
+document.addEventListener("securitypolicyviolation", (e) => window.__boot.csp.push(`${e.effectiveDirective} ← ${String(e.blockedURI).slice(0, 40)}`));
+const say = (t) => { document.getElementById("app").innerHTML = `<div class="loading">${t}</div>`; };
+function boot() {
+  if (!window.__tr || !window.__host || window.__booted) return;
+  const app = window.__tr._meta && window.__tr._meta["freewill/app"];
+  if (!app || !app.js) { say("보드 내용이 같이 오지 않았음 — 데모 서버가 예전 판이면 이 대화를 새로 열어 주세요"); return; }
+  window.__booted = true;
+  document.getElementById("app-css").textContent = app.css || "";
+  // ① 스크립트 요소로 넣기 → ② 안 되면 Function 으로 → ③ 둘 다 막히면 이유를 보여 준다
+  window.__appReady = false;
+  const s = document.createElement("script"); s.textContent = app.js + "\n;window.__appReady = true;"; document.body.appendChild(s);
+  setTimeout(() => {
+    if (window.__appReady) return;
+    try { new Function(app.js)(); window.__appReady = true; }
+    catch (e) { say(`보드 내용을 띄우지 못했음 — ${String(e.message || e).slice(0, 80)}<br>${window.__boot.csp.join("<br>")}`); }
+  }, 300);
+}
+Bridge.on("ui/notifications/tool-result", (p) => { window.__tr = p; boot(); });
+Bridge.on("ui/notifications/tool-input", () => {});
+Bridge.on("ui/resource-teardown", () => ({}));
+(async () => {
+  if (!Bridge.inFrame) { say("채팅 안에서 열리는 보드입니다"); return; }
+  try {
+    window.__host = await Bridge.request("ui/initialize", { appInfo: { name: "freewill-board", version: "0.4.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" }, 8000);
+    Bridge.notify("ui/notifications/initialized", {});
+  } catch (e) { window.__host = { hostInfo: { name: `연결 실패(${e.message})` } }; }
+  boot();
+  new ResizeObserver(() => Bridge.notify("ui/notifications/size-changed", { height: Math.ceil(document.documentElement.scrollHeight) })).observe(document.body);
+})();
+</script>
+</body>
+</html>
