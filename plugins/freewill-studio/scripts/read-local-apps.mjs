@@ -408,4 +408,27 @@ if (which === "all" || which === "seedance") sections.push(await seedance());
         "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
   ]);
 }
+// 채팅 안 보드(12/2) — 이 PC 에 깔렸는지 · 켜졌는지를 Claude · Codex 설정에서 읽어 알린다(읽기만). 이 스크립트는 늘 최신본이 내려가므로,
+// 앱이 옛 커넥터 안내를 들고 있는 대화에서도 에이전트가 이걸 보고 보드를 깔거나 켜자고 할 수 있다(사용자 "보드 불러와"를 못 알아들은 일).
+{
+  const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
+  const ID = "freewill-studio-dev@freewill-dev";
+  let claude = "안 깔림";
+  if (read(path.join(os.homedir(), ".claude", "plugins", "installed_plugins.json")).includes(`"${ID}"`)) {
+    let on = true; try { const s = JSON.parse(read(path.join(os.homedir(), ".claude", "settings.json")) || "{}"); if (s.enabledPlugins && s.enabledPlugins[ID] === false) on = false; } catch {}
+    claude = on ? "켜짐" : "꺼짐";
+  }
+  let codex = "안 깔림";
+  const cfg = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).replace(/\r\n/g, "\n");
+  const at = cfg.indexOf(`[plugins."${ID}"]`);
+  if (at >= 0) { const body = cfg.slice(at).split("\n[")[0]; codex = /enabled\s*=\s*false/.test(body) ? "꺼짐" : "켜짐"; }
+  sections.push([
+    "## 채팅 안 보드(프리윌 보드)",
+    `- 이 PC: Claude ${claude} · Codex(GPT) ${codex}`,
+    "- 사용자가 '보드 띄워 · 불러와 · 열어'라고 하면 이 보드다(시댄스 카드 목록 등으로 짐작하지 않는다). 결과를 보여 줄 때도 보드가 먼저다.",
+    "- 이 대화에 이름이 freewill_board 로 끝나는 도구가 있으면 그걸로 띄운다. 없으면 지금 앱이 위에서 '꺼짐'이면 켤지, '안 깔림'이면 깔지 한 줄로 묻고 " +
+      "freewill_guide(topic=\"board\") 대로 한다(그 topic 이 안 받아지면 https://github.com/productionkhu-tech/freewill-studio-mcp/blob/main/BOARD.md). " +
+      "'켜짐'인데 도구가 없으면 이 대화가 켜기 전에 열린 것 — 새 대화(GPT 는 앱을 한 번 껐다 켜고)를 열어 달라고 한다.",
+  ]);
+}
 console.log([`# 이 PC 의 앱 (${stamp} 읽음)`, "", ...sections.map((s) => s.join("\n")).join("\n\n").split("\n")].join("\n"));
