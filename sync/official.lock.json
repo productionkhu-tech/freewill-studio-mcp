@@ -595,7 +595,7 @@
     }
   },
   "held": {
-    "nano-banana": "a53e0a0ea77161e278f7da97206ba7579cfd2d403ec2025c65514c75877731cb"
+    "nano-banana": "6bbe2dcc64505ce2600a1e60b82a4f0aaefabea5c4f78771d0bb3448123a9eab"
   },
   "known": {
     "https://arkdocs-en.tos-ap-southeast-1.volces.com/skills/": [
@@ -733,6 +733,7 @@
     "seedream-4-0-5-0-prompt-guide",
     "seedream-5-0-pro",
     "seedream-5-0-pro-editing-guide",
-    "seedream-5-5"
+    "seedream-5-5",
+    "use-seedance-plugin"
   ]
 }
