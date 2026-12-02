@@ -4,15 +4,6 @@
       "type": "http",
       "url": "https://freewill-mcp.production-khu.workers.dev/mcp",
       "oauth_resource": "https://freewill-mcp.production-khu.workers.dev/mcp"
-    },
-    "freewill_board": {
-      "command": "node",
-      "args": [
-        "-e",
-        "const fs=require(\"fs\"),p=require(\"path\"),os=require(\"os\"),u=require(\"url\");const c=[p.join(process.cwd(),\"board\",\"server.mjs\")];const b=p.join(process.env.CODEX_HOME||p.join(os.homedir(),\".codex\"),\"plugins\",\"cache\",\"freewill\",\"freewill-studio\");try{for(const v of fs.readdirSync(b).sort((x,y)=>y.localeCompare(x,undefined,{numeric:true})))c.push(p.join(b,v,\"board\",\"server.mjs\"))}catch{}const f=c.find((x)=>fs.existsSync(x));if(!f){console.error(\"프리윌 보드 서버를 못 찾음: \"+c.join(\" | \"));process.exit(1)}import(u.pathToFileURL(f).href);"
-      ],
-      "startup_timeout_sec": 20,
-      "tool_timeout_sec": 180
     }
   }
 }

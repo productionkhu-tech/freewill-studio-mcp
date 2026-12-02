@@ -84,20 +84,11 @@
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
-## 채팅 안 검수 보드 (`plugins/freewill-studio/board/` · `hooks/` · `skills/freewill-board/`, 2026-12-03 개발판에서 옮김)
+## 채팅 안 검수 보드 — 아직 공식에 넣지 않음
 
-- 로컬 MCP 서버(작업 폴더의 이미지 · 영상을 채팅 안 MCP 앱 화면으로). Codex 는 `.codex-mcp.json` 의 `freewill_board`, Claude 는 `.claude-plugin/plugin.json` 의 `board`.
-  **Claude 용 plugin.json 에는 커넥터를 넣지 않는다** — Claude 는 커넥터를 계정 설정에 따로 둬서, 넣으면 같은 도구가 두 번 잡힌다.
-- **설치 뒤 사용자 할 일 0 — 새 대화마다 최신**(사용자 12/2): 화면(`app.js` · `app.css`)은 보드를 띄울 때마다 이 저장소 main 에서 받고,
-  서버 속(`board/logic.mjs` · `board/board.html` · `scripts/make-review.mjs` · `hooks/hook-logic.mjs`)은 껍데기(`board/live.mjs`)가 새 대화마다
-  `board/live.json` 의 **ed25519 서명을 확인한 뒤** 받는다. 서명 · 내용이 안 맞거나 못 받으면 전에 받은 판 → 설치된 판(대화는 안 막힘).
-- **위 서버 속(`make-review.mjs` 포함)을 고치면 `node tools/sign-live.mjs` 로 서명하고 같은 커밋에 `live.json` 을 넣는다.** 비밀 열쇠는 관리 PC 의
-  `~/.freewill-studio/signing/`(저장소에 절대 안 넣음). 서명 없이 올리면 팀원은 전에 받은 판에 머문다(안전하지만 안 퍼짐) — Actions `check-board-sign` 이 실패로 알린다.
-- **껍데기(`board/server.mjs` · `board/live.mjs` · `hooks/board-hook.mjs` · `hooks/hooks.json` · `.codex-mcp.json` · `.claude-plugin/plugin.json`)는 바꾸지 않는다** —
-  사용자 PC 에선 플러그인 업데이트가 있어야 퍼진다. 꼭 바꿔야 하면 live.mjs 의 SHELL 을 올리고 `sign-live.mjs --shell`.
-- 시험: `node tools/live-test.mjs`(껍데기 12개) · `node plugins/freewill-studio/board/server.mjs --http-only --port 7981` → `/sim?claude=1&forceC=1&real=1&qa=1&work=<시험 폴더>`
-  · `/sim?codex=1&qa=1&work=…`(브라우저 창 폭 0 이면 거짓 실패 — 크기를 정하고). 보드 개발 · 시험은 개발판 저장소(freewill-studio-mcp-dev)에서 먼저 하고 여기로 옮긴다.
-- 보드는 스스로 채팅에 글을 보내지 않는다(사람이 누를 때만). 파일을 바꾸는 `freewill_board_apply` 는 화면이 못 부른다(모델 전용).
+보드(작업 폴더 결과를 채팅 안에 띄우는 로컬 MCP 앱)는 개발판 저장소(`freewill-studio-mcp-dev`)에서만 시험한다. 12/2~3 이 저장소에 넣었다가 뺐다(사용자 12/3 —
+"힉스필드처럼 커넥터 연결만으로 다 되는 게 아니라 Node · ffmpeg · 플러그인 설치 · 승인을 요구해서 쓰다가 오류 날 듯").
+설치 · 권유 문구(SETUP · GUIDE · read-local-apps · 커넥터 안내)도 넣지 않는다 — 다시 넣을 땐 사용자와 먼저 정한다.
 
 ## 로컬 앱 읽기 (`plugins/freewill-studio/scripts/read-local-apps.mjs`)
 
