@@ -408,4 +408,21 @@ if (which === "all" || which === "seedance") sections.push(await seedance());
         "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
   ]);
 }
+// 채팅 안 보드(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록) — 깔렸는지 설정 파일만 읽는다.
+// 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성하면 결과를 처음 보여 줄 때 보드가 자연스럽게 깔리게 하는 자리다
+// (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 보드 설치로 · 말할 때마다 '보드 확인할게요' 하지 않기"). 보드 설치는 지금 Windows 만.
+if (process.platform === "win32") {
+  const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
+  const app = fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"));
+  let claude = false;
+  try { claude = !!JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers?.["freewill-board"]; } catch {}
+  const codex = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).includes("[mcp_servers.freewill_board]");
+  sections.push([
+    "## 채팅 안 보드",
+    `- 이 PC: ${app ? `깔림 — Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}` : "안 깔림"}`,
+    "- 이 대화에 이름이 freewill_board 로 끝나는 도구가 있으면 결과는 그걸로 보여 준다. 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
+    "- 도구가 없고, 위가 '안 깔림'이거나 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
+    "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
+  ]);
+}
 console.log([`# 이 PC 의 앱 (${stamp} 읽음)`, "", ...sections.map((s) => s.join("\n")).join("\n\n").split("\n")].join("\n"));
