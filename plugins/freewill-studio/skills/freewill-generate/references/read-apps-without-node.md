@@ -226,16 +226,18 @@ $m = Get-SD "/api/agent/manual"      # 앱이 낸 사용 설명서 — $m.text �
    `billing` 이 비었으면 설정 패널 맨 위에서 과금 프로젝트를 고르게 하고 멈춘다. `composer` 가 false 면 갤러리 화면이다.
    `allowedModels` 는 그 과금 프로젝트로 지금 쓸 수 있는 모델이다. `fourK25` 는 2.5 4K 권한(시댄스 26.11.1801~, 크레딧 시트 F열 '2.5 4K 허용') —
    사용자가 4K 를 말했는데 `True` 가 아니면 보내지 않고 1080p 로 할지 묻는다(낮춰 보내지 않는다). 4K 를 보내기 직전마다 다시 읽는다(시트에서 끌 수 있다).
-2. **`$m.text` 가 설정의 정답이다**(모델·모드·값 범위·레퍼런스 상한·사용법). 보내기 직전에는 기억한 버전이 그대로인지 본다:
+2. **`$m.text` 가 설정의 정답이다**(모델·모드·값 범위·레퍼런스 상한·사용법). 레퍼런스가 그 모드의 상한을 넘으면 보내지 않는다(앱은 2.0 편집에
+   영상을 둘 주면 말없이 앞의 것을 버린다). 보내기 직전에는 기억한 버전이 그대로인지 본다:
    `(Get-SD "/api/agent/status?manual=$([uri]::EscapeDataString($m.version))").manualStale` 이 `True` 면 앱이 업데이트된 것 — `$m` 을 다시 읽고 설정과
    확인 카드를 다시 맞춘다.
 3. 확인 카드에 `$s.project` · `$s.billing` 을 보여주고 답을 받은 뒤, 작업마다 넣고 앱이 받을 때까지 기다린다:
    ```powershell
    $prompt = [IO.File]::ReadAllText("C:\경로\cut_01.txt")       # 프롬프트 전문 — Get-Content 그대로 넣지 않는다(위 '글은 [string]')
    $job = Send-SD "/api/agent/jobs" @{ manual = $m.version; name = "cut_01"; prompt = $prompt; project = $s.project; billing = $s.billing
+     # mode — 지침대로 사용자에게 물어 정한 값(아래는 레퍼런스→영상 예 — 베끼지 않는다)
      settings = @{ model = "dreamina-seedance-2-5-260628"; mode = "multimodal_reference"; ratio = "16:9"; duration = 10
                    resolution = "720p"; draft = $true; output_count = 1; generate_audio = $true }
-     refs = @("C:\경로\a.png", @{ path = "C:\경로\b.png"; role = "reference_image" }) }
+     refs = @("C:\경로\a.png", "C:\경로\b.png") }   # role 은 첫·끝 프레임 모드의 first_frame · last_frame 만
    if (-not $job.id) { $job.error }   # stale 이면 "앱이 업데이트됐습니다" — 2번처럼 설명서부터 다시
    do { Start-Sleep -Seconds 2; $j = Get-SD "/api/agent/jobs/$($job.id)" } while ($j.status -in "pending", "taken")
    ```

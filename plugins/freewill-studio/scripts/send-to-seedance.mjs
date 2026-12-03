@@ -60,15 +60,16 @@
 //     작업마다 "scene": "S010", "cut": "C0010" → <작업>\03_video_draft\S010\C0010\ABC_S010_C0010_V001_480.mov (480 은 03 초안, 그 밖의 해상도는
 //              04_video_final — 번호는 그 컷에서 이어서, 꼬리는 해상도) · 에셋은 "asset": "character|location|prop|reference"(인물 · 로케이션 · 프랍 · 참고도 됨)
 //              여러 컷을 한 번에 뽑은 영상은 첫 컷에 두고 "covers": "C0010~C0040", A/B안은 "version": "A" (목록에 남김)
-//     "defaults": { "model": "dreamina-seedance-2-5-260628", "mode": "multimodal_reference",
+//     mode 는 지침대로 사용자에게 물어 정한 값을 적는다 — 아래 견본의 mode 를 베끼지 않는다(그림 장수 · 견본으로 레퍼런스→영상으로 쏠리지 않게)
+//     "defaults": { "model": "dreamina-seedance-2-5-260628", "mode": "<물어서 정한 mode>",
 //                   "ratio": "16:9", "duration": 10, "resolution": "720p", "draft": true,
 //                   "output_count": 1, "generate_audio": true, "output_format": "mov" },
 //     "jobs": [
-//       { "name": "cut_01", "prompt": "The woman in [Image 1] walks ...",
+//       { "name": "cut_01", "prompt": "The woman in [Image 1] walks ...", "mode": "multimodal_reference",
 //         "refs": [{ "path": "C:/path/a.png", "why": "her face and coat only — the pose comes from the text" }] },
 //       { "name": "cut_02", "prompt": "...", "mode": "image_to_video_first_last",
 //         "refs": [{ "path": "C:/a.png", "role": "first_frame", "why": "…" }, { "path": "C:/b.png", "role": "last_frame", "why": "…" }] },
-//       { "name": "cut_03", "prompt": "The actor in [Image 1] ...",
+//       { "name": "cut_03", "prompt": "The actor in [Image 1] ...", "mode": "multimodal_reference",
 //         "refs": [{ "asset": "asset-20260410114236-8cdfz", "type": "image", "why": "…" }] }
 //     ]
 //   }
@@ -365,7 +366,7 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     }
     // 대사 표시는 { } — 엘리먼트 멘션 @{이름} 은 대사가 아니다
     const talks = /(^|[^@])\{[^}\n]+\}|\b(says|said|asks|whispers|shouts|speaks|replies|calls out|sings)\b/i.test(p);
-    if (!talks && !(/\bno (dialogue|narration|speech|voice-?over)\b/i.test(p) && /\b(subtitles?|on-screen text|captions?)\b/i.test(p))) {
+    if (!EDIT_LIKE(mode, omniTask) && !talks && !(/\bno (dialogue|narration|speech|voice-?over)\b/i.test(p) && /\b(subtitles?|on-screen text|captions?)\b/i.test(p))) {
       house.push("대사 없는 장면 제약이 없다 — 공식대로 'No dialogue or narration; mouths stay naturally closed. No subtitles or on-screen text.' 를 넣는다" +
         "(음악도 없으면 seedance-quality 3절 무음 문장 — 이 제약이 들어 있다)");
     }
@@ -386,8 +387,25 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       }
     }
   }
+  // 영상 편집 · 연장 — 공식 가이드(sd25-pe 'Video Editing Template' · 'Forward/Backward Extension', sd2-pe 3절)가 꼭 넣으라는 문장(12/3 점검)
+  if (/seedance/.test(model || "") && EDIT_LIKE(mode, omniTask) && lang !== "ko") {
+    if (mode === "edit_video" || omniTask === "edit") {
+      if (!EDIT_VERB.test(bare)) house.push("편집인데 무엇을 바꾸는지가 없다 — 'Edit [Video 1], changing only <바꿀 것> to <바뀐 모습>' 처럼 편집 동사(edit · add · remove · replace · change)로 쓴다. 바뀐 모습만 묘사하면 새로 만드는 작업이 된다(공식 가이드)");
+      if (!SCOPE_CLOSE.test(bare)) house.push("편집인데 범위를 닫는 문장이 없다 — 공식 가이드는 늘 넣는다: 'Except for the objects explicitly modified above, all other visible characters, props, and background elements in [Video 1] remain unchanged and are not to be replaced or removed.'");
+      const vids = j.refs.filter((r) => refKind(r) === "Video").length;
+      if (mode === "edit_video" && vids > 1 && !/\[Video \d+\]/.test(bare.split(/(?<=[.!?])\s|\n/)[0] || "")) house.push(`편집 영상이 ${vids}개다 — 첫 문장에서 고칠 원본 하나를 [Video N] 으로 지목한다(결과 비율 · 길이는 그 영상을 따른다). 나머지는 가져올 것만 한 줄씩`);
+    } else {
+      if (!EXTEND_DIR.test(bare)) house.push("연장인데 방향이 없다 — 'Extend [Video 1] forward.'(끝 뒤에 이어 붙임) 또는 'Extend [Video 1] backward.'(시작 앞에 붙임)로 쓰고 이어질 내용을 쓴다. 2.0 에서 영상 여럿을 잇는 것은 '[Video 1], <전환>, followed by [Video 2]'");
+      if (/seedance-2-5/.test(model || "") && !SINGLE_INSTANCE.test(bare)) house.push("연장인데 '같은 대상 하나' 문장이 없다 — 공식 가이드(sd25-pe)는 꼭 넣는다: 'The same subject must remain the same continuous object throughout, without duplication or splitting.' (인물 · 물건이 둘로 갈라지는 것 막기)");
+    }
+  }
   return { hard: [...new Set(out)], house: [...new Set(house)] };
 }
+const EDIT_LIKE = (mode, omniTask) => mode === "edit_video" || mode === "extend_video" || omniTask === "edit" || omniTask === "extend";
+const EDIT_VERB = /\b(?:edit(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|recolou?r(?:s|ed|ing)?|eras(?:e|es|ed|ing)|insert(?:s|ed|ing)?|turn(?:s|ed|ing)?\b[^.\n]{0,40}\binto)\b/i;
+const SCOPE_CLOSE = /\bremain(?:s)?\s+(?:unchanged|as in|the same|untouched|intact)|\bstay(?:s)?\s+(?:unchanged|the same|as in|untouched)|\b(?:everything|all) else\b|\ball other\b[^.\n]{0,120}\b(?:unchanged|remain|as in|untouched)|\bremove all other\b|\bdo not (?:modify|change|alter|touch)\b|\bkeep(?:s|ing)?\b[^.\n]{0,80}\b(?:unchanged|as (?:is|in)|the same|untouched|intact)\b/i;
+const EXTEND_DIR = /\b(?:forwards?|backwards?)\b|\bfollowed by\b/i;
+const SINGLE_INSTANCE = /\bsame continuous (?:object|subject|instance)|\bwithout (?:duplication|being duplicated)|\bnot (?:be )?(?:duplicated|split)\b/i;
 
 // 논리 점검(references/prompt-logic.md) 중 글로 짚을 수 있는 것 — 막지 않고 "확인할 것"으로 보여 준다
 // (발에서 얼굴로 틸트업하는 컷, 박자 맞춘 빠른 편집처럼 맞는 경우가 있다).
@@ -1362,6 +1380,9 @@ async function main() {
     else if (st.output_format !== undefined) out.push(`${st.model} 은 출력 형식을 고를 수 없다 — output_format 을 뺄 것`);
     // 모드와 안 맞는 첫 · 끝 프레임 표시는 앱이 조용히 무시한다 — 일반 레퍼런스로 나가거나 첫 프레임이 되어 그대로 과금된다
     const roles = j.refs.filter((r) => r.role).map((r) => r.role);
+    // role 은 첫 · 끝 프레임 표시만 — 앱은 그 밖의 값(reference_image · 오타)을 확인 없이 받고 모드로 다시 정한다(12/3 앱 점검)
+    const odd = [...new Set(roles.filter((r) => r !== "first_frame" && r !== "last_frame"))];
+    if (odd.length) out.push(`refs 의 role(${odd.join(", ")})은 쓰지 않는 값이다 — role 은 first_frame · last_frame 만(레퍼런스는 role 없이 순서가 [Image N])`);
     const frameMode = omni ? st.omniTask === "image_to_video" : FRAME_MODES.includes(st.mode);
     if (roles.length && !frameMode) out.push(`refs 의 role(${roles.join(", ")})은 첫·끝 프레임 모드에서만 쓰인다 — 지금 ${omni ? st.omniTask : st.mode}. 모드를 바꾸거나 role 을 뺄 것`);
     if (frameMode && !omni && st.mode === "image_to_video_first" && roles.includes("last_frame")) out.push("첫 프레임 모드에 last_frame 을 넣었다 — 앱은 그 그림을 첫 프레임으로 쓴다. image_to_video_first_last 로 바꾸거나 first_frame 으로");

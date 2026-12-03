@@ -185,7 +185,7 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
 
 1. **프롬프트 본문은 영어.** 공식 스킬의 "Match the user's output language" 는 따르지 않는다. 대사·화면(그림) 속 글자만
    그 언어 그대로 따옴표 안에 쓴다 — 예: `She whispers "괜찮아" in Korean.` 사용자가 읽을 한국어는 확인 카드의 요약에
-   쓴다. 카드를 한국어로 만들려고 프롬프트를 번역하지 않는다. 사용자가 한국어 프롬프트를 원할 때만 작업에
+   쓴다. 사용자가 한국어 프롬프트를 원할 때만 작업에
    `"prompt_language": "ko"`.
 2. **레퍼런스는 앱 표기로** — `[Image N]` · `[Video N]` · `[Audio N]` (대괄호, 띄어 씀). 공식 스킬의 `@Image1` 은 이걸로
    바꿔 쓴다. 번호는 refs 에 넘긴 순서대로 종류별로 센다. 어셋 라이브러리 엘리먼트는 `@{이름}` (레퍼런스→영상·영상 편집만).
@@ -194,22 +194,20 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
 
    | 시댄스 mode (Omni omniTask) | 그림을 묶는 방법 | 프롬프트에 쓸 것 | 쓰지 않을 것 |
    |---|---|---|---|
-   | `text_to_video` (`text_to_video`) | — | 장면·동작·카메라·소리 | `[Image N]` |
+   | `text_to_video` (`text_to_video`) | — | 그림이 없으니 인물(나이·얼굴·옷)·공간·빛·동작·카메라·소리를 다 글로. 여러 컷에 같은 인물이면 레퍼런스로 | `[Image N]` |
    | `image_to_video_first` (`image_to_video`) | refs `role: first_frame` — 카드에 '시작 프레임' | 그 장면에서 이어지는 동작·카메라·소리. 첫 장면 모습을 길게 다시 묘사하지 않는다 | `[Image N]`, 공식 스킬의 `Use @ImageN as the first frame.` — 앱이 role 로 넘긴다(BytePlus API 가이드도 role 우선) |
    | `image_to_video_first_last` (`image_to_video`) | `role: first_frame` · `last_frame` | 처음에서 끝까지 무엇이 어떻게 바뀌는지 | `[Image N]` |
    | `multimodal_reference` (`reference_to_video`) | refs 순서 = `[Image N]` → 앱이 알약으로 바인딩 | 대상마다 한 줄 — 무엇인지 + 그 그림에서 쓸 것(생김새·재질·빛). 구도는 글로 쓴다(seedance-prompting 2절) · 그 컷에 안 나오는 대상의 그림은 넣지 않는다 | 한 줄에 여러 대상 묶기, "matching the camera position of [Image N]" 처럼 구도를 그림에 맡기기 |
-   | `edit_video` (`edit`) | 고칠 원본 하나를 첫 문장에서 `[Video N]` 으로 지목. 2.5 는 영상 여럿 — 나머지는 가져올 것 한 줄씩(app-rules) | 편집 동사(edit · add · remove · replace · change) + 바꿀 것과 그대로 둘 것. Omni 는 앱이 `[Video N]` 을 지우므로 "the source video" 로 | 길이·비율(자동) |
-   | `extend_video` (`extend`) | 이을 원본 하나 `[Video N]`. 2.5 는 영상 · 그림을 더 넣어 새 구간에 쓸 것만 | extend forward / backward · continue + 이어질 내용. Omni 는 "the source video" 로 | — |
+   | `edit_video` (`edit`) | 고칠 원본 하나를 첫 문장에서 `[Video N]` 으로 지목. 2.5 는 영상 여럿 — 나머지는 가져올 것 한 줄씩(app-rules) | 편집 동사(edit · add · remove · replace · change) + 바꿀 것과 그대로 둘 것 + 범위 닫는 문장(sd25-pe, 점검이 봄). Omni 는 "the source video" 로 | 길이·비율(자동), '대사 없음' |
+   | `extend_video` (`extend`) | 이을 원본 하나 `[Video N]`. 2.5 는 영상 · 그림을 더 넣어 새 구간에 쓸 것만 | extend forward(끝 뒤) / backward(시작 앞) + 이어질 내용 + 2.5 는 '같은 대상 하나' 문장(sd25-pe, 점검이 봄). Omni 는 "the source video" 로 | '대사 없음' 문장 |
 
-4. **"이 그림으로" 는 두 가지다.** 그 그림이 영상의 첫 장면 그대로면 첫 프레임, 그림 속 인물·대상·분위기를 따라 새
-   장면을 만들면 레퍼런스→영상. 사용자가 "레퍼런스로" 라고 하면 레퍼런스다. 애매하면 선택지로 묻는다 — 그림 장수로
-   정하지 않는다.
+4. **"이 그림으로" 는 두 가지다** — 그 그림이 첫 장면 그대로면 첫 프레임, 그림 속 인물·대상을 따라 새 장면이면
+   레퍼런스→영상. 애매하면 선택지로 묻는다(그림 장수로 정하지 않는다).
 5. **여러 컷도 한 컷씩 그 장면 내용으로 쓴다 — 프롬프트를 코드 틀로 찍어내지 않는다.** 공통 문장을 끼워 넣거나 정규식으로
-   한꺼번에 바꾸면 장면별 목표·끝 상태가 빠지고 "architecture or furniture" 같은 틀 문구가 남는다(10/12 알파젠 10케이스).
+   한꺼번에 바꾸면 장면별 목표·끝 상태가 빠지고 "architecture or furniture" 같은 틀 문구가 남는다.
    장면마다 목표(주 대상·주 사건), 레퍼런스 역할(그 그림에서 쓸 것만 구체적으로 — 인물 시트는 "시트의 배경·패널 배치는
    쓰지 않음"까지), 첫 프레임·끝 프레임, 대사가 없으면 "No dialogue or narration … No subtitles or on-screen text" 를 그 장면
-   내용으로 채운다(형식은 `seedance-prompting.md` 3절). 시댄스 2.5 는 보내기 스크립트가 이것들과 '여러 작업의 같은 목표 문장',
-   소수 초·길이를 넘는 타임코드·구도를 그림에 맡긴 문장을 점검해 걸리면 보내지 않고, 컷 수·클로즈업과 전신의 모순은 "확인할 것"으로 짚는다.
+   내용으로 채운다(형식은 `seedance-prompting.md` 3절). 시댄스 2.5 는 보내기 스크립트가 이것들을 점검해 걸리면 보내지 않는다.
 
 ## 5. 확인 카드
 
