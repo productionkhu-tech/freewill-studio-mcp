@@ -101,7 +101,12 @@
   `freewill_send`(보드 화면 붙음)가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
   작업 폴더 · 코드 · 씬/컷이 없으면 채운다(`문서\프리윌 작업\날짜_주제` · FW · S010 다음 컷, 대화마다 따로 = 세션 상태 autoWork). 진행은 스크립트가 `FREEWILL_STATUS_FILE` 에 jsonl 로 적고
   보드가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽어 '만드는 중' · '실패' 카드. 보드가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 이거나 `--no-board` 만).
-  시험: 가짜 보내기 스크립트로 `__fwFile` 을 바꿔 끼워 logic.mjs 를 직접 부른다(12/3 11개 통과 — 작업 폴더 자동 · 만드는 중 → 결과 · 멈춤 까닭 · 다시 보내면 같은 컷 · 한 작업만 실패).
+  시험: `node tools/send-board-test.mjs`(가짜 홈 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림, 12/3 15개).
+- **단계 도구(12/3 — 힉스필드 · 매그니픽 조사 보고서대로)** — 사용자 "단계/서버화 · 지침은 순서대로". 단계마다 도구 하나, 결과는 데이터 + `next`(다음 도구) · `recovery`(막히면 바로 부를 도구):
+  커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → 보드 `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
+  → `freewill_guide` → `freewill_estimate` → `freewill_send`(보드 화면) → `freewill_wait`(최대 55초, all_terminal · poll_after_seconds) → `freewill_board` · `_apply`.
+  표 승인 안내(recovery → freewill_ticket)는 스크립트가 낸 줄이고 그 번호가 이 PC 의 `ticket-ask.json` 것일 때만. 공유 서버를 멈추지 않게 새 도구의 자식 프로세스는 비동기(runAsync) —
+  옛 spawnSync(make-review --board-json · ffprobe · --apply)는 아직 그대로(나중에 바꿀 것). GUIDE 는 단계마다 **도구:** · **보드 없으면:** 줄로 시작(단계 번호 0~9 는 그대로 — 다른 문서 · 스크립트가 가리킴).
 - 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
   화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.

@@ -61,7 +61,8 @@ const SCRIPTS = {
 
 const INSTRUCTIONS = [
   "프리윌 스튜디오 MCP — 프리윌루전 사내 나노바나나(이미지)·시댄스(영상) 생성 도우미.",
-  "이미지·영상을 만들거나 그 프롬프트를 쓰고 다듬는 일을 맡으면, 먼저 freewill_guide(topic=\"start\") 를 불러 그 절차를 그대로 따른다.",
+  "이미지·영상을 만들거나 그 프롬프트를 쓰고 다듬는 일을 맡으면, 먼저 freewill_start(= freewill_guide(topic=\"start\")) 를 불러 그 단계 순서대로 따른다 —",
+  "이 PC 에 보드 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓴다(보내기는 freewill_send 로만 — 보드가 같이 뜬다).",
   "지침 안의 파일 경로는 freewill_guide·freewill_script 로 받는다. 지침의 프롬프트 쓰는 법은 사용자가 아무 말 안 했을 때의 기본값이다 —",
   "사용자가 자기 프롬프트·다른 형식을 주거나, 같은 일을 하는 개인 스킬이 설치돼 있으면(이름을 안 불러도) 프롬프트는 그걸 따른다. 그래도 팀·프로젝트는 사람이 고르고(에이전트가 짐작해 넣지 않는다), 보내기 전 확인 카드를 받고,",
   "생성은 사용자가 띄워 둔 앱으로 보낸다는 규칙은 그대로다.",
@@ -86,7 +87,29 @@ const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub �
 
 `;
 
+// 시작(12/3 — 매그니픽 magnific_start 처럼 "먼저 부른다" 한 곳): 시작 지침(단계 순서) + 단계마다 부를 도구 표
+const START_STEPS = [
+  { step: 1, what: "무엇을 만드는지 파악", tools: [] },
+  { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "보드(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
+  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex)"] },
+  { step: 4, what: "프롬프트", tools: ["freewill_models(model)", "freewill_guide(topic)"] },
+  { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "보드", fallback: "send-to-*.mjs --dry-run" },
+  { step: 6, what: "보내기 · 기다리기(보드가 같이 뜸)", tools: ["freewill_send", "freewill_wait"], where: "보드", fallback: "send-to-*.mjs(보드가 없을 때만)" },
+  { step: 7, what: "검수 · 고치기", tools: ["freewill_board", "freewill_board_apply"], where: "보드" },
+];
+const START_TOOL = {
+  name: "freewill_start",
+  title: "프리윌 스튜디오 시작",
+  description:
+    "맨 먼저 부른다(대화마다 한 번) — 사용자가 나노바나나 · 시댄스로 이미지 · 영상을 만들거나, 그 프롬프트를 쓰고 다듬으려 할 때. " +
+    "시작 지침(1~9단계 순서 · 지킬 것)과 단계마다 부를 도구 표를 준다. 이 PC 에 보드 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓰고, " +
+    "없으면 지침의 '보드 없으면' 길. freewill_guide(topic=\"start\") 와 같은 내용.",
+  inputSchema: { type: "object", properties: { part: { type: "integer", minimum: 1, description: "긴 문서는 나눠서 준다 — 응답 끝에 다음 part 가 적혀 있으면 이어서(기본 1)" } } },
+  annotations: { readOnlyHint: true, openWorldHint: false },
+};
+
 const TOOLS = [
+  START_TOOL,
   {
     name: "freewill_guide",
     title: "프리윌 스튜디오 지침",
@@ -287,6 +310,10 @@ function paginate(text, part) {
 }
 
 async function callTool(name, args, env, props) {
+  if (name === "freewill_start") {
+    const r = await callTool("freewill_guide", { topic: "start", ...(args?.part ? { part: args.part } : {}) }, env, props);
+    return r?.isError ? r : { ...r, structuredContent: { ...(r.structuredContent || {}), steps: START_STEPS } };
+  }
   if (name === "freewill_guide") {
     const topic = String(args?.topic || "");
     const map = await guideMap();

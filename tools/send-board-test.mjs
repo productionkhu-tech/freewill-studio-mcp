@@ -1,0 +1,63 @@
+import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { pathToFileURL } from "node:url";
+// 보내기 = 보드 시험(12/3) — 가짜 홈(사용자 폴더 · 문서) · 가짜 보내기 스크립트로 logic.mjs 의 freewill_estimate · freewill_send · freewill_wait 를 직접 부른다.
+// 진짜 앱 · 진짜 사용자 폴더 · 커넥터를 건드리지 않는다. ffmpeg 가 있어야 썸네일 검사가 된다.   node tools/send-board-test.mjs
+import { fileURLToPath } from "node:url";
+const REPO_ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const TMP_ = fs.mkdtempSync(path.join(os.tmpdir(), "fw-send-fx-"));
+const FAKE_ = path.join(TMP_, "fake-send.mjs"); fs.writeFileSync(FAKE_, "// 가짜 보내기 스크립트 — 보드 freewill_send 시험용(앱 없이). 진행 기록(FREEWILL_STATUS_FILE)은 진짜 스크립트와 같은 약속.\n//   jobs.billing 이 \"STOP\" 이면 표 승인 필요로 멈춤 · 작업 이름에 \"fail\" 이 있으면 그 작업만 실패 · 나머지는 1.5초 뒤 그림을 작업 폴더에 놓음\nimport fs from \"node:fs\"; import path from \"node:path\";\nconst [file, ...rest] = process.argv.slice(2); const dry = rest.includes(\"--dry-run\");\nconst S = process.env.FREEWILL_STATUS_FILE || \"\";\nconst st = (o) => { if (S) fs.appendFileSync(S, JSON.stringify({ ...o, at: new Date().toISOString() }) + \"\\n\"); };\nconst j = JSON.parse(fs.readFileSync(file, \"utf8\"));\nif (process.env.FREEWILL_FROM_BOARD !== \"1\") { console.log(\"가드: 보드 밖에서 부름\"); process.exit(2); }\nst({ t: \"start\", app: \"nanobanana\", dry, work: j.work, jobs: j.jobs.map((x) => ({ name: x.name, scene: x.scene, cut: x.cut, asset: x.asset || \"\" })) });\nif (dry) { console.log(`확인 카드 — 과금 TA팀 · 테스트 · 모델 ${j.defaults?.model} · ${j.jobs.length}장 · 약 ${(0.018 * j.jobs.length).toFixed(3)} · 카탈로그 ${process.env.FREEWILL_CATALOG_FILE ? \"있음\" : \"없음\"}`); st({ t: \"end\", ok: true }); process.exit(0); }\nif (j.billing === \"STOP\") { const m = \"표 승인 필요 — freewill_ticket 도구를 request \\\"ab12-cd34-ef56-7890\\\" 로 부른 뒤 같은 명령을 다시 실행할 것.\"; console.log(m); st({ t: \"stop\", reason: m }); process.exit(1); }\nfor (const x of j.jobs) st({ t: \"job\", name: x.name, state: \"sent\" });\nconsole.log(\"앱에 넣음\", j.jobs.length);\nawait new Promise((r) => setTimeout(r, 1500));\nconst tsv = path.join(j.work, \"05_prompts\", \"review\", \"목록.tsv\");\nconst H = \"폴더\\t파일\\t작업\\t테이크\\t모델\\t원본\\t카드\\ttask\\t씬\\t컷\\t범위\\t안\\t해상도\\t받은 시각\\t받기\\t프롬프트\";\nif (!fs.existsSync(tsv)) fs.writeFileSync(tsv, H + \"\\n\");\nlet ok = true;\nfor (const x of j.jobs) {\n  if (/fail/.test(x.name)) { ok = false; st({ t: \"job\", name: x.name, state: \"failed\", reason: \"앱: 안전 필터에 걸림\" }); continue; }\n  const dir = path.join(j.work, \"02_images\", x.scene, x.cut); fs.mkdirSync(dir, { recursive: true });\n  const fname = `${j.code}_${x.scene}_${x.cut}_I001.png`; fs.copyFileSync(process.env.FAKE_IMG, path.join(dir, fname));\n  fs.appendFileSync(tsv, [`02_images/${x.scene}/${x.cut}`, fname, x.name, \"A\", j.defaults?.model || \"m\", \"\", \"\", \"\", x.scene, x.cut, \"\", \"\", \"2K\", new Date().toISOString(), \"\", \"\"].join(\"\\t\") + \"\\n\");\n  st({ t: \"job\", name: x.name, state: \"done\", files: [path.join(dir, fname)] });\n}\nst({ t: \"end\", ok }); console.log(\"끝\");\n");
+const IMG_ = path.join(TMP_, "fake.png"); fs.writeFileSync(IMG_, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAQ0lEQVR42u3OMQEAAAgDoK1/aJ3BHzlIQG0nZ27k5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5uZ2LcGmAbHxXcBaAAAAAElFTkSuQmCC", "base64"));
+const LOGIC = path.join(REPO_, "board-app", "board", "logic.mjs"), FAKE = FAKE_, IMG = IMG_;
+const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "fw-send-home-")); fs.mkdirSync(path.join(HOME, "Documents"));
+// 이 PC 의 스크립트가 낸 표 요청 번호(가짜) — 보드는 이 번호일 때만 freewill_ticket 을 바로 부르라고 한다
+fs.mkdirSync(path.join(HOME, ".freewill-studio"), { recursive: true }); fs.writeFileSync(path.join(HOME, ".freewill-studio", "ticket-ask.json"), JSON.stringify({ v: "x", code: "ab12cd34ef567890", at: Date.now() }));
+process.env.USERPROFILE = HOME; process.env.HOME = HOME; process.env.FAKE_IMG = IMG;
+const ROOT = path.resolve(path.dirname(LOGIC), "..");
+globalThis.__fwFile = (rel) => (rel.startsWith("scripts/send-to-") ? FAKE : path.join(ROOT, rel));
+process.chdir(HOME);
+const L = await import(pathToFileURL(LOGIC).href);
+const ok = (name, c, note = "") => console.log(`${c ? "✓" : "✗"} ${name}${note ? " — " + note : ""}`);
+const jobs = { defaults: { model: "seedream-5-0-flash", resolution: "2K", aspect: "1:1" }, jobs: [{ name: "shiba", prompt: "a shiba" }, { name: "corgi", prompt: "a corgi" }] };
+
+// 1) 확인 — 작업 폴더 · 코드 · 씬/컷 자동
+const e = await L.callTool("freewill_estimate", { app: "nanobanana", jobs, title: "강아지 시안" });
+const sc = e.structuredContent || {};
+ok("확인: 기본 작업 폴더를 문서\\프리윌 작업 아래에 만듦", sc.work && sc.work.includes(path.join(HOME, "Documents", "프리윌 작업")) && /강아지 시안/.test(sc.work), sc.work);
+ok("확인: 코드 FW · 씬/컷 채움 · 출력 그대로", sc.code === "FW" && /S010 C0010/.test(e.content[0].text) && /확인 카드/.test(e.content[0].text) && /카탈로그/.test(e.content[0].text), e.content[0].text.split("\n").slice(0, 4).join(" | "));
+// 2) 보내기 — 보드가 바로(만드는 중 카드)
+const s = await L.callTool("freewill_send", { app: "nanobanana", jobs, title: "강아지 시안" });
+const b = s._meta?.["freewill/board"];
+ok("보내기: 같은 대화는 같은 작업 폴더", s.structuredContent?.work && path.resolve(s.structuredContent.work) === path.resolve(sc.work), s.structuredContent?.work);
+ok("보내기: 보드 데이터가 붙음 + '만드는 중' 카드", b && b.takes.filter((t) => t.state === "running").length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
+ok("보내기: 결과 글", /보냄 — 2개 작업/.test(s.content[0].text), s.content[0].text.split("\n")[0]);
+// 3) 결과가 들어오면 카드가 진짜 그림으로 — freewill_wait 로 기다림
+const wt = await L.callTool("freewill_wait", { work: sc.work, send: s.structuredContent?.send?.id, timeout_seconds: 20 });
+ok("기다리기: 다 끝남 · 완료 2", wt.structuredContent?.all_terminal && /완료 2/.test(wt.content[0].text) && s.structuredContent?.next?.tool === "freewill_wait", wt.content[0].text.split(String.fromCharCode(10))[0]);
+const d = await L.callTool("board_data", { work: sc.work, light: true });
+const dd = d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent;
+const takes = dd?.takes || [];
+ok("결과 뒤: 만드는 중 없음 · 그림 2장", takes.filter((t) => t.state === "running").length === 0 && takes.filter((t) => t.thumb).length === 2, takes.map((t) => `${t.cut}:${t.state}`).join(","));
+// 4) 멈춤(표 승인) — 보드에 까닭 + 실패 카드
+const s2 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, billing: "STOP", jobs: [{ name: "husky", prompt: "a husky" }] }, title: "강아지 시안" });
+ok("멈춤: 표 승인 → 바로 부를 도구(freewill_ticket · 요청 번호)", s2.structuredContent?.recovery?.tool === "freewill_ticket" && s2.structuredContent.recovery.args.request === "ab12-cd34-ef56-7890", JSON.stringify(s2.structuredContent?.recovery || {}).slice(0, 120));
+ok("멈춤: 결과 글에 까닭 · send.failed", s2.structuredContent?.send?.failed && /표 승인 필요/.test(s2.content[0].text), s2.content[0].text.split("\n").slice(0, 2).join(" | "));
+ok("멈춤: 보드에 실패 카드(새 컷 C0030)", (s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "failed" && t.cut === "C0030"), (s2._meta?.["freewill/board"]?.takes || []).map((t) => `${t.cut}:${t.state}`).join(","));
+// 4b) 표 승인 뒤 다시 보냄 — 같은 컷(C0030) 그대로, 옛 '실패' 카드는 빠지고 '만드는 중'만
+const s2b = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "husky", prompt: "a husky" }] } });
+const t2b = s2b._meta?.["freewill/board"]?.takes || [];
+ok("다시 보냄: 같은 컷 · 옛 실패 카드 없음", t2b.some((t) => t.cut === "C0030" && t.state === "running") && !t2b.some((t) => t.state === "failed"), t2b.map((t) => `${t.cut}:${t.state}`).join(","));
+await new Promise((r) => setTimeout(r, 3000));
+// 5) 앱이 한 작업만 실패
+const s3 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "pug", prompt: "p" }, { name: "fail_cat", prompt: "c" }] } });
+await new Promise((r) => setTimeout(r, 3000));
+const d3 = (await L.callTool("board_data", { work: sc.work, light: true })); const t3 = (d3.structuredContent?.board || d3._meta?.["freewill/board"] || d3.structuredContent)?.takes || [];
+ok("한 작업 실패: 그 작업만 실패 카드(까닭), 나머지는 그림", t3.some((t) => t.state === "failed" && /안전 필터/.test(t.hint)) && t3.filter((t) => t.thumb).length === 4 && t3.filter((t) => t.state === "failed").length === 1, t3.map((t) => `${t.cut}:${t.state}`).join(","));
+// 5b) 검토(12/3): 모르는 send id 로 기다리면 '다 끝남'이 아니라 오류 · 이 PC 가 낸 번호가 아니면 표 승인 안내를 하지 않음
+const wu = await L.callTool("freewill_wait", { work: sc.work, send: "nope-123", timeout_seconds: 0 });
+ok("기다리기: 모르는 send id 는 오류", wu.isError && /없음/.test(wu.content[0].text), wu.content[0].text.slice(0, 60));
+fs.writeFileSync(path.join(HOME, ".freewill-studio", "ticket-ask.json"), JSON.stringify({ v: "x", code: "ffff0000ffff0000", at: Date.now() }));
+const s4 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, billing: "STOP", jobs: [{ name: "beagle", prompt: "b" }] } });
+ok("멈춤: 이 PC 가 낸 번호가 아니면 바로 부를 도구 없음", s4.structuredContent?.send?.failed && !s4.structuredContent?.recovery, JSON.stringify(s4.structuredContent?.recovery || null));
+// 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
+ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
+process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}
+process.exit(0);

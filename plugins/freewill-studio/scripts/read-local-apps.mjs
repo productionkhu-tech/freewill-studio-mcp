@@ -12,6 +12,7 @@
 //   node read-local-apps.mjs nanobanana   나노바나나만
 //   node read-local-apps.mjs seedance     시댄스만
 //   node read-local-apps.mjs --model <id> 그 모델 하나만(앱 사양 전문 + 추천 + 값) — 작고 빠르다
+//   --json                                마크다운 대신 JSON 객체 하나(로컬 MCP 서버의 도구용). --json --model <id> 도 된다
 
 import fs from "node:fs";
 import os from "node:os";
@@ -29,6 +30,9 @@ const CATALOG = (() => {
 const ARGS = process.argv.slice(2);
 const mi = ARGS.indexOf("--model");
 const ONLY_MODEL = mi >= 0 ? ARGS[mi + 1] || "" : null;
+const JSON_MODE = ARGS.includes("--json");
+// --json 일 때 읽은 값을 모으는 곳 (마크다운 출력은 그대로 두고 옆에서 채운다)
+const J = { apps: {}, models: [] };
 const which = ARGS.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1)) || "all";
 // 주소를 바꾸는 환경변수는 시험용이다 (가짜 서버로 읽기 부분을 확인할 때).
 const NB = process.env.FREEWILL_NB_URL || "http://127.0.0.1:5656";
@@ -40,7 +44,9 @@ async function nanobanana() {
   const out = ["## 나노바나나 (이미지)"];
   const [probe, latest] = await Promise.all([reach(`${NB}/api/version`, 1500), latestRelease("freewill-nanobanana")]);
   const ver = probe.json;
+  const A = J.apps.nanobanana = { running: false, version: null, latest: latest || null, updateAvailable: false, currentTab: null, tabs: [], inFlight: null, sendable: false, notes: [] };
   if (!ver) {
+    A.notes.push(probe.off ? "꺼져 있음 — 규칙·설정을 읽으려면 나노바나나를 켜 달라고 할 것" : `연결 못 함 (${probe.code}) — 실행 환경이 네트워크를 막았을 수 있다. 허용된 상태로 다시 실행할 것`);
     out.push(probe.off
       ? "- **꺼져 있음** — 이 PC 앱의 규칙·설정을 읽으려면 나노바나나를 켜 달라고 할 것. 그 전까지는 `references/app-rules.md` 스냅샷."
       : `- **연결 못 함 (${probe.code})** — ${BLOCKED}`);
@@ -48,6 +54,7 @@ async function nanobanana() {
     return out;
   }
   out.push(`- 실행 중 · 이 PC 버전 **${ver.version}**${releaseNote(ver.version, latest)}`);
+  A.running = true; A.version = ver.version; A.updateAvailable = !!(latest && compareVersions(ver.version, latest) < 0);
 
   const [catalog, projects, settings, js] = await Promise.all([
     getJson(`${NB}/api/billing/catalog`, 3000),
@@ -60,6 +67,17 @@ async function nanobanana() {
   if (tab) out.push(`- 지금 탭: "${tab.name}"${tab.generating ? ` (생성 중 ${tab.done}/${tab.total})` : ""}`);
   // 탭마다 과금이 따로다 — 앱 화면의 이름으로(명단을 못 읽으면 id)
   const named = (id, list) => list?.find((x) => x.id === id)?.name || id;
+  if (JSON_MODE) {
+    A.currentTab = tab?.name ?? null;
+    A.tabs = tabs.map((t) => { const ok = !!(t.billing_team_id && t.billing_project_id); return { name: t.name, billing: ok ? `${named(t.billing_team_id, catalog?.teams)} · ${named(t.billing_project_id, catalog?.projects)}` : null, confirmed: ok }; });
+    A.inFlight = projects ? tabs.reduce((n, t) => n + (t.generating ? Math.max(0, (t.total || 0) - (t.done || 0)) : 0), 0) : null;
+    A.sendable = !!(tab && tab.billing_team_id && tab.billing_project_id);
+    if (tabs.some((t) => !(t.billing_team_id && t.billing_project_id))) A.notes.push("과금이 안 골라진 탭이 있다 — send-to-nanobanana --choices 명단으로 사용자에게 묻는다");
+    A.notes.push("과금은 짐작해 넣지 않는다");
+    for (const t of projects?.waiting_tabs || []) A.notes.push(`연결 대기 탭 "${t.name}" — 저장 폴더가 연결되지 않아 아직 안 열렸다. 새로 만들지 말고 사용자에게 드라이브를 물을 것`);
+    if (projects?.restoring) A.notes.push("앱이 지난 탭을 여는 중 — 탭 목록이 덜 왔을 수 있다. 잠시 뒤 다시 읽을 것");
+    if (settings) A.settings = { model: settings.model, resolution: settings.resolution, aspect: settings.aspect, count: settings.count, refLimit: settings.ref_limit ?? null, note: "사람이 앱 탭에서 쓰는 값 — MCP 요청에는 안 쓰인다" };
+  }
   if (tabs.length) {
     out.push("- 탭 · 과금:");
     for (const t of tabs) {
@@ -85,6 +103,7 @@ async function nanobanana() {
         `프레임당 ${(s.gif_limits.frame_ms || []).join("~")}ms. SVG 는 레퍼런스 불가`);
     }
   }
+  if (JSON_MODE) for (const m of parsed) addModel("nanobanana", "image", m.id, m.id, nbSpecs(m));
   if (parsed.length) {
     out.push("", "### 계열 SOTA — 모델 추천은 이것부터 (이 PC 앱 기준)", ...sotaLines(parsed.map((m) => m.id), pinned).map((l) => `- ${l}`),
       "- 문서에 적힌 모델 이름으로 짐작하지 않는다. 사용자가 모델을 말하면 그것이 먼저, 빠른 시안이면 '빠른 것'.");
@@ -110,9 +129,12 @@ async function seedance() {
   const version = res ? asarVersion(path.join(res, "app.asar")) : null;
   const [probe, latest] = await Promise.all([reach(`${SD}/api/team`, 1500), latestRelease("freewill-seedance")]);
   const team = probe.json;
+  const A = J.apps.seedance = { running: !!team, version, latest: latest || null, updateAvailable: !!(version && latest && compareVersions(version, latest) < 0), project: null, billing: null, sendable: false, models: null, manualVersion: null, notes: [] };
+  if (!team && !probe.off) A.notes.push(`연결 못 함 (${probe.code}) — 실행 환경이 네트워크를 막았을 수 있다. 허용된 상태로 다시 실행할 것`);
   if (!team && !probe.off) out.push(`- **연결 못 함 (${probe.code})** — ${BLOCKED}`);
   // 개인판(본인 키로 쓰는 공개 배포판, 26.10.2005~)에는 MCP 가 붙지 않는다(사용자 11/23) — 상태 · 설명서 · 화면 코드를 읽지 않는다
   if (team?.team === "개인") {
+    A.notes.push("개인판이 응답함 — MCP 대상 아님. 회사판(Freewill Seedance 2.0)을 켜 달라고 할 것");
     out.push("- **개인판(Freewill Seedance Personal)이 응답함 — MCP 대상 아님.** 프리윌 스튜디오 MCP 는 회사판 시댄스에만 붙는다(send-to-seedance 도 멈춘다). " +
       "MCP 로 만들려면 회사판(Freewill Seedance 2.0)을 켜 달라고 하고, 개인판은 앱 화면에서 직접 쓰게 한다. 개인판에 붙는 다른 길을 찾지 말 것.");
     return out;
@@ -120,11 +142,14 @@ async function seedance() {
 
   if (!res && !team) {
     out.push("- **설치돼 있지 않거나 찾지 못함** — 사용자에게 시댄스 설치 여부를 확인할 것.");
+    A.notes.push("설치돼 있지 않거나 찾지 못함 — 사용자에게 시댄스 설치 여부를 확인할 것");
     if (latest) out.push(`- 최신 릴리즈: ${latest}`);
     return out;
   }
   out.push(`- ${team ? "실행 중" : probe.off ? "꺼져 있음 (설치 파일에서 읽음)" : "연결 못 함 (설치 파일에서 읽음)"} · 이 PC 버전 **${version || "?"}**${releaseNote(version, latest)}`);
   if (team?.known) out.push(`- 팀: ${team.team}`);
+  if (!team) A.notes.push(probe.off ? "꺼져 있음 (설치 파일에서 읽음) — 보내려면 앱을 켜야 한다" : "연결 못 함 (설치 파일에서 읽음)");
+  A.notes.push("어느 사이드바 프로젝트에 둘지는 send-to-seedance --choices 명단으로 묻는다. 과금은 앱 전체에 하나고 사람이 앱에서 고른다 — 권한 없는 모델은 앱이 막는다");
   out.push("- 어느 사이드바 프로젝트에 둘지는 `send-to-seedance --choices` 명단으로 사용자에게 묻는다. 과금('프로젝트 코드')은 앱 전체에 하나고 사람이 앱에서 고른다 — 권한 없는 모델은 앱이 막는다.");
   // 자동 보내기(에이전트 작업함, 26.10.304~). 켜져 있으면 지금 화면 상태까지, 꺼져 있으면 버전으로만 판단한다.
   const agent = team ? await getJson(`${SD}/api/agent/status`, 1500) : null;
@@ -133,6 +158,12 @@ async function seedance() {
       : !agent.project ? "열린 프로젝트 없음"
       : `프로젝트 "${agent.project}" · 과금 ${agent.billing ? `"${agent.billing}"` : "**선택 안 됨 — 앱에서 먼저 고르게 할 것**"}${agent.composer === false ? " · 갤러리 화면" : ""}`;
     out.push(`- 자동 보내기: **가능** (send-to-seedance) — ${where}`);
+    A.project = agent.project || null; A.billing = agent.billing || null;
+    A.sendable = !!(agent.screenAlive && agent.project && agent.billing && agent.billingReady !== false);
+    A.notes.push(`자동 보내기 가능 — ${where.replace(/\*\*/g, "")}`);
+    if (agent.billingReady === false) A.notes.push("앱이 프로젝트 코드 목록(시트)을 아직 못 받아 요청을 가져가지 못한다 — 앱의 인터넷 · 시트 연결을 확인해 달라고 할 것");
+    A.notes.push("앱에서 가져오는 건 과금뿐 — 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
+    if (Array.isArray(agent.allowedModels)) { A.models = agent.allowedModels; if (agent.fourK) A.notes.push("4K 가능"); }
     if (agent.billingReady === false) out.push("- 앱이 프로젝트 코드 목록(시트)을 아직 못 받아 요청을 가져가지 못한다 — 앱의 인터넷 · 시트 연결을 확인해 달라고 할 것");
     out.push("- 앱에서 가져오는 건 과금(프로젝트 코드)뿐 — 프로젝트의 지금 설정은 쓰지 않는다. 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
     if (Array.isArray(agent.allowedModels)) out.push(`- 이 과금 프로젝트로 쓸 수 있는 모델: ${agent.allowedModels.join(", ") || "(없음)"}${agent.fourK ? " · 4K 가능" : ""}`);
@@ -142,9 +173,12 @@ async function seedance() {
     if (manual?.ok && manual.text) {
       const running = manual.manual?.appVersion;
       if (running && version && running !== version) out.push(`- 지금 떠 있는 앱은 **${running}** — 설치 파일(${version})과 다르다(업데이트 직후이거나 개발 실행). 아래 설명서가 지금 앱 기준이다.`);
+      A.manualVersion = manual.version || null;
       out.push(`- 앱 사용 설명서 버전 **${manual.version}** — 보낼 때 jobs.json 의 "manual" 에 그대로 적는다(앱이 바뀌면 앱이 다시 읽으라고 돌려보낸다).`);
       const body = manual.text.replace(/^# .*\n/, "");
-      const sd = CATALOG ? seedanceSplit(body) : null;
+      const sdAll = seedanceSplit(body);
+      if (JSON_MODE) for (const m of sdAll?.models || []) addModel("seedance", "video", m.id, m.name, sdSpecs(m.text));
+      const sd = CATALOG ? sdAll : null;
       if (sd?.models.length) {
         out.push("", "### 앱이 낸 사용 설명서 (모델별 사양 · 모드 표는 아래 목록 밖 — `node read-local-apps.mjs --model <id>`)", "", sd.head.trimEnd(),
           "", "### 모델 목록 (등급 · 순위 순)", ...sortByRank(sd.models.map((m) => m.id)).map((id) => sdLine(sd.models.find((m) => m.id === id))));
@@ -152,8 +186,10 @@ async function seedance() {
       return out;
     }
   } else if (version && compareVersions(version, "26.10.304") >= 0) {
+    A.notes.push(team ? "자동 보내기: 작업함 응답 없음, 앱을 다시 켜 볼 것" : "자동 보내기: 이 버전은 가능하지만 보내려면 앱을 켜야 한다");
     out.push(`- 자동 보내기: 이 버전은 가능 (send-to-seedance) — ${team ? "작업함 응답 없음, 앱을 다시 켜 볼 것" : "보내려면 앱을 켜야 한다"}`);
   } else {
+    A.notes.push("자동 보내기 안 됨 — 26.10.304 이상 필요(앱을 껐다 켜면 업데이트). 그 전엔 설정·프롬프트를 정리해 옮겨 적게 한다");
     out.push("- 자동 보내기: **안 됨** — 26.10.304 이상 필요(앱을 껐다 켜면 업데이트). 그 전엔 설정·프롬프트를 정리해 옮겨 적게 한다.");
   }
 
@@ -171,6 +207,12 @@ async function seedance() {
     if (f) bundle = fs.readFileSync(f, "utf8");
   }
   const rules = bundle ? seedanceRules(decodeEscapes(bundle)) : null;
+  // 설명서가 없어 화면 코드에서 읽은 경우 — 모델 목록 코드 조각을 그대로(구조를 지어내지 않는다)
+  if (JSON_MODE && rules?.length) {
+    const list = rules.find(([t]) => t === "모델 목록")?.[1] || "";
+    const hits = [...list.matchAll(/id:"((?:dreamina-seedance|gemini-omni)[^"]*)"/g)];
+    hits.forEach((h, i) => { const seg = list.slice(h.index, i + 1 < hits.length ? hits[i + 1].index : list.length); addModel("seedance", "video", h[1], seg.match(/name:"([^"]+)"/)?.[1] || h[1], { raw: seg.slice(0, 2000) }); });
+  }
   if (!rules?.length) {
     out.push("- 모델 규칙을 화면 코드에서 찾지 못함 → 스냅샷을 쓰고 앱 화면으로 확인");
     return out;
@@ -225,6 +267,30 @@ function sdLine(m) {
   const res = spec?.[2].replace(/\s*\([^)]*\)/g, "");
   return `- \`${m.id}\` (${m.name}) · ${recText(m.id)}${spec ? ` · 길이 ${spec[1]} · 해상도 ${res}` : ""} · ${priceText(m.id, true)}`;
 }
+// ---- --json 도우미: 모델 한 줄(추천 · 값 · 사양)을 한 모양으로
+const listOf = (b, k) => { const m = b.match(new RegExp(`\\b${k}:\\s*\\[([^\\]]*)\\]`)); return m ? [...m[1].matchAll(/"([^"]*)"|'([^']*)'/g)].map((x) => x[1] ?? x[2]) : undefined; };
+const strOf = (b, k) => b.match(new RegExp(`\\b${k}:\\s*"([^"]*)"`))?.[1];
+function nbSpecs(m) {
+  const b = m.block, ref = b.match(/\brefLimit:\s*(\d+)/)?.[1];
+  return { aspects: listOf(b, "aspects"), resolutions: listOf(b, "resolutions"), counts: listOf(b, "counts")?.map(Number), refLimit: ref ? Number(ref) : undefined,
+    formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), complexities: listOf(b, "complexities"),
+    defaultAspect: strOf(b, "defaultAspect"), defaultResolution: strOf(b, "defaultResolution"), defaultQuality: strOf(b, "defaultQuality"), defaultComplexity: strOf(b, "defaultComplexity"),
+    hint: strOf(b, "hint"), fields: m.fields };
+}
+function sdSpecs(text) {
+  const spec = text.match(/^- 길이 (.*?) · 해상도 (.*?)(?: · 기본([^\n]*))?$/m);
+  const modes = [...text.matchAll(/^\| `([^`|]+)` \| ([^|]*) \| ([^|]*) \| ([^|]*) \| ([^|]*) \|$/gm)].map((x) => ({ id: x[1], name: x[2].trim(), refs: x[3].trim(), conditions: x[4].trim(), lastFrame: x[5].trim() }));
+  const fmt = text.match(/^- 출력 형식\(output_format\): (.*)$/m)?.[1];
+  return { guide: text.match(/프롬프트 가이드: ([\w.-]+)/)?.[1], duration: spec?.[1], resolutions: spec?.[2].replace(/\s*\([^)]*\)/g, "").split(" / "), defaults: spec?.[3]?.trim() || undefined,
+    draft: /^- 초안\(draft\): 있음/m.test(text) ? true : /초안\(draft\)이 없다/.test(text) ? false : undefined,
+    outputFormats: fmt ? [...fmt.matchAll(/(\w+)\(/g)].map((x) => x[1]) : undefined, modes: modes.length ? modes : undefined, raw: text.slice(0, 2000) };
+}
+function modelEntry(app, kind, id, name, specs) {
+  const r = recOf(id), hasPrice = !!CATALOG?.pricing?.[id];
+  return { app, kind, id, name, tier: r?.tier ?? null, rank: r?.rank ?? null, useFor: r?.useFor || [], summary: r?.summary ?? null, price: hasPrice ? priceText(id) : null, specs };
+}
+function addModel(app, kind, id, name, specs) { if (!J.models.some((m) => m.id === id)) J.models.push(modelEntry(app, kind, id, name, specs)); }
+const INSTRUCTION = "모델은 tier sota → recommended → other, 같은 등급이면 낮은 rank 순으로 고른다. 사용자가 말한 모델이 있으면 그것이 먼저이고, 목록에 없으면 지어내지 말 것. 과금(팀 · 프로젝트)은 짐작하지 않고 사용자에게 묻는다. price 는 공식 달러 어림이며 실제 청구는 앱 기록.";
 function rulesBlock() {
   return ["## 모델 고르기", ...(CATALOG.rules || []).map((r) => `- ${r}`), "- 값은 공식 달러(`basis`) — 실제 청구는 앱 기록"];
 }
@@ -241,6 +307,17 @@ async function onlyModel(id) {
   if (!nb && !sd) {
     const known = [...(specs ? parseSpecs(specs).map((m) => m.id) : []), ...(manual?.text ? seedanceSplit(manual.text)?.models.map((m) => m.id) || [] : [])];
     out.push("", known.length ? `- 이 PC 앱에 \`${id}\` 모델이 없다. 앱에 있는 모델: ${known.join(", ")}` : "- 앱 두 곳 다 못 읽었다(꺼져 있거나 네트워크 차단) — 앱을 켜고 다시");
+  }
+  if (JSON_MODE) {
+    const rec = CATALOG?.recommend?.[id];
+    const app = nb ? "nanobanana" : sd ? "seedance" : rec?.app || null, kind = nb ? "image" : sd ? "video" : rec?.kind || null;
+    const entry = modelEntry(app, kind, id, sd?.name || id, nb ? nbSpecs(nb) : sd ? sdSpecs(sd.text) : null);
+    entry.detail = nb ? nb.block : sd ? sd.text : null;
+    if (CATALOG?.pricing?.[id]) entry.pricing = CATALOG.pricing[id];
+    const res = { at: new Date().toISOString(), model: entry, instruction: INSTRUCTION };
+    if (!nb && !sd) res.note = "이 PC 앱에서 이 모델을 못 읽었다(앱이 꺼져 있거나 앱에 없는 모델) — 추천 · 값은 카탈로그 기준";
+    console.log(JSON.stringify(res));
+    return;
   }
   if (CATALOG) {
     out.push("", "## 추천", CATALOG.recommend?.[id] ? "```json\n" + JSON.stringify(CATALOG.recommend[id], null, 2) + "\n```" : "- 추천 미정");
@@ -487,8 +564,8 @@ if (ONLY_MODEL !== null) {
   // 검수 화면(make-review --serve 로 띄우는 검수 페이지)을 쓸지 — 사용자가 처음 한 번 고르고 기억한다(10/22 "극 초반부에 물어보기").
   // 아직 안 정했으면 에이전트가 첫 질문에 같이 묻게 여기서 알린다.
   // 프롬프트 북도 같은 식(10/22 "프롬프트북이랑 검수 둘다 처음에 선택") — OK 한 것만(OK 를 저장할 때마다 사내 양식으로 채움) / 만들지 않음(11/2).
+  let set = {};
   {
-    let set = {};
     try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
     sections.push([
       "## 검수 화면 · 프롬프트 북",
@@ -526,6 +603,7 @@ if (ONLY_MODEL !== null) {
       : !dconf ? `옛 방식(대화마다 서버 — 무거움) — ${reg}`
       : up ? `깔림 — 보드 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
       : `깔림 — 보드 서버 꺼짐 · ${reg}`;
+    J.board = { installed: app, mode: !app ? null : dconf ? "daemon" : "per-chat", running: dconf ? !!up : null, registered: { claude, codex } };
     sections.push([
       "## 채팅 안 보드",
       `- 이 PC: ${state}`,
@@ -536,5 +614,12 @@ if (ONLY_MODEL !== null) {
       "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
     ]);
   }
+  if (JSON_MODE) {
+    const key = (m) => [TIER_ORDER[m.tier] ?? 9, m.rank ?? 999];
+    const models = J.models.map((m, i) => [m, i]).sort(([a, i], [b, j]) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || i - j; }).map(([m]) => m);
+    console.log(JSON.stringify({ at: now.toISOString(), apps: J.apps, models, rules: CATALOG?.rules || [],
+      board: J.board || { installed: false, mode: null, running: null, registered: { claude: false, codex: false } },
+      prefs: { review: typeof set.review === "boolean" ? set.review : null, book: typeof set.book === "boolean" ? set.book : null }, instruction: INSTRUCTION }));
+  } else
   console.log([`# 이 PC 의 앱 (${stamp} 읽음)`, "", ...sections.map((s) => s.join("\n")).join("\n\n").split("\n")].join("\n"));
 }

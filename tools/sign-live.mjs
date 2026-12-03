@@ -12,7 +12,7 @@ import { execFileSync } from "node:child_process";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUG = path.join(REPO, "board-app");
-const COPIES = ["make-review.mjs", "send-to-nanobanana.mjs", "send-to-seedance.mjs"];   // 플러그인 scripts 의 사본(보내기 = 보드 12/3 — 보드가 보내기 스크립트를 직접 돌린다)
+const COPIES = ["make-review.mjs", "send-to-nanobanana.mjs", "send-to-seedance.mjs", "read-local-apps.mjs"];   // 플러그인 scripts 의 사본(보내기 = 보드 12/3 — 보드가 보내기 스크립트를 직접 돌린다)
 const LIVE_FILES = ["board/logic.mjs", "board/board.html", ...COPIES.map((c) => `scripts/${c}`)];
 const SHELL_FILES = ["board/server.mjs", "board/live.mjs", "board/daemon.mjs"];   // daemon = 공유 보드 서버(12/3)
 const INSTALL_FILES = [...LIVE_FILES, "board/live.json", "board/server.mjs", "board/live.mjs", "board/daemon.mjs", "board/app.js", "board/app.css"];
