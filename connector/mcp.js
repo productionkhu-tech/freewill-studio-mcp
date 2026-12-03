@@ -36,7 +36,10 @@ const GUIDES = {
   "image-prompting": `${SKILL}/references/image-prompting.md`,
   "fight-choreography": `${SKILL}/references/fight-choreography.md`,
   "work-folder": `${SKILL}/references/work-folder.md`,
+  "send-nanobanana": `${SKILL}/references/send-nanobanana.md`,   // start 6단계의 앱별 절차(12/3 start 를 가볍게 하려고 나눔)
+  "send-seedance": `${SKILL}/references/send-seedance.md`,
   versions: `${SKILL}/official/VERSIONS.md`,
+  models: `${SKILL}/models.json`,   // 모델 목록 — 받을 때 catalog() 로 글로 만들어 준다(명령을 못 돌리는 Chat · Node 없는 PC 도 같은 기준으로 고르게)
   board: "BOARD.md",   // 채팅 안 보드 설치(사용자가 보드를 부르면 그 말이 설치 동의)
   "official:sd25-pe": `${SKILL}/official/sd25-pe/SKILL.md`,
   "official:sd2-pe": `${SKILL}/official/sd2-pe/SKILL.md`,
@@ -129,6 +132,47 @@ const PROTOCOLS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 // 시험(wrangler dev)에서는 REPO_RAW 로 이 PC 의 저장소 파일을 읽게 할 수 있다 — 올리기 전에 지침·표를 확인하려고.
 let rawBase = RAW;
+// 모델 목록(sync/catalog-schema.md) — 추천표(models.json, 사람이 씀) + 공식 값(official/pricing.json, sync 가 매일 씀)을 합쳐
+// 스크립트의 `const FREEWILL_CATALOG = null;` 줄에 넣어 준다. 그래서 모델이 늘어도 지침을 안 고치고, 스크립트는 바깥에 묻지 않는다.
+// 하나가 없거나 깨졌으면 있는 것만(둘 다 없으면 null — 스크립트는 예전처럼 돈다). 값 문서 주소는 넣지 않는다(스크립트 통신 검사와 무관하게 짧게).
+async function catalog() {
+  const read = async (p) => { try { return JSON.parse(await fromRepo(p)); } catch { return null; } };
+  const [rec, price] = await Promise.all([read(`${SKILL}/models.json`), read(`${SKILL}/official/pricing.json`)]);
+  if (!rec && !price) return null;
+  return { at: new Date().toISOString(), rules: rec?.rules || [], recommend: rec?.models || {}, pricing: price?.models || {},
+    pricingUpdated: price?.updated || null, pricingVendors: Object.keys(price?.sources || {}), missing: price?.missing || [] };
+}
+
+// freewill_guide("models") — 카탈로그를 사람이 읽는 글로. 스크립트를 못 돌리는 곳(Claude Chat · claude.ai · ChatGPT 웹, Node 없는 PC)도
+// read-local-apps 의 '모델 고르기'와 같은 기준으로 고르게. 앱에 실제로 있는 모델 · 사양은 앱이 정답이라는 말을 맨 위에.
+function catalogText(c) {
+  if (!c) return "모델 목록을 못 만들었다(추천표 · 값표를 저장소에서 못 받음). references/app-rules.md 의 모델 표로 고른다.";
+  const price = (p) => {
+    if (!p) return "값 미확인";
+    if (p.unit === "per_mtok") return `토큰 값만 공개(입력 $${p.inputPerMTok}/출력 $${p.outputPerMTok} — 백만 토큰당) — 장당 어림`;
+    const per = p.unit === "per_second" ? "/초" : "/장";
+    const by = Object.entries(p.byResolution || {}).map(([r, v]) => `${r} $${v}${per}`);
+    const tiers = (p.pixelTiers || []).map((t) => `${t.maxPixels ? `~${Math.round(t.maxPixels / 1e4) / 100}MP` : "그 위"} $${t.usd}/장`);
+    const one = p.perImageUsd != null ? [`장당 $${p.perImageUsd}`] : [];
+    return [...by, ...tiers, ...one, ...(p.refImageUsd ? [`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`] : [])].join(" · ") || "값 미확인";
+  };
+  const order = { sota: 0, recommended: 1, other: 2 };
+  const ids = [...new Set([...Object.keys(c.recommend), ...Object.keys(c.pricing)])];
+  const row = (id) => { const r = c.recommend[id] || {}, p = c.pricing[id];
+    return `- \`${id}\` — ${r.tier ? `${r.tier} ${r.rank ?? ""}`.trim() : "추천 미정"}${r.useFor?.length ? ` · ${r.useFor.join(", ")}` : ""}${r.summary ? ` — ${r.summary}` : ""}\n  값: ${price(p)}${p?.basis ? ` (${p.basis})` : ""}`; };
+  const kindOf = (id) => c.recommend[id]?.kind || c.pricing[id]?.kind || "기타";
+  const sorted = (k) => ids.filter((id) => kindOf(id) === k).sort((a, b) => (order[c.recommend[a]?.tier] ?? 3) - (order[c.recommend[b]?.tier] ?? 3) || (c.recommend[a]?.rank ?? 99) - (c.recommend[b]?.rank ?? 99));
+  return [
+    "# 모델 목록 — 추천 · 고르는 법 · 공식 값",
+    "> 커넥터가 방금 합친 것(추천표 models.json + 매일 받는 공식 값). **이 PC 의 앱에 실제로 있는 모델 · 사양이 정답이다** — 명령을 돌릴 수 있으면",
+    "> read-local-apps 를 먼저(같은 목록 + 앱 사양, 자세한 건 `--model <id>`). 값은 공식 달러 — 실제 청구는 앱 기록. 값 갱신 " + (c.pricingUpdated || "모름"),
+    "", "## 고르는 법", ...c.rules.map((r, i) => `${i + 1}. ${r}`),
+    "", "## 영상", ...sorted("video").map(row),
+    "", "## 이미지", ...sorted("image").map(row),
+    ...(c.missing?.length ? ["", `값을 못 찾은 모델: ${c.missing.join(", ")}`] : []),
+  ].join("\n") + "\n";
+}
+
 async function fromRepo(path) {
   const r = await fetch(`${rawBase}/${path}`, { cf: { cacheTtl: 300, cacheEverything: true } });
   if (!r.ok) throw new Error(`저장소에서 ${path} 를 못 받음 (${r.status})`);
@@ -192,15 +236,24 @@ function foldSubtopics(table) {
 }
 async function withModelGuides(text) {
   if (!MODEL_GUIDES.test(text)) return text;
-  const table = foldSubtopics((await fromRepo(GUIDES.versions)).replace(/^# .*\r?\n+/, "").trim());
-  return text.replace(MODEL_GUIDES, () => table);
+  let table = (await fromRepo(GUIDES.versions)).replace(/^# .*\r?\n+/, "").trim();
+  // 커뮤니티 참고 가이드 표는 start 에 싣지 않는다(12/3 — 모델이 늘수록 start 가 한도를 넘어서). 공식 표만 두고 한 줄로 가리킨다.
+  // 그 머리 문단부터 표 끝까지만 뺀다 — 표 뒤의 "표에 없는 모델(새로 들어온 모델)" 규칙은 남긴다(독립 검토 12/3).
+  const lines = table.split("\n"), at = lines.findIndex((l) => /^\*\*커뮤니티 참고 가이드/.test(l));
+  if (at > 0) {
+    let end = at; while (end < lines.length && !lines[end].startsWith("|")) end++;   // 머리 문단 → 표 시작
+    while (end < lines.length && lines[end].startsWith("|")) end++;                  // 표 끝
+    lines.splice(at, end - at, "커뮤니티 참고 가이드(MIT · 공식 아님 — 사내 쓰는 법 · 공식 가이드를 보충하는 어휘로만)는 `freewill_guide(\"versions\")` 의 커뮤니티 표에 있다.");
+    table = lines.join("\n");
+  }
+  return text.replace(MODEL_GUIDES, () => foldSubtopics(table));
 }
 
 // 지침 버전 — 보내기 전에 지켜야 할 지침(start · house-rules · interview · app-rules)의 내용 지문. start 맨 위에 적어 주고
 // 보내기 스크립트에도 넣어 준다. 대화가 읽은 지침이 옛것이면(jobs.json 의 guide 가 다르면) 스크립트가 보내지 않고 다시
 // 읽게 한다 — 에이전트는 처음 읽은 지침을 기억하고 다시 받을지는 제 판단이라, 이미 하던 대화가 낡은 규칙으로 보내지 않게.
 // 쓰는 법이 바뀌면 오래 쓴 대화도 다시 읽게 — 시댄스 형식·논리 점검·에셋 틀도 지문에 넣는다
-const VERSIONED = ["start", "house-rules", "interview", "app-rules", "versions", "seedance-prompting", "seedance-quality", "image-prompting", "fight-choreography", "work-folder", "prompt-logic", "assets"];
+const VERSIONED = ["start", "house-rules", "interview", "app-rules", "versions", "seedance-prompting", "seedance-quality", "image-prompting", "fight-choreography", "work-folder", "prompt-logic", "assets", "send-nanobanana", "send-seedance"];
 async function guideVersion() {
   const texts = await Promise.all(VERSIONED.map((t) => fromRepo(GUIDES[t])));
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texts.join(String.fromCharCode(0))));
@@ -242,6 +295,7 @@ async function callTool(name, args, env, props) {
     let text;
     if (entry.live) text = await liveDoc(entry.def);
     else if (typeof entry === "object") text = await modeGuide(entry);
+    else if (topic === "models") text = catalogText(await catalog());
     else if (topic === "start") {
       text = `${START_PREAMBLE.trimEnd()}\n${versionLine(await guideVersion())}\n${await withModelGuides(stripFrontmatter(await fromRepo(entry)))}`;
     } else text = await fromRepo(entry);
@@ -276,9 +330,11 @@ async function callTool(name, args, env, props) {
           problems.map((p) => `- ${p}`).join("\n"),
       );
     }
+    const cat = /^const FREEWILL_CATALOG = null;$/m.test(code) ? await catalog() : null;
     const ready = code
       .replace(/^const FREEWILL_ACCOUNT = "";$/m, `const FREEWILL_ACCOUNT = "${String(props?.email || "").replace(/[^A-Za-z0-9._%+@-]/g, "")}";`)
-      .replace(/^const FREEWILL_GUIDE = "";$/m, `const FREEWILL_GUIDE = "${await guideVersion()}";`);
+      .replace(/^const FREEWILL_GUIDE = "";$/m, `const FREEWILL_GUIDE = "${await guideVersion()}";`)
+      .replace(/^const FREEWILL_CATALOG = null;$/m, () => `const FREEWILL_CATALOG = ${cat ? JSON.stringify(cat) : "null"};`);
     return toolText(
       `아래 js 코드 블록 안의 코드만 임시 폴더에 \`${key}.mjs\` 로 저장한 뒤 \`node <저장한 경로> ...\` 로 실행한다(이 안내 문장은 빼고). 사용법은 원문 머리말.\n` +
         `Codex 는 네트워크 허용(샌드박스 밖)으로 실행 승인을 받아 돌린다 — 샌드박스 안에서는 앱·커넥터에 닿지 못한다.\n` +

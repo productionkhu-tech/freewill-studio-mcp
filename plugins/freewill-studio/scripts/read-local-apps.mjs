@@ -11,12 +11,25 @@
 //   node read-local-apps.mjs              두 앱 다
 //   node read-local-apps.mjs nanobanana   나노바나나만
 //   node read-local-apps.mjs seedance     시댄스만
+//   node read-local-apps.mjs --model <id> 그 모델 하나만(앱 사양 전문 + 추천 + 값) — 작고 빠르다
 
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const which = process.argv[2] || "all";
+// 모델 카탈로그(추천 · 공식 값) — 커넥터가 아래 줄을 JSON 으로 바꿔 내려준다(FREEWILL_GUIDE 와 같은 방식).
+// 커넥터 없이 시험할 때는 환경변수 FREEWILL_CATALOG_FILE 에 같은 모양의 JSON 파일 경로. 둘 다 없으면 카탈로그 없이 예전 그대로 출력한다.
+const FREEWILL_CATALOG = null;
+const CATALOG = (() => {
+  try {
+    return FREEWILL_CATALOG ?? (process.env.FREEWILL_CATALOG_FILE ? JSON.parse(fs.readFileSync(process.env.FREEWILL_CATALOG_FILE, "utf8").replace(/^\uFEFF/, "")) : null);
+  } catch { return null; }
+})();
+
+const ARGS = process.argv.slice(2);
+const mi = ARGS.indexOf("--model");
+const ONLY_MODEL = mi >= 0 ? ARGS[mi + 1] || "" : null;
+const which = ARGS.find((a, i) => !a.startsWith("--") && !(mi >= 0 && i === mi + 1)) || "all";
 // 주소를 바꾸는 환경변수는 시험용이다 (가짜 서버로 읽기 부분을 확인할 때).
 const NB = process.env.FREEWILL_NB_URL || "http://127.0.0.1:5656";
 const SD = process.env.FREEWILL_SD_URL || "http://127.0.0.1:3000";
@@ -81,7 +94,10 @@ async function nanobanana() {
         "쓰는 법은 그 모델의 공식 가이드(지침 4단계 표)에서 본다. jobs.json 에 앱 설정 이름으로 적으면 보내기 스크립트가 그대로 넘긴다");
     }
   }
-  if (specs) out.push("", "### 모델 사양 — 앱 화면 코드 `MODEL_SPECS` 원문", "```js", `MODEL_SPECS = ${specs}`, "```");
+  if (specs && CATALOG && parsed.length) {
+    out.push("", "### 모델 목록 (등급 · 순위 순) — 한 모델의 앱 사양 전문 · 값은 `node read-local-apps.mjs --model <id>`",
+      ...sortByRank(parsed.map((m) => m.id)).map((id) => nbLine(parsed.find((m) => m.id === id))));
+  } else if (specs) out.push("", "### 모델 사양 — 앱 화면 코드 `MODEL_SPECS` 원문", "```js", `MODEL_SPECS = ${specs}`, "```");
   else out.push("- 모델 사양을 앱 화면 코드에서 찾지 못함 → 스냅샷을 쓰고 앱 화면으로 확인");
   return out;
 }
@@ -127,7 +143,12 @@ async function seedance() {
       const running = manual.manual?.appVersion;
       if (running && version && running !== version) out.push(`- 지금 떠 있는 앱은 **${running}** — 설치 파일(${version})과 다르다(업데이트 직후이거나 개발 실행). 아래 설명서가 지금 앱 기준이다.`);
       out.push(`- 앱 사용 설명서 버전 **${manual.version}** — 보낼 때 jobs.json 의 "manual" 에 그대로 적는다(앱이 바뀌면 앱이 다시 읽으라고 돌려보낸다).`);
-      out.push("", "### 앱이 낸 사용 설명서", "", manual.text.replace(/^# .*\n/, ""));
+      const body = manual.text.replace(/^# .*\n/, "");
+      const sd = CATALOG ? seedanceSplit(body) : null;
+      if (sd?.models.length) {
+        out.push("", "### 앱이 낸 사용 설명서 (모델별 사양 · 모드 표는 아래 목록 밖 — `node read-local-apps.mjs --model <id>`)", "", sd.head.trimEnd(),
+          "", "### 모델 목록 (등급 · 순위 순)", ...sortByRank(sd.models.map((m) => m.id)).map((id) => sdLine(sd.models.find((m) => m.id === id))));
+      } else out.push("", "### 앱이 낸 사용 설명서", "", body);
       return out;
     }
   } else if (version && compareVersions(version, "26.10.304") >= 0) {
@@ -157,6 +178,75 @@ async function seedance() {
   out.push("", "### 모델 규칙 — 앱 화면 코드에서 잘라 온 원문 (압축된 코드라 이름이 짧다)");
   for (const [title, code] of rules) out.push("", `**${title}**`, "```js", code, "```");
   return out;
+}
+
+// ------------------------------------------------------------------ 모델 카탈로그 (추천 · 값)
+
+const TIER_ORDER = { sota: 0, recommended: 1, other: 2 };
+const TIER_NAME = { sota: "SOTA", recommended: "추천", other: "기타" };
+const recOf = (id) => CATALOG?.recommend?.[id] || null;
+// 등급 먼저, 같은 등급이면 순위. 카탈로그에 없는 모델(추천 미정)은 맨 뒤(앱에 나온 차례 그대로).
+function sortByRank(ids) {
+  const key = (id) => { const r = recOf(id); return r ? [TIER_ORDER[r.tier] ?? 2, r.rank ?? 999] : [9, 0]; };
+  return ids.map((id, i) => [id, i]).sort(([a, i], [b, j]) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || i - j; }).map(([id]) => id);
+}
+const recText = (id) => { const r = recOf(id); return r ? `${TIER_NAME[r.tier] || r.tier}${r.rank != null ? ` ${r.rank}위` : ""}${r.useFor?.length ? ` · ${r.useFor.join(", ")}` : ""}` : "추천 미정"; };
+function priceText(id, withBasis) {
+  const p = CATALOG?.pricing?.[id];
+  if (!p) return "값 미확인";
+  const suf = p.unit === "per_second" ? "/초" : "";
+  const parts = [];
+  if (p.byResolution) parts.push(...Object.entries(p.byResolution).map(([k, v]) => `${k} $${v}${suf}`));
+  if (p.pixelTiers?.length) parts.push(...p.pixelTiers.map((t) => `${t.maxPixels ? `~${+(t.maxPixels / 1e6).toFixed(1)}MP` : "그 위"} $${t.usd}`));
+  if (p.perImageUsd != null) parts.push(`장당 $${p.perImageUsd}`);
+  if (p.refImageUsd) parts.push(`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`);
+  let t = parts.join(" · ");
+  if (p.unit === "per_mtok") t = "토큰 값만 공개 — 장당 어림" + (t ? ` ${t}` : "");
+  else if (!t) t = "값 미확인";
+  else if (p.approx) t += " (어림)";
+  if (withBasis && p.basis) t += ` — ${p.basis}`;
+  return t;
+}
+function nbLine(m) {
+  const res = m.block.match(/resolutions:\s*\[([^\]]*)\]/)?.[1].match(/[\w.]+/g);
+  const ref = m.block.match(/refLimit:\s*(\d+)/)?.[1];
+  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""} · ${priceText(m.id)}`;
+}
+// 시댄스 설명서: '## 모델' 앞이 공통 규칙 · 설정 키 · 명령, 뒤가 '### 이름 · `id`' 모델별 절
+function seedanceSplit(body) {
+  const at = body.search(/^## 모델\s*$/m);
+  if (at < 0) return null;
+  const rest = body.slice(at), heads = [...rest.matchAll(/^### (.+?) · `([^`]+)`\s*$/gm)];
+  const models = heads.map((h, i) => ({ id: h[2], name: h[1], text: rest.slice(h.index, i + 1 < heads.length ? heads[i + 1].index : rest.length).trimEnd() }));
+  return { head: body.slice(0, at), models };
+}
+function sdLine(m) {
+  const spec = m.text.match(/^- 길이 (.*?) · 해상도 (.*?)(?: · 기본[^\n]*)?$/m);
+  const res = spec?.[2].replace(/\s*\([^)]*\)/g, "");
+  return `- \`${m.id}\` (${m.name}) · ${recText(m.id)}${spec ? ` · 길이 ${spec[1]} · 해상도 ${res}` : ""} · ${priceText(m.id, true)}`;
+}
+function rulesBlock() {
+  return ["## 모델 고르기", ...(CATALOG.rules || []).map((r) => `- ${r}`), "- 값은 공식 달러(`basis`) — 실제 청구는 앱 기록"];
+}
+
+// --model <id>: 그 모델 하나만 — 앱 사양 전문 + 추천 + 값 전체. 다른 건 안 읽는다.
+async function onlyModel(id) {
+  const [js, manual] = await Promise.all([getText(`${NB}/static/app.js`, 4000), getJson(`${SD}/api/agent/manual`, 3000)]);
+  const out = [`# 모델 ${id}`];
+  const specs = js ? cutAfter(js, "MODEL_SPECS", "{", "}") : null;
+  const nb = specs ? parseSpecs(specs).find((m) => m.id === id) : null;
+  const sd = manual?.ok && manual.text ? seedanceSplit(manual.text)?.models.find((m) => m.id === id) : null;
+  if (nb) out.push("", "## 앱 사양 — 나노바나나 `MODEL_SPECS` 의 이 모델", "```js", `"${id}": ${nb.block}`, "```");
+  if (sd) out.push("", "## 앱 사양 — 시댄스 설명서의 이 모델", "", sd.text);
+  if (!nb && !sd) {
+    const known = [...(specs ? parseSpecs(specs).map((m) => m.id) : []), ...(manual?.text ? seedanceSplit(manual.text)?.models.map((m) => m.id) || [] : [])];
+    out.push("", known.length ? `- 이 PC 앱에 \`${id}\` 모델이 없다. 앱에 있는 모델: ${known.join(", ")}` : "- 앱 두 곳 다 못 읽었다(꺼져 있거나 네트워크 차단) — 앱을 켜고 다시");
+  }
+  if (CATALOG) {
+    out.push("", "## 추천", CATALOG.recommend?.[id] ? "```json\n" + JSON.stringify(CATALOG.recommend[id], null, 2) + "\n```" : "- 추천 미정");
+    out.push("", "## 값 (공식 달러 — 실제 청구는 앱 기록)", CATALOG.pricing?.[id] ? "```json\n" + JSON.stringify(CATALOG.pricing[id], null, 2) + "\n```" : "- 값 미확인");
+  }
+  console.log(out.join("\n"));
 }
 
 function seedanceRules(src) {
@@ -266,7 +356,7 @@ function parseSpecs(specs) {
     if (!block) break;
     head.lastIndex = open + block.length;
     const bare = block.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|\/\/[^\n]*/g, (x) => (x.startsWith("//") ? "" : '""'));
-    out.push({ id: m[1], fields: [...new Set([...bare.matchAll(/([A-Za-z_]\w*)\s*:/g)].map((x) => x[1]))] });
+    out.push({ id: m[1], block, fields: [...new Set([...bare.matchAll(/([A-Za-z_]\w*)\s*:/g)].map((x) => x[1]))] });
   }
   return out;
 }
@@ -384,60 +474,66 @@ function decodeEscapes(s) {
 
 // ------------------------------------------------------------------
 
-const now = new Date();
-const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-const sections = [];
-if (which === "all" || which === "nanobanana") sections.push(await nanobanana());
-if (which === "all" || which === "seedance") sections.push(await seedance());
-// 검수 화면(make-review --serve 로 띄우는 검수 페이지)을 쓸지 — 사용자가 처음 한 번 고르고 기억한다(10/22 "극 초반부에 물어보기").
-// 아직 안 정했으면 에이전트가 첫 질문에 같이 묻게 여기서 알린다.
-// 프롬프트 북도 같은 식(10/22 "프롬프트북이랑 검수 둘다 처음에 선택") — OK 한 것만(OK 를 저장할 때마다 사내 양식으로 채움) / 만들지 않음(11/2).
-{
-  let set = {};
-  try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
-  sections.push([
-    "## 검수 화면 · 프롬프트 북",
-    typeof set.review === "boolean"
-      ? `- 검수 화면: ${set.review ? "늘 씀" : "안 씀"}(이 PC 사용자 설정) — 사용자가 바꾸라고 할 때만 make-review --review ${set.review ? "off" : "on"}`
-      : "- 검수 화면: 아직 안 정함 → 처음 질문에 같이 묻는다: \"결과를 검수 화면(서버로 띄우는 검수 페이지)에서 볼까요? 늘 쓰기 / 안 쓰기\" — " +
-        "답을 make-review --review on|off 로 남기면 다음부터 묻지 않는다",
-    typeof set.book === "boolean"
-      ? `- 프롬프트 북: ${set.book ? "OK 한 것만(OK 를 저장할 때마다 05_prompts 에 사내 양식으로)" : "만들지 않음(권하지도 않음 — 사용자가 직접 만들어 달라고 할 때만)"}(이 PC 사용자 설정) — 바꾸라고 할 때만 make-review --book ${set.book ? "off" : "on"}`
-      : "- 프롬프트 북: 아직 안 정함 → 처음 질문에 같이 묻는다: \"프롬프트 북(사내 양식 HTML)을 만들까요? " +
-        "OK 한 것만 — OK 를 저장할 때마다 그 컷의 프롬프트·설정·결과를 채움 / 만들지 않음\" — " +
-        "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
-  ]);
-}
-// 채팅 안 보드(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록) — 깔렸는지 설정 파일만 읽는다.
-// 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성하면 결과를 처음 보여 줄 때 보드가 자연스럽게 깔리게 하는 자리다
-// (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 보드 설치로 · 말할 때마다 '보드 확인할게요' 하지 않기"). 보드 설치는 지금 Windows 만.
-if (process.platform === "win32") {
-  const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
-  const fw = path.join(os.homedir(), ".freewill-studio");
-  const app = fs.existsSync(path.join(fw, "board-app", "board", "server.mjs"));
-  // 공유 보드 서버(12/3 — PC 에 하나, 모든 대화가 붙음). daemon.json 이 없으면 옛 방식(대화마다 서버 — 무거움)
-  let dconf = null; try { dconf = JSON.parse(read(path.join(fw, "board", "daemon.json")) || "null"); } catch {}
-  let up = null;
-  if (dconf?.port) {
-    const u = new URL("/health", "http://127.0.0.1:47961"); u.port = String(dconf.port);
-    try { const j = await (await fetch(u, { signal: AbortSignal.timeout(1200) })).json(); if (j?.app === "freewill-board") up = j; } catch {}
+if (ONLY_MODEL !== null) {
+  if (!ONLY_MODEL || ONLY_MODEL.startsWith("--")) console.log("--model 뒤에 모델 ID 를 적을 것");
+  else await onlyModel(ONLY_MODEL);
+} else {
+  const now = new Date();
+  const stamp = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const sections = [];
+  if (CATALOG) sections.push(rulesBlock());
+  if (which === "all" || which === "nanobanana") sections.push(await nanobanana());
+  if (which === "all" || which === "seedance") sections.push(await seedance());
+  // 검수 화면(make-review --serve 로 띄우는 검수 페이지)을 쓸지 — 사용자가 처음 한 번 고르고 기억한다(10/22 "극 초반부에 물어보기").
+  // 아직 안 정했으면 에이전트가 첫 질문에 같이 묻게 여기서 알린다.
+  // 프롬프트 북도 같은 식(10/22 "프롬프트북이랑 검수 둘다 처음에 선택") — OK 한 것만(OK 를 저장할 때마다 사내 양식으로 채움) / 만들지 않음(11/2).
+  {
+    let set = {};
+    try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
+    sections.push([
+      "## 검수 화면 · 프롬프트 북",
+      typeof set.review === "boolean"
+        ? `- 검수 화면: ${set.review ? "늘 씀" : "안 씀"}(이 PC 사용자 설정) — 사용자가 바꾸라고 할 때만 make-review --review ${set.review ? "off" : "on"}`
+        : "- 검수 화면: 아직 안 정함 → 처음 질문에 같이 묻는다: \"결과를 검수 화면(서버로 띄우는 검수 페이지)에서 볼까요? 늘 쓰기 / 안 쓰기\" — " +
+          "답을 make-review --review on|off 로 남기면 다음부터 묻지 않는다",
+      typeof set.book === "boolean"
+        ? `- 프롬프트 북: ${set.book ? "OK 한 것만(OK 를 저장할 때마다 05_prompts 에 사내 양식으로)" : "만들지 않음(권하지도 않음 — 사용자가 직접 만들어 달라고 할 때만)"}(이 PC 사용자 설정) — 바꾸라고 할 때만 make-review --book ${set.book ? "off" : "on"}`
+        : "- 프롬프트 북: 아직 안 정함 → 처음 질문에 같이 묻는다: \"프롬프트 북(사내 양식 HTML)을 만들까요? " +
+          "OK 한 것만 — OK 를 저장할 때마다 그 컷의 프롬프트·설정·결과를 채움 / 만들지 않음\" — " +
+          "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
+    ]);
   }
-  let claude = false;
-  try { claude = !!JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers?.["freewill-board"]; } catch {}
-  const codex = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).includes("[mcp_servers.freewill_board]");
-  const reg = `Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}`;
-  const vbs = process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
-  const state = !app ? "안 깔림"
-    : !dconf ? `옛 방식(대화마다 서버 — 무거움) — ${reg}`
-    : up ? `깔림 — 보드 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
-    : `깔림 — 보드 서버 꺼짐 · ${reg}`;
-  sections.push([
-    "## 채팅 안 보드",
-    `- 이 PC: ${state}`,
-    "- 이 대화에 이름이 freewill_board 로 끝나는 도구가 있으면 결과는 그걸로 보여 준다. 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
-    "- 위가 '안 깔림' · '옛 방식'이거나, 도구가 없고 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
-    ...(app && dconf && !up ? [`- '보드 서버 꺼짐'이면 결과를 보여 주기 전에 창 없이 켠다(묻지 않음): ${fs.existsSync(vbs) ? `wscript "${vbs}"` : `"${dconf.node}" "${dconf.daemon}"`} — 이 대화에 도구가 없으면 새 대화부터 붙는다.`] : []),
-    "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
-  ]);
+  // 채팅 안 보드(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록) — 깔렸는지 설정 파일만 읽는다.
+  // 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성하면 결과를 처음 보여 줄 때 보드가 자연스럽게 깔리게 하는 자리다
+  // (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 보드 설치로 · 말할 때마다 '보드 확인할게요' 하지 않기"). 보드 설치는 지금 Windows 만.
+  if (process.platform === "win32") {
+    const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
+    const fw = path.join(os.homedir(), ".freewill-studio");
+    const app = fs.existsSync(path.join(fw, "board-app", "board", "server.mjs"));
+    // 공유 보드 서버(12/3 — PC 에 하나, 모든 대화가 붙음). daemon.json 이 없으면 옛 방식(대화마다 서버 — 무거움)
+    let dconf = null; try { dconf = JSON.parse(read(path.join(fw, "board", "daemon.json")) || "null"); } catch {}
+    let up = null;
+    if (dconf?.port) {
+      const u = new URL("/health", "http://127.0.0.1:47961"); u.port = String(dconf.port);
+      try { const j = await (await fetch(u, { signal: AbortSignal.timeout(1200) })).json(); if (j?.app === "freewill-board") up = j; } catch {}
+    }
+    let claude = false;
+    try { claude = !!JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers?.["freewill-board"]; } catch {}
+    const codex = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).includes("[mcp_servers.freewill_board]");
+    const reg = `Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}`;
+    const vbs = process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
+    const state = !app ? "안 깔림"
+      : !dconf ? `옛 방식(대화마다 서버 — 무거움) — ${reg}`
+      : up ? `깔림 — 보드 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
+      : `깔림 — 보드 서버 꺼짐 · ${reg}`;
+    sections.push([
+      "## 채팅 안 보드",
+      `- 이 PC: ${state}`,
+      "- 이 대화에 이름이 freewill_board 로 끝나는 도구가 있으면 결과는 그걸로 보여 준다. 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
+      "- 위가 '안 깔림' · '옛 방식'이거나, 도구가 없고 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
+      ...(app && dconf && !up ? [`- '보드 서버 꺼짐'이면 결과를 보여 주기 전에 창 없이 켠다(묻지 않음): ${fs.existsSync(vbs) ? `wscript "${vbs}"` : `"${dconf.node}" "${dconf.daemon}"`} — 이 대화에 도구가 없으면 새 대화부터 붙는다.`] : []),
+      "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
+    ]);
+  }
+  console.log([`# 이 PC 의 앱 (${stamp} 읽음)`, "", ...sections.map((s) => s.join("\n")).join("\n\n").split("\n")].join("\n"));
 }
-console.log([`# 이 PC 의 앱 (${stamp} 읽음)`, "", ...sections.map((s) => s.join("\n")).join("\n\n").split("\n")].join("\n"));

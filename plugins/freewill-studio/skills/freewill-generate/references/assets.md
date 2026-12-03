@@ -104,7 +104,7 @@ PRESERVE EXACTLY: the architecture, materials, furniture and fixture positions, 
 
 ## 받은 뒤 점검 — 형식부터
 
-결과를 열어 보고 형식이 맞는지 먼저 본다(지침 6단계 끝 보고). A/B 중 맞는 쪽을 권하고, 어긋난 장은 무엇이 어긋났는지 한 줄로 보여 주고
+결과를 열어 보고 형식이 맞는지 먼저 본다(send-nanobanana · send-seedance 5번 보고). A/B 중 맞는 쪽을 권하고, 어긋난 장은 무엇이 어긋났는지 한 줄로 보여 주고
 "어떤 걸 다시 만들까요?"(지침 7단계)로 묻는다.
 
 | 종류 | 볼 것 |
@@ -132,7 +132,7 @@ GPT 로 고치면 끝에 `Keep everything else exactly the same.` — 없으면 
 
 - **시트는 생성 원본 그대로** 레퍼런스로 넣는다. 그림 비율은 0.4~2.5 안(벗어나면 가운데가 잘린다). 실사 얼굴은 시댄스 앱이 알아서 인증해 보내니
   (26.11.2601~) "얼굴 때문에 막힐 수 있다"고 미리 말하지 않는다 — 막히면 그때 보내기 스크립트가 할 일을 알려 준다.
-- **영상에 넣을 에셋은 어셋 라이브러리 엘리먼트로 등록해 `@{이름}` 으로 부르는 게 기본이다**(지침 6단계 시댄스 0) — 이름 · 분류
+- **영상에 넣을 에셋은 어셋 라이브러리 엘리먼트로 등록해 `@{이름}` 으로 부르는 게 기본이다**(send-seedance 0단계) — 이름 · 분류
   character / location / prop · 설명 한 줄 · 이미지(시트 원본 그대로, 장소는 메인 플레이트 한 장 — 역방향 컷용 플레이트가 있으면 그건 엘리먼트를 따로). 이름은 `hero_mina` ·
   `lot_hotel_garage` · `prop_dashcam` 처럼 짧은 영어로. 그림 파일을 직접 붙이는 건 한 번 쓰고 말 그림일 때만.
 - 영상 프롬프트에는 이렇게: 시트의 칸·구분선·라벨은 배치일 뿐 물건이 아니라고, 그 소품은 화면에 하나뿐이라고 — `The sheet's panels, dividing line and labels are layout only and never appear as objects; only ONE [object] exists in the frame.` 인물은 나이 · 역할 · 지금 상태 · 눈에 띄는 특징만 짧게, 나머지는 레퍼런스가 맡는다.

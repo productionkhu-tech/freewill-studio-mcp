@@ -32,6 +32,7 @@ import { pickSections } from "../connector/sections.js";
 import { extractDoc } from "../connector/docs.js";
 import { renderAppRules } from "./app-tables.js";
 import { startGuideLength } from "./start-len.mjs";
+import { appModelIds, buildPricing, fetchDocs, readPricingFile, writePricing } from "./pricing.mjs";
 
 const SYNC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SYNC_DIR, "..");
@@ -386,6 +387,37 @@ function writeAppRules() {
   log("  앱 표  다시 씀");
 }
 
+// 공식 값(달러) 문서 → official/pricing.json (sync/pricing.mjs). 앱 모델 ID 는 watchApps 가 받은 앱 코드에서 읽는다.
+// 못 찾은 앱 모델 · 못 읽은 출처는 알림(이슈)으로 — 목록이 달라진 날만 알려 매일 같은 알림이 쌓이지 않게 한다(lock.pricingMissing).
+async function syncPricing() {
+  if (!appSource.nanobanana || !appSource.seedance) { log("  값     앱 코드를 못 받아 건너뜀"); return; }
+  try {
+    const { docs, urls, errors } = await fetchDocs(sources.pricing || [], null);
+    for (const k of Object.keys(docs)) {
+      if (errors[k]) noteFailure(`값:${k}`, `**값 문서(${k})** 를 못 받음: ${errors[k]}`);
+      else clearFailure(`값:${k}`);
+    }
+    const prev = readPricingFile();
+    const result = buildPricing(docs, appModelIds(appSource), urls, prev);
+    for (const k of Object.keys(docs)) {
+      if (!errors[k] && result.failed.includes(k)) noteFailure(`값읽기:${k}`, `**값 문서(${k})** 를 받았지만 표를 못 읽음 — 문서 모양이 바뀌었는지 확인(\`sync/pricing.mjs\` 파서)`);
+      else clearFailure(`값읽기:${k}`);
+    }
+    const key = result.missing.join(",");
+    if (key !== (lock.pricingMissing || "")) {
+      if (result.missing.length) attention.push(`- ⚠️ **값(달러)** 공식 문서에서 못 찾은 앱 모델 ${result.missing.length}개: ${result.missing.join(", ")}\n  → 새 모델이면 \`sync/pricing.mjs\` 의 이름 대응표에 한 줄 추가`);
+      lock.pricingMissing = key;
+    }
+    const n = Object.keys(result.models).length;
+    if (writePricing(result, { prev, dry: DRY })) {
+      changelog.push(`- **값** — \`official/pricing.json\` 을 공식 값 문서에서 다시 씀 (모델 ${n}개${result.missing.length ? `, 못 찾음 ${result.missing.length}` : ""})`);
+      log(`  값     ${DRY ? "바뀜 — dry-run 이라 안 씀" : "다시 씀"} (모델 ${n}개 · 못 찾음 ${result.missing.length}개)`);
+    } else log(`  값     같음 (모델 ${n}개 · 못 찾음 ${result.missing.length}개)`);
+  } catch (e) {
+    noteFailure("값", `**값(달러) 동기화**가 실패: ${e.message}`);
+  }
+}
+
 // BytePlus 문서 목록에 시드림 · 시댄스 새 페이지가 생기면 알린다. 동기화가 받는 공식 문서는 sources.json 에 주소를 적은 것뿐이라
 // 새 모델 튜토리얼(11/13 「Dola Seedream 5.5 tutorial」)은 사람이 붙이기 전엔 아무도 몰랐다(사용자 11/17). 처음 돌 때는 목록만 적는다.
 const BYTEPLUS_NAV = "https://docs.byteplus.com/en/docs/modelark/image-generation-tutorial";
@@ -490,6 +522,7 @@ async function main() {
 
   await watchApps();
   writeAppRules();
+  await syncPricing();
   await watchByteplusDocs();
 
   if (DRY) {

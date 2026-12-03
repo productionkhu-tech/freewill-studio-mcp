@@ -1,0 +1,275 @@
+{
+  "updated": "2026-12-03T05:18:53Z",
+  "sources": {
+    "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
+    "google": "https://aistudio.google.com/docs/pricing.md.txt",
+    "openai": "https://developers.openai.com/api/docs/pricing.md"
+  },
+  "models": {
+    "gemini-2.5-flash-image": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.039
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "gemini-3-pro-image": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.134,
+        "2K": 0.134,
+        "4K": 0.24
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "gemini-3.1-flash-image": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "512px": 0.045,
+        "1K": 0.067,
+        "2K": 0.101,
+        "4K": 0.151
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "gemini-nano-banana-2.1": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.0336,
+        "2K": 0.0504,
+        "4K": 0.113
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "gemini-3.1-flash-lite-image": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.0336
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "seedream-5-5-261028": {
+      "vendor": "BytePlus",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "pixelTiers": [
+        {
+          "maxPixels": 2601124,
+          "usd": 0.02
+        },
+        {
+          "maxPixels": 4624221,
+          "usd": 0.035
+        },
+        {
+          "maxPixels": 8294400,
+          "usd": 0.079
+        }
+      ],
+      "refImageUsd": 0.008,
+      "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
+      "source": "byteplus"
+    },
+    "seedream-5-0-pro-260628": {
+      "vendor": "BytePlus",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "pixelTiers": [
+        {
+          "maxPixels": 2610000,
+          "usd": 0.045
+        },
+        {
+          "maxPixels": null,
+          "usd": 0.09
+        }
+      ],
+      "refImageUsd": 0.003,
+      "refNote": "첫 장 무료 · 둘째 장부터",
+      "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
+      "source": "byteplus"
+    },
+    "seedream-5-0-flash-260915": {
+      "vendor": "BytePlus",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.018,
+      "refImageUsd": 0,
+      "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
+      "source": "byteplus"
+    },
+    "seedream-4-5-251128": {
+      "vendor": "BytePlus",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.04,
+      "refImageUsd": 0,
+      "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
+      "source": "byteplus"
+    },
+    "gpt-image-2": {
+      "vendor": "OpenAI",
+      "kind": "image",
+      "unit": "per_mtok",
+      "currency": "USD",
+      "inputPerMTok": 8,
+      "outputPerMTok": 30,
+      "cachedInputPerMTok": 2,
+      "approx": true,
+      "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
+      "source": "openai"
+    },
+    "gpt-image-2.5-flare": {
+      "vendor": "OpenAI",
+      "kind": "image",
+      "unit": "per_mtok",
+      "currency": "USD",
+      "inputPerMTok": 8,
+      "outputPerMTok": 30,
+      "cachedInputPerMTok": 2,
+      "approx": true,
+      "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
+      "source": "openai"
+    },
+    "gpt-image-2.5-sunburst": {
+      "vendor": "OpenAI",
+      "kind": "image",
+      "unit": "per_mtok",
+      "currency": "USD",
+      "inputPerMTok": 8,
+      "outputPerMTok": 30,
+      "cachedInputPerMTok": 2,
+      "approx": true,
+      "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
+      "source": "openai"
+    },
+    "gpt-image-2.6-flare": {
+      "vendor": "OpenAI",
+      "kind": "image",
+      "unit": "per_mtok",
+      "currency": "USD",
+      "inputPerMTok": 8,
+      "outputPerMTok": 30,
+      "cachedInputPerMTok": 2,
+      "approx": true,
+      "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
+      "source": "openai"
+    },
+    "gpt-image-2.6-sunburst": {
+      "vendor": "OpenAI",
+      "kind": "image",
+      "unit": "per_mtok",
+      "currency": "USD",
+      "inputPerMTok": 8,
+      "outputPerMTok": 30,
+      "cachedInputPerMTok": 2,
+      "approx": true,
+      "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
+      "source": "openai"
+    },
+    "dreamina-seedance-2-5-260628": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.103,
+        "720p": 0.231,
+        "1080p": 0.569,
+        "4k": 0.914
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
+      "source": "byteplus"
+    },
+    "dreamina-seedance-2-5-flash-261115": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.07,
+        "720p": 0.15
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
+      "source": "byteplus"
+    },
+    "dreamina-seedance-2-0-260128": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.07,
+        "720p": 0.15,
+        "1080p": 0.37,
+        "4k": 0.78
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
+      "source": "byteplus"
+    },
+    "dreamina-seedance-2-0-fast-260128": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.06,
+        "720p": 0.12
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
+      "source": "byteplus"
+    },
+    "dreamina-seedance-2-0-mini-260615": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.04,
+        "720p": 0.08
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
+      "source": "byteplus"
+    },
+    "gemini-omni-1.2-flash": {
+      "vendor": "Google",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.07,
+        "360p": 0.023,
+        "1080p": 0.104,
+        "4k": 0.209
+      },
+      "approx": true,
+      "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
+      "source": "google"
+    }
+  },
+  "missing": []
+}

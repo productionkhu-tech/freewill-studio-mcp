@@ -550,5 +550,22 @@
       "type": "github",
       "filter": "generate|image|video|prompt"
     }
+  ],
+  "pricing": [
+    {
+      "name": "BytePlus 모델 값표",
+      "vendor": "BytePlus",
+      "url": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md"
+    },
+    {
+      "name": "Google AI Studio 값표",
+      "vendor": "Google",
+      "url": "https://aistudio.google.com/docs/pricing.md.txt"
+    },
+    {
+      "name": "OpenAI API 값표",
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/pricing.md"
+    }
   ]
 }

@@ -115,6 +115,17 @@
 - 앱 구조가 바뀌어 못 찾으면 "못 찾음"이라고 출력하고 스냅샷으로 넘어간다 — 지어내지 않는다.
 - 시험: `FREEWILL_NB_URL`·`FREEWILL_SD_URL` 로 주소를 바꿔 가짜 서버에 붙일 수 있다.
 
+## 모델 목록(카탈로그) · 값 — 모델이 많아져도 지침을 안 고치게 (12/3)
+
+사용자 12/3 "대충 답해도 매뉴얼이 받쳐 줘야 · 앞으로 모델이 굉장히 많이 들어온다". Magnific · 힉스필드 방식 — 모델마다 추천 꼬리표 + 고르는 법 + 값. 모양은 `sync/catalog-schema.md`.
+- **앱 사양**은 앱이 낸다(나노바나나 `MODEL_SPECS` · 시댄스 설명서) — 새 모델은 앱 업데이트로 저절로.
+- **추천표** `plugins/freewill-studio/skills/freewill-generate/models.json` — 사람이 쓴다(등급 sota/recommended/other · 순위 · 용도 · 한 줄 요약 · rules). 안 적은 새 모델은 '추천 미정'.
+- **값** `.../official/pricing.json` — `sync/pricing.mjs` 가 매일 공식 값 문서(BytePlus · 구글 · OpenAI 의 .md)에서 뽑는다. 손으로 고치지 않는다. 앱 모델인데 값이 없으면 알림.
+- **커넥터**가 둘을 합쳐 스크립트의 `const FREEWILL_CATALOG = null;` 줄에 넣어 준다(`catalog()`). 스크립트는 바깥에 묻지 않는다. 시험은 `FREEWILL_CATALOG_FILE`.
+- read-local-apps: 카탈로그가 있으면 모델마다 한 줄 + "모델 고르기", 자세한 건 `--model <id>`(없으면 예전 출력 그대로). 보내기 dry-run 카드에 예상 값(공식 달러) 한 줄.
+- **시작 지침을 가볍게** — 6단계의 앱별 절차는 `references/send-nanobanana.md` · `send-seedance.md`(topic 같은 이름, VERSIONED 에도), 커뮤니티 가이드 표는 start 에서 뺌(versions 에만).
+  start 24,534자(12/3, 한도 36,000). 지침에 모델 이름 · 값 · 모드 표를 늘어놓지 말고 카탈로그 · 모델별 지침으로.
+
 ## 확인
 
 ```bash

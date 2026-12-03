@@ -110,6 +110,19 @@ const FREEWILL_ACCOUNT = "";
 // 지침 버전 — 커넥터가 내려줄 때 채운다(이 줄 모양도 바꾸지 말 것). jobs.json 의 "guide" 와 다르면 이 대화가 읽은 지침이
 // 옛것이다 → 보내지 않고 다시 읽게 한다(앱 설명서 버전과 같은 방식). 비어 있으면(커넥터에서 받은 게 아니면) 보지 않는다.
 const FREEWILL_GUIDE = "";
+
+// 공식 값표 — 커넥터가 아래 한 줄을 JSON 으로 바꿔 내려준다(이 줄 모양을 바꾸지 말 것). 커넥터 없이 시험할 때는 환경 변수
+// FREEWILL_CATALOG_FILE 에 같은 모양의 JSON 파일 경로. 어느 쪽도 없으면 dry-run 에 값 줄을 내지 않는다(표시만 — 보내기와 점검은 그대로).
+const FREEWILL_CATALOG = null;
+const PRICING = (() => {
+  try {
+    const c = FREEWILL_CATALOG || (process.env.FREEWILL_CATALOG_FILE ? JSON.parse(fs.readFileSync(process.env.FREEWILL_CATALOG_FILE, "utf8")) : null);
+    return c && c.pricing && typeof c.pricing === "object" ? c : null;
+  } catch { return null; }
+})();
+const usd = (n) => `$${n.toFixed(n < 0.1 ? 3 : 2)}`;
+// 해상도 표기(4K · 4k · 480p)는 대소문자를 가리지 않고 표에서 찾는다
+const rateOf = (tbl, res) => { const k = Object.keys(tbl || {}).find((x) => x.toLowerCase() === String(res ?? "").toLowerCase()); return k === undefined ? undefined : Number(tbl[k]); };
 const GUIDE_STALE = (had) => `지침이 바뀌었다 (이 대화가 읽은 지침 ${had || "버전 없음"} → 지금 ${FREEWILL_GUIDE}) — ` +
   `freewill_guide("start") 를 다시 받아 읽고 바뀐 규칙대로 프롬프트·확인 카드를 고친 뒤, jobs.json 에 "guide": "${FREEWILL_GUIDE}" 를 ` +
   "적어 다시 실행할 것. 프롬프트·설정이 달라졌으면 확인 카드부터 다시. 사용자에게 지침 버전 얘기는 하지 않는다";
@@ -1151,6 +1164,32 @@ async function main() {
     jobs: jobs.map((j) => ({ name: j.name || "", model: j.model ?? defaults.model ?? base.model, mode: modeOf(j),
       prompt: String(j.prompt), refs: j.refs.map((p, k) => ({ path: path.resolve(p), why: j.refWhy[k] })),
       ...(WORKDIR ? { place: placeOf(spec, j, WORKDIR).rel } : {}) })) });
+  // 예상 값(공식 달러) — 표시만 한다. 장당 값 × 장수(+ 레퍼런스 그림 값). 표에 없는 모델 · 해상도는 '값 정보 없음'(절대 멈추지 않는다)
+  const costs = new Map();
+  const costOf = (j) => {
+    const s = settingsOf(j), p = PRICING?.pricing?.[s.model], n = countOf(j);
+    if (!p) return { text: "값 정보 없음" };
+    if (p.unit === "per_mtok") return { text: "공식 값은 토큰 단가만 공개 — 장당 값 없음", basis: p.basis };
+    if (s.output_format === "gif" || s.output_format === "svg") return { text: `값 정보 없음 (${s.output_format} 는 장당 값표가 없다)` };
+    const ref = p.refImageUsd && j.refs.length ? Number(p.refImageUsd) * j.refs.length : 0;
+    const refTxt = ref ? ` + 레퍼런스 ${j.refs.length}장` : "";
+    if (p.unit === "per_image" && p.pixelTiers) {
+      // 출력 총 픽셀 구간으로 값이 갈린다 — custom 은 가로 × 세로, 그 밖은 해상도(1K = 1024² 면적)에서 어림
+      const m = /^(\d+(?:\.\d+)?)k$/i.exec(String(s.resolution ?? "")), px512 = /^512/.test(String(s.resolution ?? ""));
+      const px = s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : m ? (Number(m[1]) * 1024) ** 2 : px512 ? 512 ** 2 : NaN;
+      if (!(px > 0)) return { text: "값 어림 불가 (출력 픽셀 수를 모른다)", basis: p.basis };
+      const cap = (t) => (t.maxPixels == null ? Infinity : Number(t.maxPixels));   // null = 마지막 구간(상한 없음)
+      const tier = [...p.pixelTiers].sort((a, b) => cap(a) - cap(b)).find((t) => px <= cap(t));
+      if (!tier) return { text: `값 정보 없음 (약 ${Math.round(px / 1e6)}백만 화소가 표의 구간 밖)`, basis: p.basis };
+      return { usd: (Number(tier.usd) + ref) * n, text: `약 ${usd((Number(tier.usd) + ref) * n)} (${s.resolution ?? ""} ${s.aspect ?? ""} 약 ${(px / 1e6).toFixed(1)}백만 화소 구간 × ${n}장${refTxt}) — 어림`, basis: p.basis, approx: true };
+    }
+    if (p.unit !== "per_image") return { text: "값 정보 없음" };
+    if (p.perImageUsd != null && !p.byResolution) { const one = Number(p.perImageUsd) + ref; return { usd: one * n, text: `약 ${usd(one * n)} (장당 ${usd(Number(p.perImageUsd))} × ${n}장${refTxt})`, basis: p.basis }; }   // 해상도와 무관한 장당 값
+    const rate = rateOf(p.byResolution, s.resolution);
+    if (!(rate >= 0)) return { text: `값 정보 없음 (${s.resolution ?? "해상도 없음"} 값이 표에 없다)`, basis: p.basis };
+    const one = rate + ref;
+    return { usd: one * n, text: `약 ${usd(one * n)} (${s.resolution} ${n}장${refTxt})${p.approx ? " — 어림" : ""}`, basis: p.basis };
+  };
   if (DRY) {
     log(Object.values(specs).some((x) => x.resolutions) ? "  설정: 아래 줄의 값을 그대로 보낸다 — 앱 탭의 값은 쓰지 않는다. 비운 칸은 그 모델의 맨 위(해상도 · 품질) · 기본(비율 GPT 1:1 · 그 밖 auto, 레퍼런스가 있으면 그 비율 · 1장)"
       : "  설정: 앱의 모델 표를 못 읽어 적은 값만 보낸다 — 비운 칸은 앱이 정한다");
@@ -1175,6 +1214,7 @@ async function main() {
     }
     for (const [i, j] of toSend.entries()) {
       log(`  ${i + 1}. ${j.name || ""} · ${settingsOf(j).model} · ${modeOf(j)} · ×${countOf(j)} · 레퍼런스 ${j.refs.length}장${j.reuse ? " · 끊긴 요청을 같은 묶음 id 로 다시(이미 들어갔으면 새로 안 만든다)" : ""}`);
+      if (PRICING) { const c = costOf(j); costs.set(j, c); log(`     예상 값(공식 달러): ${c.text}`); }
       const sends = checked.get(j.name)?.sends;
       if (sends) log(`     앱이 보낼 값: ${Object.entries(sends).map(([k, v]) => `${k} ${typeof v === "object" ? JSON.stringify(v) : v}`).join(" · ")}`);
       j.refs.forEach((p, k) => log(`     [Image ${k + 1}] ${path.basename(p)} — ${j.refWhy[k]}`));   // 확인 카드에 그대로 옮긴다
@@ -1182,6 +1222,12 @@ async function main() {
         const pl = placeOf(spec, j, WORKDIR);
         log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "I", `.${fmtOf(j)}`, j.name)}${countOf(j) > 1 ? ` 부터 ${countOf(j)}장` : ""}${pl.range ? ` · 범위 ${pl.range}` : ""}${pl.version ? ` · ${pl.version}안` : ""}`);
       }
+    }
+    if (PRICING && costs.size) {
+      const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
+      log(`  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 값 정보 없음 · 장당 값 없음이라 빠졌다` : ""})`);
+      const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
+      if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
     }
     writePlan(spec, planOf(), {});
     return;

@@ -621,6 +621,19 @@ const FREEWILL_ACCOUNT = "";
 // 지침 버전 — 커넥터가 내려줄 때 채운다(이 줄 모양도 바꾸지 말 것). jobs.json 의 "guide" 와 다르면 이 대화가 읽은 지침이
 // 옛것이다 → 보내지 않고 다시 읽게 한다(앱 설명서 버전과 같은 방식). 비어 있으면(커넥터에서 받은 게 아니면) 보지 않는다.
 const FREEWILL_GUIDE = "";
+
+// 공식 값표 — 커넥터가 아래 한 줄을 JSON 으로 바꿔 내려준다(이 줄 모양을 바꾸지 말 것). 커넥터 없이 시험할 때는 환경 변수
+// FREEWILL_CATALOG_FILE 에 같은 모양의 JSON 파일 경로. 어느 쪽도 없으면 dry-run 에 값 줄을 내지 않는다(표시만 — 보내기와 점검은 그대로).
+const FREEWILL_CATALOG = null;
+const PRICING = (() => {
+  try {
+    const c = FREEWILL_CATALOG || (process.env.FREEWILL_CATALOG_FILE ? JSON.parse(fs.readFileSync(process.env.FREEWILL_CATALOG_FILE, "utf8")) : null);
+    return c && c.pricing && typeof c.pricing === "object" ? c : null;
+  } catch { return null; }
+})();
+const usd = (n) => `$${n.toFixed(n < 0.1 ? 3 : 2)}`;
+// 해상도 표기(4K · 4k · 480p)는 대소문자를 가리지 않고 표에서 찾는다
+const rateOf = (tbl, res) => { const k = Object.keys(tbl || {}).find((x) => x.toLowerCase() === String(res ?? "").toLowerCase()); return k === undefined ? undefined : Number(tbl[k]); };
 const GUIDE_STALE = (had) => `지침이 바뀌었다 (이 대화가 읽은 지침 ${had || "버전 없음"} → 지금 ${FREEWILL_GUIDE}) — ` +
   `freewill_guide("start") 를 다시 받아 읽고 바뀐 규칙대로 프롬프트·확인 카드를 고친 뒤, jobs.json 에 "guide": "${FREEWILL_GUIDE}" 를 ` +
   "적어 다시 실행할 것. 프롬프트·설정이 달라졌으면 확인 카드부터 다시. 사용자에게 지침 버전 얘기는 하지 않는다";
@@ -1426,7 +1439,7 @@ async function main() {
   }
   if (jobs.some(userFormat)) log(`  사용자 형식(user_format) ${jobs.filter(userFormat).length}건 — 사내 쓰는 법 점검은 막지 않고 아래 "확인할 것"으로만 보여 준다`);
 
-  // 어셋 라이브러리 — 인물·장소·소품은 엘리먼트 @{이름} 이 기본(지침 6단계 시댄스 0). 지금 프로젝트에 연결된 컬렉션의 엘리먼트를
+  // 어셋 라이브러리 — 인물·장소·소품은 엘리먼트 @{이름} 이 기본(send-seedance 0단계). 지금 프로젝트에 연결된 컬렉션의 엘리먼트를
   // 보여 주고, 프롬프트의 @{이름} 이 거기 있는지 보내기 전에 본다(없으면 앱이 보낼 때 막는다). 프로젝트 하나에 컬렉션은 하나.
   const modeOf = (j) => j.mode ?? defaults.mode;
   // 앱과 같은 판정 — 레퍼런스 · 편집, 그리고 연장은 그 모드가 그림을 받는 모델(2.5)만. 이름은 대소문자 · 공백을 안 가린다(앱의 mentionKey)
@@ -1444,7 +1457,7 @@ async function main() {
       log(library.size
         ? `  "${project}" 에 연결된 컬렉션 「${bound.map((c) => c.name).join("」「")}」의 엘리먼트 ${library.size}개:\n` +
           [...library.values()].map((e) => `    @{${e.name}} ${elementLabel(e)}`).join("\n")
-        : `  "${project}" 에 연결된 엘리먼트 없음 — 다시 쓸 인물·장소·소품은 collection.create → elements.add → collection.bind 뒤 @{이름} 으로(지침 6단계 시댄스 0)`);
+        : `  "${project}" 에 연결된 엘리먼트 없음 — 다시 쓸 인물·장소·소품은 collection.create → elements.add → collection.bind 뒤 @{이름} 으로(send-seedance 0단계)`);
       const blank = [...library.values()].filter((e) => !String(e.description ?? "").trim());
       if (blank.length) {
         log(`  참고: 설명이 없는 엘리먼트 ${blank.length}개(${blank.slice(0, 6).map((e) => `@{${e.name}}`).join(" ")}${blank.length > 6 ? " …" : ""}) — ` +
@@ -1481,7 +1494,7 @@ async function main() {
     ...logicNotes(j, { model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration), ratio: j.ratio ?? defaults.ratio }),
     ...(userFormat(j) ? lints[i].house.map((h) => `(사내 형식 기준) ${h}`) : []),
     ...(seedanceJob(j) && modeOf(j) === "multimodal_reference" && j.refs.some((r) => !r.role && KINDS.Image.test(r.path))
-      ? [`그림 파일 ${j.refs.filter((r) => !r.role && KINDS.Image.test(r.path)).length}장을 [Image N] 으로 붙였다 — 다시 쓸 인물·장소·소품이면 어셋 라이브러리 엘리먼트로 등록해 @{이름} 으로 부른다(지침 6단계 시댄스 0)`]
+      ? [`그림 파일 ${j.refs.filter((r) => !r.role && KINDS.Image.test(r.path)).length}장을 [Image N] 으로 붙였다 — 다시 쓸 인물·장소·소품이면 어셋 라이브러리 엘리먼트로 등록해 @{이름} 으로 부른다(send-seedance 0단계)`]
       : []),
     // 레퍼런스 블록(머리 줄 바로 아래, 빈 줄 전까지)의 줄마다 무엇을 가리키는지 묶여 있어야 한다 — 묶지 않은 줄은 그림이 안 붙는다(언급 누락)
     ...(seedanceJob(j) && elementMode(j)
@@ -1605,6 +1618,22 @@ async function main() {
     return n >= 1 ? Math.min(Math.round(n), PER_REQUEST) : PER_REQUEST;
   };
   const total = toSend.reduce((a, j) => a + videosOf(j), 0);
+  // 예상 값(공식 달러) — 표시만 한다. 초당 값 × 길이 × 편수. 표에 없는 모델 · 해상도는 '값 정보 없음'(절대 멈추지 않는다)
+  const costOf = (j) => {
+    const st = settingsOf(j), p = PRICING?.pricing?.[st.model], mo = modeInfo(j), omni = modelOf(j)?.provider === "gemini";
+    if (!p || p.unit !== "per_second") return { text: "값 정보 없음" };
+    const res = st.draft === true ? "480p" : String(st.resolution ?? "").toLowerCase();
+    const rate = rateOf(p.byResolution, res);
+    if (!(rate >= 0)) return { text: `값 정보 없음 (${res || "해상도 없음"} 값이 표에 없다)` };
+    const n = videosOf(j), dur = Number(st.duration);
+    const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
+      ...(KINDS_OF(j, "Video") ? ["레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : [])].map((t) => ` · ${t}`).join("");
+    if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
+      return { text: `초당 ${usd(rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
+    }
+    return { usd: rate * dur * n, text: `약 ${usd(rate * dur * n)} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis };
+  };
+  const costs = new Map();
   if (toSend.length) {
     const q = await quota(total, `최대 ${total}개`);
     log(`  이번 최대 ${total}개 · ${q} · 지금 "${project}" 에서 진행 중 ` +
@@ -1617,6 +1646,7 @@ async function main() {
       const st = settingsOf(j);
       log(`  ${i + 1}. ${j.name || ""} · ${shownOf(j)} · 레퍼런스 ${j.refs.length}개` +
         `${mentions(j).length ? ` · 엘리먼트 ${mentions(j).map((n) => `@{${n}}`).join(" ")}` : ""}`);
+      if (PRICING) { const c = costOf(j); costs.set(j, c); log(`     예상 값(공식 달러): ${c.text}`); }
       // 부른 엘리먼트가 무엇인지 — 확인 카드의 '엘리먼트' 줄에 옮긴다
       for (const n of mentions(j)) if (library?.has(elementKey(n))) log(`     @{${n}} = ${elementLabel(library.get(elementKey(n)))}`);
       // 레퍼런스마다 무엇을 왜 — 확인 카드에 그대로 옮긴다
@@ -1632,6 +1662,12 @@ async function main() {
         log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "V", `.${st.output_format || (modelOf(j) && !modelOf(j).outputFormats?.length ? "mp4" : "mov")}`, j.name, resTail(st))}${videosOf(j) > 1 ? ` 부터 ${videosOf(j)}개` : ""}` +
           `${pl.range ? ` · 범위 ${pl.range}` : ""}${pl.version ? ` · ${pl.version}안` : ""}`);
       }
+    }
+    if (PRICING && costs.size) {
+      const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
+      log(`  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 길이를 모르거나 값 정보 없음이라 빠졌다` : ""})`);
+      const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
+      if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
     }
     writePlan(spec, { app: "seedance", project, billing, jobs: planJobs });
     return;
