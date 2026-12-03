@@ -803,9 +803,6 @@ export const TOOLS = [
     inputSchema: obj({ work: { type: "string" }, have: { type: "array", items: { type: "string" } }, round: { type: "number" }, light: { type: "boolean" } }), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
   { name: "board_heavy", title: "미리보기 받기(화면 전용)", description: "보드 화면이 뜬 뒤 미리보기 영상 · 큰 그림을 몇 개씩 받는다(대화 기록을 가볍게). 에이전트는 부르지 않는다.",
     inputSchema: obj({ ids: { type: "array", items: { type: "string" } } }, ["ids"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
-  // 12/3 — Claude 는 위젯 전체 화면 · 링크 열기를 거절한다 → 보드 서버(이 PC)가 같은 보드를 기본 브라우저에서 연다(고른 것은 이 PC 에 같이 저장)
-  { name: "board_browser", title: "브라우저에서 크게(화면 전용)", description: "보드 화면의 '브라우저에서 크게' 단추가 부른다 — 같은 보드를 이 PC 의 기본 브라우저에서 연다. 에이전트는 부르지 않는다.",
-    inputSchema: obj({ work: { type: "string" } }, ["work"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
 ];
 const text = (t, extra = {}) => ({ content: [{ type: "text", text: t }], ...extra });
 const fail = (t) => text(t, { isError: true });
@@ -1005,11 +1002,6 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     const size = fs.statSync(p).size; if (size > 24 * 1024 * 1024) return fail("너무 큼 — 미리보기로 봄");
     const u = dataUrl(p, video ? "video/mp4" : "image/jpeg"); if (!u) return fail("못 읽음");
     return text("고화질", { structuredContent: { ok: true, video, bytes: size }, _meta: { "freewill/media": u } });
-  }
-  if (name === "board_browser") {
-    const wk = path.isAbsolute(String(args.work || "")) ? findWork(String(args.work)) : ""; if (!wk) return fail("작업 폴더가 아님");
-    const url = `${origin()}/board.html?work=${encodeURIComponent(wk)}`; openSystem(url);
-    return text("브라우저에서 열었음", { structuredContent: { ok: true } });
   }
   if (name === "board_heavy") {   // 화면이 뜬 뒤 몇 개씩 — 미리보기 영상(앞 6초) · 큰 그림. 도구 결과가 대화 기록에 안 남아 기록이 가볍다
     const thumbs = {}, previews = {};

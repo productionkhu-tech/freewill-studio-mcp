@@ -195,7 +195,7 @@
     await closeViewerIfOpen();
     D().querySelector(".thumb[data-open]").click(); await until(() => D().querySelector(".viewer"), 2000); await sleep(200);
     if (/claude/i.test(ev("diag.host") || "")) {   // Claude: 보드 안 크게 단추는 없다(호스트 위젯 머리의 크게 단추와 겹치고, 보드 요청은 늘 거절 — 12/2)
-      const none = !D().querySelector("[data-vfull]") && !D().querySelector("[data-display]"); await closeViewerIfOpen();
+      const none = !D().querySelector("[data-vfull]") && !D().querySelector("[data-display]") && !D().querySelector(".hd .icon"); await closeViewerIfOpen();   // 12/3 사용자 "이 버튼 좀 없애" — 머리 단추 없음
       return { ok: none, note: none ? "Claude — 보드 안 크게 단추 없음(호스트 단추 하나만)" : "Claude 인데 보드 안 크게 단추가 있음" };
     }
     const t0 = Date.now(); D().querySelector("[data-vfull]").click(); await sleep(400);

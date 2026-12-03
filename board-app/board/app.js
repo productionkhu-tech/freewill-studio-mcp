@@ -317,7 +317,7 @@ function header() {
   return `<div class="top"><div class="hd"><h1 class="title" title="판 ${esc(UIVER || "?")}">${esc(DATA.title)}<small>${esc(DATA.work)} · ${DATA.round}회차</small></h1>
     <div class="tools"><div class="seg" role="group" aria-label="보기">${[["board","스토리보드"],["time","시간순"]].map(([k, l]) => `<button data-layout="${k}" aria-pressed="${st.view === k}">${l}</button>`).join("")}</div><div class="seg" role="group" aria-label="종류">${[["all","전체"],["video","영상"],["image","이미지"]].map(([k, l]) => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${l} <span class="n">${k === "all" ? T.length : T.filter((t) => t.kind === k).length}</span></button>`).join("")}</div>
     <div class="seg"><button data-todo aria-pressed="${st.todo}">볼 것만</button></div>
-</div>${canBig() ? `<button class="icon" data-display aria-label="${st.display === "fullscreen" ? "작게" : "크게 보기"}" title="${st.display === "fullscreen" ? "작게" : "크게 보기"}">${I.expand}</button>` : canBrowser() ? `<button class="icon" data-browser aria-label="브라우저에서 크게" title="브라우저에서 크게">${I.expand}</button>` : ""}</div>
+</div>${canBig() ? `<button class="icon" data-display aria-label="${st.display === "fullscreen" ? "작게" : "크게 보기"}" title="${st.display === "fullscreen" ? "작게" : "크게 보기"}">${I.expand}</button>` : ""}</div>
     <div class="line">${bits.join("")}</div>${sendStop()}
 </div>`;
 }
@@ -484,16 +484,7 @@ function render(opt = {}) {
 }
 // 크게 보기 자리: 틀 안을 꽉 덮는다(12/2 틀 높이 고정) — ovY 는 연 카드 기억용으로만 남김
 let ovY = null;
-// 크게 보기 — 전체 화면을 거절하는 앱(Claude)은 같은 보드를 브라우저에서 크게(12/3 사용자 "GPT 엔 우측 상단 단추가 있고 Claude 는 없고")
-const canBrowser = () => !canBig() && Bridge.inFrame && !!caps().openLinks && !!boardWork() && /^https?:\/\/127\.0\.0\.1/.test(SERVER);
-async function openBrowser() {
-  const url = `${SERVER}/board.html?work=${encodeURIComponent(boardWork())}`;
-  let ok = false; try { const r = await Bridge.request("ui/open-link", { url }, 8000); ok = !r?.isError; } catch {}
-  // 링크 열기를 막는 앱(Claude)은 보드 서버가 이 PC 브라우저를 직접 연다(화면 전용 도구)
-  if (!ok) try { const r = await Bridge.request("tools/call", { name: "board_browser", arguments: { work: boardWork() } }, 8000); ok = !r?.isError; } catch {}
-  st.toast = ok ? "<b>브라우저에서 크게</b> — 같은 보드가 열렸어요(고른 것은 이 PC 에 같이 저장)" : "<b>브라우저를 못 열었어요</b> — 이 앱이 막았어요";
-  logEv("브라우저에서 크게", ok ? "열림" : "막힘"); render({ keepMedia: true });
-}
+// Claude 는 보드 안 크게 단추를 두지 않는다(호스트 위젯 머리에 제 단추가 있음 · 12/3 '브라우저에서 크게' 단추는 사용자 요청으로 뺌)
 const canBig = () => Bridge.inFrame && !/claude/i.test(diag.host || "") && (!Array.isArray(HOSTCTX?.availableDisplayModes) || HOSTCTX.availableDisplayModes.includes("fullscreen"));
 // ---------- 버그 제보: 로그 보기 · 복사 — 보드 위에 덮어 열고, 닫으면 높이 · 스크롤 · 연 카드 그대로 ----------
 const logCount = (s) => T.filter((t) => t.state === s).length;
@@ -759,7 +750,6 @@ function wire() {
   app.querySelectorAll("[data-layout]").forEach((b) => (b.onclick = () => { const k = b.dataset.layout; st.view = k; try { localStorage.setItem("freewill-board:view", st.view); } catch {} render(); refocus(`[data-layout="${k}"]`); }));
   app.querySelectorAll("[data-todo]").forEach((b) => (b.onclick = () => { st.todo = !st.todo; render(); refocus("[data-todo]"); }));
   (app.querySelector("[data-display]") || {}).onclick = toggleDisplay;
-  (app.querySelector("[data-browser]") || {}).onclick = openBrowser;
   app.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = () => { const t = T.find((x) => x.state === b.dataset.jump); if (t) openViewer(t.id, b); }));
   const ar = app.querySelector("[data-arrive]"); if (ar) ar.onclick = () => { const id = ar.dataset.arrive; st.arrivals = []; openViewer(id, ar); };
   (app.querySelector("[data-ovbg]") || {}).onclick = closeViewer;

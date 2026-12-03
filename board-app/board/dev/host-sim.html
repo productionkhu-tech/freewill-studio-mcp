@@ -26,7 +26,7 @@ const CLAUDE = q.has("claude"), CODEX = q.has("codex");
 // &tools=1 — Claude 1.0.0 처럼 화면이 "앱이 불러도 됨"(visibility 에 app) 도구를 누름 없이 부를 수 있음(12/2 Claude 앱 코드 확인). 그 밖의 도구는 막음
 // &real=1 — 12/2 실제 Claude 기록 그대로: 채팅 넣기 · 전체 화면 늘 거절, 앱 도구는 됨(tools=1 포함)
 const REAL = CLAUDE && q.get("real") === "1";
-const CTOOLS = CLAUDE && (q.get("tools") === "1" || REAL), APP_TOOLS = ["board_data", "board_pick", "board_reveal", "board_media", "board_heavy", "board_browser"];
+const CTOOLS = CLAUDE && (q.get("tools") === "1" || REAL), APP_TOOLS = ["board_data", "board_pick", "board_reveal", "board_media", "board_heavy"];
 const f = document.getElementById("f"), logEl = document.getElementById("log");
 f.src = CODEX ? "/board-codex.html" + (q.has("nodirect") ? "?nodirect=1" : "") : "/board.html" + (q.has("forceB") ? "?forceB=1" : q.has("forceC") ? "?forceC=1" : "");
 window.__reqs = []; window.__sizes = []; window.__errors = []; window.__rejectNext = false;
@@ -62,8 +62,7 @@ window.addEventListener("message", async (e) => {
       send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: r }); log("→ tool-result", r.structuredContent); break; }
     case "tools/call":
       if (CLAUDE && !(CTOOLS && APP_TOOLS.includes(m.params.name))) { log(`← tools/call ${m.params.name} (막음)`); fail(CTOOLS ? -32600 : -32601, CTOOLS ? `The host refused this app call to the tool "${m.params.name}" (흉내)` : "Method not found"); break; }
-      // board_browser 도 흉내로만 — QA 가 이 PC 에 브라우저 창을 띄우지 않게
-      if (["board_save", "board_reveal", "board_reveal_take", "board_browser"].includes(m.params.name)) { log(`← tools/call ${m.params.name} (흉내: 됐다고만)`, m.params.arguments); reply({ content: [{ type: "text", text: "흉내" }], structuredContent: m.params.name === "board_save" ? { saved: true, name: `${m.params.arguments.id}.mp4`, dir: "(흉내)" } : { ok: true, note: "탐색기에서 열었음(흉내)" } }); break; }
+      if (["board_save", "board_reveal", "board_reveal_take"].includes(m.params.name)) { log(`← tools/call ${m.params.name} (흉내: 됐다고만)`, m.params.arguments); reply({ content: [{ type: "text", text: "흉내" }], structuredContent: m.params.name === "board_save" ? { saved: true, name: `${m.params.arguments.id}.mp4`, dir: "(흉내)" } : { ok: true, note: "탐색기에서 열었음(흉내)" } }); break; }
       { const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify(m.params) })).json(); reply(r); } break;
     case "resources/read":
       if (CLAUDE) { fail(-32603, "Resource unavailable: read_failed"); break; }
