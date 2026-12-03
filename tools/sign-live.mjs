@@ -12,7 +12,8 @@ import { execFileSync } from "node:child_process";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUG = path.join(REPO, "board-app");
-const LIVE_FILES = ["board/logic.mjs", "board/board.html", "scripts/make-review.mjs"];
+const COPIES = ["make-review.mjs", "send-to-nanobanana.mjs", "send-to-seedance.mjs"];   // 플러그인 scripts 의 사본(보내기 = 보드 12/3 — 보드가 보내기 스크립트를 직접 돌린다)
+const LIVE_FILES = ["board/logic.mjs", "board/board.html", ...COPIES.map((c) => `scripts/${c}`)];
 const SHELL_FILES = ["board/server.mjs", "board/live.mjs", "board/daemon.mjs"];   // daemon = 공유 보드 서버(12/3)
 const INSTALL_FILES = [...LIVE_FILES, "board/live.json", "board/server.mjs", "board/live.mjs", "board/daemon.mjs", "board/app.js", "board/app.css"];
 const installText = (m) => `freewill-install\n${m.seq}\n` + Object.keys(m.files).sort().map((k) => `${k} ${m.files[k]}`).join("\n");   // install-board.ps1 의 확인과 똑같이
@@ -30,10 +31,10 @@ const hashOf = (rel) => crypto.createHash("sha256").update(git(["cat-file", "blo
 const readJson = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return null; } };
 const { SHELL, signText } = await import(pathToFileURL(path.join(PLUG, "board", "live.mjs")).href);
 const fail = (s) => { console.error(`✗ ${s}`); process.exit(1); };
-// 보드가 쓰는 make-review 는 플러그인 것의 사본 — 다르면 서명하지 않는다(고칠 땐 플러그인 것을 고치고 board-app 으로 복사)
-{ const a = fs.readFileSync(path.join(REPO, "plugins", "freewill-studio", "scripts", "make-review.mjs"), "utf8").replace(/\r\n/g, "\n");
-  const b = fs.readFileSync(path.join(PLUG, "scripts", "make-review.mjs"), "utf8").replace(/\r\n/g, "\n");
-  if (a !== b) fail("board-app/scripts/make-review.mjs 가 plugins/freewill-studio/scripts/make-review.mjs 와 다름 — 플러그인 것을 board-app 으로 복사한 뒤 다시"); }
+// 보드가 쓰는 make-review · 보내기 스크립트는 플러그인 것의 사본 — 다르면 서명하지 않는다(고칠 땐 플러그인 것을 고치고 board-app 으로 복사)
+for (const c of COPIES) { const a = fs.readFileSync(path.join(REPO, "plugins", "freewill-studio", "scripts", c), "utf8").replace(/\r\n/g, "\n");
+  const b = fs.readFileSync(path.join(PLUG, "scripts", c), "utf8").replace(/\r\n/g, "\n");
+  if (a !== b) fail(`board-app/scripts/${c} 가 plugins/freewill-studio/scripts/${c} 와 다름 — 플러그인 것을 board-app 으로 복사한 뒤 다시`); }
 if (!args.has("--check")) git(["add", "--", ...LIVE_FILES.map(IN_REPO), ...SHELL_FILES.map(IN_REPO), IN_REPO("board/app.js"), IN_REPO("board/app.css")]);   // 지금 파일을 담고 잰다(--check 는 담긴 그대로)
 
 // 1) 껍데기 검사

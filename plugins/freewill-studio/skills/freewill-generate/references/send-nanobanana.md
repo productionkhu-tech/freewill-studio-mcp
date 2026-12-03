@@ -2,6 +2,9 @@
 
 > 시작 지침(start) 6단계 "보내기"의 앱별 절차 — start 에는 요점만 있다. 보내기 전에 끝까지 읽고 그대로 한다.
 > 안의 "5단계 확인 카드" · "2단계" 같은 말은 start 의 단계, "지침 버전"은 start 맨 위의 값이다.
+> **이 대화에 `freewill_send` 도구가 있으면(Windows 보드)** 아래 `send-to-nanobanana.mjs <jobs.json> --dry-run` 자리는 `freewill_estimate(app: "nanobanana", jobs)`,
+> 보내기(`--watch`) 자리는 `freewill_send(app: "nanobanana", jobs)` — jobs 내용 · 칸 · 확인 카드 · 표 승인은 그대로, 파일 대신 내용을 넘긴다. 보드가 같이 뜬다.
+> `--choices` · `--set-billing` · `--create-tab` 같은 명단 · 설정 명령은 지금처럼 스크립트로.
 
 **나노바나나**
 

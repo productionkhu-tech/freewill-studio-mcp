@@ -44,6 +44,8 @@
 //                                                   과금 목록. 명령 목록은 설명서에. 결과는 JSON 으로 출력한다.
 //                                                   설명서 버전은 --manual 로 읽을 때 기억해 둔 것을 쓴다.
 //   node send-to-seedance.mjs --choices             사이드바 프로젝트 명단 · 지금 과금과 묻는 법 — 사용자에게 줄 선택지. 아무것도 안 바꾼다
+//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 도구(freewill_send) 없이 직접 보낼 때만. 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
+//   진행을 JSON 줄로 덧붙이고(보드용), FREEWILL_FROM_BOARD=1 은 보드가 이 스크립트를 돌릴 때 붙인다(보드 안내 멈춤을 건너뜀)
 //
 // jobs.json:
 //   {
@@ -107,6 +109,25 @@ const SAVE_FINAL = flag("--save-final");
 const positional = args.filter((a, i) => !a.startsWith("--") && !(saveAt >= 0 && i === saveAt + 1));
 // --manual 로 읽은 설명서 버전을 기억해 두는 곳(--do 가 쓴다). 앱 주소마다 따로 — 시험 서버와 섞이지 않게.
 const STATE_FILE = path.join(os.tmpdir(), `freewill-seedance-manual-${SD.replace(/[^a-z0-9]+/gi, "_")}.json`);
+// 채팅 안 보드용 진행 파일 — FREEWILL_STATUS_FILE(절대 경로)이 있을 때만 JSON 한 줄씩 덧붙인다. 없으면 아무것도 안 하고, 쓰기가 실패해도 멈추지 않는다
+const STATUS_FILE = process.env.FREEWILL_STATUS_FILE || "";
+function status(o) { if (!STATUS_FILE) return; try { fs.appendFileSync(STATUS_FILE, JSON.stringify({ ...o, at: new Date().toISOString() }) + "\n"); } catch {} }
+let STARTED = false, ANY_FAILED = false, CUR_JOB = "";
+const jobStatus = (name, state, { files, reason } = {}) => {
+  if (DRY || !STATUS_FILE) return;
+  if (state === "failed") ANY_FAILED = true;
+  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}) });
+};
+const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
+const PLACED = new Map();   // 작업 이름 → 놓은 · 옮긴 파일(절대 경로)
+const placedAdd = (name, f) => PLACED.set(name, [...(PLACED.get(name) || []), path.resolve(f)]);
+// 채팅 안 보드가 있는 윈도 PC 에서는 직접 보내지 않는다 — 보드가 보내야 결과가 보드에 뜬다
+const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
+  "이 대화에 freewill_send 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board 를 붙여 보낸다.";
+function boardGuard() {
+  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1" || flag("--no-board")) return;
+  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(BOARD_STOP);
+}
 const rememberManual = (version) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ version, at: Date.now() })); } catch {} };
 const rememberedManual = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")).version || null; } catch { return null; } };
 const readJsonArg = (raw) => {
@@ -892,11 +913,12 @@ async function inFlightCards(manual, project, ownIds = [], projectId = "") {
 const inFlight = async (...a) => (await inFlightCards(...a)).length;
 
 async function waitForRoom(manual, project, need, ownIds, projectId = "") {
-  let last = "", changedAt = Date.now();
+  let last = "", changedAt = Date.now(), told = false;
   for (;;) {
     const cards = await inFlightCards(manual, project, ownIds, projectId);
     const n = cards.length;
     if (n + need <= MAX_IN_FLIGHT) return;
+    if (!told && CUR_JOB) { told = true; jobStatus(CUR_JOB, "waiting", { reason: `진행 중인 영상 ${n}개(동시 ${MAX_IN_FLIGHT}개 한도) — 끝나면 보낸다` }); }
     // 기다리는 이유가 붙은 카드(앱 26.11.2701~ waiting — 얼굴 인증 · BytePlus 차례)는 멈춘 게 아니다 — 아래 45분 판단에서 뺀다(시댄스 회신 11/27)
     const waits = cards.filter((c) => c.waiting);
     const sig = `${n}|${waits.map((c) => c.waiting).sort().join(",")}`;
@@ -1070,6 +1092,7 @@ async function showChoices() {
 }
 
 async function main() {
+  if (!(DRY || CHOICES || MANUAL || DO || SAVE_FINAL || STATUS)) boardGuard();   // 진짜 보내기일 때만(점검 · 읽기 · --do 는 통과)
   await notPersonal();   // 개인판이면 사용 기록 · 보낸 기록을 건드리기 전에 멈춘다
   if (CHOICES) return showChoices();
   if (MANUAL) {
@@ -1167,6 +1190,9 @@ async function main() {
   const defaults = spec.defaults || {};
   const jobs = (spec.jobs || []).filter((j) => j && String(j.prompt || "").trim());
   if (!jobs.length) fail("보낼 작업이 없음 (prompt 가 빈 작업은 뺀다)");
+  STARTED = true;
+  status({ t: "start", app: "seedance", dry: DRY, work: spec.work ? path.resolve(String(spec.work)) : "",
+    jobs: jobs.map((j, i) => ({ name: j.name || `job_${i + 1}`, scene: j.scene || "", cut: j.cut || "", asset: j.asset || "" })) });
   // 에셋을 경로 자리에 주면 종류를 몰라 앱이 거절한다 — 보내기 전에 고치게(시댄스 회신 11/23)
   const ASSET_FORM = (v) => `"${String(v).trim()}" 은 BytePlus 에셋 ID 다 — refs 에 {"asset": "${String(v).trim()}", "type": "image" | "video" | "audio", "why": "…"} 로 적는다. ` +
     "종류(사진 · 영상 · 소리)를 모르면 사용자에게 물을 것";
@@ -1568,17 +1594,22 @@ async function main() {
     if (o === "멈춤") {
       if (!DRY) ledgerSet(e.rid, { state: "끝", note: "앱에서 취소" });
       already.push(`${j.name} — ${sentWhen(e)} 에 보냈는데 사람이 앱에서 취소함`);
+      jobStatus(j.name, "skipped", { reason: "이미 보냄 — 사람이 앱에서 취소함" });
       continue;
     }
     // 앱이 화면으로 보냈거나 카드가 있으면 '보냄'으로 — 아직 대기(pending · taken)면 그대로 둔다(앱을 다시 켜면 사라질 수 있다)
     const confirmed = alive && ((app.messages || []).length > 0 || app.status === "sent" || app.status === "done");
     if (confirmed && e.state !== "보냄" && e.state !== "끝" && !DRY) ledgerSet(e.rid, { state: "보냄" });
     if (e.state !== "끝" && (alive || e.cards?.length) && (WATCH || WORKDIR)) { resumed.push({ id: e.id, name: j.name, j, st: settingsOf(j), rid: e.rid, cards: e.cards }); continue; }
+    jobStatus(j.name, "skipped", { reason: `24시간 안에 이미 보냄(${sentWhen(e)})` });
     already.push(`${j.name} — ${sentWhen(e)} 에 보냄 · ${e.state === "끝" ? (WORKDIR ? "작업 폴더에 놓았다" : "끝났다")
       : alive ? `상태: --status ${e.id}` : "앱을 다시 켜 여기서는 결과를 못 이어 받는다(앱 카드에서 볼 것)"}`);
   }
   if (already.length) log(`  이미 보냄 — 다시 보내지 않는다(같은 것을 또 만들려면 사용자에게 물은 뒤 --again=작업 이름):\n${already.map((x) => `    ${x}`).join("\n")}`);
   if (resumed.length) log(`  이미 보냄 — 이어서 지켜보고 놓는다: ${resumed.map((x) => x.name).join(", ")}`);
+  for (const x of resumed) jobStatus(x.name, "sent", { reason: "전에 보낸 것을 이어서 지켜봄" });
+  for (const x of twins) jobStatus(x.name, "skipped", { reason: x.why });
+  for (const x of unsure) jobStatus(x.name, "skipped", { reason: `앱에 들어갔는지 몰라 보내지 않음 — ${x.why}` });
   if (already.length || resumed.length || unsure.length || twins.length) log(`  보낼 것 ${toSend.length}건 · 이어 받기 ${resumed.length}건 · 건너뜀 ${already.length + unsure.length + twins.length}건`);
   if (twins.length) {
     // 확인할 곳은 그 기록의 프로젝트다 — 지금 프로젝트에서 찾으면 없으니 "없으면 --again" 으로 두 번 과금된다
@@ -1682,6 +1713,7 @@ async function main() {
     const st = settingsOf(j);
     const body = finalOf(j);
     let out = null;
+    CUR_JOB = j.name;
     while (!out) {
       await waitForRoom(spec.manual, project, need, sent.map((x) => x.id), target?.id || "");
       out = await withSendLock("seedance", async () => {
@@ -1729,12 +1761,14 @@ async function main() {
         return { r, res, cards, rsv, rid, unsure: o === "모름" };
       });
     }
-    if (out.skip) { log(`  건너뜀 ${j.name} — 다른 실행이 ${sentWhen(out.skip)} 에 넣었다(같은 명령을 동시에 돌림)`); continue; }
+    if (out.skip) { jobStatus(j.name, "skipped", { reason: "다른 실행이 같은 작업을 넣었다" }); log(`  건너뜀 ${j.name} — 다른 실행이 ${sentWhen(out.skip)} 에 넣었다(같은 명령을 동시에 돌림)`); continue; }
     if (out.stale) {
       if (sent.length) log(`  (그 전까지 ${sent.length}건은 보냈다: ${sent.map((x) => x.name).join(", ")})`);
       await staleStop(out.stale);
     }
     if (out.error) {
+      jobStatus(j.name, "failed", { reason: out.error });
+      stopStatus(out.error);
       console.error(`멈춤: ${out.error}`);
       console.error(`  ${sent.length}/${toSend.length}건까지 보냄 · 안 보낸 작업: ${unsent(i)}`);
       process.exitCode = 1;
@@ -1742,6 +1776,8 @@ async function main() {
     }
     const { r, res, cards, rsv, rid } = out;
     if (res.status === "failed") {
+      jobStatus(j.name, "failed", { reason: res.error || "이유 없음" });
+      stopStatus(`${j.name} 실패 — ${res.error || "이유 없음"}`);
       console.error(`멈춤: ${j.name} 실패 — ${res.error || "이유 없음"}`);
       if (failHint(res.error)) console.error(`  → ${failHint(res.error)}`);
       if (out.unsure) {
@@ -1753,6 +1789,7 @@ async function main() {
       break;
     }
     sent.push({ id: r.id, name: j.name, j, st, rid, rsv, cards: cards.map((c) => c.id) });
+    jobStatus(j.name, "sent");
     for (const w of res.warnings || []) log(`  앱 경고 ${j.name}: ${w}`);
     for (const c of cards) if (c.billing?.name && c.billing.name !== billing) log(`  확인할 것: ${j.name} 카드 ${c.id} 의 실제 과금 코드가 "${c.billing.name}" 다 — 확인 카드는 "${billing}"`);
     if (WORKDIR) keepJobs(WORKDIR, file);
@@ -1804,6 +1841,11 @@ async function main() {
       continue;
     }
     if (!cards.every((c) => DONE.has(c.status) || c.status === "missing")) continue;
+    {
+      const okN = cards.filter((c) => c.status === "succeeded").length, bad = cards.find((c) => c.status === "failed");
+      if (okN) jobStatus(x.name, "done", { files: PLACED.get(x.name), ...(bad ? { reason: `카드 ${cards.length}개 중 ${cards.length - okN}개 실패 — ${bad.error || ""}` } : (WORKDIR || SAVE_TO ? {} : { reason: "앱 카드에 있다(작업 폴더 · 저장 폴더 없음)" })) });
+      else if (bad) jobStatus(x.name, "failed", { reason: bad.error || "카드가 실패했다" });
+    }
     // 받지 못한 영상이 있으면 '끝'으로 적지 않는다 — 다시 실행하면 이어 받는다(예전엔 "놓았다"고 말하고 파일이 없었다)
     // 보내는 중에 끊겨 받았는지 모르는 카드("과금됐을 수 있어요")만 남았으면 '모름' — 다시 실행해도 보내지 않고 확인하라고 한다
     const oc = outcome(j);
@@ -1858,6 +1900,7 @@ async function saveResults(sent, manual) {
       let dest = path.join(SAVE_TO, `${safeName(x.name)}_${take}${ext}`);
       for (let n = 2; fs.existsSync(dest); n++) dest = path.join(SAVE_TO, `${safeName(x.name)}_${take}_${n}${ext}`);
       try { fs.renameSync(src, dest); } catch { fs.copyFileSync(src, dest); fs.rmSync(src, { force: true }); }
+      placedAdd(x.name, dest);
       rows.push([x.name, take, c.id, c.taskId || "", path.basename(dest)].join("\t"));
       log(`  저장 ${dest}`);
     }
@@ -1907,6 +1950,7 @@ async function placeResults(sent, spec, work) {
       const dest = path.join(dir, name);
       try { fs.renameSync(src, dest); } catch { fs.copyFileSync(src, dest); fs.rmSync(src, { force: true }); }
       rows.push({ ...row, 파일: name });
+      placedAdd(x.name, dest);
       log(`  ${pl.rel}/${name}`);
     }
   }
@@ -1963,7 +2007,8 @@ async function saveFinal([draft, cardId]) {
   log(`본편을 받아 ${dest} 로 옮겼다`);
 }
 
-main().catch((e) => {
+main().then(() => { if (STARTED) status({ t: "end", ok: !ANY_FAILED && !process.exitCode }); }).catch((e) => {
+  stopStatus(whyStop(e) || "앱 설명서가 바뀌어 멈춤 — 출력된 새 설명서를 읽고 jobs.json 의 manual 을 바꿔 다시 실행할 것");
   if (!(e instanceof Stop && e.quiet)) console.error(`멈춤: ${whyStop(e)}`);
   process.exitCode = 1;
 });

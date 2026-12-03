@@ -24,7 +24,7 @@ export const origin = () => `${host()}/k/${KEY}`;
 // 대화별 상태 — 공유 보드 서버는 대화(MCP 세션)마다 작업 폴더 · 읽어 둔 모델 · 상대(Claude · Codex)가 따로다(globalThis.__fwSession 이 그 대화 것을 준다).
 // 대화마다 뜨는 옛 서버엔 그게 없어 한 벌(SHARED)을 쓴다. 테이크 표 · 레퍼런스 · ffmpeg 줄 · 기록은 서버 하나에 한 벌.
 const SHARED = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
-const PER = new Set(["work", "model", "modelAt", "allTakes"]);   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
+const PER = new Set(["work", "model", "modelAt", "allTakes", "autoWork"]);   // autoWork = 이 대화에서 freewill_send 가 만든 기본 작업 폴더   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
 const sess = () => { try { return globalThis.__fwSession?.() || SHARED; } catch { return SHARED; } };
 const G = new Proxy(SHARED, { get: (t, k) => (PER.has(k) ? sess()[k] : t[k]), set: (t, k, v) => { (PER.has(k) ? sess() : t)[k] = v; return true; } });
 
@@ -312,21 +312,155 @@ export function data() {
   }
   G.allTakes = takes;   // 반영(parsePicks)은 전체에서 찾는다 — 채팅 위 옛 보드에서 보내도
   // 새 판: 반영(회차)이 한 번이라도 있으면 그 뒤에 새로 나온 테이크만(지난 회차에 본 것 — 고른 것 · 안 고른 것 모두 — 은 빼고). 처음 판은 전부.
-  const shown = m.round > 1 ? takes.filter((t) => t.isNew) : takes;
+  const shown = [...(m.round > 1 ? takes.filter((t) => t.isNew) : takes), ...pendingTakes(m.takes)];   // + 보내는 중인 작업('만드는 중' · '실패' 카드)
   const version = sha(shown.map((t) => `${t.id}:${t.state}`).join("|"), 12);
-  return { work: m.name, title: m.title, round: m.round, scenes: {}, takes: shown, seen: takes.length - shown.length, version };
+  const pend = shown.filter((t) => t.state === "running" || t.state === "failed").length;
+  return { work: m.name, title: m.title, round: m.round, scenes: {}, takes: shown, seen: Math.max(0, takes.length - (shown.length - pend)), version };
 }
 // 화면 전용 짐(_meta — 모델에겐 안 감): 썸네일 전부 · 큰 그림(이미지, 40개) · 미리보기 영상(앞 6초 — Claude 처럼 영상 길이 막힌 곳에만, 볼 것 먼저 24개)
+// ---------- 보내기 = 보드(12/3 사용자 "힉스필드처럼 — 만들면 보드가 무조건 뜨고, 대화 둘 · GPT/Claude 를 같이 써도 안 섞이게") ----------
+// 보내기 스크립트(받은 판 scripts/send-to-*.mjs — 커넥터가 주는 것과 같은 파일)를 이 서버가 돌린다. freewill_send 결과에 보드 화면이 붙어 있어
+// 보내는 순간 그 작업의 보드가 뜨고('만드는 중' 카드), 결과가 오면 채워진다. 에이전트가 보드를 따로 부르거나 작업 폴더를 챙길 일이 없다 —
+// 작업 폴더 · 코드 · 씬/컷이 없으면 여기서 채운다(문서\프리윌 작업\날짜_주제). 보드 하나는 늘 자기가 보낸 작업에 묶인다(짐작 없음).
+const SEND = { nanobanana: "scripts/send-to-nanobanana.mjs", seedance: "scripts/send-to-seedance.mjs" };
+const SEND_DIR = (w) => path.join(w, "05_prompts", "review", "보내기");   // 보낸 기록(목록.json) · 진행(<id>.jsonl) · 스크립트 출력(<id>.log)
+function docsDir() {   // 문서 폴더(OneDrive 로 옮겨졌어도) — 없으면 사용자 폴더
+  if (process.platform === "win32") {
+    try {
+      const r = spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\User Shell Folders", "/v", "Personal"], { encoding: "utf8", windowsHide: true, timeout: 5000 });
+      const m = String(r.stdout || "").match(/Personal\s+REG_\w+\s+(.+)/);
+      if (m) { const p = m[1].trim().replace(/%([^%]+)%/g, (_, k) => process.env[k] || ""); if (p && fs.existsSync(p)) return p; }
+    } catch {}
+  }
+  const d = path.join(os.homedir(), "Documents"); return fs.existsSync(d) ? d : os.homedir();
+}
+const slug = (s) => String(s || "").replace(/[\\/:*?"<>|\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 40) || "작업";
+const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function autoWork(title) {   // 이 대화에서 이미 만든 기본 작업 폴더면 이어서, 아니면 새로(같은 이름이 있으면 -2, -3 — 다른 대화와 안 섞이게)
+  if (G.autoWork && isWork(G.autoWork)) return G.autoWork;
+  const base = path.join(docsDir(), "프리윌 작업", `${today()}_${slug(title)}`);
+  let w = base; for (let i = 2; fs.existsSync(w); i++) w = `${base}-${i}`;
+  fs.mkdirSync(path.join(w, "05_prompts", "review"), { recursive: true });
+  G.autoWork = w; return w;
+}
+const tsvRows = (w) => { for (const f of [path.join(w, "05_prompts", "review", "목록.tsv"), path.join(w, "_검수", "목록.tsv")]) { try { const [h, ...rows] = fs.readFileSync(f, "utf8").replace(/\r/g, "").split("\n").filter(Boolean); const k = h.split("\t"); return rows.map((r) => Object.fromEntries(r.split("\t").map((v, i) => [k[i], v]))); } catch {} } return []; };
+// jobs.json 내용을 받아 빈 칸을 채운다: 작업 폴더 · 코드 · 씬/컷(에셋이 아닌데 둘 다 없으면 S010 의 다음 컷부터 10 단위)
+function prepJobs(app, jobs, title) {
+  if (!SEND[app]) return { error: "app 은 \"nanobanana\"(이미지) 또는 \"seedance\"(영상)" };
+  if (!fs.existsSync(F(SEND[app]))) return { error: "이 보드 판에 보내기 스크립트가 없음(받는 중이었거나 옛 판) — 새 대화에서 다시. 급하면 이번만 freewill_script 로 받은 스크립트를 명령으로 --no-board 붙여 돌린다" };
+  if (!jobs || typeof jobs !== "object" || !Array.isArray(jobs.jobs) || !jobs.jobs.length) return { error: "jobs 는 jobs.json 내용 그대로 — { \"defaults\": {…}, \"jobs\": [ { \"name\", \"prompt\", … } ] }, 작업 하나 이상" };
+  const j = JSON.parse(JSON.stringify(jobs)), filled = [];
+  let work = "";
+  if (j.work) { work = findWork(j.work) || path.resolve(String(j.work)); if (!fs.existsSync(work)) return { error: `작업 폴더가 없음: ${j.work} — 비우면 이 도구가 만든다` }; fs.mkdirSync(path.join(work, "05_prompts", "review"), { recursive: true }); }
+  else { work = autoWork(title || j.title || j.jobs[0]?.name); filled.push(`작업 폴더 ${work}`); }
+  j.work = work;
+  if (!j.code) { const c = readJson(path.join(work, "05_prompts", "review", "settings.json")).code; j.code = c || "FW"; if (!c) filled.push(`코드 ${j.code}`); }
+  const used = new Set(tsvRows(work).filter((r) => (r["씬"] || "S010") === "S010").map((r) => r["컷"]));
+  for (const x of j.jobs) if (x.scene || x.cut) used.add(x.cut);
+  // 최근 보낸 것(12시간)이 잡아 둔 컷은 비워 두고, 같은 이름 작업을 다시 보내면(멈춘 뒤 다시 · 다시 만들기) 그 컷을 그대로 쓴다
+  const prev = new Map();
+  for (const s of sendsOf(work)) if (Date.now() - s.at < 12 * 3600e3) for (const x of s.jobs || []) if (x.scene === "S010" && x.cut) { used.add(x.cut); if (x.name) prev.set(x.name, x.cut); }
+  for (const x of j.jobs) if (!x.scene && !x.cut && !x.asset && prev.has(x.name)) { x.scene = "S010"; x.cut = prev.get(x.name); }
+  let n = 0; const next = () => { do { n += 10; } while (used.has(`C${String(n).padStart(4, "0")}`)); const c = `C${String(n).padStart(4, "0")}`; used.add(c); return c; };
+  const auto = [];
+  for (const x of j.jobs) if (!x.scene && !x.cut && !x.asset) { x.scene = "S010"; x.cut = next(); auto.push(`${x.name || "?"}→S010 ${x.cut}`); }
+  if (auto.length) filled.push(`씬/컷 ${auto.join(", ")}`);
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
+  const file = path.join(work, "05_prompts", `jobs_${String(j.code).toLowerCase()}_${stamp}.json`);
+  fs.writeFileSync(file, JSON.stringify(j, null, 2));
+  return { work, file, jobs: j, filled };
+}
+// 공식 값 · 추천표(커넥터가 스크립트에 넣는 FREEWILL_CATALOG 와 같은 모양 — sync/catalog-schema.md) — 보드가 돌릴 땐 파일로 넘긴다(한 시간 기억)
+const RAW_BASE = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/plugins/freewill-studio/skills/freewill-generate/";
+async function catalogFile() {
+  const f = path.join(STATE, "catalog.json");
+  try { if (Date.now() - fs.statSync(f).mtimeMs < 3600e3) return f; } catch {}
+  try {
+    const get = async (p) => { const r = await fetch(RAW_BASE + p, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+    const [rec, pr] = await Promise.all([get("models.json"), get("official/pricing.json")]);
+    const c = { at: new Date().toISOString(), rules: rec.rules || [], recommend: rec.models || {}, pricing: pr.models || {}, pricingUpdated: pr.updated || "", pricingSources: pr.sources || {}, missing: pr.missing || [] };
+    fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(f, JSON.stringify(c)); return f;
+  } catch { return fs.existsSync(f) ? f : ""; }
+}
+async function sendEnv(extra = {}) {
+  const cat = await catalogFile();
+  return { ...process.env, FREEWILL_FROM_BOARD: "1", ...(cat ? { FREEWILL_CATALOG_FILE: cat } : {}), ...extra };
+}
+const tail = (s, n = 3500) => (s.length > n ? "…" + s.slice(-n) : s);
+// 확인(돈 안 듦): 스크립트 --dry-run 을 그대로 돌려 출력을 준다
+async function estimate(app, jobs, title) {
+  const p = prepJobs(app, jobs, title); if (p.error) return p;
+  const r = spawnSync(process.execPath, [F(SEND[app]), p.file, "--dry-run"], { cwd: p.work, env: await sendEnv(), encoding: "utf8", maxBuffer: 64e6, timeout: 120000, windowsHide: true });
+  return { ...p, ok: r.status === 0, out: tail(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim()) };
+}
+const sendsOf = (w) => { try { const a = JSON.parse(fs.readFileSync(path.join(SEND_DIR(w), "목록.json"), "utf8")); return Array.isArray(a) ? a : []; } catch { return []; } };
+const statusOf = (w, id) => { try { return fs.readFileSync(path.join(SEND_DIR(w), `${id}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
+const alive = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
+// 보내기(돈 듦 — 확인 카드 뒤): 스크립트를 뒤에서 돌리고(대화가 닫혀도 끝까지), 첫 소식(들어감 · 기다림 · 멈춤)이나 25초까지 기다렸다 돌아온다
+async function send(app, jobs, title, again) {
+  const p = prepJobs(app, jobs, title); if (p.error) return p;
+  const dir = SEND_DIR(p.work); fs.mkdirSync(dir, { recursive: true });
+  const id = `${new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-")}-${crypto.randomBytes(2).toString("hex")}`;
+  const stat = path.join(dir, `${id}.jsonl`), log = path.join(dir, `${id}.log`);
+  const fd = fs.openSync(log, "a");
+  const child = spawn(process.execPath, [F(SEND[app]), p.file, ...(again ? [`--again=${again}`] : [])], { cwd: p.work, env: await sendEnv({ FREEWILL_STATUS_FILE: stat }), detached: true, stdio: ["ignore", fd, fd], windowsHide: true });
+  fs.closeSync(fd);
+  let exit = null; child.on("exit", (c) => { exit = c ?? -1; }); child.on("error", (e) => { exit = -1; try { fs.appendFileSync(log, `\n${e.message}\n`); } catch {} }); child.unref();
+  const d0 = p.jobs.defaults || {};
+  const entry = { id, app, at: Date.now(), pid: child.pid, file: p.file, jobs: p.jobs.jobs.map((x) => ({ name: x.name || "", scene: x.scene || "", cut: x.cut || "", asset: x.asset || "", prompt: String(x.prompt || "").slice(0, 2000),
+    model: x.model || d0.model || "", res: x.resolution || d0.resolution || "", ratio: x.aspect || x.ratio || d0.aspect || d0.ratio || "", dur: x.duration || d0.duration || "", count: +(x.count || d0.count || 1) || 1 })) };
+  fs.writeFileSync(path.join(dir, "목록.json"), JSON.stringify([...sendsOf(p.work), entry].slice(-30), null, 1));
+  const t0 = Date.now(); let st = [];
+  while (Date.now() - t0 < 25000) {
+    await new Promise((r) => setTimeout(r, 400));
+    st = statusOf(p.work, id);
+    if (exit !== null || st.some((x) => x.t === "stop" || x.t === "end" || (x.t === "job" && x.state !== "waiting"))) break;
+  }
+  const stop = st.find((x) => x.t === "stop");
+  let out = ""; try { out = fs.readFileSync(log, "utf8"); } catch {}
+  const failed = !!stop || (exit !== null && exit !== 0 && !st.some((x) => x.t === "job" && (x.state === "sent" || x.state === "done")));
+  return { ...p, id, failed, stop: stop?.reason || (failed ? tail(out, 1500) : ""), out: tail(out), status: st };
+}
+// 보내는 중인 작업 → 카드: 결과가 아직 안 들어온 작업은 '만드는 중', 앱이 실패했거나 스크립트가 결과 없이 끝났으면 '실패'
+function pendingTakes(takes) {
+  if (!G.work) return [];
+  const out = [], now = Date.now(), seenJob = new Set();   // 같은 이름 작업은 가장 최근 보낸 것만(멈춘 뒤 다시 보내면 옛 '실패' 카드는 빠진다)
+  for (const s of sendsOf(G.work).slice().reverse()) {
+    if (now - s.at > 12 * 3600e3) continue;
+    const newer = new Set(seenJob); for (const j of s.jobs) if (j.name) seenJob.add(j.name);
+    const st = statusOf(G.work, s.id), last = new Map();
+    for (const x of st) if (x.t === "job" && x.name) last.set(x.name, x);
+    const ended = st.some((x) => x.t === "end" || x.t === "stop") || !alive(s.pid);
+    const stop = st.find((x) => x.t === "stop");
+    s.jobs.forEach((j, i) => {
+      if (j.name && newer.has(j.name)) return;
+      const got = takes.filter((x) => x.job === j.name && (typeof x.at === "number" ? x.at : Date.parse(x.at) || 0) >= s.at - 60000).length;   // make-review 는 받은 시각을 ms 로 준다
+      const js = last.get(j.name);
+      if (got >= (j.count || 1) || js?.state === "skipped") return;
+      if (js?.state === "done" && (got || now - Date.parse(js.at) > 120000)) return;   // 놓았는데 목록에 늦게 잡히는 동안만 '받는 중'
+      const failed = js?.state === "failed" || (ended && js?.state !== "done");
+      const why = js?.state === "failed" ? js.reason || "앱이 실패로 알림" : stop ? String(stop.reason).split("\n")[0].slice(0, 200) : "결과 없이 끝남";
+      const mins = Math.max(0, Math.round((now - s.at) / 60000));
+      out.push({ id: `run-${s.id}-${i}`, scene: j.asset ? "에셋" : j.scene || "S010", cut: j.asset ? j.name : j.cut || "—", kind: s.app === "seedance" ? "video" : "image",
+        take: failed ? "실패" : "만드는 중", brief: j.name, file: "", path: "", state: failed ? "failed" : "running", saved: "new", memo: "", at: new Date(s.at).toISOString(), isNew: true,
+        thumb: "", spec: { model: prettyModel(j.model), res: j.res || "", ratio: j.ratio || "", dur: j.dur ? `${j.dur}초` : "", record: "" }, prompt: j.prompt || "", refs: [],
+        wait: failed ? "" : js?.state === "done" ? "받는 중" : js?.state === "waiting" ? `차례 기다리는 중 · ${mins}분째` : `${s.app === "seedance" ? "시댄스" : "나노바나나"}에서 만드는 중 · ${mins}분째`,
+        hint: failed ? `${why} — 기록: 05_prompts\\review\\보내기\\${s.id}.log` : "" });
+    });
+  }
+  return out;
+}
+
 async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미리보기 · 큰 그림은 화면이 board_heavy 로)
   const thumbs = {}, previews = {};
-  const tm = await withDeadline(d.takes, (t) => safeMedia(t.thumb), 60000);
+  const tm = await withDeadline(d.takes.filter((t) => t.thumb), (t) => safeMedia(t.thumb), 60000);
   for (const [t, p] of tm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.thumb] = u; }
   for (const t of d.takes) for (const r of t.refs || []) if (!thumbs[r.thumb]) { const p = await safeMedia(r.thumb).catch(() => null); const u = dataUrl(p, "image/jpeg"); if (u) thumbs[r.thumb] = u; }
   if (heavy && !isCodex()) {
     const big = d.takes.filter((t) => t.kind === "image" && t.large).slice(0, 40);
     const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
     for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.large] = u; }
-    const want = d.takes.filter((t) => t.kind === "video").sort((a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0)).slice(0, 24);
+    const want = d.takes.filter((t) => t.kind === "video" && t.play).sort((a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0)).slice(0, 24);
     const pm = await withDeadline(want, (t) => previewOf(G.byId.get(t.id)), 60000);
     for (const [t, p] of pm) { const u = dataUrl(p, "video/mp4"); if (u) previews[t.play] = u; }
   }
@@ -334,7 +468,7 @@ async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미�
 }
 const summary = (d) => {
   const n = (s) => d.takes.filter((t) => t.state === s).length;
-  return `검수 보드 — ${d.title} ${d.round}회차 · ${d.takes.length}개(영상 ${d.takes.filter((t) => t.kind === "video").length} · 이미지 ${d.takes.filter((t) => t.kind === "image").length}) · 볼 것 ${n("new") + n("hold")} · OK ${n("ok")}${d.seen ? ` · 지난 판(반영 끝)에 본 ${d.seen}개는 뺌 — 새로 나온 것만` : ""}`;
+  return `검수 보드 — ${d.title} ${d.round}회차 · ${d.takes.length}개(영상 ${d.takes.filter((t) => t.kind === "video").length} · 이미지 ${d.takes.filter((t) => t.kind === "image").length}) · 볼 것 ${n("new") + n("hold")} · OK ${n("ok")}${n("running") ? ` · 만드는 중 ${n("running")}` : ""}${n("failed") ? ` · 실패 ${n("failed")}(카드에 까닭)` : ""}${d.seen ? ` · 지난 판(반영 끝)에 본 ${d.seen}개는 뺌 — 새로 나온 것만` : ""}`;
 };
 const dataUrl = (p, mime) => (p && fs.existsSync(p) ? `data:${mime};base64,${fs.readFileSync(p).toString("base64")}` : null);
 async function withDeadline(list, fn, ms) {   // 시간 안에 된 것만 — 나머지는 뒤에서 계속 만들어 다음 번에 싣는다
@@ -426,6 +560,25 @@ export const TOOLS = [
       scene: { type: "string", description: "이 씬만(예: S030 또는 S030,S040). 비우면 전부" } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
+  // 보내기 = 보드(12/3) — 힉스필드의 '값 어림 → Generate(화면 붙음)'와 같은 짝. 보내는 도구에 보드 화면이 붙어 있어 에이전트가 잊어도 무조건 뜬다.
+  { name: "freewill_estimate", title: "보내기 전 확인(돈 안 듦)",
+    description: "나노바나나(이미지) · 시댄스(영상)로 보내기 전 확인 — 돈이 들지 않는다. jobs 는 jobs.json 내용 그대로. 작업 폴더(work) · 코드(code) · 씬/컷이 없으면 이 도구가 채운다" +
+      "(문서\\프리윌 작업\\날짜_주제, 코드 FW, S010 의 다음 컷) — 사용자가 프로젝트 폴더 · 코드를 말했으면 그걸 넣는다. 앱 상태 · 과금(탭 · 프로젝트) · 모델 · 예상 값 · 레퍼런스 검사 결과를 주니 " +
+      "그걸로 확인 카드를 보여 주고, 사용자가 보내라고 하면 freewill_send(같은 jobs, 확인 카드 값 — billing 등 — 을 채워서). 이 PC 에 이 도구가 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다.",
+    inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
+      jobs: { type: "object", description: "jobs.json 내용 그대로 — { \"defaults\": {…}, \"jobs\": [ { \"name\", \"prompt\", \"refs\", … } ], \"tab\" · \"billing\" · \"manual\" … } (앱별 칸은 send-nanobanana · send-seedance 지침)" },
+      title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" } }, ["app", "jobs"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
+  { name: "freewill_send", title: "앱으로 보내고 보드에 띄우기",
+    description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보내고 그 작업의 보드를 바로 띄운다 — '만드는 중' 카드가 먼저 뜨고 결과가 오면 채워진다" +
+      "(freewill_board 를 따로 부를 필요 없음, 결과를 링크 목록으로 다시 늘어놓지 않는다). jobs 는 freewill_estimate 에 준 것과 같게 — 그 도구가 채운 work · code 를 그대로 넣는다. " +
+      "보내지 못하면(표 승인 · 과금 · 설명서 바뀜 · 검사 실패 등) 까닭과 할 일이 결과 글에 온다 — 그대로 한 뒤 다시 부른다.",
+    inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
+      jobs: { type: "object", description: "보낼 jobs.json 내용(확인 카드 값까지 채운 것)" },
+      title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제" },
+      again: { type: "string", description: "24시간 안에 이미 보낸 작업을 또 보낼 때만, 사용자에게 물은 뒤 — 작업 이름을 쉼표로(돈이 또 든다)" } }, ["app", "jobs"]),
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
+    get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
   { name: "freewill_board_apply", title: "보드 고른 것 반영",
     description: "보드에서 사용자가 '채팅으로 보내기'를 눌러 온 '[검수 N회차] …' 글을 작업 폴더에 반영한다(검수 페이지 저장과 같음): OK 제자리 · KEEP(보류) hold/ · NG = 탈락(우리 사본만 지움, 앱 원본은 남음) · 받지 않은 영상은 OK · KEEP 만 받음 · 회차 기록. " +
       "그 글이 왔을 때만, 받은 글을 그대로 text 에 넣어 부른다.",
@@ -461,8 +614,30 @@ const savePicks = (picks) => { fs.mkdirSync(path.dirname(picksFile()), { recursi
 
 export async function callTool(name, args = {}) {
   note(`tools/call ${name} ${client()}`);
+  if (name === "freewill_estimate") {
+    let r; try { r = await estimate(String(args.app || ""), args.jobs, args.title); } catch (e) { return fail(String(e.message || e)); }
+    if (r.error) return fail(r.error);
+    const head = [`작업 폴더: ${r.work}`, `jobs 파일: ${r.file}`, r.filled.length ? `이 도구가 채움 — ${r.filled.join(" · ")}(freewill_send 에도 같은 work · code 를 넣는다)` : ""].filter(Boolean).join("\n");
+    return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${r.out}`, { structuredContent: { ok: r.ok, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled } });
+  }
+  if (name === "freewill_send") {
+    let r; try { r = await send(String(args.app || ""), args.jobs, args.title, args.again ? String(args.again) : ""); } catch (e) { return fail(String(e.message || e)); }
+    if (r.error) return fail(r.error);
+    useWork(r.work);
+    const sent = r.status.filter((x) => x.t === "job" && (x.state === "sent" || x.state === "done")).length, waiting = r.status.filter((x) => x.t === "job" && x.state === "waiting").length;
+    const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다(보드엔 '실패' 카드로 보임).\n${r.stop}`
+      : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}. 보드에 '만드는 중' 카드로 떠 있고 결과가 오면 채워진다 — 결과를 링크로 다시 늘어놓지 말고, 끝나면 몇 개가 왔는지만 짧게.`;
+    return showBoard(`${lead}\n작업 폴더: ${r.work}${r.filled.length ? ` (이 도구가 채움 — ${r.filled.join(" · ")})` : ""}`, { send: { id: r.id, failed: r.failed, stop: r.failed ? String(r.stop).slice(0, 600) : "" } }, args);
+  }
   if (name === "freewill_board") {
     const w = args.work ? useWork(args.work) : guessWork(); if (w.error) return fail(w.error);
+    const guess = w.guessed ? `(work 를 안 줘서 결과가 가장 최근에 들어온 작업을 띄움: ${path.basename(G.work)} — 이 대화에서 결과를 받은 작업이 아니면 freewill_board(work=<그 작업 폴더>)로 다시 띄운다)` : "";
+    return showBoard(guess, {}, args);
+  }
+  return otherTool(name, args);
+}
+async function showBoard(lead, extraSC, args = {}) {   // 이 작업(G.work)의 보드 — freewill_board · freewill_send 가 같이 쓴다
+  {
     let d; try { d = data(); } catch (e) { return fail(String(e.message || e)); }
     if (args.scene) { const want = new Set(String(args.scene).split(/[,\s]+/).filter(Boolean).map((s) => s.toUpperCase())); d.takes = d.takes.filter((t) => want.has(String(t.scene).toUpperCase())); }
     const uiReady = freshUi(3000);
@@ -473,12 +648,14 @@ export async function callTool(name, args = {}) {
     markShown();   // 훅(대답 끝낼 때 검사)이 '보드 띄웠음'으로 본다
     await uiReady; const ui = app(); note(`보드 화면 ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
     const s = summary(d);
-    const guess = w.guessed ? ` (work 를 안 줘서 결과가 가장 최근에 들어온 작업을 띄움: ${path.basename(G.work)} — 이 대화에서 결과를 받은 작업이 아니면 freewill_board(work=<그 작업 폴더>)로 다시 띄운다)` : "";
-    return text(`${s}.${guess} 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
-      structuredContent: { summary: s, work: G.work, round: d.round, server: origin(),
+    return text(`${lead ? `${lead}
+` : ""}${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
+      structuredContent: { summary: s, work: G.work, round: d.round, server: origin(), ...extraSC,
         ifNoBoard: "화면(보드)이 안 보이는 환경이면 사용자에게 요약을 글로 알리고 작업 페이지(make-review --serve)를 열어 준다" },
       _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
   }
+}
+async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
   if (name === "freewill_board_apply") {
     if (args.work) { const w = useWork(args.work); if (w.error) return fail(w.error); } else if (useWork().error) return fail("작업 폴더를 모름 — work 를 준다");
     let r; try { r = apply(args.text, !!args.force); } catch (e) { return fail(String(e.message || e)); }

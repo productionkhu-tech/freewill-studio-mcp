@@ -97,6 +97,11 @@
 - **이 PC 주소 보안(12/3)** — 그림 · 영상 · 받기 주소는 `/k/<열쇠>/` 앞머리로만 받는다(아무 웹 페이지가 127.0.0.1 로 보드를 부르던 구멍을 막음). `/sim` · `/sim/call` 같은 개발용 길은 `--http-only` 에서만.
   그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
 - 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). 시작 지침엔 한 줄("보드를 찾으면 board 대로 — 그 말이 동의"). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
+- **보내기 = 보드(12/3)** — 사용자 "힉스필드처럼 만들면 무조건 떠야 · 대화 둘 · GPT/Claude 섞어도 안 섞이게 · 지침이 아니라 시스템이". 보드 서버의 `freewill_estimate`(돈 안 듦 = dry-run) ·
+  `freewill_send`(보드 화면 붙음)가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
+  작업 폴더 · 코드 · 씬/컷이 없으면 채운다(`문서\프리윌 작업\날짜_주제` · FW · S010 다음 컷, 대화마다 따로 = 세션 상태 autoWork). 진행은 스크립트가 `FREEWILL_STATUS_FILE` 에 jsonl 로 적고
+  보드가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽어 '만드는 중' · '실패' 카드. 보드가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 이거나 `--no-board` 만).
+  시험: 가짜 보내기 스크립트로 `__fwFile` 을 바꿔 끼워 logic.mjs 를 직접 부른다(12/3 11개 통과 — 작업 폴더 자동 · 만드는 중 → 결과 · 멈춤 까닭 · 다시 보내면 같은 컷 · 한 작업만 실패).
 - 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
   화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.

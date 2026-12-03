@@ -44,6 +44,8 @@
 //   node send-to-nanobanana.mjs --set-billing --tab "K" --team "팀 이름" --project "프로젝트 이름"
 //                                                    (새 앱, 사용자가 대화에서 고른 값만) K 탭 과금을 넣는다 — 명단 이름 그대로만 받고, 화면 탭은 안 바뀐다.
 //                                                    이미 다른 과금이 골라진 탭은 사용자가 바꾸라고 했을 때만 --change
+//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 도구(freewill_send) 없이 직접 보낼 때만. 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
+//   진행을 JSON 줄로 덧붙이고(보드용), FREEWILL_FROM_BOARD=1 은 보드가 이 스크립트를 돌릴 때 붙인다(보드 안내 멈춤을 건너뜀)
 //
 // jobs.json:
 //   {
@@ -134,6 +136,24 @@ const SCRIPT_OLD = (now) => `이 스크립트를 받은 뒤 지침이 바뀌었�
 let token = "";
 const log = (...m) => console.log(...m);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// 채팅 안 보드용 진행 파일 — FREEWILL_STATUS_FILE(절대 경로)이 있을 때만 JSON 한 줄씩 덧붙인다. 없으면 아무것도 안 하고, 쓰기가 실패해도 멈추지 않는다
+const STATUS_FILE = process.env.FREEWILL_STATUS_FILE || "";
+function status(o) { if (!STATUS_FILE) return; try { fs.appendFileSync(STATUS_FILE, JSON.stringify({ ...o, at: new Date().toISOString() }) + "\n"); } catch {} }
+let STARTED = false, ANY_FAILED = false, CUR_JOB = "";
+const jobStatus = (name, state, { files, reason } = {}) => {
+  if (DRY || !STATUS_FILE) return;
+  if (state === "failed") ANY_FAILED = true;
+  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}) });
+};
+const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
+// 채팅 안 보드가 있는 윈도 PC 에서는 직접 보내지 않는다 — 보드가 보내야 결과가 보드에 뜬다
+const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
+  "이 대화에 freewill_send 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board 를 붙여 보낸다.";
+function boardGuard() {
+  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1" || flag("--no-board")) return;
+  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(BOARD_STOP);
+}
 
 // 보낸 기록(사용자 11/2 "나노바나나도 똑같이") — 끊긴 대화가 같은 명령을 다시 돌리거나 앱을 다시 켜도 같은 그림을 또 만들지 않게
 // 작업마다 사용자 폴더에 남긴다: 앱에 넣기 직전 '보내는 중' → 묶음 id 와 '보냄' → 결과까지 봤으면 '끝'.
@@ -389,10 +409,11 @@ async function inFlight() {
 }
 
 async function waitForRoom(need) {
-  let last = -1, changedAt = Date.now();
+  let last = -1, changedAt = Date.now(), told = false;
   for (;;) {
     const n = await inFlight();
     if (n + need <= MAX_IN_FLIGHT) return;
+    if (!told && CUR_JOB) { told = true; jobStatus(CUR_JOB, "waiting", { reason: `앱에서 진행 중 ${n}장(동시 ${MAX_IN_FLIGHT}장 한도) — 끝나면 보낸다` }); }
     if (n !== last) {
       log(`  기다리는 중 — 앱에서 진행 중 ${n}장(동시 ${MAX_IN_FLIGHT}장 한도). 끝나는 대로 다음 작업을 넣는다`);
       last = n;
@@ -766,6 +787,7 @@ async function setBilling() {
 }
 
 async function main() {
+  if (!(DRY || CREATE_TAB !== null || CHOICES || SET_BILLING)) boardGuard();   // 진짜 보내기일 때만(점검 · 설정 모드는 통과)
   if (CREATE_TAB !== null) return createTab(String(CREATE_TAB || "").trim());
   if (CHOICES) return showChoices();
   if (SET_BILLING) return setBilling();
@@ -775,6 +797,9 @@ async function main() {
   const defaults = spec.defaults || {};
   const jobs = (spec.jobs || []).filter((j) => j && String(j.prompt || "").trim());
   if (!jobs.length) fail("보낼 작업이 없음 (prompt 가 빈 작업은 뺀다)");
+  STARTED = true;
+  status({ t: "start", app: "nanobanana", dry: DRY, work: spec.work ? path.resolve(String(spec.work)) : "",
+    jobs: jobs.map((j, i) => ({ name: j.name || `job_${i + 1}`, scene: j.scene || "", cut: j.cut || "", asset: j.asset || "" })) });
   // 과금은 탭에 달린다 — 한 파일은 한 탭(사용자 11/4 "프로젝트마다 과금과 팀이 달라도 안 꼬이게"). 다른 자리에 적은 탭 · 과금은 아무도 안 읽어, 그대로 보내면 엉뚱한 탭으로 기록된다.
   const WHO = ["team", "team_id", "project", "project_id"];
   const stray = [
@@ -1028,14 +1053,19 @@ async function main() {
     if (st === "멈춤") {
       if (!DRY) ledgerSet(e.rid, { state: "끝", note: "앱에서 멈춤" });
       already.push(`${j.name} — ${sentWhen(e)} 에 보냈는데 앱에서 멈춘 묶음(그림 0장)`);
+      jobStatus(j.name, "skipped", { reason: "이미 보냄 — 앱에서 멈춘 묶음(그림 0장)" });
       continue;
     }
     if (st === "보냄" && e.state !== "보냄" && !DRY) ledgerSet(e.rid, { state: "보냄" });   // 앱이 받은 걸 확인 — '모름'으로 굳지 않게
     if (st === "보냄" && direct && (WATCH || WORKDIR)) { resumed.push({ j, id: e.id, model: j.model ?? defaults.model ?? base.model, rid: e.rid }); continue; }
+    jobStatus(j.name, "skipped", { reason: `24시간 안에 이미 보냄(${sentWhen(e)})` });
     already.push(`${j.name} — ${sentWhen(e)} 에 보냄 · ${e.note ? e.note : st === "끝" ? (WORKDIR ? "작업 폴더에 놓았다" : "끝났다") : `"${tab.name}" 탭 갤러리에서 볼 것`}`);
   }
   if (already.length) log(`  이미 보냄 — 다시 보내지 않는다(같은 것을 또 만들려면 사용자에게 물은 뒤 --again=작업 이름):\n${already.map((x) => `    ${x}`).join("\n")}`);
   if (resumed.length) log(`  이미 보냄 — 이어서 지켜보고 놓는다: ${resumed.map((x) => x.j.name).join(", ")}`);
+  for (const x of resumed) jobStatus(x.j.name, "sent", { reason: "전에 보낸 것을 이어서 지켜봄" });
+  for (const x of twins) jobStatus(x.name, "skipped", { reason: x.why });
+  for (const n of unsure) jobStatus(n, "skipped", { reason: "앱에 들어갔는지 몰라 보내지 않음" });
   if (already.length || resumed.length || unsure.length || twins.length) log(`  보낼 것 ${toSend.length}건 · 이어 받기 ${resumed.length}건 · 건너뜀 ${already.length + unsure.length + twins.length}건`);
   if (twins.length) {
     // 확인할 곳은 그 기록의 탭이다 — 지금 탭에서 찾으면 없으니 "없으면 --again" 으로 두 번 과금된다
@@ -1375,21 +1405,25 @@ async function main() {
     for (const [i, j] of toSend.entries()) {
       const need = countOf(j);
       let done = false;
+      CUR_JOB = j.name;
       while (!done) {
         await waitForRoom(need);
         if (!direct) await waitForTab(tab);
         done = await withSendLock("nanobanana", () => (direct ? sendDirect(j, i, need) : sendOne(j, i, need)));
       }
       passed.add(j.name);
-      if (done.skip) { log(`  건너뜀 ${j.name} — 다른 실행이 ${sentWhen(done.skip)} 에 넣었다(같은 명령을 동시에 돌림)`); continue; }
+      if (done.skip) { jobStatus(j.name, "skipped", { reason: "다른 실행이 같은 작업을 넣었다" }); log(`  건너뜀 ${j.name} — 다른 실행이 ${sentWhen(done.skip)} 에 넣었다(같은 명령을 동시에 돌림)`); continue; }
       if (WORKDIR) keepJobs(WORKDIR, file);
       if (direct) batches.push({ j, k: sentJobs.length, id: done.batch_id, pid: done.pid, model: done.model, rid: done.rid, rsv: done.rsv });
       sentJobs.push(j);
       sent++;
+      jobStatus(j.name, "sent");
       log(`  보냄 ${sent}/${toSend.length} ${j.name} · ${done.model} ${done.resolution} ×${need} · 오늘 ${done.rsv.used}/${done.rsv.limit}장`);
       await sleep(250);
     }
   } catch (e) {
+    if (CUR_JOB) jobStatus(CUR_JOB, "failed", { reason: whyStop(e) });
+    stopStatus(whyStop(e));
     console.error(`멈춤: ${whyStop(e)}`);
     if (sent < toSend.length) {
       console.error(`  ${sent}/${toSend.length}건까지 들어감 · 안 보낸 작업: ${toSend.filter((j) => !passed.has(j.name)).map((j) => j.name).join(", ")}`);
@@ -1481,6 +1515,18 @@ async function main() {
     for (const i of other) log(`    ${i.filepath}`);
   }
 
+  // 보드용 진행 파일 — 작업별 결과(놓은 파일 · 없으면 앱 저장 폴더의 원본)와 실패. 안 끝난 묶음은 적지 않는다
+  const placedFiles = new Map();
+  const reportJobs = () => {
+    for (const [k, j] of sentJobs.entries()) {
+      const name = j.name || `job_${k + 1}`, b = batches.find((x) => x.j === j);
+      const placed = placedFiles.get(name) || [];
+      const files = placed.length ? placed : (groups[k] || []).map((i) => path.resolve(i.filepath));
+      const n = countOf(j);
+      if (files.length) jobStatus(name, "done", { files, ...(files.length < n ? { reason: `${files.length}/${n}장` } : {}) });
+      else if (!direct || b?.res?.finished) jobStatus(name, "failed", { reason: (b?.res?.errors || []).join(" / ") || (b?.res?.cancelled ? "앱에서 멈춤" : "그림이 한 장도 안 들어왔다") });
+    }
+  };
   // 작업 폴더 — 씬·컷(또는 에셋 종류) 폴더에 이름 규칙대로 복사한다. 앱 저장 폴더의 원본은 그대로 둔다(옮기면 앱 갤러리에서 사라진다).
   if (WORKDIR) {
     const rows = [];
@@ -1494,6 +1540,7 @@ async function main() {
         if (!fs.existsSync(i.filepath)) { log(`  못 옮김 — 원본이 없음: ${i.filepath}`); continue; }
         const name = placeName(WORKDIR, pl, "I", path.extname(i.filepath) || ".png", j.name);
         fs.copyFileSync(i.filepath, path.join(dir, name));
+        placedFiles.set(j.name || `job_${k + 1}`, [...(placedFiles.get(j.name || `job_${k + 1}`) || []), path.join(dir, name)]);
         have.add(i.filepath);   // 같은 실행에서 같은 그림을 두 번 놓지 않게
         rows.push({ 폴더: pl.rel, 파일: name, 작업: j.name || `job_${k + 1}`, 테이크: String.fromCharCode(65 + t), 모델: i.model || "", 원본: i.filepath,
           씬: pl.scene || "", 컷: pl.cut || "", 범위: pl.range || "", 안: pl.version || "", "받은 시각": new Date().toISOString(), 프롬프트: takePrint(spec, j) });
@@ -1503,6 +1550,7 @@ async function main() {
     appendWorkList(WORKDIR, rows);
     log(rows.length ? `그림 ${rows.length}장을 작업 폴더에 놓았다(앱 원본은 그대로) · 목록 ${path.relative(WORKDIR, path.join(layoutOf(WORKDIR).review, "목록.tsv"))} — 검수 뒤 OK 는 그 자리, 보류는 보류 폴더, 탈락은 지운다`
       : "놓은 그림 없음");
+    reportJobs();
     markDone();
     return;
   }
@@ -1521,16 +1569,19 @@ async function main() {
         let dest = path.join(SAVE_TO, `${name}_${take}${ext}`);
         for (let n = 2; fs.existsSync(dest); n++) dest = path.join(SAVE_TO, `${name}_${take}_${n}${ext}`);
         fs.copyFileSync(i.filepath, dest);
+        placedFiles.set(j.name || `job_${k + 1}`, [...(placedFiles.get(j.name || `job_${k + 1}`) || []), path.resolve(dest)]);
         rows.push([j.name || `job_${k + 1}`, take, i.model || "", i.filepath, path.basename(dest)].join("\t"));
       }
     }
     if (rows.length) fs.appendFileSync(list, `${fs.existsSync(list) ? "" : "작업\t테이크\t모델\t원본\t파일\n"}${rows.join("\n")}\n`);
     log(rows.length ? `그림 ${rows.length}장을 ${SAVE_TO} 로 복사했다(앱 원본은 그대로) · 목록 _목록.tsv` : "복사한 그림 없음");
   }
+  reportJobs();
   markDone();
 }
 
-main().catch((e) => {
+main().then(() => { if (STARTED) status({ t: "end", ok: !ANY_FAILED && !process.exitCode }); }).catch((e) => {
+  stopStatus(whyStop(e));
   console.error(`멈춤: ${whyStop(e)}`);
   process.exitCode = 1;
 });

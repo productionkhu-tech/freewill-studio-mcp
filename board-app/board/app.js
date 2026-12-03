@@ -192,6 +192,9 @@ async function firstData() {
   return !!DATA;
 }
 function adopt(d) { DATA = d; T = d.takes; byCut = {}; for (const t of T) (byCut[t.scene] ??= {}, byCut[t.scene][t.cut] ??= []).push(t); }
+// freewill_send 가 보내지 못했으면(표 승인 · 과금 · 설명서 바뀜 등) 머리줄 아래에 까닭 한 줄 — 에이전트가 고쳐 다시 보내면 새 보드가 뜬다
+const sendStop = () => { const s = window.__tr?.structuredContent?.send; if (!s?.failed) return ""; const why = String(s.stop || "").split("\n").map((l) => l.trim()).filter(Boolean)[0] || "까닭은 채팅에";
+  return `<div class="toast send-stop" role="status"><b style="color:var(--err)">보내지 못했어요</b> — ${esc(why.slice(0, 160))}</div>`; };
 // 카드 · 크게 보기 · 미리보기 줄은 모두 16:9 틀에 그림 전체(contain, 안 자름) — 사용자 12/3 "비율이 다양하고 커스텀이 많으니 16:9 기준으로 다".
 // (작업 비율대로 칸을 바꾸던 것은 뺌. 예전 21:9 고정은 시댄스 시네마 영상 기준으로 처음 잡았던 값)
 
@@ -299,7 +302,7 @@ function header() {
     <div class="tools"><div class="seg" role="group" aria-label="보기">${[["board","스토리보드"],["time","시간순"]].map(([k, l]) => `<button data-layout="${k}" aria-pressed="${st.view === k}">${l}</button>`).join("")}</div><div class="seg" role="group" aria-label="종류">${[["all","전체"],["video","영상"],["image","이미지"]].map(([k, l]) => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${l} <span class="n">${k === "all" ? T.length : T.filter((t) => t.kind === k).length}</span></button>`).join("")}</div>
     <div class="seg"><button data-todo aria-pressed="${st.todo}">볼 것만</button></div>
 </div>${canBig() ? `<button class="icon" data-display aria-label="${st.display === "fullscreen" ? "작게" : "크게 보기"}" title="${st.display === "fullscreen" ? "작게" : "크게 보기"}">${I.expand}</button>` : ""}</div>
-    <div class="line">${bits.join("")}</div>
+    <div class="line">${bits.join("")}</div>${sendStop()}
 </div>`;
 }
 function panel(key, cut, list) {
