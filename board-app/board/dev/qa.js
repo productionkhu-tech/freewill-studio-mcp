@@ -10,7 +10,8 @@
   const H = () => D().documentElement.scrollHeight;
   // Claude 누름 규칙: 앞 시험의 키 입력에서 5초 넘게 떨어진 뒤에 채팅 단추를 누른다(실제 사용자와 같게)
   // Claude 는 채팅 넣기를 안 하고 복사(12/2) — 복사한 글을 엿본다
-  const COPYHOST = () => /claude/i.test(W().eval("diag.host") || "");
+  // 12/3 — Claude 도 먼저 채팅 입력칸에 넣어 본다(도장 찍은 ui/message). 막히면 같은 누름으로 복사, 그 뒤 이 보드에선 바로 복사(msgBlocked)
+  const BLOCKED = () => W().eval("msgBlocked") === true;
   const spyCopy = () => { const box = { texts: [] }; W().navigator.clipboard.writeText = async (t) => { box.texts.push(String(t)); }; return box; };
   const since = (t, method) => window.__reqs.filter((r) => r.at >= t && (!method || r.method === method));
   const CODEX = new URLSearchParams(location.search).has("codex");
@@ -246,11 +247,11 @@
     let seekOk = true; if (ok) { const x = v(); const half = (x.duration || 6) / 2; x.currentTime = half; await sleep(700); seekOk = Math.abs(x.currentTime - half) < 1.2; }
     return { ok: ok && viol === 0 && seekOk, note: `재생 ${ok} · ${how} · 영상 막힘 ${viol} · 탐색 ${seekOk} · 방식 ${ev("MEDIA")}/${ev("VID")} · ${Date.now() - t0}ms${ok ? "" : " · 상태 " + ev("(() => { const p = document.querySelector('[data-detail]')?.player; return p ? JSON.stringify({ rs: p.readyState, q: p.q.length, next: p.next, dq: p.dec?.decodeQueueSize, ds: p.dec?.state, paused: p.paused, d: !!p.d, err: diag.wcErr || '' }) : 'no player · ' + (document.querySelector('[data-detail]')?.tagName || 'none'); })()")}` };
   });
-  await test("레퍼런스로 — 누름 하나에 채팅 하나(Claude 는 복사 하나 + 붙여넣기 안내)", async () => {
+  await test("레퍼런스로 — 누름 하나에 채팅 하나(막히면 같은 누름으로 복사 하나 + 붙여넣기 안내)", async () => {
     const cp = spyCopy(); const t0 = Date.now(); D().querySelector("[data-ref]").click(); await sleep(400);
     const msgs = since(t0, "ui/message"), other = since(t0).filter((r) => ["ui/open-link", "ui/request-display-mode", "ui/download-file"].includes(r.method));
-    if (COPYHOST()) { const toast = D().querySelector(".viewer .toast, .toast")?.textContent || "";
-      return { ok: !msgs.length && cp.texts.length === 1 && /레퍼런스로/.test(cp.texts[0]) && /Ctrl\+V/.test(toast) && !other.length, note: `채팅 ${msgs.length} · 복사 ${cp.texts.length}: ${(cp.texts[0] || "").slice(0, 40)}` }; }
+    if (cp.texts.length) { const toast = D().querySelector(".viewer .toast, .toast")?.textContent || "";
+      return { ok: msgs.length <= 1 && cp.texts.length === 1 && /레퍼런스로/.test(cp.texts[0]) && /Ctrl\+V/.test(toast) && !other.length, note: `채팅 ${msgs.length} · 복사 ${cp.texts.length}: ${(cp.texts[0] || "").slice(0, 40)}` }; }
     return { ok: msgs.length === 1 && /레퍼런스로/.test(msgs[0].params.content[0].text) && !other.length, note: msgs[0]?.params.content[0].text.slice(0, 60) };
   });
   const LINK_OK = new URLSearchParams(location.search).get("link") === "ok";
@@ -329,7 +330,7 @@
     if (!b) return { ok: false, note: "[data-full] 단추 없음" };
     const cp = spyCopy(), t0 = Date.now(); b.click(); await sleep(500);
     const links = since(t0, "ui/open-link"), msgs = since(t0, "ui/message");
-    if (COPYHOST()) return { ok: !links.length && !msgs.length && /전체 길이로 보여 줘/.test(cp.texts[0] || ""), note: `링크 ${links.length} · 채팅 ${msgs.length} · 복사 "${(cp.texts[0] || "").slice(0, 40)}"` };
+    if (cp.texts.length) return { ok: !links.length && msgs.length <= 1 && cp.texts.length === 1 && /전체 길이로 보여 줘/.test(cp.texts[0] || ""), note: `링크 ${links.length} · 채팅 ${msgs.length} · 복사 "${(cp.texts[0] || "").slice(0, 40)}"` };
     return { ok: !links.length && msgs.length === 1 && /전체 길이로 보여 줘/.test(msgs[0].params.content[0].text), note: `링크 ${links.length} · 채팅 ${msgs.length}` };
   });
   await test("이미지 크게 보기 — 빈 그림 아님", async () => {
@@ -347,27 +348,27 @@
     return { ok: !msgs.length && modes.length >= 1, note: `채팅 ${msgs.length} · 크게 요청 ${modes.length}` };
   });
   await closeViewerIfOpen();
-  await test("채팅으로 보내기 — 먼저 보낼 글 창(안 보냄 · 고칠 수 있음) → '보내기'(Claude 는 '복사하기') 누름 하나에 글 하나, 다른 요청 안 붙임, 뒤에 '보냄'(Claude 는 '복사함')", async () => {
-    const cp = spyCopy(), t0 = Date.now(); D().querySelector("[data-send]").click(); await sleep(300);
+  await test("채팅으로 보내기 — 먼저 보낼 글 창(안 보냄 · 고칠 수 있음) → '보내기' 누름 하나에 글 하나(Claude 는 입력칸 · 막히면 같은 누름으로 복사), 다른 요청 안 붙임, 뒤에 '보냄'·'입력칸에 넣음'·'복사함'", async () => {
+    const blocked = BLOCKED(), cp = spyCopy(), t0 = Date.now(); D().querySelector("[data-send]").click(); await sleep(300);
     const first = since(t0, "ui/message").length, txt = D().querySelector(".sendp-txt")?.value || "", label = D().querySelector("[data-sendgo]")?.textContent || "";
     if (first || !/^\[검수 \d+회차\]/.test(txt)) return { ok: false, note: `창 없이 바로 보냄 ${first} · 글 "${txt.slice(0, 30)}"` };
     D().querySelector("[data-sendgo]").click(); await sleep(400);
     const closed = !D().querySelector(".sendp");
     const msgs = since(t0, "ui/message"), other = since(t0).filter((r) => ["ui/open-link", "ui/request-display-mode", "ui/download-file", "ui/update-model-context"].includes(r.method));
     const sum = D().querySelector(".foot .sum")?.textContent || "", btn = D().querySelector("[data-send]")?.textContent || "";
-    if (COPYHOST()) return { ok: /복사하기/.test(label) && !msgs.length && cp.texts.length === 1 && /^\[검수 \d+회차\]/.test(cp.texts[0]) && !other.length && /복사함/.test(sum) && !/안 보낸/.test(btn) && closed,
-      note: `단추 "${label}" · 채팅 ${msgs.length} · 복사 ${cp.texts.length} · ${sum.trim().slice(-24)} · 창 닫힘 ${closed}` };
-    return { ok: msgs.length === 1 && /^\[검수 \d+회차\]/.test(msgs[0].params.content[0].text) && !other.length && /보냄/.test(sum) && !/안 보낸/.test(btn) && closed, note: `창 먼저 · ${msgs[0]?.params.content[0].text.slice(0, 50)}… · ${sum.trim()} · 창 닫힘 ${closed}` };
+    if (cp.texts.length) return { ok: (blocked ? /복사하기/.test(label) && !msgs.length : /보내기/.test(label) && msgs.length === 1) && cp.texts.length === 1 && /^\[검수 \d+회차\]/.test(cp.texts[0]) && !other.length && /복사함/.test(sum) && !/안 보낸/.test(btn) && closed,
+      note: `단추 "${label}" · 넣어 봄 ${msgs.length}${msgs.length ? "(막힘)" : ""} · 복사 ${cp.texts.length} · ${sum.trim().slice(-24)} · 창 닫힘 ${closed}` };
+    return { ok: msgs.length === 1 && /^\[검수 \d+회차\]/.test(msgs[0].params.content[0].text) && !other.length && /보냄|입력칸에 넣음/.test(sum) && !/안 보낸/.test(btn) && closed, note: `창 먼저 · ${msgs[0]?.params.content[0].text.slice(0, 50)}… · ${sum.trim()} · 창 닫힘 ${closed}` };
   });
   // ---- GPT QA 12/2 ----
   const pickNew = async (q = "ok") => { const p = [...D().querySelectorAll(".panel")].find((x) => x.dataset.state === "new" && x.querySelector(`[data-q="${q}"]`)); if (!p) return null; const b = p.querySelector(`[data-q="${q}"]`), id = b.dataset.id; b.click(); await sleep(150); return id; };
-  await test("보내기 연타 — 응답 전에 두 번 눌러도 글은 하나(보내는 중엔 단추 꺼짐 · Claude 는 복사 하나)", async () => {
+  await test("보내기 연타 — 응답 전에 두 번 눌러도 글은 하나(보내는 중엔 단추 꺼짐 · 막힌 보드는 복사 하나)", async () => {
     await pickNew("ok");
     D().querySelector("[data-send]").click(); await sleep(200);
     const cp = spyCopy(), t0 = Date.now(), b = D().querySelector("[data-sendgo]"); b.click(); const off = b.disabled; b.click(); await sleep(500);
-    const n = COPYHOST() ? cp.texts.length : since(t0, "ui/message").length;
+    const n = Math.max(cp.texts.length, since(t0, "ui/message").length);
     if (D().querySelector(".sendp")) D().querySelector("[data-sendx]").click();
-    return { ok: n === 1 && off, note: `${COPYHOST() ? "복사" : "채팅"} ${n} · 누른 뒤 단추 꺼짐 ${off}` };
+    return { ok: n === 1 && off, note: `${cp.texts.length ? "복사" : "채팅"} ${n} · 누른 뒤 단추 꺼짐 ${off}` };
   });
   await test("보낼 글 창에서 OK 를 KEEP 으로 고쳐 보내면 카드도 KEEP · 메모 · '안 보낸' 없음", async () => {
     const id = await pickNew("ok"); if (!id) return { ok: true, note: "고를 카드 없음 — 건너뜀" };
@@ -375,7 +376,7 @@
     const take = ev(`(() => { const t = T.find((x) => x.id === '${id}'); return t.scene + ' ' + t.cut + ' ' + t.take; })()`), ta = D().querySelector(".sendp-txt");
     ta.value = ta.value.split("\n").map((l) => l.startsWith(take + " · ") ? `${take} · KEEP — QA 고침` : l).join("\n"); ta.dispatchEvent(new (W().Event)("input", { bubbles: true }));
     const cp = spyCopy(), t0 = Date.now(); D().querySelector("[data-sendgo]").click(); await sleep(500);
-    const sent = (COPYHOST() ? cp.texts[0] : since(t0, "ui/message")[0]?.params.content[0].text) || "", stt = ev(`T.find((x) => x.id === '${id}').state`), memo = ev(`T.find((x) => x.id === '${id}').memo`), btn = D().querySelector("[data-send]")?.textContent || "";
+    const sent = (cp.texts[0] ?? since(t0, "ui/message")[0]?.params.content[0].text) || "", stt = ev(`T.find((x) => x.id === '${id}').state`), memo = ev(`T.find((x) => x.id === '${id}').memo`), btn = D().querySelector("[data-send]")?.textContent || "";
     return { ok: /KEEP — QA 고침/.test(sent) && stt === "hold" && memo === "QA 고침" && !/안 보낸/.test(btn), note: `보낸 글에 KEEP ${/KEEP — QA 고침/.test(sent)} · 카드 ${stt} · 메모 "${memo}" · "${btn.trim()}"` };
   });
   await test("카드를 본 뒤 보내기 단추에 초점 두고 Enter — 크게 보기가 열리지 않음", async () => {
@@ -433,7 +434,7 @@
     D().dispatchEvent(new (W().KeyboardEvent)("keydown", { key: "a", bubbles: true }));   // 메모를 막 친 것처럼 — 그래도 기다리지 않음
     let copied = null; W().navigator.clipboard.writeText = async (t) => { copied = t; };   // 복사 엿보기(이 시험만)
     D().querySelector("[data-send]").click(); await sleep(200);
-    window.__rejectNext = true; const t0 = Date.now();
+    const blocked = BLOCKED(); window.__rejectNext = !blocked; const t0 = Date.now();
     D().querySelector("[data-sendgo]").click(); await sleep(400);
     const tried = since(t0, "ui/message").length, toast = D().querySelector(".toast")?.textContent || "", closed = !D().querySelector(".sendp");
     D().querySelector(".title").click(); await sleep(300); D().querySelector(".title").click(); await sleep(300);
@@ -446,7 +447,7 @@
       ev("msgBlocked = false");
     }
     const okClaude = !CLAUDE_HOST || (/복사하기/.test(again) && tried2 === 0 && /^\[검수 \d+회차\]/.test(copied || ""));
-    return { ok: tried === (COPYHOST() ? 0 : 1) && flood === tried && closed && /Ctrl\+V/.test(toast) && !/초 뒤|잠깐만요|기다/.test(toast) && okClaude && (CLAUDE_HOST || /^\[검수 \d+회차\]/.test(copied || "")),
+    return { ok: tried === (blocked ? 0 : 1) && flood === tried && closed && /Ctrl\+V/.test(toast) && !/초 뒤|잠깐만요|기다/.test(toast) && okClaude && (CLAUDE_HOST || /^\[검수 \d+회차\]/.test(copied || "")),
       note: `넣어 봄 ${tried} · 다른 누름으로 다시 보낸 것 ${flood - 1} · 창 닫힘 ${closed} · "${toast.trim().slice(0, 36)}…"${CLAUDE_HOST ? ` · 다음엔 '${again}' · 넣어 봄 ${tried2}` : ""}` };
   });
   await test("다시 열어도(새 도구 호출) 고른 것 · 메모 · '보냄' 유지", async () => {

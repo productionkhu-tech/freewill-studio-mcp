@@ -464,7 +464,7 @@ function render(opt = {}) {
   const picked = T.filter((t) => ["ok","hold","redo"].includes(t.state));
   document.getElementById("app").innerHTML = header() + `<div class="scroll" id="scroll">${body || emptyView()}</div>` + `
     ${st.toast && !openT ? `<div class="toast">${st.toast}</div>` : ""}
-    <div class="foot">${arrivalBar() || `<div class="sum" title="고른 수 — 전체 기준(거르기와 상관없이)">${st.kind !== "all" || st.todo ? "전체 " : ""}OK <b>${picked.filter((t) => t.state === "ok").length}</b> · KEEP <b>${picked.filter((t) => t.state === "hold").length}</b> · NG <b>${picked.filter((t) => t.state === "redo").length}</b>${MEDIA === "C" && Object.keys(PREVIEWS).length ? ` · <span style="color:var(--font-05)">영상은 앞 6초 미리보기</span>` : ""}${lastSent && !unsentCount() ? (sentVia === "copy" ? ` · <span style="color:var(--info)" title="채팅창에 붙여 넣고 Enter 하면 반영돼요">복사함 — 붙여 넣으면 반영</span>` : ` · <span style="color:var(--ok)">보냄</span>`) : ""}</div>`}
+    <div class="foot">${arrivalBar() || `<div class="sum" title="고른 수 — 전체 기준(거르기와 상관없이)">${st.kind !== "all" || st.todo ? "전체 " : ""}OK <b>${picked.filter((t) => t.state === "ok").length}</b> · KEEP <b>${picked.filter((t) => t.state === "hold").length}</b> · NG <b>${picked.filter((t) => t.state === "redo").length}</b>${MEDIA === "C" && Object.keys(PREVIEWS).length ? ` · <span style="color:var(--font-05)">영상은 앞 6초 미리보기</span>` : ""}${lastSent && !unsentCount() ? (sentVia === "copy" ? ` · <span style="color:var(--info)" title="채팅창에 붙여 넣고 Enter 하면 반영돼요">복사함 — 붙여 넣으면 반영</span>` : sentVia === "box" ? ` · <span style="color:var(--info)" title="채팅 입력칸에서 Enter 하면 반영돼요">입력칸에 넣음 — Enter 하면 반영</span>` : ` · <span style="color:var(--ok)">보냄</span>`) : ""}</div>`}
       <span class="foot-r"><button class="icon" data-ver aria-label="판 정보" title="판 정보 — 화면 · 서버 판">${I.info}</button><button class="icon" data-log aria-label="버그 제보" title="버그 제보 — 로그 보기 · 복사">${I.bug}</button><button class="btn1" data-send${toSend().length ? "" : ` disabled title="먼저 OK · KEEP · NG 를 고르거나 메모를 적어 주세요"`}>${unsentCount() ? `채팅으로 보내기 · 안 보낸 ${unsentCount()}` : "채팅으로 보내기"}</button></span></div>
    `
     + (openT ? `<div class="ov-bg${st.display === "fullscreen" ? " fs" : ""}" data-ovbg></div><div class="ov${st.display === "fullscreen" ? " fs" : ""}" id="ov">${detail(openT)}</div>` : "");
@@ -550,10 +550,10 @@ function placeLog() {   // 보드 높이는 절대 안 바꾼다 — GPT 는 채
   if (st.logSelect) { st.logSelect = false; const pre = lp.querySelector(".logp-txt"), r = document.createRange(); r.selectNodeContents(pre); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); pre.focus({ preventScroll: true }); }
 }
 // ---------- 보낼 글 — '채팅으로 보내기'를 누르면 먼저 보드 안에서 보여 주고(고칠 수 있음) '보내기'를 눌러야 채팅으로 간다 ----------
-// GPT 는 보드가 보낸 글을 받는 즉시 채팅으로 넣고 에이전트가 바로 반영한다(채팅 입력칸에 넣어 두는 기능은 MCP 앱 규격에 없음 — 12/2 확인).
+// GPT 는 보드가 보낸 글을 받는 즉시 채팅으로 넣고 에이전트가 바로 반영한다. Claude 는 채팅 입력칸에 넣어 두고 Enter 는 사람이(12/3 Claude 앱 코드 — onPrefillComposer).
 const sendPanel = () => `<div class="logbg${st.display === "fullscreen" ? " fs" : ""}" data-sendbg></div><div class="logp sendp${st.display === "fullscreen" ? " fs" : ""}" role="dialog" aria-modal="true" aria-label="채팅으로 보낼 글">
   <div class="logp-hd"><b>채팅으로 보낼 글</b><span class="sp"></span><button class="btn1" data-sendgo>${copyOnly() ? "복사하기" : "보내기"}</button><button class="btn2" data-sendx>취소 <span style="color:var(--font-06);font-weight:500">Esc</span></button></div>
-  <p>${copyOnly() ? "Claude 앱은 보드가 채팅창에 바로 넣는 걸 막아서, <b>복사하기</b>를 누르면 복사돼요 → 채팅창에 <b>Ctrl+V</b> → <b>Enter</b> 하면 에이전트가 반영해요." : "보내면 에이전트가 바로 작업 폴더에 반영해요."} 고쳐도 돼요 — 한 줄에 테이크 하나(씬 컷 테이크 · OK/KEEP/NG — 메모).</p>
+  <p>${copyOnly() ? "Claude 앱은 보드가 채팅창에 바로 넣는 걸 막아서, <b>복사하기</b>를 누르면 복사돼요 → 채팅창에 <b>Ctrl+V</b> → <b>Enter</b> 하면 에이전트가 반영해요." : isClaude() ? "<b>보내기</b>를 누르면 글이 채팅 입력칸에 들어가요 → <b>Enter</b> 하면 에이전트가 반영해요(앱이 막으면 같은 누름으로 복사해 드려요)." : "보내면 에이전트가 바로 작업 폴더에 반영해요."} 고쳐도 돼요 — 한 줄에 테이크 하나(씬 컷 테이크 · OK/KEEP/NG — 메모).</p>
   <textarea class="sendp-txt" rows="${Math.min(12, String(st.sendText || "").split("\n").length + 1)}" spellcheck="false" aria-label="채팅으로 보낼 글 — 한 줄에 테이크 하나">${esc(st.sendText || "")}</textarea>${st.sendMsg ? `<div class="toast" style="margin:0">${st.sendMsg}</div>` : ""}</div>`;
 function openSend(text) { st.sendOpen = true; st.sendText = text; st.sendMsg = ""; st.sendFocus = true; logEv("보낼 글 열림"); render({ keepMedia: true }); }
 function closeSend() { st.sendOpen = false; st.sendMsg = ""; render({ keepMedia: true }); document.querySelector("[data-send]")?.focus({ preventScroll: true }); }
@@ -574,7 +574,7 @@ async function sendFromPanel() {
   const b = document.querySelector("[data-sendgo]"); if (b) { b.disabled = true; b.textContent = "보내는 중…"; }
   const r = await chatGate(text, "검수");
   if (r === "busy") return;
-  if (r === "sent" || r === "copied") { applySentText(text); lastSent = pickLine(); sentAt = Date.now(); sentVia = r === "copied" ? "copy" : "chat"; armAutoSend(); st.sendOpen = false; st.sendMsg = ""; st.toast = r === "sent" ? "<b>채팅으로 보냈음</b> — 에이전트가 작업 폴더에 반영하면 채팅에 결과가 나와요" : PASTE_TOAST; }
+  if (r === "sent" || r === "copied" || r === "box") { applySentText(text); lastSent = pickLine(); sentAt = Date.now(); sentVia = r === "copied" ? "copy" : r === "box" ? "box" : "chat"; armAutoSend(); st.sendOpen = false; st.sendMsg = ""; st.toast = r === "box" ? BOX_TOAST : r === "sent" ? "<b>채팅으로 보냈음</b> — 에이전트가 작업 폴더에 반영하면 채팅에 결과가 나와요" : PASTE_TOAST; }
   else { st.sendMsg = COPY_FAIL; st.sendSelect = true; }
   render({ keepMedia: true });
 }
@@ -669,24 +669,42 @@ function restoreLocal() {
 
 // ---------- 기능 시험 2차(12/2) — 바깥 동작(채팅 · 링크)은 누른 그 순간에, 리소스는 주소 종류별로 ----------
 // ---------- 채팅으로 보내기 ----------
-// Claude 앱(12/2 앱 코드 · 기록 확인): 보드 글을 채팅에 넣으려면 '앱 쪽' 누름 문이 열려 있어야 하는데, 오늘 Claude 대화에서 보드가 보낸 글은
-// 140여 번 모두 같은 이유("press gate is shut")로 거절됐다 — 기다려도 · 다시 눌러도 안 열렸다(앞서 넣었던 '5초 기다리기'는 효과 없고 헷갈리기만 해서 뺌).
-// 그래서: 누르면 먼저 넣어 보고(되면 끝) → 막히면 같은 누름으로 글을 복사해 두고 '채팅창에 Ctrl+V → Enter' 안내. Claude 에서 한 번 막히면 이 보드에선 바로 복사.
+// Claude 앱(12/2 앱 코드 · 기록 확인): 보드 글을 채팅에 넣으려면 '앱 쪽' 누름 문이 열려 있어야 하는데, 12/2 Claude 대화에서 보드가 보낸 글은
+// 140여 번 모두 거절됐다. 12/3 Claude 앱 코드(ion-dist)를 다시 보니: 앱 화면이 보낸 ui/message 는 '이 화면 안을 누른' 브라우저 도장
+// (postMessage 의 includeUserActivation → 받는 쪽 MessageEvent.userActivation.isActive)이 있어야 받는다(ownPressOnly). 고정 틀(board.html)은
+// 도장 없이 보내서 늘 거절 → 채팅 보내기만 도장을 찍어 직접 보낸다(postStamped — 옛 틀이 남아 있어도 됨). 받으면 Claude 는 글을 채팅 입력칸에 넣는다(_keptInBox).
+// 그래도 막히면 같은 누름으로 글을 복사해 두고 '채팅창에 Ctrl+V → Enter' 안내. Claude 에서 한 번 막히면 이 보드에선 바로 복사(앱의 '다시 해 보라' 알림이 또 뜨지 않게).
 // GPT 는 바로 들어간다. 보드는 스스로 보내지 않는다(누를 때만).
+let stampId = 9e5;
+function postStamped(method, params, timeout = 10000) {
+  return new Promise((res, rej) => {
+    if (!Bridge.inFrame) return rej(new Error("호스트 없음"));
+    const id = stampId++, msg = { jsonrpc: "2.0", id, method, params };
+    const done = () => { window.removeEventListener("message", on); clearTimeout(timer); };
+    const on = (e) => { const m = e.data; if (e.source !== window.parent || !m || m.jsonrpc !== "2.0" || m.id !== id || m.method) return; done(); m.error ? rej(Object.assign(new Error(m.error.message || "error"), m.error)) : res(m.result); };
+    const timer = setTimeout(() => { done(); rej(new Error(`시간 초과 ${method}`)); }, timeout);
+    window.addEventListener("message", on);
+    try { window.parent.postMessage(msg, { targetOrigin: "*", includeUserActivation: true }); } catch { window.parent.postMessage(msg, "*"); }
+  });
+}
 const whyText = () => String(diag.msgWhy || "이유 없음").replace(/\s+/g, " ").slice(0, 140);   // 앱이 준 이유 그대로(버그 제보 로그에도 남음)
+const BOX_TOAST = "<b>채팅 입력칸에 넣어 뒀어요</b> — 입력칸에서 <b>Enter</b> 를 누르면 에이전트가 작업 폴더에 반영해요";
 const PASTE_TOAST = "<b>복사해 뒀어요 — 채팅창에 붙여넣기만 하면 돼요</b> · Claude 앱이 보드에서 채팅으로 바로 넣는 걸 막고 있어서, 채팅 입력칸을 누르고 <b>Ctrl+V</b> → <b>Enter</b>";
 const COPY_FAIL = "<b>채팅으로도 · 복사로도 막혔어요</b> — 글을 골라 두었어요. <b>Ctrl+C</b> 로 복사해서 채팅창에 붙여 넣어 주세요";
 const isClaude = () => /claude/i.test(diag.host || "");
 let msgBlocked = false;
-const copyOnly = () => isClaude() || msgBlocked;   // Claude 는 처음부터 복사 · 다른 앱도 한 번 막히면 그 보드에선 복사   // 이 보드에서 Claude 가 한 번 막았으면 그다음부턴 넣어 보지 않고 바로 복사(앱이 '다시 해 보라'는 알림을 또 띄우지 않게)
+const copyOnly = () => msgBlocked;   // 이 보드에서 Claude 가 한 번 막았으면 그다음부턴 넣어 보지 않고 바로 복사(앱이 '다시 해 보라'는 알림을 또 띄우지 않게)
+// true(채팅에 들어감) · "box"(Claude — 채팅 입력칸에 넣어 둠, Enter 는 사람이) · false(막힘)
 async function sendChat(text) {
   let r = null, why = "";
-  try { r = await Bridge.request("ui/message", { role: "user", content: [{ type: "text", text }] }, 10000); } catch (e) { why = String(e.message || e); }
-  if (r && !r.isError) { diag.message = true; return true; }
+  const t0 = Date.now(), ua = navigator.userActivation ? navigator.userActivation.isActive : "?";
+  try { r = await postStamped("ui/message", { role: "user", content: [{ type: "text", text }] }, 10000); } catch (e) { why = String(e.message || e); }
+  logEv("ui/message", `${r && !r.isError ? `됨${r._keptInBox ? " (입력칸)" : ""}` : `거절 ${r?._reason || why}`} · 도장 ${ua} ${Date.now() - t0}ms`);
+  if (r && !r.isError) { diag.message = true; return r._keptInBox ? "box" : true; }
   diag.message = false; diag.msgWhy = r?._reason || why;
   return false;
 }
-// "sent"(채팅에 들어감) · "copied"(막혀서 복사해 둠 → 붙여넣기) · "fail"(복사도 막힘)
+// "sent"(채팅에 들어감) · "box"(Claude — 채팅 입력칸에 넣어 둠) · "copied"(막혀서 복사해 둠 → 붙여넣기) · "fail"(복사도 막힘)
 let chatBusy = false;
 async function chatGate(text, label) {
   if (chatBusy) { logEv("보내는 중 — 또 누름 무시", label); return "busy"; }
@@ -696,7 +714,8 @@ async function chatGate(text, label) {
 async function chatGate1(text, label) {
   const ua = navigator.userActivation ? `${navigator.userActivation.isActive}` : "?";
   if (!copyOnly()) {
-    if (await sendChat(text)) { logEv("보냄", label); return "sent"; }
+    const s = await sendChat(text);
+    if (s) { logEv(s === "box" ? "입력칸에 넣음" : "보냄", label); return s === "box" ? "box" : "sent"; }
     if (isClaude()) msgBlocked = true;
     logEv("보내기 거절", `${label} · 보드 누름 ${ua} · ${whyText()}`);
   }
@@ -704,7 +723,7 @@ async function chatGate1(text, label) {
   logEv("복사", `${label} · ${ok ? "됨" : "막힘"}`);
   return ok ? "copied" : "fail";
 }
-const askToast = (r, label, sentMsg = "에이전트에게 부탁함") => r === "busy" ? st.toast : r === "sent" ? `<b>${label}</b> — ${sentMsg}` : r === "copied" ? PASTE_TOAST : `<b>${label}</b> — 채팅으로도 · 복사로도 막혔어요`;
+const askToast = (r, label, sentMsg = "에이전트에게 부탁함") => r === "busy" ? st.toast : r === "sent" ? `<b>${label}</b> — ${sentMsg}` : r === "box" ? `<b>${label}</b> — 채팅 입력칸에 넣어 뒀어요 · <b>Enter</b> 를 누르면 에이전트가 해요` : r === "copied" ? PASTE_TOAST : `<b>${label}</b> — 채팅으로도 · 복사로도 막혔어요`;
 // 경로 복사 — 이 테이크 파일의 전체 경로를 복사한다(채팅 · 링크 · 도구 안 씀, 어느 앱에서나 같게). 파일이 없어졌으면 없어진 것.
 // 아직 앱에만 있는 영상은 OK · KEEP 으로 반영하면 받아질 자리. 옛 서버(경로를 안 실어 줌)면 파일 이름만.
 async function copyPath(t) {

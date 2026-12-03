@@ -69,10 +69,12 @@ window.addEventListener("message", async (e) => {
       if (String(m.params.uri).startsWith("freewill://pick/")) { reply({ contents: [{ uri: m.params.uri, mimeType: "application/json", text: "{\"saved\":0,\"sim\":true}" }] }); break; }   // 흉내 호스트는 고르기를 서버(데모 데이터)에 남기지 않음
       { const r = await fetch("/sim/read", { method: "POST", body: JSON.stringify(m.params) }); const j = await r.json(); r.ok ? reply(j) : fail(-32002, j.error); } break;
     case "ui/message": {
-      const text = m.params.content?.[0]?.text;
-      const ok = !REAL && (CLAUDE ? takePress() : true) && !window.__rejectNext;
+      // real=1 — 12/3 Claude 앱 코드(ion-dist): 이 화면 안을 누른 브라우저 도장(MessageEvent.userActivation.isActive, 보내는 쪽 includeUserActivation)이
+      // 있어야 받는다(ownPressOnly) · 받으면 채팅 입력칸에 넣는다(_keptInBox). QA 의 click() 은 진짜 누름이 아니라 도장이 false → 거절(막히면 복사 길을 시험)
+      const text = m.params.content?.[0]?.text, stamp = e.userActivation ? e.userActivation.isActive : "없음";
+      const ok = (REAL ? stamp === true : CLAUDE ? takePress() : true) && !window.__rejectNext;
       if (window.__rejectNext) window.__rejectNext = false;
-      log(`← ui/message ${ok ? "받음" : "거절"}`, text); ok ? reply({}) : reply({ isError: true, _reason: REASON }); break; }
+      log(`← ui/message ${ok ? "받음" : "거절"} · 도장 ${stamp}`, text); ok ? reply(CLAUDE ? { _keptInBox: true } : {}) : reply({ isError: true, _reason: REASON }); break; }
     case "ui/update-model-context": log("← ui/update-model-context"); reply({}); break;
     // 링크: ?link=ok 면 메시지와 같은 누름 규칙으로 받아 줌(제대로 시험 안 된 부분 — 두 경우 다 돌린다), 아니면 거절
     case "ui/open-link": {
