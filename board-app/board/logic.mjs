@@ -366,7 +366,9 @@ function prepJobs(app, jobs, title) {
   for (const x of j.jobs) if (!x.scene && !x.cut && !x.asset) { x.scene = "S010"; x.cut = next(); auto.push(`${x.name || "?"}→S010 ${x.cut}`); }
   if (auto.length) filled.push(`씬/컷 ${auto.join(", ")}`);
   const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
-  const file = path.join(work, "05_prompts", `jobs_${String(j.code).toLowerCase()}_${stamp}.json`);
+  // 05_prompts 바로 아래의 .json 은 '보낸 프롬프트'로 읽혀 작업 페이지 · 북에 섞인다(보내기 스크립트 경고) — 보낸 기록 폴더에 둔다
+  fs.mkdirSync(SEND_DIR(work), { recursive: true });
+  const file = path.join(SEND_DIR(work), `jobs_${String(j.code).toLowerCase()}_${stamp}.json`);
   fs.writeFileSync(file, JSON.stringify(j, null, 2));
   return { work, file, jobs: j, filled };
 }

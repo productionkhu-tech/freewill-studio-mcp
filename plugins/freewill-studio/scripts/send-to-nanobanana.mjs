@@ -288,10 +288,13 @@ const askLine = (code) => `표 승인 필요 — freewill_ticket 도구를 reque
 // 표가 있으면 null, 없으면 할 일(요청 번호 안내)을 돌려준다.
 async function loadTicket() {
   if (ticketOwner()) return null;
-  if (!FREEWILL_ACCOUNT) return NO_TICKET;
+  // 보드(freewill_send — FREEWILL_FROM_BOARD=1)가 돌릴 땐 커넥터가 받는 사람을 박아 주지 않는다 — 이 PC 의 표에 든 이름(e)을 쓴다.
+  // 표는 로그인한 대화의 freewill_ticket 승인으로만 나오고 서명은 커넥터가 확인하므로 같은 문이다(12/3).
+  const BOARD_RUN = !FREEWILL_ACCOUNT && process.env.FREEWILL_FROM_BOARD === "1";
+  if (!FREEWILL_ACCOUNT && !BOARD_RUN) return NO_TICKET;
   const saved = readTicketFile(TICKET_FILE);
   const st = saved?.ticket ? ticketBody(saved.ticket) : null;
-  if (st && saved.account === FREEWILL_ACCOUNT && st.x > Date.now() + 5 * 60 * 1000) { TICKET = saved.ticket; return null; }
+  if (st && (BOARD_RUN || saved.account === FREEWILL_ACCOUNT) && st.x > Date.now() + 5 * 60 * 1000) { TICKET = saved.ticket; return null; }
   const ask = readTicketFile(TICKET_ASK);
   if (ask?.v && ask.code && Date.now() - ask.at < 10 * 60 * 1000) {
     let r;
@@ -303,7 +306,7 @@ async function loadTicket() {
     }
     const j = await r.json().catch(() => null);
     if (j?.ok && j.ticket) {
-      writeTicketFile(TICKET_FILE, { ticket: j.ticket, account: FREEWILL_ACCOUNT, saved: new Date().toISOString() });
+      writeTicketFile(TICKET_FILE, { ticket: j.ticket, account: FREEWILL_ACCOUNT || ticketBody(j.ticket)?.e || "", saved: new Date().toISOString() });
       try { fs.rmSync(TICKET_ASK, { force: true }); } catch {}
       TICKET = j.ticket;
       return null;
