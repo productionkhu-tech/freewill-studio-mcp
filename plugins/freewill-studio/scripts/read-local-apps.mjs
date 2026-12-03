@@ -413,15 +413,30 @@ if (which === "all" || which === "seedance") sections.push(await seedance());
 // (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 보드 설치로 · 말할 때마다 '보드 확인할게요' 하지 않기"). 보드 설치는 지금 Windows 만.
 if (process.platform === "win32") {
   const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
-  const app = fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"));
+  const fw = path.join(os.homedir(), ".freewill-studio");
+  const app = fs.existsSync(path.join(fw, "board-app", "board", "server.mjs"));
+  // 공유 보드 서버(12/3 — PC 에 하나, 모든 대화가 붙음). daemon.json 이 없으면 옛 방식(대화마다 서버 — 무거움)
+  let dconf = null; try { dconf = JSON.parse(read(path.join(fw, "board", "daemon.json")) || "null"); } catch {}
+  let up = null;
+  if (dconf?.port) {
+    const u = new URL("/health", "http://127.0.0.1:47961"); u.port = String(dconf.port);
+    try { const j = await (await fetch(u, { signal: AbortSignal.timeout(1200) })).json(); if (j?.app === "freewill-board") up = j; } catch {}
+  }
   let claude = false;
   try { claude = !!JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers?.["freewill-board"]; } catch {}
   const codex = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).includes("[mcp_servers.freewill_board]");
+  const reg = `Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}`;
+  const vbs = process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
+  const state = !app ? "안 깔림"
+    : !dconf ? `옛 방식(대화마다 서버 — 무거움) — ${reg}`
+    : up ? `깔림 — 보드 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
+    : `깔림 — 보드 서버 꺼짐 · ${reg}`;
   sections.push([
     "## 채팅 안 보드",
-    `- 이 PC: ${app ? `깔림 — Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}` : "안 깔림"}`,
+    `- 이 PC: ${state}`,
     "- 이 대화에 이름이 freewill_board 로 끝나는 도구가 있으면 결과는 그걸로 보여 준다. 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
-    "- 도구가 없고, 위가 '안 깔림'이거나 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
+    "- 위가 '안 깔림' · '옛 방식'이거나, 도구가 없고 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
+    ...(app && dconf && !up ? [`- '보드 서버 꺼짐'이면 결과를 보여 주기 전에 창 없이 켠다(묻지 않음): ${fs.existsSync(vbs) ? `wscript "${vbs}"` : `"${dconf.node}" "${dconf.daemon}"`} — 이 대화에 도구가 없으면 새 대화부터 붙는다.`] : []),
     "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
   ]);
 }

@@ -13,8 +13,8 @@ import { execFileSync } from "node:child_process";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PLUG = path.join(REPO, "board-app");
 const LIVE_FILES = ["board/logic.mjs", "board/board.html", "scripts/make-review.mjs"];
-const SHELL_FILES = ["board/server.mjs", "board/live.mjs"];
-const INSTALL_FILES = [...LIVE_FILES, "board/live.json", "board/server.mjs", "board/live.mjs", "board/app.js", "board/app.css"];
+const SHELL_FILES = ["board/server.mjs", "board/live.mjs", "board/daemon.mjs"];   // daemon = 공유 보드 서버(12/3)
+const INSTALL_FILES = [...LIVE_FILES, "board/live.json", "board/server.mjs", "board/live.mjs", "board/daemon.mjs", "board/app.js", "board/app.css"];
 const installText = (m) => `freewill-install\n${m.seq}\n` + Object.keys(m.files).sort().map((k) => `${k} ${m.files[k]}`).join("\n");   // install-board.ps1 의 확인과 똑같이
 const INST = path.join(PLUG, "board", "install.json");
 const LOCK = path.join(REPO, "tools", "shell.lock.json");
@@ -42,7 +42,9 @@ const lock = readJson(LOCK);
 const shellChanged = !lock || SHELL_FILES.some((f) => lock.files?.[f] !== shellNow[f]);
 if (shellChanged) {
   if (!args.has("--shell")) fail(`껍데기 파일이 바뀌었어요: ${SHELL_FILES.filter((f) => lock?.files?.[f] !== shellNow[f]).join(", ")}\n  사용자 PC 에선 플러그인 업데이트가 있어야 퍼집니다. 정말 바꾼 거면 board/live.mjs 의 SHELL 을 올리고 --shell 로 다시.`);
-  if (lock && SHELL <= lock.shell) fail(`껍데기를 바꿨으면 SHELL 을 올려야 해요(지금 ${SHELL}, 잠금 ${lock.shell})`);
+  // 껍데기 파일을 새로 더하기만 했으면(있던 것은 그대로) SHELL 은 그대로 — 옛 설치도 새 속을 계속 받는다
+  const changedOld = SHELL_FILES.filter((f) => lock?.files?.[f] && lock.files[f] !== shellNow[f]);
+  if (lock && changedOld.length && SHELL <= lock.shell) fail(`껍데기를 바꿨으면 SHELL 을 올려야 해요(지금 ${SHELL}, 잠금 ${lock.shell})`);
 }
 
 // 2) 서명할 내용

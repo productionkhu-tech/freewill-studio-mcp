@@ -14,8 +14,19 @@ const STATE = path.join(os.homedir(), ".freewill-studio", "board");   // 마지�
 const CACHE = path.join(os.tmpdir(), "freewill-board");               // 썸네일 · 미리보기 · 보기용 영상(7일 지나면 지움)
 export const UI = "ui://freewill/board.html";
 export const port = () => globalThis.__fwPort || 7961;
-export const origin = () => `http://127.0.0.1:${port()}`;
-const G = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
+// 이 PC 주소는 비밀 열쇠가 든 앞머리(/k/<열쇠>/)로만 받는다(12/3) — 아무 웹 페이지나 127.0.0.1 로 보드 기능을 부르지 못하게.
+// 열쇠는 공유 보드 서버(daemon.mjs)가 daemon.json 의 것을 넣어 주고(다시 켜도 같음), 대화마다 뜨는 옛 서버는 켤 때마다 새로.
+// 화면은 받은 server(= origin) 뒤에 길을 붙여 쓰므로 그대로 된다. 흉내 호스트 · 자동 점검(--http-only)만 열쇠 없이.
+const KEY = (globalThis.__fwKey ||= crypto.randomBytes(12).toString("hex"));
+const DEVSIM = process.argv.includes("--http-only");
+export const host = () => `http://127.0.0.1:${port()}`;
+export const origin = () => `${host()}/k/${KEY}`;
+// 대화별 상태 — 공유 보드 서버는 대화(MCP 세션)마다 작업 폴더 · 읽어 둔 모델 · 상대(Claude · Codex)가 따로다(globalThis.__fwSession 이 그 대화 것을 준다).
+// 대화마다 뜨는 옛 서버엔 그게 없어 한 벌(SHARED)을 쓴다. 테이크 표 · 레퍼런스 · ffmpeg 줄 · 기록은 서버 하나에 한 벌.
+const SHARED = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
+const PER = new Set(["work", "model", "modelAt"]);
+const sess = () => { try { return globalThis.__fwSession?.() || SHARED; } catch { return SHARED; } };
+const G = new Proxy(SHARED, { get: (t, k) => (PER.has(k) ? sess()[k] : t[k]), set: (t, k, v) => { (PER.has(k) ? sess() : t)[k] = v; return true; } });
 
 export const note = (s) => { try { fs.mkdirSync(STATE, { recursive: true }); fs.appendFileSync(path.join(STATE, "mcp.log"), `${new Date().toISOString().slice(0, 19)} ${s}\n`); } catch {} };
 const readJson = (p, d = {}) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return d; } };
@@ -66,7 +77,7 @@ const APP_VER = (u = readUi()) => crypto.createHash("sha1").update(u.js).update(
 const UI_VER = () => Math.round(fs.statSync(F("board/board.html")).mtimeMs / 1000).toString(36);
 const srvInfo = () => { try { return globalThis.__fwLive?.() || null; } catch { return null; } };   // { using · live · bundled · shell · dev } — 화면의 판 정보 · 버그 제보에   // 버그 제보에 서버 판 — 어느 서버 판이 돌았는지
 const app = () => { const u = readUi(); return { js: u.js, css: u.css, ver: APP_VER(u), from: u.from, level: SERVER_LEVEL, srv: srvInfo() }; };
-const client = () => String(globalThis.__fwClient?.info?.name || "");
+const client = () => String((sess().client || globalThis.__fwClient)?.info?.name || "");
 const isCodex = () => /codex|openai|chatgpt/i.test(client());
 // ---------- GPT(Codex) 잠수함 업데이트 ----------
 const SELF_EVERY = 12 * 3600e3;
@@ -546,7 +557,7 @@ export async function readResource(uri) {
   return null;
 }
 export const resource = () => {
-  const dom = [origin(), `http://localhost:${port()}`];
+  const dom = [host(), `http://localhost:${port()}`];
   return { uri: UI, mimeType: "text/html;profile=mcp-app", text: fs.readFileSync(F("board/board.html"), "utf8"),
     _meta: { ui: { csp: { connectDomains: dom, resourceDomains: dom }, prefersBorder: false },
       "openai/widgetCSP": { connect_domains: dom, resource_domains: dom }, "openai/widgetPrefersBorder": false } };
@@ -572,7 +583,10 @@ function sweep() {   // 임시 폴더의 7일 지난 그림 · 영상은 지운�
 }
 export async function serve(req, res) {
   sweep();
-  const u = new URL(req.url, origin());
+  let u = new URL(req.url, host());
+  const pre = `/k/${KEY}`;
+  if (u.pathname === pre || u.pathname.startsWith(pre + "/")) u = new URL(u.pathname.slice(pre.length) + u.search, host());
+  else if (!DEVSIM) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("없는 주소"); }
   G.hits.push({ at: Date.now(), m: req.method, p: u.pathname, origin: req.headers.origin || "" }); if (G.hits.length > 300) G.hits.shift();
   if (req.method === "OPTIONS") { res.writeHead(204, cors(req)); return res.end(); }
   const json = (o, s = 200) => { res.writeHead(s, { ...cors(req), "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); };
@@ -595,7 +609,8 @@ export async function serve(req, res) {
   if (u.pathname === "/api/report" && req.method === "POST") { try { fs.appendFileSync(path.join(STATE, "report.jsonl"), (await body(req)).replace(/\n/g, " ") + "\n"); } catch {} return json({ ok: true }); }
   if (u.pathname === "/board.html") return page(F("board/board.html"));
   // 흉내 호스트(개발 · 자동 점검용) — ?codex=1 이면 Codex 처럼 영상 blob 을 막는 CSP, nodirect 면 이 PC 주소까지 막음
-  if (u.pathname === "/board-codex.html") return page(F("board/board.html"), u.searchParams.has("nodirect") ? "media-src 'none'; img-src data:; connect-src 'none'" : `media-src ${origin()}`);
+  if (!DEVSIM && /^\/(?:board-codex\.html|sim|qa\.js|api\/qa|sim\/read|sim\/call|api\/hits)$/.test(u.pathname)) return json({ error: "없는 주소" }, 404);
+  if (u.pathname === "/board-codex.html") return page(F("board/board.html"), u.searchParams.has("nodirect") ? "media-src 'none'; img-src data:; connect-src 'none'" : `media-src ${host()}`);
   if (u.pathname === "/sim") return page(path.join(HERE, "dev", "host-sim.html"));
   if (u.pathname === "/qa.js") return page(path.join(HERE, "dev", "qa.js"));
   if (u.pathname === "/api/qa" && req.method === "POST") { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(path.join(STATE, "qa-result.json"), await body(req)); return json({ ok: true }); }

@@ -4,7 +4,8 @@
 #   1) Node: uses this PC's node (v20+) if any; otherwise downloads portable Node into ~/.freewill-studio/runtime (pinned version + SHA256).
 #   2) ffmpeg: uses this PC's ffmpeg + ffprobe if any; otherwise downloads portable ffmpeg the same way (only ffmpeg.exe / ffprobe.exe are kept).
 #   3) Board files: downloads them from GitHub and keeps them only if our ed25519 signature and every file's SHA256 match.
-#   4) Registers the board MCP server in Claude Code (user scope) and Codex (GPT app) with absolute paths - no PATH needed.
+#   4) Starts ONE shared local board server for all chats (127.0.0.1, free port picked automatically, secret header), adds it to the user
+#      Startup folder (runs hidden at Windows logon), and registers it in Claude Code (user scope) and Codex (GPT app). No PATH needed.
 #   5) If it had to download node/ffmpeg, appends those folders to the END of the user PATH (so other Freewill scripts can use them after an app restart).
 # Nothing else is changed. Safe to run again (it repairs / updates). Output is ASCII on purpose (PowerShell 5.1 reads no-BOM scripts as ANSI).
 # KEEP THIS FILE ASCII-ONLY.
@@ -201,59 +202,31 @@ Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue
 if ($r.code -ne 0) { Fail "board server did not start ($($r.out))" }
 Say "self test: board server starts - $($r.out)"
 
-# ---- 4) register in Claude / Codex ----
+# ---- 4) shared board server: ONE process for all chats (instead of one per chat), started at Windows logon, registered in Claude / Codex ----
+# daemon.mjs --setup: stops an old board server, picks a free port (another program on the usual port -> next port), writes daemon.json (port, secret),
+# puts "Freewill Board.vbs" in the user Startup folder (no admin), starts the server hidden, checks it, then registers
+#   Claude Code: user-scope HTTP server "$Name" with the secret header   |   Codex: [mcp_servers.<name with _>] url + http_headers (+ timeouts)
 $done = @()
-function FindClaude {
-  $c = Get-Command claude -ErrorAction SilentlyContinue | Where-Object { $_.CommandType -eq "Application" } | Select-Object -First 1
-  if ($c) { return $c.Source }
-  $g = Get-ChildItem -Path "$env:LOCALAPPDATA\Claude-Data\*\claude-code\*\*\claude.exe", "$env:LOCALAPPDATA\Claude-Data\*\claude-code\*\claude.exe", "$env:APPDATA\Claude\claude-code\*\*\claude.exe", "$env:APPDATA\Claude\claude-code\*\claude.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if ($g) { return $g.FullName }; return $null
+$which = if ($For -eq "all") { "claude,codex" } else { $For }
+if (-not $realHome) {   # test (fake home): keep the test server, its settings and ports away from the real one; never register or touch Startup
+  $env:FREEWILL_DAEMON_HOME = $FW; $env:FREEWILL_DAEMON_NOREG = "1"; $env:FREEWILL_DAEMON_PORTS = "47995,47996,47997"
 }
-function FindCodex {
-  if ($env:CODEX_CLI_PATH -and (Test-Path -LiteralPath $env:CODEX_CLI_PATH)) { return $env:CODEX_CLI_PATH }
-  $c = Get-Command codex -ErrorAction SilentlyContinue | Where-Object { $_.CommandType -eq "Application" } | Select-Object -First 1
-  if ($c) { return $c.Source }
-  $g = Get-ChildItem -Path "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
-  if ($g) { return $g.FullName }; return $null
-}
-if ($For -eq "all" -or $For -eq "claude") {
-  $cl = FindClaude
-  if (-not $cl) { Say "claude: Claude Code not found on this PC - skipped" }
-  else {
-    $null = Run $cl @("mcp", "remove", "-s", "user", $Name)
-    $r = Run $cl @("mcp", "add", "-s", "user", $Name, "--", $node, $server)
-    if ($r.code -ne 0) { Say "claude: register FAILED - $($r.out)" } else { Say "claude: registered '$Name' (user scope) -> open a NEW chat (no app restart needed)"; $done += "claude" }
+if ($For -eq "none") { $which = "none" }
+$r = Run $node @((Join-Path $APP "board\daemon.mjs"), "--setup", $which)
+$d = $null; try { $d = (($r.out -split "`n") | Where-Object { $_.TrimStart().StartsWith("{") } | Select-Object -Last 1) | ConvertFrom-Json } catch {}
+if (-not $d -or -not $d.ok) { Fail "shared board server did not start ($($r.out))" }
+Say "server: shared board server on 127.0.0.1:$($d.port) (pid $($d.pid), $($d.rss) MB) - one for all chats, starts at Windows logon"
+foreach ($tgt in @("claude", "codex")) {
+  $v = [string]$d.register.$tgt
+  if (-not $v) { continue }
+  if ($v -eq "registered") {
+    $done += $tgt
+    if ($tgt -eq "claude") { Say "claude: registered '$Name' (shared server) -> open a NEW chat (no app restart needed)" }
+    else { Say "codex: registered '$($Name -replace '-', '_')' (shared server) -> quit the GPT (Codex) app once from the tray, reopen it, then open a NEW chat" }
   }
-}
-if ($For -eq "all" -or $For -eq "codex") {
-  $cx = FindCodex
-  if (-not $cx) { Say "codex: Codex (GPT app) not found on this PC - skipped" }
-  else {
-    $cn = $Name -replace '-', '_'
-    $codexHome = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $UserHome ".codex" }
-    $cfg = Join-Path $codexHome "config.toml"
-    if (Test-Path -LiteralPath $cfg) { Copy-Item -LiteralPath $cfg -Destination "$cfg.bak-board-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force }
-    $r = Run $cx @("mcp", "add", $cn, "--", $node, $server)
-    if ($r.code -ne 0) { Say "codex: register FAILED - $($r.out)" }
-    else {
-      # timeouts (codex mcp add has no flags for them): insert right under our table header
-      try {
-        $t = [IO.File]::ReadAllText($cfg)
-        $hdr = "[mcp_servers.$cn]"
-        $i = $t.IndexOf($hdr)
-        if ($i -ge 0) {
-          $nl = if ($t.Contains("`r`n")) { "`r`n" } else { "`n" }
-          $end = $t.IndexOf($nl, $i); if ($end -lt 0) { $t += $nl; $end = $t.IndexOf($nl, $i) }
-          $next = $t.IndexOf("$nl[", $end); $block = if ($next -ge 0) { $t.Substring($end, $next - $end) } else { $t.Substring($end) }
-          if ($block -notmatch 'tool_timeout_sec') {
-            $t = $t.Insert($end + $nl.Length, "startup_timeout_sec = 30$nl" + "tool_timeout_sec = 180$nl")
-            [IO.File]::WriteAllText($cfg, $t, (New-Object System.Text.UTF8Encoding $false))
-          }
-        }
-      } catch { Say "codex: could not add timeouts ($_) - board still works" }
-      Say "codex: registered '$cn' -> quit the GPT (Codex) app once from the tray, reopen it, then open a NEW chat"; $done += "codex"
-    }
-  }
+  elseif ($v -eq "not-found") { Say "${tgt}: not found on this PC - skipped" }
+  elseif ($v -eq "test-skip") { Say "${tgt}: test mode - not registered" }
+  else { Say "${tgt}: register FAILED - $v" }
 }
 
 # ---- 5) PATH (only for what we downloaded, appended at the END so existing tools keep priority) ----

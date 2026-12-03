@@ -88,13 +88,20 @@
 
 보드 = 작업 폴더 결과를 채팅 안에 띄우는 로컬 MCP 서버. 12/3 한 번 넣었다 뺀 뒤(플러그인 · Node · ffmpeg · 여러 번 승인 요구), 사용자 12/3 "공식으로 옮겨" — 지금 모양:
 - **플러그인이 아니다.** `board-app/install/install-board.ps1` 하나가 Node(v20+) · ffmpeg 가 없으면 휴대용을 `~/.freewill-studio/runtime` 에 받고(판 고정 · SHA256),
-  보드 파일을 `board-app/board/install.json` 서명 확인 뒤 `~/.freewill-studio/board-app` 에 두고, Claude Code(사용자 범위 `freewill-board`) · Codex(`freewill_board`)에 절대 경로로 등록.
+  보드 파일을 `board-app/board/install.json` 서명 확인 뒤 `~/.freewill-studio/board-app` 에 둔다.
+- **공유 보드 서버(12/3, `board/daemon.mjs`)** — PC 에 하나(약 70MB)만 떠서 모든 대화가 HTTP MCP(`http://127.0.0.1:<포트>/mcp`)로 붙는다. 대화마다 Node 를 띄우던 옛 방식은
+  대화 20개면 1.3GB 였다(사용자 "존나 무겁네 · 최대한 가볍게"). 포트 · 비밀 머리글(X-Freewill-Board) · 주소 열쇠는 `~/.freewill-studio/board/daemon.json`.
+  늘 쓰는 포트(47961…)를 남이 쓰면 빈 포트로 옮기고 Claude · Codex 등록을 고친다. 시작프로그램 `Freewill Board.vbs` 가 로그인 때 창 없이 켠다.
+  Claude Code(사용자 범위 `freewill-board`, http + 머리글) · Codex(`[mcp_servers.freewill_board]` url + http_headers). 시험 `node tools/daemon-test.mjs`.
+  logic.mjs 의 대화별 상태(작업 폴더 · 읽어 둔 모델 · 상대 앱)는 `globalThis.__fwSession`(세션마다) — 대화마다 뜨는 옛 server.mjs 에선 한 벌.
+- **이 PC 주소 보안(12/3)** — 그림 · 영상 · 받기 주소는 `/k/<열쇠>/` 앞머리로만 받는다(아무 웹 페이지가 127.0.0.1 로 보드를 부르던 구멍을 막음). `/sim` · `/sim/call` 같은 개발용 길은 `--http-only` 에서만.
   그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
 - 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). 시작 지침엔 한 줄("보드를 찾으면 board 대로 — 그 말이 동의"). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
 - 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
   화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.
-- 껍데기(`board/server.mjs` · `board/live.mjs`)는 바꾸지 않는다 — 바꾸면 팀원이 설치 스크립트를 다시 돌려야 퍼진다(그땐 SHELL 올림 → `sign-live.mjs --shell`).
+- 껍데기(`board/server.mjs` · `board/live.mjs` · `board/daemon.mjs`)는 바꾸지 않는다 — 바꾸면 팀원이 설치 스크립트를 다시 돌려야 퍼진다(그땐 SHELL 올림 → `sign-live.mjs --shell`).
+  껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
 - `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
 - 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.
 - GPT(Codex) 앱은 처음 등록 뒤 앱을 한 번 껐다 켜야 붙는다. Claude 는 새 대화면 된다. Mac 은 아직 없음.

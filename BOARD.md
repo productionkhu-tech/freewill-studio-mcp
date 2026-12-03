@@ -11,6 +11,7 @@
 ## 에이전트에게
 
 이 사용자의 PC 에 **프리윌 보드**(로컬 MCP 서버 `freewill-board`)를 깐다. 커넥터는 그대로 두고 같이 쓴다.
+보드 서버는 **PC 에 하나**만 떠서 모든 대화가 같이 쓴다(약 70MB — 대화마다 띄우지 않음). 윈도우 로그인 때 창 없이 저절로 켜진다.
 
 - **언제**: 결과(이미지 · 영상)를 이 대화에서 처음 보여 줄 때, 또는 사용자가 보드를 찾을 때(read-local-apps 의 '채팅 안 보드' 줄이 깔지 · 말지를 알려 준다).
 - **묻지 않는다** — 사내 세팅의 일부다. "설정을 바꿔도 될까요?"처럼 묻지 않고 한 줄만: "결과를 채팅 안에서 바로 고를 수 있게 보드를 깔게요(처음 한 번, 1분 안쪽)".
@@ -27,7 +28,8 @@
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\fw-install-board.ps1"
    ```
    하는 일: Node(v20+) · ffmpeg 가 없으면 휴대용을 사용자 폴더(`~/.freewill-studio/runtime`)에 받는다(공식 배포처 · 판 고정 · 체크섬 확인, 관리자 권한 없음) →
-   보드 파일을 받아 서명 확인 → 보드 서버를 한 번 띄워 확인 → Claude · Codex 에 등록. 다시 돌려도 된다(고침 · 업데이트).
+   보드 파일을 받아 서명 확인 → 공유 보드 서버를 켜고(늘 쓰는 포트를 다른 프로그램이 쓰면 빈 포트로) 시작프로그램에 넣기 → Claude · Codex 에 등록.
+   다시 돌려도 된다(고침 · 업데이트 · 옛 방식(대화마다 서버)에서 바꾸기).
 3. 마지막 줄들을 읽는다.
    - `FREEWILL-BOARD-INSTALL OK` · `registered: claude, codex` → 사용자에게:
      - Claude: "새 대화를 열고 '보드 띄워 줘'라고 해 주세요(앱을 다시 켤 필요 없어요)."
@@ -45,5 +47,5 @@
 
 ### 빼기 (사용자가 원할 때만)
 
-`claude mcp remove -s user freewill-board` · `codex mcp remove freewill_board`(실행 파일 찾기는 SETUP.md 와 같음),
-그다음 `~/.freewill-studio/board-app` · `runtime` 폴더를 휴지통으로.
+`"<node>" "%USERPROFILE%.freewill-studiooard-appoarddaemon.mjs" --uninstall` (서버 끄기 · 시작프로그램 빼기 · Claude · Codex 등록 빼기 — `<node>` 는
+`%USERPROFILE%.freewill-studiooarddaemon.json` 의 node), 그다음 `~/.freewill-studio/board-app` · `runtime` 폴더를 휴지통으로.
