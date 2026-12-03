@@ -53,7 +53,17 @@ Bridge.on("ui/notifications/tool-result", (p) => { window.__tr = p; boot(); });
 Bridge.on("ui/notifications/tool-input", () => {});
 Bridge.on("ui/resource-teardown", () => ({}));
 (async () => {
-  if (!Bridge.inFrame) { say("채팅 안에서 열리는 보드입니다"); return; }
+  if (!Bridge.inFrame) {
+    // 브라우저에서 혼자 연 보드(Claude 의 '브라우저에서 크게' — 127.0.0.1/k/<열쇠>/board.html?work=…): 화면 코드는 이 서버에서 받고, 데이터는 화면이 이 PC 주소로 받는다
+    if (!/^https?:\/\/127\.0\.0\.1/.test(location.origin)) { say("채팅 안에서 열리는 보드입니다"); return; }
+    try {
+      const app = await (await fetch("./api/app")).json(), work = new URLSearchParams(location.search).get("work") || "";
+      window.__host = { hostInfo: { name: "브라우저" }, hostCapabilities: {}, hostContext: { displayMode: "fullscreen" } };
+      window.__tr = { structuredContent: { work, server: location.href.replace(/\/board\.html.*$/, "") }, _meta: { "freewill/app": app } };
+      boot();
+    } catch (e) { say(`보드를 못 불러옴 — ${String(e.message || e).slice(0, 80)}`); }
+    return;
+  }
   try {
     window.__host = await Bridge.request("ui/initialize", { appInfo: { name: "freewill-board", version: "0.4.0" }, appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] }, protocolVersion: "2026-01-26" }, 8000);
     Bridge.notify("ui/notifications/initialized", {});

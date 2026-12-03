@@ -184,7 +184,7 @@ async function firstData() {
     catch (e) { diag.resR = false; }
   }
   if (MEDIA !== "R" && !qs.has("forceC")) {
-    try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500); const r = await fetch(`${SERVER}/api/board`, { signal: ctl.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 2500); const r = await fetch(`${SERVER}/api/board${workQ()}`, { signal: ctl.signal }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
       DATA = await r.json(); MEDIA = "A"; diag.fetchA = true; diag.path = "A(직접)"; }
     catch (e) { diag.fetchA = false; diag.fetchErr = `${e.name}: ${e.message}`.slice(0, 60); }
   }
@@ -199,14 +199,28 @@ const sendStop = () => { const s = window.__tr?.structuredContent?.send; if (!s?
 // (작업 비율대로 칸을 바꾸던 것은 뺌. 예전 21:9 고정은 시댄스 시네마 영상 기준으로 처음 잡았던 값)
 
 // ---------- 새로 도착(보드가 보이는 동안만 조용히 확인) ----------
-let liveTimer = null, liveStart = Date.now(), lastVersion = "";
+let liveTimer = null, liveStart = Date.now(), lastVersion = "", liveFails = 0;
+// 이 보드의 작업 — 이 PC 주소로 받을 때도 알려 준다(다른 작업 · 다시 켜진 서버에서도 맞는 작업). 브라우저에서 혼자 열면 ?work=
+const boardWork = () => window.__tr?.structuredContent?.work || qs.get("work") || "";
+const workQ = () => (boardWork() ? `?work=${encodeURIComponent(boardWork())}` : "");
 async function liveTick() {
   if (document.visibilityState === "hidden") return schedule();
   try {
     let d = null;
-    if (MEDIA === "R") d = JSON.parse((await readRes("freewill://board/state", 8000)).text);
-    else if (MEDIA === "A") d = await (await fetch(`${SERVER}/api/board`)).json();
-    else if (toolPoll()) d = await toolData();
+    try {
+      if (MEDIA === "R") d = JSON.parse((await readRes("freewill://board/state", 8000)).text);
+      else if (MEDIA === "A") { const r = await fetch(`${SERVER}/api/board${workQ()}`); if (!r.ok) throw new Error(`HTTP ${r.status}`); d = await r.json(); }
+      else if (toolPoll()) d = await toolData();
+      liveFails = 0;
+    } catch (e) {
+      // 12/3 사용자 "다 끝났는데 계속 만드는 중": 보드 서버가 다시 켜지면(대화마다 뜨는 서버 — 열쇠 · 포트가 바뀜) 이 PC 주소 · 리소스 길이 막힌다.
+      // 같은 실패를 되풀이하지 않고 도구 길(C — 이 보드의 작업을 알려 묻는다)로 옮긴다. 그림도 다시 받는다(옛 주소 그림은 이제 404)
+      logEv("새로 확인 실패", `${MEDIA} — ${String(e.message || e).slice(0, 80)}`);
+      if (MEDIA !== "C" && ++liveFails >= 2 && caps().serverTools && Bridge.inFrame && diag.toolPoll !== false) {
+        MEDIA = "C"; diag.path = "C(옮김)"; logEv("도구 길로 옮김", "이 PC 주소 · 리소스가 막혀서");
+        d = await toolData(true); if (d && d !== STOP) { lastVersion = ""; render({ keepMedia: false }); }
+      }
+    }
     if (d === STOP) return;   // 같은 대화에서 다른 작업 보드를 새로 띄움 — 이 보드는 여기서 멈춤
     if (d && d.version !== lastVersion) { lastVersion = d.version; merge(d); }
     diag.live++;
@@ -217,8 +231,8 @@ async function liveTick() {
 const STOP = Symbol("stop");
 const SLEVEL = () => window.__tr?._meta?.["freewill/app"]?.level || 3;
 const toolPoll = () => MEDIA === "C" && !!caps().serverTools && diag.toolPoll !== false && Bridge.inFrame;
-async function toolData() {
-  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
+async function toolData(all = false) {   // all: 그림을 다 다시 받는다(길을 옮겼을 때 — 가진 것도 옛 주소라)
+  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: all ? [] : T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
   let r;
   try { r = await Bridge.request("tools/call", { name: "board_data", arguments: args }, 20000); }
   catch (e) { diag.toolPoll = false; logEv("새로 확인 막힘", String(e.message || e).slice(0, 120)); return STOP; }
@@ -301,7 +315,7 @@ function header() {
   return `<div class="top"><div class="hd"><h1 class="title" title="판 ${esc(UIVER || "?")}">${esc(DATA.title)}<small>${esc(DATA.work)} · ${DATA.round}회차</small></h1>
     <div class="tools"><div class="seg" role="group" aria-label="보기">${[["board","스토리보드"],["time","시간순"]].map(([k, l]) => `<button data-layout="${k}" aria-pressed="${st.view === k}">${l}</button>`).join("")}</div><div class="seg" role="group" aria-label="종류">${[["all","전체"],["video","영상"],["image","이미지"]].map(([k, l]) => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${l} <span class="n">${k === "all" ? T.length : T.filter((t) => t.kind === k).length}</span></button>`).join("")}</div>
     <div class="seg"><button data-todo aria-pressed="${st.todo}">볼 것만</button></div>
-</div>${canBig() ? `<button class="icon" data-display aria-label="${st.display === "fullscreen" ? "작게" : "크게 보기"}" title="${st.display === "fullscreen" ? "작게" : "크게 보기"}">${I.expand}</button>` : ""}</div>
+</div>${canBig() ? `<button class="icon" data-display aria-label="${st.display === "fullscreen" ? "작게" : "크게 보기"}" title="${st.display === "fullscreen" ? "작게" : "크게 보기"}">${I.expand}</button>` : canBrowser() ? `<button class="icon" data-browser aria-label="브라우저에서 크게" title="브라우저에서 크게">${I.expand}</button>` : ""}</div>
     <div class="line">${bits.join("")}</div>${sendStop()}
 </div>`;
 }
@@ -468,7 +482,17 @@ function render(opt = {}) {
 }
 // 크게 보기 자리: 틀 안을 꽉 덮는다(12/2 틀 높이 고정) — ovY 는 연 카드 기억용으로만 남김
 let ovY = null;
-const canBig = () => !/claude/i.test(diag.host || "") && (!Array.isArray(HOSTCTX?.availableDisplayModes) || HOSTCTX.availableDisplayModes.includes("fullscreen"));
+// 크게 보기 — 전체 화면을 거절하는 앱(Claude)은 같은 보드를 브라우저에서 크게(12/3 사용자 "GPT 엔 우측 상단 단추가 있고 Claude 는 없고")
+const canBrowser = () => !canBig() && Bridge.inFrame && !!caps().openLinks && !!boardWork() && /^https?:\/\/127\.0\.0\.1/.test(SERVER);
+async function openBrowser() {
+  const url = `${SERVER}/board.html?work=${encodeURIComponent(boardWork())}`;
+  let ok = false; try { const r = await Bridge.request("ui/open-link", { url }, 8000); ok = !r?.isError; } catch {}
+  // 링크 열기를 막는 앱(Claude)은 보드 서버가 이 PC 브라우저를 직접 연다(화면 전용 도구)
+  if (!ok && caps().serverTools) try { const r = await Bridge.request("tools/call", { name: "board_browser", arguments: { work: boardWork() } }, 8000); ok = !r?.isError; } catch {}
+  st.toast = ok ? "<b>브라우저에서 크게</b> — 같은 보드가 열렸어요(고른 것은 이 PC 에 같이 저장)" : "<b>브라우저를 못 열었어요</b> — 이 앱이 막았어요";
+  logEv("브라우저에서 크게", ok ? "열림" : "막힘"); render({ keepMedia: true });
+}
+const canBig = () => Bridge.inFrame && !/claude/i.test(diag.host || "") && (!Array.isArray(HOSTCTX?.availableDisplayModes) || HOSTCTX.availableDisplayModes.includes("fullscreen"));
 // ---------- 버그 제보: 로그 보기 · 복사 — 보드 위에 덮어 열고, 닫으면 높이 · 스크롤 · 연 카드 그대로 ----------
 const logCount = (s) => T.filter((t) => t.state === s).length;
 function logText() {
@@ -733,6 +757,7 @@ function wire() {
   app.querySelectorAll("[data-layout]").forEach((b) => (b.onclick = () => { const k = b.dataset.layout; st.view = k; try { localStorage.setItem("freewill-board:view", st.view); } catch {} render(); refocus(`[data-layout="${k}"]`); }));
   app.querySelectorAll("[data-todo]").forEach((b) => (b.onclick = () => { st.todo = !st.todo; render(); refocus("[data-todo]"); }));
   (app.querySelector("[data-display]") || {}).onclick = toggleDisplay;
+  (app.querySelector("[data-browser]") || {}).onclick = openBrowser;
   app.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = () => { const t = T.find((x) => x.state === b.dataset.jump); if (t) openViewer(t.id, b); }));
   const ar = app.querySelector("[data-arrive]"); if (ar) ar.onclick = () => { const id = ar.dataset.arrive; st.arrivals = []; openViewer(id, ar); };
   (app.querySelector("[data-ovbg]") || {}).onclick = closeViewer;
@@ -824,7 +849,7 @@ Bridge.on("ui/resource-teardown", () => ({}));
       diag.host = `${h?.hostInfo?.name || "?"} ${h?.hostInfo?.version || ""}`.trim(); diag.caps = h?.hostCapabilities || {};
       HOSTCTX = h?.hostContext || null; if (h?.hostContext?.displayMode) st.display = h.hostContext.displayMode;
       if (window.__tr) onToolResult(window.__tr);
-  } else if (/^https?:\/\/127\.0\.0\.1/.test(location.origin)) { SERVER = location.origin; }
+  } else if (/^https?:\/\/127\.0\.0\.1/.test(location.origin)) { SERVER = location.href.replace(/\/board\.html.*$/, "").replace(/\/$/, ""); }   // /k/<열쇠> 까지(12/3 — 브라우저에서 혼자 열 때, 없으면 404)
   // 실려 온 데이터(META)가 있으면 바로 그린다 — 다른 길(리소스 · 직접)은 뒤에서 시험하고 되면 올라탄다
   if (Bridge.inFrame) for (let i = 0; i < 20 && !META; i++) await new Promise((r) => setTimeout(r, 100));
   if (META && !qs.has("forceB")) {

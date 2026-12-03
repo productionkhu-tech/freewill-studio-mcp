@@ -17,7 +17,15 @@ export const port = () => globalThis.__fwPort || 7961;
 // 이 PC 주소는 비밀 열쇠가 든 앞머리(/k/<열쇠>/)로만 받는다(12/3) — 아무 웹 페이지나 127.0.0.1 로 보드 기능을 부르지 못하게.
 // 열쇠는 공유 보드 서버(daemon.mjs)가 daemon.json 의 것을 넣어 주고(다시 켜도 같음), 대화마다 뜨는 옛 서버는 켤 때마다 새로.
 // 화면은 받은 server(= origin) 뒤에 길을 붙여 쓰므로 그대로 된다. 흉내 호스트 · 자동 점검(--http-only)만 열쇠 없이.
-const KEY = (globalThis.__fwKey ||= crypto.randomBytes(12).toString("hex"));
+// 대화마다 뜨는 옛 서버도 PC 에 하나인 열쇠를 쓴다(12/3 — 서버가 다시 켜지면 열쇠가 바뀌어 채팅 위 보드가 404 로 '만드는 중'에 멈췄다). 흉내 호스트는 새로.
+const KEY = (globalThis.__fwKey ||= (() => {
+  if (process.argv.includes("--http-only")) return crypto.randomBytes(12).toString("hex");
+  const f = path.join(STATE, "board-key.json");
+  try { const k = JSON.parse(fs.readFileSync(f, "utf8")).key; if (/^[0-9a-f]{24}$/.test(k)) return k; } catch {}
+  const k = crypto.randomBytes(12).toString("hex");
+  try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(f, JSON.stringify({ key: k }), { mode: 0o600 }); } catch {}
+  return k;
+})());
 const DEVSIM = process.argv.includes("--http-only");
 export const host = () => `http://127.0.0.1:${port()}`;
 export const origin = () => `${host()}/k/${KEY}`;
@@ -234,7 +242,8 @@ async function ensure(out, args) {   // out 이 없으면 ffmpeg 로 만든다(�
   });
   G.inflight.set(out, job); try { return await job; } finally { G.inflight.delete(out); }
 }
-const thumbOf = (m) => ensure(path.join(CACHE, "th", keyOf(m) + ".jpg"), [...(m.video ? ["-ss", "0.4"] : []), "-i", srcOf(m), "-frames:v", "1", "-vf", "scale=320:-2", "-q:v", "7"]);
+// 카드 그림 — 긴 변 480px · 화질 5(12/3 사용자 "화질이 왜 이리 안 좋아": 320px · 7 이라 고해상도 화면에서 늘려 보여 뿌옜다). 새 이름 자리(t2)라 옛 작은 것을 안 쓴다
+const thumbOf = (m) => ensure(path.join(CACHE, "t2", keyOf(m) + ".jpg"), [...(m.video ? ["-ss", "0.4"] : []), "-i", srcOf(m), "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),min(480,iw),-2)':'if(gt(iw,ih),-2,min(480,ih))'", "-q:v", "5"]);
 const largeOf = (m) => ensure(path.join(CACHE, "lg", keyOf(m) + ".jpg"), ["-i", srcOf(m), "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "5"]);
 const hiOf = (m) => ensure(path.join(CACHE, "hi", keyOf(m) + ".jpg"), ["-i", srcOf(m), "-frames:v", "1", "-vf", "scale='min(2560,iw)':-2", "-q:v", "2"]);   // 크게 보기 고화질(필요할 때 한 장씩)
 const fullOf = (m) => ensure(path.join(CACHE, "fv", keyOf(m) + ".mp4"), ["-i", srcOf(m), "-vf", "scale='min(960,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
@@ -326,7 +335,9 @@ export async function data(work = G.work) {
   }
   G.allTakes = takes;   // 반영(parsePicks)은 전체에서 찾는다 — 채팅 위 옛 보드에서 보내도
   // 새 판: 반영(회차)이 한 번이라도 있으면 그 뒤에 새로 나온 테이크만(지난 회차에 본 것 — 고른 것 · 안 고른 것 모두 — 은 빼고). 처음 판은 전부.
-  const shown = [...(m.round > 1 ? takes.filter((t) => t.isNew) : takes), ...pendingTakes(m.takes)];   // + 보내는 중인 작업('만드는 중' · '실패' 카드)
+  // 반영(회차) 뒤에도 전부 보인다 — 이미 반영한 것은 그 상태(OK · KEEP)로, 다시 보내지 않는다(화면이 saved 와 같으면 뺌). 12/3 사용자 "보드에 이미지 있는 건 어디 갔니"
+  // (예전엔 새 회차에 새로 나온 것만 보여 반영하자마자 보드가 비었다) + 보내는 중인 작업('만드는 중' · '실패' 카드)
+  const shown = [...takes, ...pendingTakes(m.takes)];
   const version = sha(shown.map((t) => `${t.id}:${t.state}`).join("|"), 12);
   const pend = shown.filter((t) => t.state === "running" || t.state === "failed").length;
   return { work: m.name, title: m.title, round: m.round, scenes: {}, takes: shown, seen: Math.max(0, takes.length - (shown.length - pend)), version };
@@ -786,6 +797,9 @@ export const TOOLS = [
     inputSchema: obj({ work: { type: "string" }, have: { type: "array", items: { type: "string" } }, round: { type: "number" }, light: { type: "boolean" } }), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
   { name: "board_heavy", title: "미리보기 받기(화면 전용)", description: "보드 화면이 뜬 뒤 미리보기 영상 · 큰 그림을 몇 개씩 받는다(대화 기록을 가볍게). 에이전트는 부르지 않는다.",
     inputSchema: obj({ ids: { type: "array", items: { type: "string" } } }, ["ids"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
+  // 12/3 — Claude 는 위젯 전체 화면 · 링크 열기를 거절한다 → 보드 서버(이 PC)가 같은 보드를 기본 브라우저에서 연다(고른 것은 이 PC 에 같이 저장)
+  { name: "board_browser", title: "브라우저에서 크게(화면 전용)", description: "보드 화면의 '브라우저에서 크게' 단추가 부른다 — 같은 보드를 이 PC 의 기본 브라우저에서 연다. 에이전트는 부르지 않는다.",
+    inputSchema: obj({ work: { type: "string" } }, ["work"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
 ];
 const text = (t, extra = {}) => ({ content: [{ type: "text", text: t }], ...extra });
 const fail = (t) => text(t, { isError: true });
@@ -983,6 +997,11 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     const u = dataUrl(p, video ? "video/mp4" : "image/jpeg"); if (!u) return fail("못 읽음");
     return text("고화질", { structuredContent: { ok: true, video, bytes: size }, _meta: { "freewill/media": u } });
   }
+  if (name === "board_browser") {
+    const wk = path.isAbsolute(String(args.work || "")) ? findWork(String(args.work)) : ""; if (!wk) return fail("작업 폴더가 아님");
+    const url = `${origin()}/board.html?work=${encodeURIComponent(wk)}`; openSystem(url);
+    return text("브라우저에서 열었음", { structuredContent: { ok: true } });
+  }
   if (name === "board_heavy") {   // 화면이 뜬 뒤 몇 개씩 — 미리보기 영상(앞 6초) · 큰 그림. 도구 결과가 대화 기록에 안 남아 기록이 가볍다
     const thumbs = {}, previews = {};
     if (!isCodex()) {
@@ -1053,7 +1072,7 @@ function sendFile(req, res, p, extra = {}) {
 const body = async (req) => { let b = ""; for await (const c of req) b += c; return b; };
 function sweep() {   // 임시 폴더의 7일 지난 그림 · 영상은 지운다(하루 한 번)
   if (Date.now() - G.swept < 864e5) return; G.swept = Date.now();
-  for (const d of ["th", "lg", "vw", "pv", "rf", "orig"]) { const dir = path.join(CACHE, d); if (!fs.existsSync(dir)) continue;
+  for (const d of ["th", "t2", "lg", "vw", "pv", "rf", "orig"]) { const dir = path.join(CACHE, d); if (!fs.existsSync(dir)) continue;
     for (const f of fs.readdirSync(dir)) { const p = path.join(dir, f); try { if (Date.now() - fs.statSync(p).mtimeMs > 7 * 864e5) fs.unlinkSync(p); } catch {} } }
 }
 export async function serve(req, res) {
@@ -1083,6 +1102,7 @@ export async function serve(req, res) {
   if (u.pathname === "/api/pick" && req.method === "POST") { const r = await callTool("board_pick", JSON.parse((await body(req)) || "{}")); return json(r.structuredContent || {}); }
   if (u.pathname === "/api/report" && req.method === "POST") { try { fs.appendFileSync(path.join(STATE, "report.jsonl"), (await body(req)).replace(/\n/g, " ") + "\n"); } catch {} return json({ ok: true }); }
   if (u.pathname === "/board.html") return page(F("board/board.html"));
+  if (u.pathname === "/api/app") return json(app());   // 브라우저에서 혼자 연 보드가 화면 코드를 받는 길(열쇠 앞머리 뒤 — 12/3 '브라우저에서 크게')
   // 흉내 호스트(개발 · 자동 점검용) — ?codex=1 이면 Codex 처럼 영상 blob 을 막는 CSP, nodirect 면 이 PC 주소까지 막음
   if (!DEVSIM && /^\/(?:board-codex\.html|sim|qa\.js|api\/qa|sim\/read|sim\/call|api\/hits)$/.test(u.pathname)) return json({ error: "없는 주소" }, 404);
   if (u.pathname === "/board-codex.html") return page(F("board/board.html"), u.searchParams.has("nodirect") ? "media-src 'none'; img-src data:; connect-src 'none'" : `media-src ${host()}`);
