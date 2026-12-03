@@ -1,5 +1,5 @@
 {
-  "seq": 1796297452501,
+  "seq": 1796297577228,
   "files": {
     "board/logic.mjs": "0d9590a9ab06f53f3a412aa241c5f030ec4a39b6aa403e74c5563b02e69afb3f",
     "board/board.html": "a768c2bc22202e495c8c49812a1d665175f2e4a670302a35655573e832338db6",
@@ -11,7 +11,7 @@
     "board/live.mjs": "8115605782f5687addc1fff22c377bfd12027353e703bfaba9aaebd58f62aa5f",
     "board/daemon.mjs": "d38c8d7f18e2bbcb1a27405884adad9e3ff5f7bbb7116b829bc13c166d808f99",
     "board/app.js": "cf112efb5f67a6fb30920c9a14511aba76d0be2917c20618a40380f7551c11c2",
-    "board/app.css": "c20830ffc709dc155850f152464e6f2400705250a37ccc0c6f7d027f4ab72878"
+    "board/app.css": "c11b164669ce89b8491a0fd1e32396750f4ddf2bf8634489b814be4912106909"
   },
-  "sig": "868ou22Hfe5tfUmkTo07HSW75JjafHTn6U4Hv4WHUJN6uIL4G1ddiX84TnKVopSP4Vw0HRh9AlJ7MKxkPOqKBg=="
+  "sig": "LsItK2kLlHjBJFGd1D6+gbk4jh0XsOmZTe1o1ncEFwEiwULuereHhwwF169Lg9t3ofl2dKG3asY0wJ+W3OGgDg=="
 }
