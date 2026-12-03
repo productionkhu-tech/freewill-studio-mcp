@@ -510,16 +510,21 @@ function srvText() {
   if (s.dev) return "개발 폴더(저장소에서 띄움)";
   return s.using === "받은 판" ? `받은 판 ${seqTime(s.live)}` : `설치된 판 ${seqTime(s.bundled)}`;
 }
+// 12/3 사용자 "판 정보가 이해가 안 됨" — 사람이 읽는 두 줄(보드 · 앱) + TA팀이 보는 한 줄(문의할 때)
 function verInfo() {
   const a = appMeta(), s = a.srv && typeof a.srv === "object" ? a.srv : null;
-  return [["화면", `${a.ver || UIVER || "?"} · ${a.from || "?"}`], ["서버", srvText()],
-    ...(s && !s.dev ? [["판 번호", String(s.live || s.bundled || "-")], ["설치된 판", seqTime(s.bundled)], ["받은 판", s.live ? seqTime(s.live) : "없음(설치된 판이 최신)"], ["껍데기", String(s.shell)]] : []),
-    ["서버 기능 단계", String(a.level || SLEVEL())], ["호스트", diag.host || "?"]];
+  const board = !a.srv ? "옛 설치 — '프리윌 보드 깔아 줘'라고 하면 새로 깔려요"
+    : !s ? srvText()
+    : s.dev ? "개발 폴더(시험용)"
+    : s.using === "받은 판" ? `최신 — ${seqTime(s.live)}에 나온 판(새 대화를 열 때마다 저절로 받아요)`
+    : `설치할 때 받은 판(${seqTime(s.bundled)}) — 새 판이 나오면 새 대화부터 받아요`;
+  const code = [s && !s.dev ? `판 ${s.live || s.bundled || "-"}` : "", `화면 ${a.ver || UIVER || "?"}${a.from ? `(${a.from})` : ""}`, `단계 ${a.level || SLEVEL()}`, s ? `껍데기 ${s.shell}` : ""].filter(Boolean).join(" · ");
+  return [["보드", board], ["앱", diag.host || "?"], ["문의할 때", code]];
 }
 const verPanel = () => `<div class="logbg${st.display === "fullscreen" ? " fs" : ""}" data-verbg></div><div class="logp verp${st.display === "fullscreen" ? " fs" : ""}" role="dialog" aria-modal="true" aria-label="판 정보">
   <div class="logp-hd"><b>판 정보</b><span class="sp"></span><button class="btn1" data-vercopy>복사</button><button class="btn2" data-verclose>닫기 <span style="color:var(--font-06);font-weight:500">Esc</span></button></div>
   <dl class="verl" tabindex="-1">${verInfo().map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
-  <p>새 채팅을 열 때마다 서버가 최신 판을 받아요 — 받은 판 시각이 최근이면 최신이에요. 화면은 보드를 띄울 때마다 최신.</p>${st.verMsg ? `<div class="toast" style="margin:0">${st.verMsg}</div>` : ""}</div>`;
+  <p>할 일은 없어요 — 새 대화를 열면 보드가 저절로 최신이 돼요. 이상한 게 있으면 '복사'를 눌러 TA팀에 붙여 주세요.</p>${st.verMsg ? `<div class="toast" style="margin:0">${st.verMsg}</div>` : ""}</div>`;
 function openVer() { st.ver = true; st.verMsg = ""; logEv("판 정보 열림"); render({ keepMedia: true }); document.querySelector("[data-verclose]")?.focus({ preventScroll: true }); }
 function closeVer() { st.ver = false; st.verMsg = ""; render({ keepMedia: true }); document.querySelector("[data-ver]")?.focus({ preventScroll: true }); }
 async function copyVer() {

@@ -158,6 +158,20 @@ function markShown() {   // 이 작업의 보드를 지금 띄웠음 — 훅이 
   const f = path.join(STATE, "shown.json");
   try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(f, JSON.stringify({ ...readJson(f), [path.resolve(G.work)]: Date.now() })); } catch {}
 }
+// 결과가 마지막으로 들어온 때(받기 목록 파일의 수정 시각)
+const resultsAt = (w) => { for (const f of [path.join(w, "05_prompts", "review", "목록.tsv"), path.join(w, "_검수", "목록.tsv")]) try { return fs.statSync(f).mtimeMs; } catch {} return 0; };
+// freewill_board 를 work 없이 불렀을 때만: 이 대화 폴더 · 이 서버가 연 작업 · 마지막에 연 작업 · 이 대화 폴더 아래 작업 중 결과가 가장 최근에 들어온 것.
+// 12/3 사용자 PC — 새 작업(강아지)을 만들고 work 없이 불러 예전 작업(portrait-study)이 떴다('이 서버가 연 작업 · 마지막 작업'이 먼저였음).
+// 고르기 · 저장처럼 이미 연 보드에 붙는 일(useWork())은 그대로 — 검수 중에 다른 작업으로 옮겨 가면 안 된다.
+function guessWork() {
+  const seen = new Set(), list = [];
+  for (const w of [findWork(process.cwd()), G.work, readJson(path.join(STATE, "last.json")).work, ...worksUnder(process.cwd())]) {
+    if (!w || !isWork(w)) continue; const p = path.resolve(w), k = p.toLowerCase(); if (seen.has(k)) continue; seen.add(k); list.push(p);
+  }
+  if (!list.length) return useWork();   // 예전 안내(작업 폴더를 모름 · 여럿)
+  list.sort((a, b) => resultsAt(b) - resultsAt(a));
+  return { ...useWork(list[0]), guessed: list.length };
+}
 function worksUnder(root, depth = 0, out = []) {   // 대화 폴더 아래의 작업 폴더(최근에 결과가 들어온 것 먼저)
   if (depth > 3 || out.length > 40) return out;
   let ds = []; try { ds = fs.readdirSync(root, { withFileTypes: true }); } catch { return out; }
@@ -167,8 +181,7 @@ function worksUnder(root, depth = 0, out = []) {   // 대화 폴더 아래의 �
     if (isWork(p)) out.push(p); else worksUnder(p, depth + 1, out);
   }
   if (depth) return out;
-  const at = (w) => { for (const f of [path.join(w, "05_prompts", "review", "목록.tsv"), path.join(w, "_검수", "목록.tsv")]) try { return fs.statSync(f).mtimeMs; } catch {} return 0; };
-  return out.sort((a, b) => at(b) - at(a));
+  return out.sort((a, b) => resultsAt(b) - resultsAt(a));
 }
 function model(force = false) {
   if (!G.work) return null;
@@ -409,7 +422,7 @@ export const TOOLS = [
   { name: "freewill_board", title: "프리윌 보드",
     description: "작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다 — 씬 · 컷 번호대로 카드, OK · KEEP · NG 고르기, 받기, 레퍼런스로. " +
       "사용자가 보드 · 검수 · 결과 보기를 원하면 부른다. 고른 결과는 사용자가 보드의 '채팅으로 보내기'를 누를 때만 이 대화에 '[검수 N회차] …' 글로 온다(→ freewill_board_apply). 생성 · 과금 없음.",
-    inputSchema: obj({ work: { type: "string", description: "작업 폴더 절대 경로(05_prompts/review 가 있는 폴더, 그 안 아무 폴더도 됨). 비우면 이 대화 폴더 · 마지막에 연 작업에서 찾는다" },
+    inputSchema: obj({ work: { type: "string", description: "늘 준다 — 이 대화에서 결과를 받은(또는 사용자가 말한) 작업 폴더 절대 경로(05_prompts/review 가 있는 폴더, 그 안 아무 폴더도 됨). 비우면 결과가 가장 최근에 들어온 작업을 띄우는데, 다른 대화의 작업일 수 있다" },
       scene: { type: "string", description: "이 씬만(예: S030 또는 S030,S040). 비우면 전부" } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
@@ -449,7 +462,7 @@ const savePicks = (picks) => { fs.mkdirSync(path.dirname(picksFile()), { recursi
 export async function callTool(name, args = {}) {
   note(`tools/call ${name} ${client()}`);
   if (name === "freewill_board") {
-    const w = useWork(args.work); if (w.error) return fail(w.error);
+    const w = args.work ? useWork(args.work) : guessWork(); if (w.error) return fail(w.error);
     let d; try { d = data(); } catch (e) { return fail(String(e.message || e)); }
     if (args.scene) { const want = new Set(String(args.scene).split(/[,\s]+/).filter(Boolean).map((s) => s.toUpperCase())); d.takes = d.takes.filter((t) => want.has(String(t.scene).toUpperCase())); }
     const uiReady = freshUi(3000);
@@ -460,7 +473,8 @@ export async function callTool(name, args = {}) {
     markShown();   // 훅(대답 끝낼 때 검사)이 '보드 띄웠음'으로 본다
     await uiReady; const ui = app(); note(`보드 화면 ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
     const s = summary(d);
-    return text(`${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
+    const guess = w.guessed ? ` (work 를 안 줘서 결과가 가장 최근에 들어온 작업을 띄움: ${path.basename(G.work)} — 이 대화에서 결과를 받은 작업이 아니면 freewill_board(work=<그 작업 폴더>)로 다시 띄운다)` : "";
+    return text(`${s}.${guess} 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
       structuredContent: { summary: s, work: G.work, round: d.round, server: origin(),
         ifNoBoard: "화면(보드)이 안 보이는 환경이면 사용자에게 요약을 글로 알리고 작업 페이지(make-review --serve)를 열어 준다" },
       _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });

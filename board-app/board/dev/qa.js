@@ -483,18 +483,18 @@
     return { ok: !!p && /판 \w+/.test(txt) && /최근 기록/.test(txt) && /복사/.test(msg) && ext === 0 && keyIgnored && gone && hOpen === h0 && inside && Math.abs(h1 - h0) <= 2 && y1 === y0 && viewerKept,
       note: `창 ${!!p} · 기록 ${txt.split("\n").length}줄 · "${msg.trim().slice(0, 24)}" · 바깥 요청 ${ext} · 닫힘 ${gone} · 높이 ${h0}→열림 ${hOpen}→${h1} · 창이 보드 안 ${inside} · 스크롤 ${y0}→${y1} · 크게 보기 유지 ${viewerKept}` };
   });
-  await test("판 정보(12/2) — 누르기 전엔 안 보임 · 누르면 화면 · 서버 판 · 호스트 · 보드 높이 그대로 · 복사 · Esc 로 닫히면 단추로 초점 · 바깥 요청 없음", async () => {
+  await test("판 정보(12/2 · 12/3 쉬운 말) — 누르기 전엔 안 보임 · 누르면 보드 · 앱 · 문의할 때 · 보드 높이 그대로 · 복사 · Esc 로 닫히면 단추로 초점 · 바깥 요청 없음", async () => {
     await closeViewerIfOpen();
     const before = !D().querySelector(".verp"), b = D().querySelector("[data-ver]"); if (!b) return { ok: false, note: "판 정보 단추 없음" };
     const h0 = H(), t0 = Date.now(); b.click(); await sleep(250);
     const p = D().querySelector(".verp"), txt = p?.innerText || "", h1 = H();
-    const has = /화면/.test(txt) && /서버/.test(txt) && /호스트/.test(txt) && /서버 기능 단계/.test(txt);
+    const has = /보드/.test(txt) && /앱/.test(txt) && /문의할 때/.test(txt) && /단계 [0-9]/.test(txt);
     let copied = null; W().navigator.clipboard.writeText = async (t) => { copied = t; };
     D().querySelector("[data-vercopy]").click(); await sleep(200);
     const other = since(t0).filter((r) => ["ui/message", "ui/open-link", "tools/call", "ui/request-display-mode"].includes(r.method)).length;
     key("Escape"); await sleep(200);
     const closed = !D().querySelector(".verp"), focus = !!D().activeElement?.hasAttribute?.("data-ver");
-    return { ok: before && !!p && has && h0 === h1 && /서버: /.test(copied || "") && !other && closed && focus,
+    return { ok: before && !!p && has && h0 === h1 && /보드: /.test(copied || "") && !other && closed && focus,
       note: `처음 안 보임 ${before} · 보임 ${!!p} · 내용 ${has} · 높이 ${h0}→${h1} · 복사 "${(copied || "").split(String.fromCharCode(10))[1] || "없음"}" · 바깥 요청 ${other} · 닫힘 ${closed} · 초점 ${focus}` };
   });
   await test("크기 알림 = 실제 높이", async () => { await sleep(300); const last = window.__sizes.at(-1), h = H(); return { ok: Math.abs(last - h) <= 4, note: `알림 ${last} · 실제 ${h}` }; });
