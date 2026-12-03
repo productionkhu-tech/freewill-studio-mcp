@@ -191,7 +191,29 @@ async function firstData() {
   if (MEDIA === "C") diag.path = "C(썸네일만)";
   return !!DATA;
 }
-function adopt(d) { DATA = d; T = d.takes; byCut = {}; for (const t of T) (byCut[t.scene] ??= {}, byCut[t.scene][t.cut] ??= []).push(t); }
+function adopt(d) { DATA = d; T = d.takes; byCut = {}; for (const t of T) (byCut[t.scene] ??= {}, byCut[t.scene][t.cut] ??= []).push(t); fitCards(); }
+
+// ---------- 카드 크기 — 작업의 비율대로(12/3 사용자 "FHD 에서 너무 작다": 21:9 고정 · 최소 200px 이라 채팅 폭에서 그림 높이가 80px) ----------
+// 가장 많은 비율(프롬프트 설정 spec.ratio, 없으면 처음 뜬 미리보기 그림)로 칸 모양을 정하고, 세로 그림은 좁은 칸 3열 · 가로는 넓은 칸 2열 —
+// 채팅 폭(FHD 약 650px)에서 그림 넓이가 비슷하게. 4:5 ~ 21:9 사이로 묶는다(9:16 을 그대로 두면 한 장이 너무 길다).
+let fitFrom = "";   // "spec" | "img" | ""
+function setFit(ar) {
+  ar = Math.min(21 / 9, Math.max(4 / 5, ar || 16 / 9));
+  const s = document.documentElement.style;
+  s.setProperty("--ar", ar.toFixed(4));
+  s.setProperty("--dar", Math.max(1, ar).toFixed(4));   // 펼친 칸은 세로 그림도 정사각형 틀에 다 보이게(contain)
+  s.setProperty("--colmin", `${Math.round(Math.min(270, Math.max(170, 195 * Math.sqrt(ar))))}px`);
+}
+function fitCards() {
+  const n = new Map();
+  for (const t of T) { const m = String(t.spec?.ratio || "").match(/^\s*(\d+(?:\.\d+)?)\s*[:x×/]\s*(\d+(?:\.\d+)?)\s*$/); if (m && +m[2]) { const k = (+m[1] / +m[2]).toFixed(3); n.set(k, (n.get(k) || 0) + 1); } }
+  const top = [...n].sort((a, b) => b[1] - a[1])[0];
+  if (top) { fitFrom = "spec"; setFit(+top[0]); } else if (fitFrom !== "img") setFit(16 / 9);
+}
+document.addEventListener("load", (e) => {   // 비율을 모르는 작업은 처음 뜬 미리보기 그림 모양으로 한 번만
+  const im = e.target; if (fitFrom || !(im instanceof HTMLImageElement) || !im.closest?.(".thumb") || !im.naturalWidth || !im.naturalHeight) return;
+  fitFrom = "img"; setFit(im.naturalWidth / im.naturalHeight);
+}, true);
 
 // ---------- 새로 도착(보드가 보이는 동안만 조용히 확인) ----------
 let liveTimer = null, liveStart = Date.now(), lastVersion = "";

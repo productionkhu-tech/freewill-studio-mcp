@@ -31,9 +31,10 @@ html.lock,html.lock body{overflow:hidden}
 .scene{margin-top:22px}
 .scene-hd{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;font-size:12px;color:var(--font-05)}
 .scene-hd b{font-size:14px;font-weight:600;color:var(--font-01)} .scene-hd span:last-child{margin-left:auto}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px 12px}
+/* 카드 폭 · 그림 비율은 작업의 비율대로(app.js fitCards — --colmin · --ar · --dar). 언제나 2열 이상(아주 좁을 때만 1열) */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--colmin,260px),calc(50% - 6px)),1fr));gap:14px 12px}
 .panel{min-width:0}
-.thumb{position:relative;aspect-ratio:21/9;border-radius:10px;overflow:hidden;background:var(--bg-dark-03);cursor:pointer;outline:none}
+.thumb{position:relative;aspect-ratio:var(--ar,16/9);border-radius:10px;overflow:hidden;background:var(--bg-dark-03);cursor:pointer;outline:none}
 .thumb:focus-visible{outline:2px solid var(--key-primary);outline-offset:2px}
 .thumb img,.thumb video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
 .thumb video{opacity:0;transition:opacity 160ms ease} .thumb.playing video{opacity:1}
@@ -61,7 +62,7 @@ html.lock,html.lock body{overflow:hidden}
 .chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border:0;border-radius:999px;background:var(--bg-dark-03);color:var(--font-05);font-size:11px;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--bg-dark-05);color:var(--font-01)} .chip i{width:5px;height:5px;border-radius:50%;display:inline-block}
 .detail{grid-column:1/-1;background:var(--bg-dark-03);border-radius:20px;padding:14px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px}
-.d-media{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:21/9}
+.d-media{position:relative;border-radius:10px;overflow:hidden;background:#000;aspect-ratio:var(--dar,16/9)}
 .d-media video,.d-media img{width:100%;height:100%;display:block;object-fit:contain;background:#000}
 .acts{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
 .choice{display:inline-flex;background:var(--bg-dark-02);border-radius:999px;padding:3px}
@@ -91,7 +92,7 @@ html.lock,html.lock body{overflow:hidden}
 .fine{margin-top:10px;display:flex;justify-content:flex-end;gap:14px;font-size:11px;color:var(--font-06)} .fine .lnk{font-size:11px;color:var(--font-06)}
 .help{margin-top:6px;font-size:11px;line-height:17px;color:var(--font-06)}
 .loading{padding:32px 16px;text-align:center;color:var(--font-05);font-size:13px}
-@media (max-width:640px){.detail{grid-template-columns:1fr}.grid{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.detail{grid-template-columns:1fr}}
 
 /* 크게 보기(힉스필드 큰 미리보기 방식) — 보드 위에 덮어 열림, 고정 크기, 넘겨도 크기 · 자리 안 변함 */
 .ov-bg{position:absolute;inset:0;z-index:40;background:rgba(12,12,13,.72)}
@@ -199,7 +200,7 @@ textarea,input{caret-color:var(--key-primary)}
 .title{min-width:0;overflow-wrap:anywhere}
 /* 아주 큰 전체 화면(4K 등): 줄을 끝없이 늘리지 않고 카드를 키운다 */
 .board.fs{max-width:1680px}
-@media (min-width:1600px){.board.fs .grid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px 16px}}
+@media (min-width:1600px){.board.fs .grid{grid-template-columns:repeat(auto-fill,minmax(calc(var(--colmin,260px) * 1.3),1fr));gap:18px 16px}}
 /* 낮은 전체 화면(높이 560 이하): 크게 보기는 안에서 스크롤 — 고르기 · 썸네일 줄이 잘리지 않게 */
 @media (max-height:560px){.ov.fs .v-body{overflow-y:auto;overscroll-behavior:contain}.ov.fs .v-media{min-height:140px}.ov.fs .v-side{max-height:none;overflow:visible}}
 /* 손가락(마우스 올리기 없음): 카드 위 고르기 단추를 늘 보이게, 누르기 쉬운 크기로 */
