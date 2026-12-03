@@ -1,0 +1,46 @@
+# 프리윌 보드 설치 (채팅 안 검수 보드)
+
+**사람이 할 일**: "프리윌 보드 깔아 줘"(또는 "보드 띄워 줘") → 실행 허락 **한 번** → Claude 는 새 대화, GPT 는 앱을 한 번 껐다 켜고 새 대화.
+그다음 업데이트는 할 일 없음 — 새 대화를 열 때마다 보드가 서명된 최신 판을 받는다.
+
+보드가 하는 일: 작업 폴더에 나온 이미지 · 영상을 채팅 안에 씬 · 컷 번호대로 띄우고, OK · KEEP · NG · 메모를 골라 "채팅으로 보내기"로 반영한다.
+생성 · 과금은 하지 않는다. 앱(나노바나나 · 시댄스)과 검수 페이지는 그대로다.
+
+---
+
+## 에이전트에게
+
+이 사용자의 PC 에 **프리윌 보드**(로컬 MCP 서버 `freewill-board`)를 깐다. 커넥터는 그대로 두고 같이 쓴다.
+
+- **사용자가 보드를 불렀으면 그 말이 설치 동의다** — "설정을 바꿔도 될까요?"처럼 다시 묻지 않는다. "보드가 아직 없어서 지금 깔게요(처음 한 번, 1분 안쪽)" 한 줄만 알린다.
+- 이 대화의 도구 목록에 이름이 `freewill_board` 로 끝나는 도구가 있으면 이미 깔린 것 — 설치하지 말고 그 도구를 부른다.
+- 설치 스크립트 하나만 실행한다. 다른 설정 · 플러그인 · MCP 서버는 바꾸거나 지우지 않는다. 키 · 비밀번호를 묻지 않는다.
+
+### Windows (Claude 데스크톱 Code 탭 · Codex 앱 · CLI)
+
+1. `freewill_script("install-board")` 로 받은 PowerShell 원문을 그대로 `%TEMP%\fw-install-board.ps1` 에 저장한다.
+2. **한 번** 실행한다(Codex 는 네트워크 허용 · 샌드박스 밖 승인):
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\fw-install-board.ps1"
+   ```
+   하는 일: Node(v20+) · ffmpeg 가 없으면 휴대용을 사용자 폴더(`~/.freewill-studio/runtime`)에 받는다(공식 배포처 · 판 고정 · 체크섬 확인, 관리자 권한 없음) →
+   보드 파일을 받아 서명 확인 → 보드 서버를 한 번 띄워 확인 → Claude · Codex 에 등록. 다시 돌려도 된다(고침 · 업데이트).
+3. 마지막 줄들을 읽는다.
+   - `FREEWILL-BOARD-INSTALL OK` · `registered: claude, codex` → 사용자에게:
+     - Claude: "새 대화를 열고 '보드 띄워 줘'라고 해 주세요(앱을 다시 켤 필요 없어요)."
+     - GPT(Codex): "GPT 앱을 트레이에서 완전히 껐다 켜고 새 대화를 열어 주세요 — 처음 한 번만이에요."
+     - 출력에 `downloading` 이 있었으면 "Node · ffmpeg 를 사용자 폴더에 받았어요(관리자 권한 없이)"도 한 줄.
+     - 업데이트는 할 일 없음 — 새 대화를 열면 최신.
+   - `FREEWILL-BOARD-INSTALL FAIL: <까닭>` → 까닭을 짧게 그대로 알린다. 되풀이해 돌리지 않는다.
+     서명 · 체크섬이 안 맞음 → 5분 뒤 한 번만 다시(깃허브가 막 바뀐 중일 수 있음). 받기가 막힘(회사망) → TA팀 문의.
+4. Claude 에서 "자동 권한 검사"가 막으면 → 입력창 아래 권한 모드를 '권한 묻기'로 바꾸고 다시(허용 창에서 허용).
+
+### 그 밖
+
+- Mac: 아직 없다 — "보드는 지금 Windows 만 돼요"라고 알린다.
+- Antigravity · claude.ai 웹 · ChatGPT 웹 · Cowork: 채팅 안 보드가 안 뜨거나 PC 명령을 못 돌린다 — 결과는 원래대로 검수 페이지로 본다.
+
+### 빼기 (사용자가 원할 때만)
+
+`claude mcp remove -s user freewill-board` · `codex mcp remove freewill_board`(실행 파일 찾기는 SETUP.md 와 같음),
+그다음 `~/.freewill-studio/board-app` · `runtime` 폴더를 휴지통으로.

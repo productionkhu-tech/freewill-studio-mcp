@@ -84,11 +84,20 @@
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
-## 채팅 안 검수 보드 — 아직 공식에 넣지 않음
+## 채팅 안 검수 보드 (`board-app/` · `BOARD.md`)
 
-보드(작업 폴더 결과를 채팅 안에 띄우는 로컬 MCP 앱)는 개발판 저장소(`freewill-studio-mcp-dev`)에서만 시험한다. 12/2~3 이 저장소에 넣었다가 뺐다(사용자 12/3 —
-"힉스필드처럼 커넥터 연결만으로 다 되는 게 아니라 Node · ffmpeg · 플러그인 설치 · 승인을 요구해서 쓰다가 오류 날 듯").
-설치 · 권유 문구(SETUP · GUIDE · read-local-apps · 커넥터 안내)도 넣지 않는다 — 다시 넣을 땐 사용자와 먼저 정한다.
+보드 = 작업 폴더 결과를 채팅 안에 띄우는 로컬 MCP 서버. 12/3 한 번 넣었다 뺀 뒤(플러그인 · Node · ffmpeg · 여러 번 승인 요구), 사용자 12/3 "공식으로 옮겨" — 지금 모양:
+- **플러그인이 아니다.** `board-app/install/install-board.ps1` 하나가 Node(v20+) · ffmpeg 가 없으면 휴대용을 `~/.freewill-studio/runtime` 에 받고(판 고정 · SHA256),
+  보드 파일을 `board-app/board/install.json` 서명 확인 뒤 `~/.freewill-studio/board-app` 에 두고, Claude Code(사용자 범위 `freewill-board`) · Codex(`freewill_board`)에 절대 경로로 등록.
+  그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
+- 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). 시작 지침엔 한 줄("보드를 찾으면 board 대로 — 그 말이 동의"). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
+- 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
+  화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
+  live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.
+- 껍데기(`board/server.mjs` · `board/live.mjs`)는 바꾸지 않는다 — 바꾸면 팀원이 설치 스크립트를 다시 돌려야 퍼진다(그땐 SHELL 올림 → `sign-live.mjs --shell`).
+- `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
+- 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.
+- GPT(Codex) 앱은 처음 등록 뒤 앱을 한 번 껐다 켜야 붙는다. Claude 는 새 대화면 된다. Mac 은 아직 없음.
 
 ## 로컬 앱 읽기 (`plugins/freewill-studio/scripts/read-local-apps.mjs`)
 

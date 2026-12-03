@@ -34,10 +34,10 @@ import http from "node:http";
 import crypto from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const USAGE = "쓰는 법: node make-review.mjs <작업 폴더> [--title \"작업 이름\"] [--force] | <작업 폴더> --serve | <작업 폴더> --sheets [all] | " +
+const USAGE = "쓰는 법: node make-review.mjs <작업 폴더> [--title \"작업 이름\"] [--force] | <작업 폴더> --serve | <작업 폴더> --board-json | <작업 폴더> --sheets [all] | " +
   "<작업 폴더> --apply <저장본.json> | [<작업 폴더>] --review on|off|status | [<작업 폴더>] --book on|off|status (폴더를 주면 그 작업만, 안 주면 이 PC 사용자의 모든 작업)";
 const argv = process.argv.slice(2);
-let work = "", title = "", applyFile = "", reviewArg = "", bookArg = "", sheets = "", force = false, serve = false, child = false, childPort = 0;
+let work = "", title = "", applyFile = "", reviewArg = "", bookArg = "", sheets = "", force = false, serve = false, child = false, childPort = 0, boardJson = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === "--title") title = argv[++i] || "";
   else if (argv[i] === "--sheets") sheets = argv[i + 1] === "all" ? (i++, "all") : "todo";
@@ -46,6 +46,7 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === "--book") bookArg = argv[++i] || "status";
   else if (argv[i] === "--force") force = true;
   else if (argv[i] === "--serve") serve = true;
+  else if (argv[i] === "--board-json") boardJson = true;
   else if (argv[i] === "--server-child") child = true;
   else if (argv[i] === "--port") childPort = Number(argv[++i]) || 0;
   else if (argv[i] === "-h" || argv[i] === "--help") { console.log(USAGE); process.exit(0); }
@@ -289,6 +290,25 @@ function versionsOf(prompts, list) {
   const tag = (v) => (vers.length < 2 ? "" : v ? `프롬프트 ${hashed.indexOf(v) + 1}` : "예전 결과");
   const promptOf = (v) => (v ? promptFor(prompts, list.find((t) => verOf(t) === v)) : prompts.get(list[0]?.cut));
   return { verOf, vers, tag, promptOf };
+}
+// 채팅 안 보드(board/server.mjs)가 읽는 모델 — 읽기만 한다(파일 · 회차 · 설정을 바꾸지 않음). 고른 결과는 보드가 저장본으로 만들어 --apply 로 넣는다.
+// 테이크마다 key(저장본 키) · 폴더 · 씬 · 컷 · 테이크 이름 · 상태 · 새로 · 받은 시각 · 만든 프롬프트(판 지문으로 찾은 것).
+function boardModel() {
+  const scanned = scan().filter((t) => !viewOnly(t.folder) && t.status !== "탈락");
+  const prompts = readPrompts();
+  const rounds = readRounds();
+  const before = new Set(rounds.length ? rounds[rounds.length - 1].keys || [] : []);
+  const takes = scanned.map((t) => {
+    const p = promptFor(prompts, t);
+    const at = Date.parse(t.at || "") || (!t.remote && fs.existsSync(t.abs) ? Math.round(fs.statSync(t.abs).mtimeMs) : 0);
+    return { key: t.key, folder: t.folder, label: folderLabel(t.folder), scene: /(?:^|\/)(S\d{3})(?:\/|$)/.exec(t.folder)?.[1] || "",
+      cutNo: /(?:^|\/)(C\d{4})(?:\/|$)/.exec(t.folder)?.[1] || "", job: t.cut, take: takeLabel(t), file: t.file, abs: t.abs, status: t.status,
+      video: !!t.video, remote: !!t.remote, task: t.task || "", at, res: t.res || "", model: t.model || "", version: t.version || "",
+      isNew: rounds.length > 0 && !before.has(t.key),
+      prompt: !p ? null : p.missing ? { why: p.why } : { text: p.prompt, model: p.model, mode: p.mode, duration: p.duration, ratio: p.ratio, refs: p.refs, file: p.file } };
+  });
+  return { work, name: path.basename(work), title: readJson(WORK_SETTINGS).title || path.basename(work), round: rounds.length + 1,
+    flat: isFlat(), hold: HOLD, sd: SD, takes };
 }
 const OLD_NOTE = "받은 기록에 판 지문이 없는 예전 결과 — 이 이름으로 마지막에 보낸 프롬프트를 붙임(다를 수 있음)";
 
@@ -996,6 +1016,13 @@ function pruneSheets(days = 7) {
   };
   try { walk(SHEET_DIR); } catch {}
 }
+// ffmpeg 이 PATH 에 없고 보드 설치가 받아 둔 것(~/.freewill-studio/runtime/ffmpeg)이 있으면 그 자리로 찍는다(여기선 실행하지 않고 파일만 본다)
+function ffmpegCmd() {
+  const exe = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+  for (const d of (process.env.PATH || "").split(path.delimiter)) { try { if (d && fs.existsSync(path.join(d, exe))) return "ffmpeg"; } catch {} }
+  const rt = path.join(os.homedir(), ".freewill-studio", "runtime", "ffmpeg", exe);
+  return fs.existsSync(rt) ? `"${rt}"` : "ffmpeg";
+}
 function printSheets(all) {
   pruneSheets();
   const dir = path.join(SHEET_DIR, `${path.basename(work).replace(/[^\p{L}\p{N}._-]+/gu, "_").slice(0, 40)}-${crypto.createHash("sha1").update(work.toLowerCase()).digest("hex").slice(0, 6)}`);
@@ -1003,14 +1030,16 @@ function printSheets(all) {
   const prompts = readPrompts();
   const list = scan().filter((t) => t.video && !viewOnly(t.folder) && (all || !t.status || t.status === "보류"));
   if (!list.length) { console.log(`시트를 뽑을 영상이 없다${all ? "" : "(볼 것 — 미정 · 보류 — 없음. 전부는 --sheets all)"}`); return; }
+  const ff = ffmpegCmd();
   console.log(`접촉 시트 ${list.length}개 — 아래 명령을 돌리고 시트를 열어 본다(칸 하나 = 0.5초, 한 줄 = 3초). 시트 폴더: ${dir}`);
   for (const t of list) {
     const sec = Number(promptFor(prompts, t)?.duration) || 15;
     const rows = Math.min(20, Math.max(1, Math.ceil((sec * 2) / 6)));
     const src = t.remote ? `${SD}/api/media/${encodeURIComponent(t.task)}?ext=${encodeURIComponent(path.extname(t.file))}` : t.abs;
     const out = path.join(dir, `${path.basename(t.file, path.extname(t.file))}.png`);
-    console.log(`ffmpeg -v error -y -i "${src}" -vf "fps=2,scale=480:-1,tile=6x${rows}" -frames:v 1 "${out}"`);
+    console.log(`${ff} -v error -y -i "${src}" -vf "fps=2,scale=480:-1,tile=6x${rows}" -frames:v 1 "${out}"`);
   }
+  if (ff !== "ffmpeg") console.log("(ffmpeg 는 보드 설치가 받아 둔 것 — PowerShell 에서는 줄 맨 앞에 & 를 붙여 돌린다)");
   if (list.some((t) => t.remote)) console.log(`(앱 주소는 시댄스 앱이 켜져 있어야 읽힌다. ffmpeg 가 없으면 앱이 장면 한 장씩 준다: ${SD}/api/media/<task>/frame?t=<초>)`);
 }
 
@@ -1039,6 +1068,7 @@ async function main() {
     console.log(b.unset ? `지금: ${ASK_BOOK}` : `지금: 프롬프트 북 ${b.on ? `OK 한 것만(OK 를 저장할 때마다 ${path.basename(L.prompts)} 에 다시 씀)` : "만들지 않음(사용자가 직접 만들어 달라고 할 때만 make-prompt-book)"} · ${b.from}`);
     return;
   }
+  if (boardJson) return void console.log(JSON.stringify(boardModel()));
   if (child) return runServer(childPort);
   if (sheets) return printSheets(sheets === "all");
   if (applyFile) {

@@ -37,6 +37,7 @@ const GUIDES = {
   "fight-choreography": `${SKILL}/references/fight-choreography.md`,
   "work-folder": `${SKILL}/references/work-folder.md`,
   versions: `${SKILL}/official/VERSIONS.md`,
+  board: "BOARD.md",   // 채팅 안 보드 설치(사용자가 보드를 부르면 그 말이 설치 동의)
   "official:sd25-pe": `${SKILL}/official/sd25-pe/SKILL.md`,
   "official:sd2-pe": `${SKILL}/official/sd2-pe/SKILL.md`,
   "official:gemini-omni-flash-api": `${SKILL}/official/gemini-omni-flash-api/SKILL.md`,
@@ -52,6 +53,7 @@ const SCRIPTS = {
   "send-to-seedance": `${PLUGIN}/scripts/send-to-seedance.mjs`,
   "make-prompt-book": `${PLUGIN}/scripts/make-prompt-book.mjs`,
   "make-review": `${PLUGIN}/scripts/make-review.mjs`,
+  "install-board": "board-app/install/install-board.ps1",   // PowerShell — node 가 없어도 돈다(Node · ffmpeg 를 알아서 받음)
 };
 
 const INSTRUCTIONS = [
@@ -105,7 +107,8 @@ const TOOLS = [
       "이 PC 의 나노바나나·시댄스를 다루는 스크립트 원문을 받는다 — read-local-apps(앱 버전·모델 규칙·지금 설정 읽기), " +
       "send-to-nanobanana(띄워 둔 나노바나나로 생성 보내기), send-to-seedance(띄워 둔 시댄스로 영상 생성 보내기, 앱 26.10.304~), " +
       "make-prompt-book(컨펌된 결과를 HTML 프롬프트 북으로 정리 — 형식은 freewill_guide(\"prompt-book\")), " +
-      "make-review(작업 페이지 — 작업마다 HTML 하나·목차, --serve 로 검수 저장이 바로 되는 주소, 보낼 것 레퍼런스 미리보기, OK·보류·탈락 폴더 분류). " +
+      "make-review(작업 페이지 — 작업마다 HTML 하나·목차, --serve 로 검수 저장이 바로 되는 주소, 보낼 것 레퍼런스 미리보기, OK·보류·탈락 폴더 분류), " +
+      "install-board(채팅 안 보드 설치 — PowerShell, 쓰는 법은 freewill_guide(\"board\")). " +
       "PC 에서 명령을 돌릴 수 있을 때만 쓸모 있다: 받은 원문을 임시 폴더에 " +
       ".mjs 로 저장해 node 로 실행. node 가 없으면 freewill_guide(\"read-apps-without-node\") 의 PowerShell 절차.",
     inputSchema: {
@@ -256,6 +259,16 @@ async function callTool(name, args, env, props) {
     const path = SCRIPTS[key];
     if (!path) return toolError(`모르는 스크립트: ${key}. 쓸 수 있는 것: ${Object.keys(SCRIPTS).join(", ")}`);
     const code = await fromRepo(path);
+    // 보드 설치는 PowerShell(.ps1) — node 스크립트 통신 검사 대신 모양만 본다(ASCII · 끝 표시). Node 가 없는 PC 에서도 돌아야 해서 .mjs 가 아니다
+    if (path.endsWith(".ps1")) {
+      if (!/^[\x00-\x7F]*$/.test(code) || !code.includes("FREEWILL-BOARD-INSTALL OK")) return toolError(`${key} 원문이 이상해서 내려주지 않습니다. 관리자에게 알려 주세요.`);
+      return toolText(
+        "아래 powershell 코드 블록 안의 코드만 그대로 `%TEMP%\\fw-install-board.ps1` 에 저장한 뒤 한 번 실행한다(이 안내 문장은 빼고):\n" +
+          "`powershell -NoProfile -ExecutionPolicy Bypass -File \"$env:TEMP\\fw-install-board.ps1\"` — Codex 는 네트워크 허용(샌드박스 밖)으로 승인. " +
+          "사용자가 보드를 부른 것이 설치 동의다(다시 묻지 않는다). 결과 읽는 법 · 사용자에게 알릴 말은 freewill_guide(\"board\").\n\n" +
+          "```powershell\n" + code + "\n```",
+      );
+    }
     const problems = checkScript(code);
     if (problems.length) {
       return toolError(

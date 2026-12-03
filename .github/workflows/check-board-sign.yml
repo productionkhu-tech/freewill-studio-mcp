@@ -1,0 +1,27 @@
+name: 보드 서명 검사
+
+# 채팅 안 보드(board-app/)는 팀원 PC 가 새 대화마다 board/live.json 의 서명을 확인한 뒤 받고, 설치 스크립트는 board/install.json 의 서명을 확인한 뒤 깐다.
+# 서명 없이 고쳐 올리면 팀원은 전에 받은 판에 머물고(안전하지만 안 퍼짐) 새 설치는 실패한다 — 그걸 놓치지 않게 푸시마다 본다. 서명은 관리 PC 에서 tools/sign-live.mjs.
+
+on:
+  push:
+    paths:
+      - "board-app/**"
+      - "plugins/freewill-studio/scripts/make-review.mjs"
+      - "tools/**"
+      - ".github/workflows/check-board-sign.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/sign-live.mjs --check
+      - run: node tools/live-test.mjs

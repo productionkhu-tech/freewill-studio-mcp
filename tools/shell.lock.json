@@ -1,0 +1,7 @@
+{
+  "shell": 1,
+  "files": {
+    "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
+    "board/live.mjs": "8115605782f5687addc1fff22c377bfd12027353e703bfaba9aaebd58f62aa5f"
+  }
+}
