@@ -4,8 +4,11 @@
 //   sections · drop        "## 제목" 이 sections 로 시작하는 절만, 그 안의 drop 제목(### Python 등) 아래는 버린다
 //   dropFences             이 언어의 코드 블록(```python 등)은 버린다 — 프롬프트 예시(```text)는 남긴다
 //   imageLines "drop"      그림이 든 줄을 통째로 버린다(기본은 그림 표시만 지우고 글은 남김 — 예시 표의 프롬프트를 살리려고)
+//   (구글 문서 Markdoc 꼬리표 {% … %} — 12/3 형식이 바뀜) 코드 탭({% tab label="Python" %} 등, 이름은 drop)은 통째로 버리고,
+//   Prompt · Template 같은 다른 탭과 표 · 알림 상자는 꼬리표만 지워 글을 남긴다. 그림 링크 끝에 붙은 제목(…jpg)#### 4.)은 줄을 뗀다.
 export function extractDoc(text, d) {
   let md = d.format === "byteplus-doc" ? byteplusMarkdown(text) : text.replace(/\r\n/g, "\n");
+  if (md.includes("{%")) md = markdoc(md, d.drop);
   if (d.dropFences) md = dropFences(md, d.dropFences);
   md = md
     .replace(/<header\b[\s\S]*?<\/header>/g, (blk) => { const t = blk.match(/\{"([^"]+)"\}/); return t ? `# ${t[1]}` : ""; })
@@ -32,6 +35,19 @@ function byteplusMarkdown(html) {
   return JSON.parse(html.slice(start, end + 1))
     .replace(/<span id="[^"]*"><\/span>\n?/g, "")
     .replace(/\\([-.()[\]_*#+!>|])/g, "$1");
+}
+
+function markdoc(md, dropLabels) {
+  if (dropLabels) {
+    const tab = new RegExp(`^[ \\t]*\\{%\\s*tab\\s+label="(?:${dropLabels})"\\s*%\\}[\\s\\S]*?^[ \\t]*\\{%\\s*/tab\\s*%\\}[ \\t]*\\n?`, "gim");
+    md = md.replace(tab, "");
+  }
+  return md
+    .replace(/\{%\s*button\b[^%]*%\}[\s\S]*?\{%\s*\/button\s*%\}/g, "")
+    .replace(/\)(#{2,6} )/g, ")\n\n$1")
+    .replace(/[ \t]*\{%\s*(?:id|align)=[^%]*%\}/g, "")
+    .replace(/^[ \t]*\{%\s*tab\s+label="([^"]+)"\s*%\}[ \t]*$/gm, "**$1**")   // 남기는 탭은 이름(Template · Prompt)을 굵게 — 틀과 예시를 가른다
+    .replace(/^[ \t]*\{%\s*\/?(?:tabs|tab|table|callout)\b[^%]*%\}[ \t]*$/gm, "");
 }
 
 function dropFences(md, langs) {

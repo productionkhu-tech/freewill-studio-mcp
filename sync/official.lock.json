@@ -122,9 +122,9 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "99b20e9acbf90273e5d8fd00b4b845c710c6747c865cecbe6d57d797844cf495",
+      "hash": "0303b6d3c3e43fcd5fde85d5b19937797e8c6960377c49adaf451a6f37039483",
       "digest": null,
-      "appliedAt": "2026-10-12",
+      "appliedAt": "2026-12-03",
       "files": [
         "GUIDE.md"
       ],
@@ -594,9 +594,7 @@
       ]
     }
   },
-  "held": {
-    "nano-banana": "6bbe2dcc64505ce2600a1e60b82a4f0aaefabea5c4f78771d0bb3448123a9eab"
-  },
+  "held": {},
   "known": {
     "https://arkdocs-en.tos-ap-southeast-1.volces.com/skills/": [
       "ark-docs-reader",

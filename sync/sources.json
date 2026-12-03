@@ -482,7 +482,7 @@
         "Prompting guide and strategies",
         "Limitations"
       ],
-      "drop": "Python|JavaScript|Java|Go|REST",
+      "drop": "Python|JavaScript|Java|Go|REST|CLI",
       "license": "CC BY 4.0 (Google for Developers 문서)",
       "mode": "auto",
       "families": [
