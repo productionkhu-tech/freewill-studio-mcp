@@ -1,5 +1,5 @@
 {
-  "seq": 1796296463907,
+  "seq": 1796296625338,
   "files": {
     "board/logic.mjs": "9e0d4960e9808998093250c1fa5cfe7821adfe3d5b1b4821aa29d9fa137d0dbe",
     "board/board.html": "a768c2bc22202e495c8c49812a1d665175f2e4a670302a35655573e832338db6",
@@ -8,8 +8,8 @@
     "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
     "board/live.mjs": "8115605782f5687addc1fff22c377bfd12027353e703bfaba9aaebd58f62aa5f",
     "board/daemon.mjs": "d38c8d7f18e2bbcb1a27405884adad9e3ff5f7bbb7116b829bc13c166d808f99",
-    "board/app.js": "a96ef8287fda2739e583a34588c07757d4a98d2e7fc49bea97ba9b575a16d304",
-    "board/app.css": "f304aa33a4d5772096e940767fec4c68629e53d87c7f3db066093f01747ab0d3"
+    "board/app.js": "95cc52900ad08c8f489e003f9e5686dc3e7eea4106d37788195f35286312338a",
+    "board/app.css": "c20830ffc709dc155850f152464e6f2400705250a37ccc0c6f7d027f4ab72878"
   },
-  "sig": "XFRp+Fd/6XdS7Niub5v6hvXZjxO6iv13c2x84zUGP9CcBbSXmLC1NySWf6W97bTuupgqPXjUgSY0K/TuEid7Ag=="
+  "sig": "sBV0P5A3l3/4r86zkMlRwvkr1+wJQFGdA2VewHE06EzdoANjA2Q7SfYD8ocZcSBZME/wEXVeYaB5aKUnPs1cCw=="
 }
