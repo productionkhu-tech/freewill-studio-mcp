@@ -54,12 +54,16 @@
    if (-not $cx) { $cx = (Get-Command codex -ErrorAction SilentlyContinue).Source }
    if (-not $cx) { $cx = (Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
    ```
-2. 마켓플레이스와 플러그인을 넣는다. 플러그인 안에 커넥터가 들어 있어 같이 등록된다.
+2. 마켓플레이스 · 플러그인과 **채팅 안 보드**(Windows)를 **승인 한 번에 같이** 넣는다 — 로그인을 기다리다 보드를 빠뜨리지 않게 로그인 전에.
+   플러그인 안에 커넥터가 들어 있어 같이 등록된다. 보드 설치는 Node · ffmpeg 가 없으면 휴대용을 사용자 폴더에 받는다(판 고정 · 체크섬 확인, 관리자 권한 없음) —
+   팀원 PC 대부분은 Node 가 없어서 이게 Node 도 깐다. 받는 데 1~3분 걸릴 수 있으니 명령 시간 제한을 5분으로 준다. 결과 읽는 법은 `BOARD.md`.
    ```powershell
    & $cx plugin marketplace add https://github.com/productionkhu-tech/freewill-studio-mcp.git
    & $cx plugin add freewill-studio@freewill
+   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 'Tls12'; $f = Join-Path $env:TEMP "fw-install-board.ps1"; Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/install/install-board.ps1" -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f
    ```
-   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade freewill` 을 실행하고 `plugin add` 를 다시 한다.
+   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade freewill` 을 실행하고 `plugin add` 를 다시 한다(보드는 다시 돌리지 않는다).
+   보드 마지막 줄(`FREEWILL-BOARD-INSTALL OK` / `FAIL: <까닭>`)을 기억해 두었다가 5에서 알린다. FAIL 이어도 나머지 세팅은 그대로 한다(보드는 나중에 "보드 깔아 줘"로 다시).
 3. `& $cx mcp list` 에 `freewill` 한 줄이 보이는지 확인한다. 두 줄이면(예전에 손으로 넣은 것) 지우지 말고 사용자에게 알린 뒤 TA팀에 문의하라고 한다.
 4. 로그인 — **브라우저가 저절로 뜨고, 같은 링크를 채팅에도 바로 보여 준다.** 로그인 명령은 끝날 때까지 기다려야 하므로 작은 창을 따로 띄워 돌리고, 나온 링크를 파일에서 읽는다.
    ```powershell
@@ -70,12 +74,9 @@
    나온 주소를 **누를 수 있는 링크로** 보여 주며 한 줄로 알린다: "브라우저에서 회사 구글 계정(@studiofreewill.com)을 골라 주세요. 브라우저가 안 떴거나 다른 브라우저라면 이 링크를 눌러 주세요(평소 쓰는 브라우저 아무거나 돼요)."
    작업 표시줄의 작은 창은 로그인이 끝나면 저절로 닫힌다 — 그 전에 닫으면 로그인이 안 된다. 회사 밖 계정은 거절된다.
    사용자가 끝났다고 하면 `& $cx mcp list` 로 `freewill` 이 로그인(OAuth) 상태인지 본다. 링크가 만료됐거나 창을 닫았으면 이 단계를 다시 한다.
-5. **채팅 안 보드**를 깐다(Windows) — 이 대화엔 아직 커넥터가 없어서 공개 저장소에서 설치 스크립트를 받아 한 번 돌린다. Node · ffmpeg 가 없으면 휴대용을 사용자 폴더에 받는다(판 고정 · 체크섬 확인, 관리자 권한 없음). 결과 읽는 법은 `BOARD.md`.
-   ```powershell
-   [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 'Tls12'; $f = Join-Path $env:TEMP "fw-install-board.ps1"; Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/install/install-board.ps1" -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f
-   ```
-   마지막 줄이 `FREEWILL-BOARD-INSTALL FAIL` 이면 까닭을 알리고 나머지 세팅은 그대로 끝낸다(보드는 나중에 "보드 깔아 줘"로 다시).
-6. 끝나면 사용자에게: "Codex 앱을 껐다 켜고 새 대화를 열어 주세요(커넥터 · 보드가 같이 붙어요). 새 대화에 이 파일을 넣고 '확인해 줘'라고 하면 연결을 확인합니다."
+5. 끝나면 사용자에게 — **보드 줄을 빼지 않는다**:
+   - "Codex 앱을 트레이에서 완전히 껐다 켜고 새 대화를 열어 주세요(커넥터 · 보드가 같이 붙어요 — 처음 한 번만). 새 대화에 이 파일을 넣고 '확인해 줘'라고 하면 연결을 확인합니다."
+   - 보드: 깔림(Node · ffmpeg 를 받았으면 "사용자 폴더에 받았어요" 한 줄) / 실패 — 까닭 한 줄, 나중에 "보드 깔아 줘"로 다시
 
 ### 2. Claude (데스크톱 앱)
 
@@ -85,7 +86,7 @@ Claude 커넥터는 Claude 계정에 붙는 것이라 에이전트가 대신 추
 1. 명령을 쓸 수 있으면(Code 탭) 연결 주소를 클립보드에 넣어 두고, 넣었다고 알린다.
    - Windows: `Set-Clipboard -Value "https://freewill-mcp.production-khu.workers.dev/mcp"`
    - Mac: `printf %s "https://freewill-mcp.production-khu.workers.dev/mcp" | pbcopy`
-   - Windows 면 **채팅 안 보드**도 이때 깐다(실행 승인 한 번, 결과 읽는 법은 `BOARD.md` — 커넥터를 붙이는 동안 돌려 둔다):
+   - Windows 면 **채팅 안 보드**도 이때 깐다(실행 승인 한 번, 시간 제한 5분, 결과 읽는 법은 `BOARD.md` — 커넥터를 붙이는 동안 돌려 둔다. Node 가 없는 PC 는 이게 Node 도 깐다):
      ```powershell
      [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 'Tls12'; $f = Join-Path $env:TEMP "fw-install-board.ps1"; Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/install/install-board.ps1" -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f
      ```

@@ -3,6 +3,8 @@
 `node` 명령이 없으면 (팀원 PC 대부분이 그렇다) `scripts/read-local-apps.mjs` 대신 에이전트 기본 도구(명령 실행, 파일 검색
 Grep·rg)로 직접 읽는다. Claude Code·Codex 둘 다 같은 방법이다.
 **읽기만 한다.** 결과는 스크립트와 같은 기준으로 쓴다 — 이 PC 의 앱이 정답, 스냅샷은 마지막 수단.
+**Windows 면 이 문서로 오기 전에 보드부터 깐다**(GUIDE 2단계 — `freewill_guide("board")`, 휴대용 Node 가 같이 깔려 그 `node:` 경로로 스크립트를 돌린다).
+이 문서는 보드 설치가 실패했을 때 · Windows 가 아닐 때만.
 
 ## 나노바나나 — 켜져 있을 때만
 

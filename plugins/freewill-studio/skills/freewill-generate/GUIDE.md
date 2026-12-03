@@ -99,7 +99,9 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
    - 앱이 꺼져 있으면 켜 달라고 한다(시댄스는 설치 파일의 화면 코드 원문이 대신 나온다 — 값 범위를 함수까지 읽고 판단, 생성은 켜져 있어야).
    - 나노바나나 팀·프로젝트가 **선택 안 됨**이면 멈추고 `--choices` 명단으로 묻는다.
    - **⬆ 최신 릴리즈가 있다**고 나오면 한 줄로 알려주되, 규칙은 이 PC 버전 기준으로 쓴다.
-   - **`node` 가 없다고 나오면** (팀원 PC 대부분) `references/read-apps-without-node.md` 대로 기본 도구로 직접 읽는다.
+   - **`node` 가 없다고 나오면** (팀원 PC 대부분 — 보드도 아직 없는 PC) Windows 면 **먼저 `freewill_guide("board")` 대로 보드를 깐다**(묻지 않음, 알림 한 줄 —
+     휴대용 Node 가 같이 깔린다). 그 출력의 `node:` 경로로 이 대화에서도 스크립트를 돌린다. 설치가 실패했거나 Windows 가 아니면
+     `references/read-apps-without-node.md` 대로 기본 도구로 직접 읽는다.
 3. **둘 다 안 되면** (Cowork·claude.ai·ChatGPT 웹처럼 이 PC 밖에서 도는 곳) 모델은 `freewill_guide("models")`(추천 · 고르는 법 · 공식 값)로 고르고,
    사양은 `references/app-rules.md` 스냅샷을 쓰고, 낡았을 수 있다고 말한다. 사용자가 말한
    모델이나 값이 거기 없으면 지어내지 말고 앱 화면에서 확인해 달라고 한다.

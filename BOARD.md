@@ -13,7 +13,8 @@
 이 사용자의 PC 에 **프리윌 보드**(로컬 MCP 서버 `freewill-board`)를 깐다. 커넥터는 그대로 두고 같이 쓴다.
 보드 서버는 **PC 에 하나**만 떠서 모든 대화가 같이 쓴다(약 70MB — 대화마다 띄우지 않음). 윈도우 로그인 때 창 없이 저절로 켜진다.
 
-- **언제**: 결과(이미지 · 영상)를 이 대화에서 처음 보여 줄 때, 또는 사용자가 보드를 찾을 때(read-local-apps 의 '채팅 안 보드' 줄이 깔지 · 말지를 알려 준다).
+- **언제**: 결과(이미지 · 영상)를 이 대화에서 처음 보여 줄 때, 사용자가 보드를 찾을 때(read-local-apps 의 '채팅 안 보드' 줄이 깔지 · 말지를 알려 준다),
+  그리고 **Windows 인데 `node` 가 없을 때는 작업을 시작할 때 바로**(보드가 휴대용 Node 도 깐다 — 출력의 `node:` 경로로 이 대화에서도 스크립트를 돌린다).
 - **묻지 않는다** — 사내 세팅의 일부다. "설정을 바꿔도 될까요?"처럼 묻지 않고 한 줄만: "결과를 채팅 안에서 바로 고를 수 있게 보드를 깔게요(처음 한 번, 1분 안쪽)".
   한 대화에 한 번만. "보드가 있는지 확인할게요" 같은 말은 하지 않는다 — 도구 목록만 보면 된다.
 - 이 대화의 도구 목록에 이름이 `freewill_board` 로 끝나는 도구가 있으면 이미 깔린 것 — 설치하지 말고 그 도구를 부른다.
@@ -23,7 +24,7 @@
 ### Windows (Claude 데스크톱 Code 탭 · Codex 앱 · CLI)
 
 1. `freewill_script("install-board")` 로 받은 PowerShell 원문을 그대로 `%TEMP%\fw-install-board.ps1` 에 저장한다.
-2. **한 번** 실행한다(Codex 는 네트워크 허용 · 샌드박스 밖 승인):
+2. **한 번** 실행한다(Codex 는 네트워크 허용 · 샌드박스 밖 승인). Node · ffmpeg 를 받으면 1~3분 걸리니 명령 시간 제한을 5분으로 준다:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\fw-install-board.ps1"
    ```
@@ -47,5 +48,5 @@
 
 ### 빼기 (사용자가 원할 때만)
 
-`"<node>" "%USERPROFILE%.freewill-studiooard-appoarddaemon.mjs" --uninstall` (서버 끄기 · 시작프로그램 빼기 · Claude · Codex 등록 빼기 — `<node>` 는
-`%USERPROFILE%.freewill-studiooarddaemon.json` 의 node), 그다음 `~/.freewill-studio/board-app` · `runtime` 폴더를 휴지통으로.
+`"<node>" "%USERPROFILE%\.freewill-studio\board-app\board\daemon.mjs" --uninstall` (서버 끄기 · 시작프로그램 빼기 · Claude · Codex 등록 빼기 — `<node>` 는
+`%USERPROFILE%\.freewill-studio\board\daemon.json` 의 node), 그다음 `~/.freewill-studio/board-app` · `runtime` 폴더를 휴지통으로.
