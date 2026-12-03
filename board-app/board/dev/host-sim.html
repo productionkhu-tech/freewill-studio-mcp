@@ -26,7 +26,7 @@ const CLAUDE = q.has("claude"), CODEX = q.has("codex");
 // &tools=1 — Claude 1.0.0 처럼 화면이 "앱이 불러도 됨"(visibility 에 app) 도구를 누름 없이 부를 수 있음(12/2 Claude 앱 코드 확인). 그 밖의 도구는 막음
 // &real=1 — 12/2 실제 Claude 기록 그대로: 채팅 넣기 · 전체 화면 늘 거절, 앱 도구는 됨(tools=1 포함)
 const REAL = CLAUDE && q.get("real") === "1";
-const CTOOLS = CLAUDE && (q.get("tools") === "1" || REAL), APP_TOOLS = ["board_data", "board_pick", "board_reveal", "board_media"];
+const CTOOLS = CLAUDE && (q.get("tools") === "1" || REAL), APP_TOOLS = ["board_data", "board_pick", "board_reveal", "board_media", "board_heavy"];
 const f = document.getElementById("f"), logEl = document.getElementById("log");
 f.src = CODEX ? "/board-codex.html" + (q.has("nodirect") ? "?nodirect=1" : "") : "/board.html" + (q.has("forceB") ? "?forceB=1" : q.has("forceC") ? "?forceC=1" : "");
 window.__reqs = []; window.__sizes = []; window.__errors = []; window.__rejectNext = false;

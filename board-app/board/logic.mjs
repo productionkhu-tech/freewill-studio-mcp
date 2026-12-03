@@ -24,7 +24,7 @@ export const origin = () => `${host()}/k/${KEY}`;
 // 대화별 상태 — 공유 보드 서버는 대화(MCP 세션)마다 작업 폴더 · 읽어 둔 모델 · 상대(Claude · Codex)가 따로다(globalThis.__fwSession 이 그 대화 것을 준다).
 // 대화마다 뜨는 옛 서버엔 그게 없어 한 벌(SHARED)을 쓴다. 테이크 표 · 레퍼런스 · ffmpeg 줄 · 기록은 서버 하나에 한 벌.
 const SHARED = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
-const PER = new Set(["work", "model", "modelAt"]);
+const PER = new Set(["work", "model", "modelAt", "allTakes"]);   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
 const sess = () => { try { return globalThis.__fwSession?.() || SHARED; } catch { return SHARED; } };
 const G = new Proxy(SHARED, { get: (t, k) => (PER.has(k) ? sess()[k] : t[k]), set: (t, k, v) => { (PER.has(k) ? sess() : t)[k] = v; return true; } });
 
@@ -37,7 +37,7 @@ export const MIME = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "imag
 // 받는 것은 화면 코드(app.js · app.css) 둘뿐이고, 이 PC 에서 실행하지 않는다 — 글자로 실어 보내면 호스트의 막힌 칸(iframe) 안에서만 돈다.
 // 파일을 옮기거나 지우는 도구(freewill_board_apply)와 설정 도구는 화면이 못 부른다(모델 전용). 화면이 서버보다 새 기능을 요구하면(level) 들어 있는 화면을 쓴다.
 // 못 받으면(오프라인 등) 받아 둔 화면 → 플러그인에 든 화면. 개발 중인 저장소에서 띄우면(.git 있음) 받지 않고 이 폴더 화면.
-export const SERVER_LEVEL = 5;   // 화면이 기대하는 서버 기능 단계 — 서버에 화면이 쓰는 새 도구 · 데이터가 생기면 올리고, app.js 첫 줄 level 도 같이
+export const SERVER_LEVEL = 6;   // 화면이 기대하는 서버 기능 단계 — 서버에 화면이 쓰는 새 도구 · 데이터가 생기면 올리고, app.js 첫 줄 level 도 같이
 const UI_RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/board/";
 const UI_LIVE = path.join(STATE, "live-ui");
 const DEV_CHECKOUT = fs.existsSync(path.join(HERE, "..", "..", ".git")) || process.env.FREEWILL_BOARD_LIVE === "0";
@@ -304,12 +304,12 @@ export function data() {
   return { work: m.name, title: m.title, round: m.round, scenes: {}, takes: shown, seen: takes.length - shown.length, version };
 }
 // 화면 전용 짐(_meta — 모델에겐 안 감): 썸네일 전부 · 큰 그림(이미지, 40개) · 미리보기 영상(앞 6초 — Claude 처럼 영상 길이 막힌 곳에만, 볼 것 먼저 24개)
-async function boardMedia(d) {
+async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미리보기 · 큰 그림은 화면이 board_heavy 로)
   const thumbs = {}, previews = {};
   const tm = await withDeadline(d.takes, (t) => safeMedia(t.thumb), 60000);
   for (const [t, p] of tm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.thumb] = u; }
   for (const t of d.takes) for (const r of t.refs || []) if (!thumbs[r.thumb]) { const p = await safeMedia(r.thumb).catch(() => null); const u = dataUrl(p, "image/jpeg"); if (u) thumbs[r.thumb] = u; }
-  if (!isCodex()) {
+  if (heavy && !isCodex()) {
     const big = d.takes.filter((t) => t.kind === "image" && t.large).slice(0, 40);
     const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
     for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.large] = u; }
@@ -438,7 +438,9 @@ export const TOOLS = [
   { name: "board_media", title: "크게 보기 고화질(화면 전용)", description: "보드에서 크게 볼 때 그 테이크 하나를 고화질로 준다(이미지 2560px · 영상 전체 길이). 에이전트는 부르지 않는다.",
     inputSchema: obj({ id: { type: "string" } }, ["id"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
   { name: "board_data", title: "보드 데이터(화면 전용)", description: "보드 화면이 새로 도착한 결과를 확인할 때 쓴다. 에이전트는 부르지 않는다.",
-    inputSchema: obj({ work: { type: "string" }, have: { type: "array", items: { type: "string" } }, round: { type: "number" } }), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
+    inputSchema: obj({ work: { type: "string" }, have: { type: "array", items: { type: "string" } }, round: { type: "number" }, light: { type: "boolean" } }), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
+  { name: "board_heavy", title: "미리보기 받기(화면 전용)", description: "보드 화면이 뜬 뒤 미리보기 영상 · 큰 그림을 몇 개씩 받는다(대화 기록을 가볍게). 에이전트는 부르지 않는다.",
+    inputSchema: obj({ ids: { type: "array", items: { type: "string" } } }, ["ids"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
 ];
 const text = (t, extra = {}) => ({ content: [{ type: "text", text: t }], ...extra });
 const fail = (t) => text(t, { isError: true });
@@ -451,14 +453,17 @@ export async function callTool(name, args = {}) {
     let d; try { d = data(); } catch (e) { return fail(String(e.message || e)); }
     if (args.scene) { const want = new Set(String(args.scene).split(/[,\s]+/).filter(Boolean).map((s) => s.toUpperCase())); d.takes = d.takes.filter((t) => want.has(String(t.scene).toUpperCase())); }
     const uiReady = freshUi(3000);
-    const { thumbs, previews } = await boardMedia(d);
+    // 가볍게(12/3): 대화 기록에 실리는 이 결과엔 썸네일만. 미리보기 영상 · 큰 그림은 화면이 뜬 뒤 board_heavy 로 따로 받는다(기록에 안 남음).
+    // 보드 하나가 1.2MB(영상 11개 기준, 80% 가 미리보기)였다. 화면이 그걸 할 줄 알 때(6단계 화면)만 — 아니면 예전처럼 다 싣는다.
+    const light = !isCodex() && levelOf(readUi().js) >= 6;
+    const { thumbs, previews } = await boardMedia(d, !light);
     markShown();   // 훅(대답 끝낼 때 검사)이 '보드 띄웠음'으로 본다
-    await uiReady; const ui = app(); note(`보드 화면 ${ui.ver}(${ui.from})`);
+    await uiReady; const ui = app(); note(`보드 화면 ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
     const s = summary(d);
     return text(`${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
       structuredContent: { summary: s, work: G.work, round: d.round, server: origin(),
         ifNoBoard: "화면(보드)이 안 보이는 환경이면 사용자에게 요약을 글로 알리고 작업 페이지(make-review --serve)를 열어 준다" },
-      _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui } });
+      _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
   }
   if (name === "freewill_board_apply") {
     if (args.work) { const w = useWork(args.work); if (w.error) return fail(w.error); } else if (useWork().error) return fail("작업 폴더를 모름 — work 를 준다");
@@ -521,6 +526,19 @@ export async function callTool(name, args = {}) {
     const u = dataUrl(p, video ? "video/mp4" : "image/jpeg"); if (!u) return fail("못 읽음");
     return text("고화질", { structuredContent: { ok: true, video, bytes: size }, _meta: { "freewill/media": u } });
   }
+  if (name === "board_heavy") {   // 화면이 뜬 뒤 몇 개씩 — 미리보기 영상(앞 6초) · 큰 그림. 도구 결과가 대화 기록에 안 남아 기록이 가볍다
+    const thumbs = {}, previews = {};
+    if (!isCodex()) {
+      if (args.work && !G.work) useWork(String(args.work));
+      const ids = new Set((Array.isArray(args.ids) ? args.ids : []).slice(0, 12).map(String));
+      let takes = (G.allTakes || []).filter((t) => ids.has(t.id));
+      if (takes.length < ids.size && G.work) { try { data(); takes = (G.allTakes || []).filter((t) => ids.has(t.id)); } catch {} }
+      const vids = takes.filter((t) => t.kind === "video"), imgs = takes.filter((t) => t.kind === "image" && t.large);
+      for (const [t, p] of await withDeadline(vids, (t) => previewOf(G.byId.get(t.id)), 60000)) { const u = dataUrl(p, "video/mp4"); if (u) previews[t.play] = u; }
+      for (const [t, p] of await withDeadline(imgs, (t) => safeMedia(t.large), 60000)) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.large] = u; }
+    }
+    return text(`미리보기 ${Object.keys(previews).length} · 큰 그림 ${Object.keys(thumbs).length}`, { _meta: { "freewill/thumbs": thumbs, "freewill/previews": previews } });
+  }
   if (name === "board_data") {
     // 이 보드가 띄운 작업이 아니면(같은 대화에서 다른 작업 보드를 새로 띄움) 바꾸지 않는다 — 옛 보드는 거기서 멈춤
     if (args.work && G.work && path.resolve(String(args.work)) !== path.resolve(G.work)) return text("다른 작업", { structuredContent: { stale: true } });
@@ -529,7 +547,7 @@ export async function callTool(name, args = {}) {
     const d = data(), have = new Set(Array.isArray(args.have) ? args.have : []);
     if (args.round && d.round !== args.round) return text("지난 판", { structuredContent: { stale: true, round: d.round } });   // 이 보드 뒤에 반영(새 판)이 있었음 — 옛 보드는 멈춤
     const fresh = d.takes.filter((t) => !have.has(t.id)).slice(0, 40);
-    const media = fresh.length ? await boardMedia({ ...d, takes: fresh }) : { thumbs: {}, previews: {} };
+    const media = fresh.length ? await boardMedia({ ...d, takes: fresh }, !args.light) : { thumbs: {}, previews: {} };
     return text("보드 데이터", { structuredContent: { board: d }, _meta: { "freewill/thumbs": media.thumbs, "freewill/previews": media.previews } });
   }
   return fail(`모르는 도구 ${name}`);

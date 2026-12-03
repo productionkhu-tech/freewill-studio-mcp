@@ -1,4 +1,4 @@
-// board-app level 3 — 이 화면이 기대하는 서버 기능 단계(logic.mjs SERVER_LEVEL 과 맞춘다)
+// board-app level 6 —이 화면이 기대하는 서버 기능 단계(logic.mjs SERVER_LEVEL 과 맞춘다)
 // ---------- MCP Apps 연결(호스트와 JSON-RPC, postMessage) ----------
 const Bridge = window.Bridge;
 
@@ -173,7 +173,8 @@ async function mediaUrl(p, { small = false, preview = false } = {}) {
   if (PREVIEWS[p]) return PREVIEWS[p];   // 리소스가 막힌 호스트: 도구 결과에 실려 온 짧은 미리보기
   return THUMBS[p] || THUMBS[(T.find((x) => x.large === p) || {}).thumb] || "";   // 큰 그림이 안 실려 왔으면 썸네일로(빈 그림 대신)
 }
-const canPlay = (p) => MEDIA === "A" || MEDIA === "R" || !!PREVIEWS[p];
+// 가볍게 받는 보드(LAZY)는 미리보기가 곧 온다 — 처음부터 재생 자리를 두고(받은 뒤 다시 그리지 않게), 마우스를 올린 것부터 받는다
+const canPlay = (p) => MEDIA === "A" || MEDIA === "R" || !!PREVIEWS[p] || (MEDIA === "C" && LAZY() && diag.heavy !== false);
 
 async function firstData() {
   // 리소스(Claude 를 거쳐) → 이 PC 주소 직접. 둘 다 안 되면 실려 온 것(META)만으로 간다.
@@ -212,7 +213,7 @@ const STOP = Symbol("stop");
 const SLEVEL = () => window.__tr?._meta?.["freewill/app"]?.level || 3;
 const toolPoll = () => MEDIA === "C" && !!caps().serverTools && diag.toolPoll !== false && Bridge.inFrame;
 async function toolData() {
-  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}) } : {};
+  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
   let r;
   try { r = await Bridge.request("tools/call", { name: "board_data", arguments: args }, 20000); }
   catch (e) { diag.toolPoll = false; logEv("새로 확인 막힘", String(e.message || e).slice(0, 120)); return STOP; }
@@ -240,6 +241,44 @@ function merge(d) {
     if (!openHere) st.sel[key] = a.id;   // 그 컷을 보고 있지 않으면 카드가 도착한 테이크를 보여 준다
   }
   render({ keepMedia: true });
+  fillHeavy(arrived.map((a) => a.id));
+}
+// 가볍게(12/3, 서버 6단계): 도구 결과(대화 기록)엔 썸네일만 실려 온다 — 미리보기 영상 · 큰 그림은 보드가 뜬 뒤 board_heavy 로 몇 개씩 받는다(기록에 안 남음).
+// 영상 먼저. 받아도 다시 그리지 않는다(재생 자리는 처음부터 있음 — 마우스를 올릴 때 받은 것을 씀). 막히면(호스트가 거절) 더 안 부르고
+// 재생 자리를 빼려고 한 번만 다시 그린다(썸네일로).
+const LAZY = () => !!window.__tr?._meta?.["freewill/lazy"];
+const heavyAsked = new Set(), heavyQ = []; let heavyBusy = false;
+async function heavyNow(id, p) {   // 마우스를 올린 테이크 — 줄 맨 앞으로, 올 때까지(최대 8초) 기다림
+  if (!id || PREVIEWS[p] || diag.heavy === false) return;
+  if (!heavyAsked.has(id)) { heavyAsked.add(id); heavyQ.unshift(id); } else { const i = heavyQ.indexOf(id); if (i > 0) { heavyQ.splice(i, 1); heavyQ.unshift(id); } }
+  if (!heavyBusy) heavyLoop();
+  for (let i = 0; i < 53 && !PREVIEWS[p] && diag.heavy !== false; i++) await new Promise((r) => setTimeout(r, 150));
+}
+function fillHeavy(ids) {
+  if (!LAZY() || MEDIA !== "C" || !Bridge.inFrame || diag.heavy === false) return;
+  const want = new Set(ids);
+  const list = T.filter((t) => want.has(t.id) && !heavyAsked.has(t.id) && ((t.kind === "video" && t.play && !PREVIEWS[t.play]) || (t.kind === "image" && t.large && !THUMBS[t.large])))
+    .sort((a, b) => (a.kind === "video" ? 0 : 1) - (b.kind === "video" ? 0 : 1));
+  for (const t of list) { heavyAsked.add(t.id); heavyQ.push(t.id); }
+  if (heavyQ.length && !heavyBusy) heavyLoop();
+}
+async function heavyLoop() {
+  heavyBusy = true;
+  while (heavyQ.length) {
+    const ids = heavyQ.splice(0, 3);   // 조금씩 — 마우스를 올린 것이 오래 안 기다리게
+    let r;
+    try { r = await Bridge.request("tools/call", { name: "board_heavy", arguments: { ids, work: window.__tr?.structuredContent?.work || "" } }, 90000); }
+    catch (e) { blocked(String(e.message || e)); break; }
+    if (r?.isError) { blocked(JSON.stringify(r.content || r)); break; }
+    diag.heavy = true;
+    const m = r?._meta || {}; Object.assign(THUMBS, m["freewill/thumbs"] || {}); Object.assign(PREVIEWS, m["freewill/previews"] || {});
+  }
+  heavyBusy = false;
+}
+function blocked(why) {
+  diag.heavy = false; heavyQ.length = 0; logEv("미리보기 받기 막힘", why.slice(0, 160));
+  const a = document.activeElement, again = () => render({ keepMedia: true });   // 재생 자리를 빼고 썸네일로 — 메모를 쓰는 중이면 다 쓴 뒤에
+  if (a && /^(TEXTAREA|INPUT)$/.test(a.tagName)) a.addEventListener("blur", () => setTimeout(again, 50), { once: true }); else again();
 }
 
 // ---------- 그리기 ----------
@@ -696,6 +735,7 @@ function wire() {
     const v = el.querySelector("video[data-v]");
     if (v) { el.onmouseenter = async () => { try {
                if (MEDIA === "R" && VID === "wc") { if (!el._wc) { const box = document.createElement("div"); box.className = "wc-hover"; el.insertBefore(box, v); el._wc = new WCPlayer(box, v.dataset.v, { muted: true, controls: false, loop: true }); } el.classList.add("playing"); return; }
+               if (!v.src && !PREVIEWS[v.dataset.v] && LAZY()) await heavyNow(el.dataset.open, v.dataset.v);   // 아직 안 온 미리보기 — 이것부터 받는다
                if (!v.src) await setVideo(v, v.dataset.v, { preview: true }); el.classList.add("playing"); v.play().catch(() => {}); } catch {} };
              el.onmouseleave = () => { el.classList.remove("playing"); if (el._wc) { el._wc.destroy(); el._wc.box.remove(); el._wc = null; return; } v.pause(); v.currentTime = 0; }; }
     el.onfocus = () => (focusId = el.dataset.open);
@@ -778,7 +818,7 @@ Bridge.on("ui/resource-teardown", () => ({}));
   // 실려 온 데이터(META)가 있으면 바로 그린다 — 다른 길(리소스 · 직접)은 뒤에서 시험하고 되면 올라탄다
   if (Bridge.inFrame) for (let i = 0; i < 20 && !META; i++) await new Promise((r) => setTimeout(r, 100));
   if (META && !qs.has("forceB")) {
-    adopt(META); restoreLocal(); diag.metaC = true; diag.path = "C(실려 온 것)"; lastVersion = META.version || ""; render();
+    adopt(META); restoreLocal(); diag.metaC = true; diag.path = "C(실려 온 것)"; lastVersion = META.version || ""; render(); setTimeout(() => fillHeavy(T.map((t) => t.id)), 400);
     const keepPicks = () => T.filter((t) => ["ok","hold","redo"].includes(t.state) || t.memo).map((t) => [t.id, t.state, t.memo]);
     firstData().then((ok) => {
       if (MEDIA === "R" || MEDIA === "A") { const kp = keepPicks(); adopt(DATA); for (const [id, s, mm] of kp) { const t = T.find((x) => x.id === id); if (t) { t.state = s; t.memo = mm; } } render({ keepMedia: true }); schedule(); }

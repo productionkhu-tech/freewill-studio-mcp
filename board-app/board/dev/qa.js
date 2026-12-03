@@ -460,7 +460,7 @@
     return { ok: n >= 1, note: `확인 ${n}번` };
   });
   else await test("이 PC 막힌 호스트에서 새로 확인(폴링) 안 함 — 7초 동안 리소스 요청 0", async () => {
-    const t0 = Date.now(); await sleep(7000); const n = since(t0, "resources/read").length + since(t0, "tools/call").length;
+    const t0 = Date.now(); await sleep(7000); const n = since(t0, "resources/read").length + since(t0, "tools/call").filter((r) => r.params?.name !== "board_heavy").length;   // 미리보기 받기(한 번씩)는 폴링이 아님
     return { ok: n === 0, note: `요청 ${n}` };
   });
   await test("버그 제보 — 열어도 보드 높이 그대로(창이 보드 안) · 기록 · 로그 복사, 바깥 요청 없음 · Esc 로 닫으면 스크롤 · 연 카드 그대로", async () => {
