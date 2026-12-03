@@ -216,7 +216,7 @@ async function liveTick() {
       // 12/3 사용자 "다 끝났는데 계속 만드는 중": 보드 서버가 다시 켜지면(대화마다 뜨는 서버 — 열쇠 · 포트가 바뀜) 이 PC 주소 · 리소스 길이 막힌다.
       // 같은 실패를 되풀이하지 않고 도구 길(C — 이 보드의 작업을 알려 묻는다)로 옮긴다. 그림도 다시 받는다(옛 주소 그림은 이제 404)
       logEv("새로 확인 실패", `${MEDIA} — ${String(e.message || e).slice(0, 80)}`);
-      if (MEDIA !== "C" && ++liveFails >= 2 && caps().serverTools && Bridge.inFrame && diag.toolPoll !== false) {
+      if (MEDIA !== "C" && ++liveFails >= 2 && Bridge.inFrame && diag.toolPoll !== false) {
         MEDIA = "C"; diag.path = "C(옮김)"; logEv("도구 길로 옮김", "이 PC 주소 · 리소스가 막혀서");
         d = await toolData(true); if (d && d !== STOP) { lastVersion = ""; render({ keepMedia: false }); }
       }
@@ -230,7 +230,9 @@ async function liveTick() {
 // 도구로 새로 확인(C 길) — 서버 4단계면 이 보드의 작업 · 이미 가진 테이크를 알려 새 것의 그림만 받는다. 한 번 막히면(호스트가 거절) 더 안 부른다.
 const STOP = Symbol("stop");
 const SLEVEL = () => window.__tr?._meta?.["freewill/app"]?.level || 3;
-const toolPoll = () => MEDIA === "C" && !!caps().serverTools && diag.toolPoll !== false && Bridge.inFrame;
+// 기능 목록의 serverTools 로 가르지 않는다 — 실제 Claude 는 목록에 없는데 앱 도구 부르기는 된다(12/3 "영원히 만드는 중": 이 조건 때문에 새로 확인을 아예 안 했다).
+// 불러 보고 막히면(오류) 그때 멈춘다
+const toolPoll = () => MEDIA === "C" && diag.toolPoll !== false && Bridge.inFrame;
 async function toolData(all = false) {   // all: 그림을 다 다시 받는다(길을 옮겼을 때 — 가진 것도 옛 주소라)
   const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: all ? [] : T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
   let r;
@@ -488,7 +490,7 @@ async function openBrowser() {
   const url = `${SERVER}/board.html?work=${encodeURIComponent(boardWork())}`;
   let ok = false; try { const r = await Bridge.request("ui/open-link", { url }, 8000); ok = !r?.isError; } catch {}
   // 링크 열기를 막는 앱(Claude)은 보드 서버가 이 PC 브라우저를 직접 연다(화면 전용 도구)
-  if (!ok && caps().serverTools) try { const r = await Bridge.request("tools/call", { name: "board_browser", arguments: { work: boardWork() } }, 8000); ok = !r?.isError; } catch {}
+  if (!ok) try { const r = await Bridge.request("tools/call", { name: "board_browser", arguments: { work: boardWork() } }, 8000); ok = !r?.isError; } catch {}
   st.toast = ok ? "<b>브라우저에서 크게</b> — 같은 보드가 열렸어요(고른 것은 이 PC 에 같이 저장)" : "<b>브라우저를 못 열었어요</b> — 이 앱이 막았어요";
   logEv("브라우저에서 크게", ok ? "열림" : "막힘"); render({ keepMedia: true });
 }
@@ -604,7 +606,7 @@ function placeViewer() {   // 크게 보기는 틀 안을 덮는다(CSS) — 틀
 function anchorY(el) { if (!el) return null; const a = document.getElementById("app").getBoundingClientRect(), r = el.getBoundingClientRect(); return r.top - a.top + r.height / 2; }
 // 크게 보기 고화질 — 리소스 · 직접이 막힌 곳(C)에서 그 한 장만 서버 도구로 받아 갈아 끼운다(이미지 2560px · 영상 전체 길이). 받은 건 기억.
 const HI = new Map();
-const hiCapable = () => MEDIA === "C" && !!caps().serverTools && diag.toolPoll !== false && diag.hiOK !== false && SLEVEL() >= 4 && Bridge.inFrame;
+const hiCapable = () => MEDIA === "C" && diag.toolPoll !== false && diag.hiOK !== false && SLEVEL() >= 4 && Bridge.inFrame;
 async function upgradeViewer() {
   if (!hiCapable()) return;
   const v = document.querySelector(".viewer"), id = v?.dataset.for; if (!id) return;
@@ -857,6 +859,7 @@ Bridge.on("ui/resource-teardown", () => ({}));
     const keepPicks = () => T.filter((t) => ["ok","hold","redo"].includes(t.state) || t.memo).map((t) => [t.id, t.state, t.memo]);
     firstData().then((ok) => {
       if (MEDIA === "R" || MEDIA === "A") { const kp = keepPicks(); adopt(DATA); for (const [id, s, mm] of kp) { const t = T.find((x) => x.id === id); if (t) { t.state = s; t.memo = mm; } } render({ keepMedia: true }); schedule(); }
+      else if (toolPoll()) schedule();   // 12/3 — 실려 온 것(C)만 있는 Claude 는 여기서 새로 확인을 아예 안 걸어 '만드는 중'이 영원히 남았다
       probe();
     });
   } else {

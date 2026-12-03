@@ -474,10 +474,16 @@ async function send(app, jobs, title, again) {
     st = statusOf(p.work, id);
     if (exit !== null || st.some((x) => x.t === "stop" || x.t === "end" || (x.t === "job" && x.state !== "waiting"))) break;
   }
+  // 이미지는 결과까지 기다렸다 보드를 띄운다(12/3 사용자 "만드는 중은 없어도 돼 — 저럴 거면") — 2분 안에 다 끝나면 '만드는 중' 카드 없이 결과 보드.
+  // 영상(시댄스)은 몇 분씩 걸려 첫 소식까지만 — 끝나면 에이전트가 freewill_wait → freewill_board 로 결과 보드를 한 번 더 띄운다
+  const names = p.jobs.jobs.map((j) => j.name);
+  const allDone = (s) => { const last = new Map(); for (const x of s) if (x.t === "job") last.set(x.name, x.state); return s.some((x) => x.t === "end" || x.t === "stop") || names.every((n) => ["done", "failed", "skipped"].includes(last.get(n))); };
+  const budget = app === "nanobanana" ? 120000 : 0;
+  while (Date.now() - t0 < budget && exit === null && !allDone(st)) { await new Promise((r) => setTimeout(r, 1500)); st = statusOf(p.work, id); }
   const stop = st.find((x) => x.t === "stop");
   let out = ""; try { out = fs.readFileSync(log, "utf8"); } catch {}
   const failed = !!stop || (exit !== null && exit !== 0 && !st.some((x) => x.t === "job" && (x.state === "sent" || x.state === "done")));
-  return { ...p, id, failed, stop: stop?.reason || (failed ? tail(out, 1500) : ""), out: tail(out), status: st };
+  return { ...p, id, failed, finished: allDone(st), stop: stop?.reason || (failed ? tail(out, 1500) : ""), out: tail(out), status: st };
 }
 // ---------- 앱 기능 명령 · 본편 · 과금(12/3 사용자 "본편 · 재생성 · 과금 고르기도 도구로") ----------
 // 명령줄 큰따옴표가 PowerShell 에서 깨지므로 인자는 늘 임시 파일(@경로)로
@@ -723,7 +729,7 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "freewill_wait", title: "6단계 · 다 될 때까지 기다리기",
     description: "freewill_send 로 보낸 것이 끝날 때까지 기다린다(최대 55초, 화면 없음) — 작업별 상태(done · failed · skipped · 아직), 놓인 파일, 실패 까닭, all_terminal. 끝나지 않았으면 poll_after_seconds 뒤 다시 부른다 — " +
-      "느리다고 다시 보내지 않는다. 보드는 이미 떠 있고 저절로 채워지니 끝나면 freewill_board 를 다시 부르지 말고, 몇 개 왔는지 · 실패 까닭만 짧게. 실패한 작업만 다시 만들려면 같은 jobs(그 작업만)로 freewill_estimate → freewill_send.",
+      "느리다고 다시 보내지 않는다. all_terminal 이면 freewill_board(work) 로 결과 보드를 한 번 띄우고 몇 개 왔는지 · 실패 까닭만 짧게(앞의 '만드는 중' 보드는 앱에 따라 안 바뀔 수 있음). 실패한 작업만 다시 만들려면 같은 jobs(그 작업만)로 freewill_estimate → freewill_send.",
     inputSchema: obj({ work: { type: "string", description: "작업 폴더(freewill_send 결과의 work)" }, send: { type: "string", description: "보낸 것 id(freewill_send 결과의 send.id) — 비우면 이 작업에서 최근 12시간에 보낸 것 전부" },
       timeout_seconds: { type: "number", description: "기다릴 최대 초(0~55, 기본 50). 0 = 지금 상태만" } }, ["work"]),
     annotations: { readOnlyHint: true, openWorldHint: false } },
@@ -737,8 +743,8 @@ export const TOOLS = [
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" } }, ["app", "jobs"]),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: "freewill_send", title: "5단계 · 앱으로 보내고 보드에 띄우기",
-    description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보내고 그 작업의 보드를 바로 띄운다 — '만드는 중' 카드가 먼저 뜨고 결과가 오면 채워진다" +
-      "(freewill_board 를 따로 부를 필요 없음, 결과를 링크 목록으로 다시 늘어놓지 않는다). jobs 는 freewill_estimate 에 준 것과 같게 — 그 도구가 채운 work · code 를 그대로 넣는다. " +
+    description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보내고 그 작업의 보드를 띄운다 — 이미지는 결과까지(최대 2분) 기다렸다 결과 보드로, " +
+      "영상처럼 길면 첫 소식까지만 — 그땐 결과의 next 대로 freewill_wait 로 기다린 뒤 freewill_board 로 결과 보드를 한 번 더. 결과를 링크 목록으로 다시 늘어놓지 않는다. jobs 는 freewill_estimate 에 준 것과 같게 — 그 도구가 채운 work · code 를 그대로 넣는다. " +
       "보내지 못하면(표 승인 · 과금 · 설명서 바뀜 · 검사 실패 등) 까닭과 할 일이 결과 글에 온다 — 그대로 한 뒤 다시 부른다.",
     inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
       jobs: { type: "object", description: "보낼 jobs.json 내용(확인 카드 값까지 채운 것)" },
@@ -843,7 +849,8 @@ export async function callTool(name, args = {}) {
     const wk = path.isAbsolute(String(args.work || "")) ? findWork(String(args.work)) : ""; if (!wk) return fail(`작업 폴더가 아님: ${args.work || "(비어 있음)"} — freewill_send 결과의 work(절대 경로) 그대로`);
     const r = await waitSends(wk, args.send ? String(args.send) : "", args.timeout_seconds); if (r.error) return fail(r.error);
     const jobs = r.sends.flatMap((s) => s.jobs), n = (st) => jobs.filter((j) => j.state === st).length;
-    const sc = { ...r, ...(r.all_terminal ? { next: { say: "몇 개 왔는지 · 실패 까닭만 짧게 — 보드는 이미 떠 있고 채워져 있다(freewill_board 다시 부르지 않음)" } } : { poll_after_seconds: 20 }) };
+    // 다 끝나면 결과 보드를 한 번(힉스필드 jobs_wait → show_generation_by_ids 처럼) — 앞의 '만드는 중' 보드는 앱에 따라 안 바뀔 수 있다(12/3)
+    const sc = { ...r, ...(r.all_terminal ? { next: { tool: "freewill_board", args: { work: wk }, say: "결과 보드를 한 번 띄우고, 몇 개 왔는지 · 실패 까닭만 짧게" } } : { poll_after_seconds: 20 }) };
     const head = r.sends.length ? `${r.all_terminal ? "다 끝남" : "아직 도는 중"} — 완료 ${n("done")} · 실패 ${n("failed")} · 건너뜀 ${n("skipped")} · 남음 ${jobs.length - n("done") - n("failed") - n("skipped")}` : "이 작업에 최근 보낸 것이 없음";
     return text(`${head}\n${JSON.stringify(sc)}`, { structuredContent: sc });
   }
@@ -852,10 +859,12 @@ export async function callTool(name, args = {}) {
     if (r.error) return fail(r.error);
     useWork(r.work);
     const sent = r.status.filter((x) => x.t === "job" && (x.state === "sent" || x.state === "done")).length, waiting = r.status.filter((x) => x.t === "job" && x.state === "waiting").length;
+    const done = r.status.filter((x) => x.t === "job" && x.state === "done").length, bad = r.status.filter((x) => x.t === "job" && x.state === "failed").length;
     const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다(보드엔 '실패' 카드로 보임).\n${r.stop}`
-      : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}. 보드에 '만드는 중' 카드로 떠 있고 결과가 오면 채워진다 — 결과를 링크로 다시 늘어놓지 말고, 끝나면 몇 개가 왔는지만 짧게.`;
+      : r.finished ? `다 됨 — ${r.jobs.jobs.length}개 작업 · 완료 ${done}${bad ? ` · 실패 ${bad}(카드에 까닭)` : ""}. 결과는 이 보드에 있다 — 링크로 다시 늘어놓지 말고 몇 개 왔는지 · 실패 까닭만 짧게(freewill_wait · freewill_board 다시 부를 필요 없음).`
+      : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}, 아직 만드는 중. freewill_wait 로 기다린 뒤 다 끝나면 freewill_board(work) 로 결과 보드를 한 번 띄운다(이 보드는 앱에 따라 안 바뀔 수 있음).`;
     const recovery = r.failed ? ticketRecovery(r.stop) : null;
-    const nextSc = r.failed ? (recovery ? { recovery } : {}) : { next: { tool: "freewill_wait", args: { work: r.work, send: r.id }, note: "결과를 기다릴 때 — 보드는 저절로 채워진다" } };
+    const nextSc = r.failed ? (recovery ? { recovery } : {}) : r.finished ? {} : { next: { tool: "freewill_wait", args: { work: r.work, send: r.id }, then: { tool: "freewill_board", args: { work: r.work } }, note: "다 끝나면 결과 보드를 한 번" } };
     return showBoard(`${recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 freewill_send 를 다시.\n` : ""}${lead}\n작업 폴더: ${r.work}${r.filled.length ? ` (이 도구가 채움 — ${r.filled.join(" · ")})` : ""}`,
       { send: { id: r.id, failed: r.failed, stop: r.failed ? String(r.stop).slice(0, 600) : "" }, ...nextSc }, args);
   }

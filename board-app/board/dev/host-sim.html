@@ -33,7 +33,8 @@ window.__reqs = []; window.__sizes = []; window.__errors = []; window.__rejectNe
 const log = (t, o) => { const d = document.createElement("div"); d.textContent = `${t} ${o ? JSON.stringify(o).slice(0, 400) : ""}`; logEl.appendChild(d); };
 const send = (m) => f.contentWindow.postMessage(m, "*");
 const CAPS = CODEX ? { downloadFile: {}, experimental: {}, logging: {}, openLinks: {}, serverResources: {}, serverTools: {}, message: { text: {} }, updateModelContext: { text: {} }, sandbox: {} }
-  : CLAUDE ? { openLinks: {}, updateModelContext: { text: {}, image: {} }, message: { text: {} }, serverResources: {}, logging: {}, ...(CTOOLS ? { serverTools: {} } : {}),
+  // real=1 은 12/2 실제 기록대로 기능 목록에 serverTools 가 없다(그래도 앱 도구 부르기는 된다) — 12/3 이걸 흉내 내지 않아 '만드는 중 멈춤'을 못 잡았다
+  : CLAUDE ? { openLinks: {}, updateModelContext: { text: {}, image: {} }, message: { text: {} }, serverResources: {}, logging: {}, ...(CTOOLS && !REAL ? { serverTools: {} } : {}),
     sandbox: { csp: { connectDomains: ["http://127.0.0.1:7961"], resourceDomains: ["http://127.0.0.1:7961"] } } }
   : { openLinks: {}, serverTools: {}, message: { text: {} }, updateModelContext: { text: {}, structuredContent: {} }, downloadFile: {} };
 // 누름 기록(보드 안 클릭) — 흉내라 같은 출처라서 들여다볼 수 있다
@@ -61,7 +62,8 @@ window.addEventListener("message", async (e) => {
       send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: r }); log("→ tool-result", r.structuredContent); break; }
     case "tools/call":
       if (CLAUDE && !(CTOOLS && APP_TOOLS.includes(m.params.name))) { log(`← tools/call ${m.params.name} (막음)`); fail(CTOOLS ? -32600 : -32601, CTOOLS ? `The host refused this app call to the tool "${m.params.name}" (흉내)` : "Method not found"); break; }
-      if (["board_save", "board_reveal", "board_reveal_take"].includes(m.params.name)) { log(`← tools/call ${m.params.name} (흉내: 됐다고만)`, m.params.arguments); reply({ content: [{ type: "text", text: "흉내" }], structuredContent: m.params.name === "board_save" ? { saved: true, name: `${m.params.arguments.id}.mp4`, dir: "(흉내)" } : { ok: true, note: "탐색기에서 열었음(흉내)" } }); break; }
+      // board_browser 도 흉내로만 — QA 가 이 PC 에 브라우저 창을 띄우지 않게
+      if (["board_save", "board_reveal", "board_reveal_take", "board_browser"].includes(m.params.name)) { log(`← tools/call ${m.params.name} (흉내: 됐다고만)`, m.params.arguments); reply({ content: [{ type: "text", text: "흉내" }], structuredContent: m.params.name === "board_save" ? { saved: true, name: `${m.params.arguments.id}.mp4`, dir: "(흉내)" } : { ok: true, note: "탐색기에서 열었음(흉내)" } }); break; }
       { const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify(m.params) })).json(); reply(r); } break;
     case "resources/read":
       if (CLAUDE) { fail(-32603, "Resource unavailable: read_failed"); break; }

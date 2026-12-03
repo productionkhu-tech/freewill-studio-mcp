@@ -27,11 +27,12 @@ ok("확인: 코드 FW · 씬/컷 채움 · 출력 그대로", sc.code === "FW" &
 const s = await L.callTool("freewill_send", { app: "nanobanana", jobs, title: "강아지 시안" });
 const b = s._meta?.["freewill/board"];
 ok("보내기: 같은 대화는 같은 작업 폴더", s.structuredContent?.work && path.resolve(s.structuredContent.work) === path.resolve(sc.work), s.structuredContent?.work);
-ok("보내기: 보드 데이터가 붙음 + '만드는 중' 카드", b && b.takes.filter((t) => t.state === "running").length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
-ok("보내기: 결과 글", /보냄 — 2개 작업/.test(s.content[0].text), s.content[0].text.split("\n")[0]);
-// 3) 결과가 들어오면 카드가 진짜 그림으로 — freewill_wait 로 기다림
+// 12/3: 이미지는 결과까지 기다렸다 결과 보드로('만드는 중' 없이) — 사용자 "만드는 중은 없어도 돼"
+ok("보내기: 이미지는 결과까지 기다렸다 결과 보드(만드는 중 없음)", b && b.takes.filter((t) => t.state === "running").length === 0 && b.takes.filter((t) => t.thumb).length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
+ok("보내기: 결과 글 '다 됨' · 다음 도구 없음", /다 됨 — 2개 작업 · 완료 2/.test(s.content[0].text) && !s.structuredContent?.next, s.content[0].text.split("\n")[0]);
+// 3) 기다리기 — 다 끝났으면 결과 보드를 한 번 띄우라고
 const wt = await L.callTool("freewill_wait", { work: sc.work, send: s.structuredContent?.send?.id, timeout_seconds: 20 });
-ok("기다리기: 다 끝남 · 완료 2", wt.structuredContent?.all_terminal && /완료 2/.test(wt.content[0].text) && s.structuredContent?.next?.tool === "freewill_wait", wt.content[0].text.split(String.fromCharCode(10))[0]);
+ok("기다리기: 다 끝남 · 완료 2 · 다음은 freewill_board", wt.structuredContent?.all_terminal && /완료 2/.test(wt.content[0].text) && wt.structuredContent?.next?.tool === "freewill_board", wt.content[0].text.split(String.fromCharCode(10))[0]);
 const d = await L.callTool("board_data", { work: sc.work, light: true });
 const dd = d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent;
 const takes = dd?.takes || [];
@@ -44,7 +45,7 @@ ok("멈춤: 보드에 실패 카드(새 컷 C0030)", (s2._meta?.["freewill/board
 // 4b) 표 승인 뒤 다시 보냄 — 같은 컷(C0030) 그대로, 옛 '실패' 카드는 빠지고 '만드는 중'만
 const s2b = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "husky", prompt: "a husky" }] } });
 const t2b = s2b._meta?.["freewill/board"]?.takes || [];
-ok("다시 보냄: 같은 컷 · 옛 실패 카드 없음", t2b.some((t) => t.cut === "C0030" && t.state === "running") && !t2b.some((t) => t.state === "failed"), t2b.map((t) => `${t.cut}:${t.state}`).join(","));
+ok("다시 보냄: 같은 컷 · 옛 실패 카드 없음", t2b.some((t) => t.cut === "C0030" && t.state !== "failed") && !t2b.some((t) => t.state === "failed"), t2b.map((t) => `${t.cut}:${t.state}`).join(","));
 await new Promise((r) => setTimeout(r, 3000));
 // 5) 앱이 한 작업만 실패
 const s3 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "pug", prompt: "p" }, { name: "fail_cat", prompt: "c" }] } });

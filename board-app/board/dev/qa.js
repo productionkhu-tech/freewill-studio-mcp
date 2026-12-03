@@ -13,7 +13,8 @@
   const COPYHOST = () => /claude/i.test(W().eval("diag.host") || "");
   const spyCopy = () => { const box = { texts: [] }; W().navigator.clipboard.writeText = async (t) => { box.texts.push(String(t)); }; return box; };
   const since = (t, method) => window.__reqs.filter((r) => r.at >= t && (!method || r.method === method));
-  const CODEX = new URLSearchParams(location.search).has("codex");   // Codex 흉내(리소스 · 도구 됨, blob 영상 막힘, 이 PC 링크는 안 열림)
+  const CODEX = new URLSearchParams(location.search).has("codex");
+  const APPTOOLS = !CODEX && ["real", "tools"].some((k) => new URLSearchParams(location.search).get(k) === "1");   // 흉내 Claude 가 앱 도구를 받아 줌   // Codex 흉내(리소스 · 도구 됨, blob 영상 막힘, 이 PC 링크는 안 열림)
   const results = [];
   const box = document.getElementById("qa");
   const draw = (done) => { box.innerHTML = `<b>보드 자동 QA ${done ? "끝" : "도는 중…"}</b> — 통과 ${results.filter((r) => r.ok).length} / ${results.length}<table>${results.map((r, i) =>
@@ -459,9 +460,16 @@
     const t0 = Date.now(); await sleep(7000); const n = since(t0, "resources/read").filter((r) => r.params.uri === "freewill://board/state").length;
     return { ok: n >= 1, note: `확인 ${n}번` };
   });
-  else await test("이 PC 막힌 호스트에서 새로 확인(폴링) 안 함 — 7초 동안 리소스 요청 0", async () => {
+  // 12/3 — 실제 Claude 는 기능 목록에 serverTools 가 없어도 앱 도구를 부를 수 있다(real=1 · tools=1). 그땐 도구로 새로 확인해야 '만드는 중'이 안 멈춘다
+  else if (APPTOOLS) await test("새로 확인(폴링) — 기능 목록에 serverTools 가 없어도 앱 도구(board_data)로 확인함(7초 동안 1번 이상)", async () => {
+    const t0 = Date.now(); await sleep(7000); const n = since(t0, "tools/call").filter((r) => r.params?.name === "board_data").length;
+    return { ok: n >= 1, note: `확인 ${n}번` };
+  });
+  // 도구도 막힌 호스트 — 보드는 한 번 불러 보고 막히면 멈춘다(그 한 번은 폴링이 아님)
+  else await test("이 PC 막힌 호스트에서 새로 확인(폴링) 안 함 — 도구가 막히면 한 번 불러 보고 멈춤(7초 동안 요청 ≤1 · 멈춤)", async () => {
     const t0 = Date.now(); await sleep(7000); const n = since(t0, "resources/read").length + since(t0, "tools/call").filter((r) => r.params?.name !== "board_heavy").length;   // 미리보기 받기(한 번씩)는 폴링이 아님
-    return { ok: n === 0, note: `요청 ${n}` };
+    const stopped = ev("diag.toolPoll") === false;
+    return { ok: n <= 1 && stopped, note: `요청 ${n} · ${stopped ? "멈춤" : "계속 확인함"}` };
   });
   await test("버그 제보 — 열어도 보드 높이 그대로(창이 보드 안) · 기록 · 로그 복사, 바깥 요청 없음 · Esc 로 닫으면 스크롤 · 연 카드 그대로", async () => {
     await closeViewerIfOpen(); await sleep(150);

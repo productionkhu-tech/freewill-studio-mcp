@@ -1,18 +1,18 @@
 {
-  "seq": 1796302962561,
+  "seq": 1796304243812,
   "files": {
-    "board/logic.mjs": "50a83b78dcfc88f56d1aa4fac3a167a9443977752412d83fa16a22cbfba2a0df",
+    "board/logic.mjs": "6174cd577f5b8cdbaece7ca427821577e546ff7dddd90924c7139e4836c3eeb6",
     "board/board.html": "239ea79181dc83c857b8872a5c4e223f7cb7149d48382291999defc11c0b7bca",
     "scripts/make-review.mjs": "b2b8e690a617a69a0e1ab511f51c1bcc185779da83f2be2d6c404499da4862f0",
     "scripts/send-to-nanobanana.mjs": "b5a42859ad6aaa5e37c90acc1a1eb26bd38a07a4b7a30342665d7d8754994828",
     "scripts/send-to-seedance.mjs": "3ba06722a47289dbcd769ca04d2bb28132e2f03a02c63213bd55fe397617ddbc",
     "scripts/read-local-apps.mjs": "b3181928c941d04e81f7f187ac8eea8b9353c073d9d39f795952f8bc724d026a",
-    "board/live.json": "713caa09cdf151a8f91004cd42b84ac4f399e3970f3589e2065c266acc27c443",
+    "board/live.json": "fbbf97162de73bd66ba39f93180188de0c7952a099ee24f95fb6d50c43e6b5c5",
     "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
     "board/live.mjs": "8115605782f5687addc1fff22c377bfd12027353e703bfaba9aaebd58f62aa5f",
     "board/daemon.mjs": "d38c8d7f18e2bbcb1a27405884adad9e3ff5f7bbb7116b829bc13c166d808f99",
-    "board/app.js": "d276a4a3c5f8e458b7bc4b8ea507353f0d324aa946efe9256800d4ecc00fb7db",
+    "board/app.js": "059e9518ef5ec7328c2d9f9b145894343dd66f3096a48d3167cee38c58ccf24c",
     "board/app.css": "c11b164669ce89b8491a0fd1e32396750f4ddf2bf8634489b814be4912106909"
   },
-  "sig": "aJFFMVSNvTj2iqLx8PJAglqO74QuAoZiAMITyelxNLZUMen/NBTvOJqmd91H/w+HAb/ETuFcRAfNRCjx+3gTDg=="
+  "sig": "yVyTD3bqDvOaEjSKoCPSpAyS/mWJvYeWzxuojTWszKn7urqFNmaYiq64IIwUGzmHmNkPLzyVU33HSe60K3u/Cg=="
 }
