@@ -106,7 +106,10 @@
   커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → 보드 `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
   → `freewill_guide` → `freewill_estimate` → `freewill_send`(보드 화면) → `freewill_wait`(최대 55초, all_terminal · poll_after_seconds) → `freewill_board` · `_apply`.
   표 승인 안내(recovery → freewill_ticket)는 스크립트가 낸 줄이고 그 번호가 이 PC 의 `ticket-ask.json` 것일 때만. 공유 서버를 멈추지 않게 새 도구의 자식 프로세스는 비동기(runAsync) —
-  옛 spawnSync(make-review --board-json · ffprobe · --apply)는 아직 그대로(나중에 바꿀 것). GUIDE 는 단계마다 **도구:** · **보드 없으면:** 줄로 시작(단계 번호 0~9 는 그대로 — 다른 문서 · 스크립트가 가리킴).
+  (12/3 늦게) 옛 spawnSync(make-review --board-json · ffprobe · --apply · 다운로드 폴더)도 모두 비동기(runAsyncExe · model() 같은 작업은 한 번만 돌고 나눠 씀).
+  본편 · 앱 명령 · 과금도 도구로: `freewill_final`(💰 card.final → 뒤에서 `--save-final … --wait` 를 보내기와 같은 목록 · 진행 줄로 → 보드 '만드는 중' → 04_video_final),
+  `freewill_seedance`(--do · manual, 💰 card.regenerate 는 billing), `freewill_billing`(--choices · --set-billing · --create-tab, 시댄스 과금은 사람이 앱에서). 보드가 있는 PC 에선
+  보내기 스크립트가 💰 --do 도 명령줄로 직접 못 하게(BOARD_STOP_DO). 시험 `node tools/final-board-test.mjs`(13개 — 가짜 앱 스크립트). GUIDE 는 단계마다 **도구:** · **보드 없으면:** 줄로 시작(단계 번호 0~9 는 그대로 — 다른 문서 · 스크립트가 가리킴).
 - 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
   화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.

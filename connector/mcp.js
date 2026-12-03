@@ -91,11 +91,11 @@ const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub �
 const START_STEPS = [
   { step: 1, what: "무엇을 만드는지 파악", tools: [] },
   { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "보드(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
-  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex)"] },
+  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex)", "freewill_billing(list · set · create_tab) — 탭 · 과금 명단과 사용자가 고른 값"] },
   { step: 4, what: "프롬프트", tools: ["freewill_models(model)", "freewill_guide(topic)"] },
   { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "보드", fallback: "send-to-*.mjs --dry-run" },
   { step: 6, what: "보내기 · 기다리기(보드가 같이 뜸)", tools: ["freewill_send", "freewill_wait"], where: "보드", fallback: "send-to-*.mjs(보드가 없을 때만)" },
-  { step: 7, what: "검수 · 고치기", tools: ["freewill_board", "freewill_board_apply"], where: "보드" },
+  { step: 7, what: "검수 · 고치기 · 본편", tools: ["freewill_board", "freewill_board_apply", "freewill_final(💰 시댄스 본편)", "freewill_seedance(앱 기능 명령 · 💰 재생성)"], where: "보드" },
 ];
 const START_TOOL = {
   name: "freewill_start",

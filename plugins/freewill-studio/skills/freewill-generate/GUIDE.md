@@ -91,7 +91,7 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
    - **시댄스가 켜져 있으면 앱이 직접 낸 "사용 설명서"가 정답이다**(모델·모드·값 범위·레퍼런스 상한·모델별 사용법·따를 공식 가이드). 다시 볼 때 `send-to-seedance.mjs --manual`.
      **설명서 버전을 기억해** jobs.json `manual` 에 적는다 — 앱이 업데이트되면 앱이 "다시 읽으라"고 돌려보낸다.
    - 앱이 꺼져 있으면 켜 달라고 한다(시댄스는 설치 파일의 화면 코드 원문이 대신 나온다 — 값 범위를 함수까지 읽고 판단, 생성은 켜져 있어야).
-   - 나노바나나 팀·프로젝트가 **선택 안 됨**이면 멈추고 `--choices` 명단으로 묻는다.
+   - 나노바나나 팀·프로젝트가 **선택 안 됨**이면 멈추고 명단(`freewill_billing(app, "list")`, 보드 없으면 `--choices`)으로 묻는다 — 고른 값은 `freewill_billing(…, "set")`(`--set-billing`).
    - **⬆ 최신 릴리즈가 있다**고 나오면 한 줄로 알려주되, 규칙은 이 PC 버전 기준으로 쓴다.
    - **`node` 가 없다고 나오면**(Windows) 먼저 `freewill_guide("board")` 로 보드를 깐다 — 묻지 않음, 알림 한 줄(휴대용 Node 가 같이 깔리고 출력의 `node:` 경로로 이 대화에서도 스크립트를 돌린다).
      설치가 실패했거나 Windows 가 아니면 기본 도구로 읽는다. 스크립트로 읽을 때의 Codex 네트워크 허용(샌드박스 밖 승인)과 명령은 `references/read-apps-without-node.md` 맨 위 절.
@@ -273,8 +273,8 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
   작업 폴더 · 코드 · 씬/컷을 안 정했으면(사용자가 "빠르게") 도구가 채운다 — 묻느라 멈추지 않는다. jobs 의 칸과 앱별 절차(탭 · 과금 · 설명서)는 그대로, 스크립트 명령 자리만 두 도구로 바뀐다. 표 승인은 결과의 `recovery` → `freewill_ticket` → 같은 `freewill_send` 다시.
 - **`freewill_wait`** — 최대 55초 기다리는 long-poll. 작업별 done/failed/skipped · 파일 · 실패 까닭 · `all_terminal` · `poll_after_seconds` 가 온다. `all_terminal` 이 아니면 `poll_after_seconds` 뒤에 다시 부른다. **느리다고 다시 보내지 않는다**(다시 만들기는 사용자가 고른 것만 — 7단계).
   끝나면 보드를 다시 부르지 말고 몇 개 왔는지 · 실패 까닭만 짧게 알린다. 결과를 열어 보고 요청과 다른 점이 있으면 한 줄.
-- **나노바나나** — 탭 · 과금은 짐작하지 않는다(`--choices` 명단으로 묻는다). 시댄스 — 인물 · 장소 · 소품은 어셋 라이브러리 엘리먼트 `@{이름}` 이 기본(send-seedance 0단계). 과금 프로젝트 코드는 에이전트가 고르지 않는다 — 카드의 과금과 다르면 스크립트가 멈춘다.
-  앱 기능 명령(`--do` — 엘리먼트 · 카드)은 send-seedance 에 있다. **💰 `card.final`(본편) · `card.regenerate` 는 확인 카드를 받은 뒤에만.**
+- **나노바나나** — 탭 · 과금은 짐작하지 않는다(명단 `freewill_billing(list)` · 보드 없으면 `--choices` 로 묻는다). 시댄스 — 인물 · 장소 · 소품은 어셋 라이브러리 엘리먼트 `@{이름}` 이 기본(send-seedance 0단계). 과금 프로젝트 코드는 에이전트가 고르지 않는다 — 카드의 과금과 다르면 스크립트가 멈춘다.
+  앱 기능 명령(엘리먼트 · 카드)은 `freewill_seedance(command, args)`(보드 없으면 `--do`, 목록은 send-seedance). **💰 본편은 `freewill_final` · 재생성은 `freewill_seedance("card.regenerate")` — 확인 카드를 받은 뒤에만**(보드가 있는 PC 에선 명령줄로 직접 못 함).
 
 **보내기 스크립트**(커넥터에서 받은 것만 — 위 "로그인")는 앱에 넣기 직전마다
 누가·어느 PC·무슨 모델·몇 개인지 커넥터에 남기며 하루 한도를 묻는다(프롬프트·그림은 안 보냄). 사용자가 기록을 물으면 이대로 알려 준다.
@@ -297,7 +297,7 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
 
 ## 7. 이어서 고치기
 
-**도구:** 결과를 다시 볼 때 `freewill_board(work, scene?)` — **늘 `work=<이번 작업 폴더>`를 준다**(안 주면 다른 작업이 뜰 수 있음). 보드 '채팅으로 보내기'로 온 `[검수 N회차]` 글은 `freewill_board_apply(text)` 로 반영한다. 다시 만들기는 `freewill_estimate` → 5단계 카드 → `freewill_send`(→ `freewill_wait`).
+**도구:** 결과를 다시 볼 때 `freewill_board(work, scene?)` — **늘 `work=<이번 작업 폴더>`를 준다**(안 주면 다른 작업이 뜰 수 있음). 보드 '채팅으로 보내기'로 온 `[검수 N회차]` 글은 `freewill_board_apply(text)` 로 반영한다. 다시 만들기는 `freewill_estimate` → 5단계 카드 → `freewill_send`(→ `freewill_wait`). **OK 한 시댄스 초안의 본편**은 확인 카드(과금 코드 = 초안을 만든 코드) 뒤 `freewill_final(draft, billing, resolution?)` — 보드에 '만드는 중' → 04_video_final 에 같은 번호로(→ `freewill_wait`). 여러 개는 3개씩.
 **보드 없으면:** 결과를 처음 보여 줄 때 · 보드를 찾을 때 read-local-apps 의 보드 줄대로(묻지 않음). 다시 만들기는 `--dry-run` → 카드 → 스크립트 보내기(`--again=이름,…`).
 
 "더 어둡게", "2번만 다시", "카메라를 더 느리게" 같은 요청이 오면 지난 설정과 프롬프트를 유지하고 바뀐 부분만

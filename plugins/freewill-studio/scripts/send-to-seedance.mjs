@@ -37,7 +37,8 @@
 //                                                   없으면 이미 보낸 것은 건너뛰고(안 끝난 것은 이어서 지켜보고 놓는다), 앱에 들어갔는지
 //                                                   모르는 작업은 보내지 않는다 — 끊긴 뒤 같은 명령을 다시 실행해도 두 번 과금되지 않게(아래 '보낸 기록')
 //   node send-to-seedance.mjs --status <id> [<id>]  보낸 요청의 지금 상태
-//   node send-to-seedance.mjs --save-final <초안 파일> <본편 카드 id>
+//   node send-to-seedance.mjs --save-final <초안 파일> <본편 카드 id> [--wait]
+//                                                   --wait: 본편이 끝날 때까지(최대 6시간, 15초마다) 기다렸다 받는다 — 보드(freewill_final)가 뒤에서 돌린다
 //                                                   본편(card.final)을 받아 초안과 같은 번호로 — 꼬리는 본편 해상도(_480 → _1080 · _4k)
 //   node send-to-seedance.mjs --do <명령> [JSON 인자 | @인자파일.json]
 //                                                   앱 기능 명령(26.10.305~) — 프로젝트 · 어셋 라이브러리 · 카드 ·
@@ -124,9 +125,11 @@ const placedAdd = (name, f) => PLACED.set(name, [...(PLACED.get(name) || []), pa
 // 채팅 안 보드가 있는 윈도 PC 에서는 직접 보내지 않는다 — 보드가 보내야 결과가 보드에 뜬다
 const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
   "이 대화에 freewill_send 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board 를 붙여 보낸다.";
-function boardGuard() {
+const BOARD_STOP_DO = "이 PC 엔 채팅 안 보드가 있어요 — 본편은 보드 도구 freewill_final(보드에 '본편 만드는 중' → 받으면 04_video_final 에 놓임), " +
+  "재생성은 freewill_seedance(command \"card.regenerate\") 로 한다. 이 대화에 그 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board.";
+function boardGuard(msg = BOARD_STOP) {
   if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1" || flag("--no-board")) return;
-  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(BOARD_STOP);
+  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(msg);
 }
 const rememberManual = (version) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ version, at: Date.now() })); } catch {} };
 const rememberedManual = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")).version || null; } catch { return null; } };
@@ -1109,6 +1112,7 @@ async function main() {
   if (DO) {
     const [name, raw] = positional;
     if (!name) fail("--do 뒤에 명령 이름을 주세요 (설명서의 '명령' 목록)");
+    if (COSTLY[name]) boardGuard(BOARD_STOP_DO);   // 💰 본편 · 재생성 — 보드가 있으면 보드 도구로(결과를 보드가 추적)
     let cargs = {};
     if (raw) { try { cargs = readJsonArg(raw); } catch (e) { fail(`인자 JSON 을 못 읽음 — ${e.message}`); } }
     // "billing" 은 확인 카드에 보여 준 코드 — 앱에 보내지 않고 대조만 한다(키에도 안 넣는다 — 전에 보낸 기록과 맞아야 또 안 나간다)
@@ -1985,8 +1989,23 @@ async function saveFinal([draft, cardId]) {
     if (r[0] === KIND_DIR.draft) dir = path.join(work, KIND_DIR.final, ...r.slice(1));
   }
   const stem = path.basename(draftPath, path.extname(draftPath));
+  // 보드용 진행 줄 — 작업 이름은 초안 줄의 '작업'(보드가 받기 목록과 맞춘다), 씬 · 컷은 놓을 자리에서
+  const jobName = (work && readWorkList(work).find((x) => x["파일"] === path.basename(draftPath))?.["작업"]) || stem;
+  const sc = path.relative(work || dir, dir).split(path.sep), scene = sc.find((x) => /^S\d{3}$/.test(x)) || "", cut = sc.find((x) => /^C\d{4}$/.test(x)) || "";
+  STARTED = true; status({ t: "start", app: "seedance", dry: false, work: work || "", jobs: [{ name: jobName, scene, cut, asset: "" }] });
+  CUR_JOB = jobName; jobStatus(jobName, "sent", { reason: `본편 카드 ${cardId}` });
   let card = null;
   try { card = await sendCommand(manual, "card.get", { id: cardId }); } catch (e) { if (e instanceof Stop && e.quiet) throw e; }
+  if (flag("--wait")) {   // 본편이 끝날 때까지 — 끝난 뒤에야 받을 수 있다(안 끝났으면 card.download 가 못 준다)
+    const until = Date.now() + 6 * 3600e3; let miss = 0;
+    while (!(card && DONE.has(card.status)) && Date.now() < until) {
+      if (card?.status === "missing" && ++miss > 8) fail(`본편 카드 ${cardId} 를 찾지 못한다 — 앱에서 지웠거나 id 가 틀렸다`);
+      await sleep(15000);
+      try { card = await sendCommand(manual, "card.get", { id: cardId }); } catch (e) { if (e instanceof Stop && e.quiet) throw e; }
+    }
+    if (!card || !DONE.has(card.status)) fail(`본편 카드 ${cardId} 가 6시간 안에 끝나지 않았다 — 앱 카드를 확인할 것`);
+    if (card.status !== "succeeded") fail(`본편이 ${card.status === "failed" ? "실패했다" : `끝났다(${card.status})`}${card.error ? ` — ${card.error}` : ""}`);
+  }
   if (card?.draft || card?.settings?.draft) fail(`${cardId} 는 초안 카드다 — 본편 카드 id(card.final 결과의 card)를 줄 것`);
   const tail = resTail({ resolution: card?.settings?.resolution || "1080p" });   // _1080 · _4k
   const finalStem = /_480$/.test(stem) ? stem.replace(/_480$/, tail) : `${stem}${tail}`;
@@ -2007,6 +2026,7 @@ async function saveFinal([draft, cardId]) {
     appendWorkList(work, [{ ...prev, 폴더: path.relative(work, dir).split(path.sep).join("/"), 파일: path.basename(dest), 카드: cardId, task: card?.taskId || "", 해상도: tail.slice(1),
       "받은 시각": new Date().toISOString(), 받기: "" }]);
   }
+  jobStatus(jobName, "done", { files: [dest] });
   log(`본편을 받아 ${dest} 로 옮겼다`);
 }
 
