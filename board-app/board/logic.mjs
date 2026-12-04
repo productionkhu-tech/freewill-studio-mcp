@@ -100,15 +100,25 @@ const shellNo = (t) => Number((/export const SHELL = (\d+)/.exec(String(t)) || [
 export async function upgradeShell() {
   if (DEV_CHECKOUT || DEVSIM || process.env.FREEWILL_LIVE_TEST === "1") return "건너뜀";
   if (path.resolve(HERE).toLowerCase() !== path.join(os.homedir(), ".freewill-studio", "board-app", "board").toLowerCase()) return "설치 자리 아님";
-  const stamp = path.join(STATE, "shell-check.json");
-  if (Date.now() - (readJson(stamp).at || 0) < 6 * 3600e3) return "방금 확인함";
-  try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(stamp, JSON.stringify({ at: Date.now() })); } catch {}
+  const stamp = path.join(STATE, "shell-check.json"), st = readJson(stamp);
+  if (st.v === 2 && Date.now() < (st.next || 0)) return "방금 확인함";   // v 없는 기록(12/4 첫 판 — 옛 묶음을 보고 6시간 막아 버림)은 무시
+  const later = (ms) => { try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(stamp, JSON.stringify({ v: 2, at: Date.now(), next: Date.now() + ms })); } catch {} };
+  later(6 * 3600e3);
   try {
     const v = Math.floor(Date.now() / 120e3), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
     const get = async (rel) => { const r = await fetch(`${APP_RAW}${rel}?v=${v}`, { signal: AbortSignal.timeout(15000), redirect: "error" }); if (!r.ok) throw new Error(`${rel} HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
     const m = JSON.parse((await get("board/install.json")).toString("utf8"));
     const signed = `freewill-install\n${m.seq}\n` + Object.keys(m.files || {}).sort().map((k) => `${k} ${m.files[k]}`).join("\n");   // install-board.ps1 · sign-live.mjs 와 같은 글
     if (!crypto.verify(null, Buffer.from(signed), crypto.createPublicKey({ key: Buffer.from(INSTALL_PUB, "base64"), format: "der", type: "spki" }), Buffer.from(String(m.sig || ""), "base64"))) throw new Error("설치 묶음 서명이 안 맞음 — 안 씀");
+    // 올린 직후 몇 분은 깃허브가 파일마다 따로 늦게 바뀐다(12/4: live.json 은 새것 · install.json 은 옛것). 설치 묶음은 같은 서명 때 서버 판보다
+    // 늦게 서명되니(seq 가 더 큼) 지금 도는 서버 판보다 옛것이면 아직 안 퍼진 것 — 10분 뒤 다시
+    // 바닥 = 지금 도는 서버 판 · 설치 때 받은 판(board/live.json) · 마지막으로 바꿔 끼운 묶음 — 이보다 옛 묶음으로는 절대 안 바꾼다(되돌리기 방지)
+    const applied = path.join(STATE, "shell-applied.json");
+    const floor = Math.max(Number(srvInfo()?.live || 0), Number(readJson(path.join(ROOT, "board", "live.json")).seq || 0), Number(readJson(applied).seq || 0));
+    if (floor && !(Number(m.seq) >= floor)) {
+      later(10 * 60e3); const t = setTimeout(() => { upgradeShell().catch(() => {}); }, 10 * 60e3 + 5000); t.unref?.();
+      note(`껍데기 확인 미룸 — 설치 묶음(${m.seq})이 이 PC 판(${floor})보다 옛것(깃허브가 아직 퍼뜨리는 중) · 10분 뒤 다시`); return "아직 옛 묶음";
+    }
     const todo = SHELL_FILES.filter((rel) => { if (!/^[0-9a-f]{64}$/.test(m.files?.[rel] || "")) return false; try { return sha(fs.readFileSync(path.join(ROOT, rel))) !== m.files[rel]; } catch { return false; } });
     if (!todo.length) return "껍데기 최신";
     const got = [];
@@ -118,11 +128,13 @@ export async function upgradeShell() {
     const next = nl ? shellNo(nl[1].toString("utf8")) : cur;
     if (!cur || next !== cur) { note(`껍데기 바꾸기 건너뜀 — SHELL ${cur} → ${next}(설치 스크립트를 다시 돌려야)`); return "SHELL 다름"; }
     for (const [rel, b] of got) { const p = path.join(ROOT, rel), tmp = `${p}.${process.pid}.tmp`; fs.writeFileSync(tmp, b); try { fs.copyFileSync(p, `${p}.bak`); } catch {} fs.renameSync(tmp, p); }
+    try { fs.writeFileSync(applied, JSON.stringify({ seq: m.seq, at: new Date().toISOString(), files: todo })); } catch {}
     note(`껍데기 바꿈(${todo.join(" · ")}, 설치 묶음 ${m.seq}) — 보드 서버가 다시 켜질 때부터`);
     return "바꿈";
   } catch (e) { note(`껍데기 확인 못 함(그대로): ${e.message || e}`); return "실패"; }
 }
-if (!globalThis.__fwShellUp) { globalThis.__fwShellUp = 1; const t = setTimeout(() => { upgradeShell().catch(() => {}); }, 8000); t.unref?.(); }   // 서버 속이 처음 불릴 때 뒤에서 한 번(대화는 안 막음)
+// 서버 속 판마다 처음 불릴 때 뒤에서 한 번(대화는 안 막음) — 판이 바뀌면 같은 데몬 안에서도 다시 본다(12/4 첫 판은 데몬당 한 번이라 놓침)
+if (globalThis.__fwShellUp !== import.meta.url) { globalThis.__fwShellUp = import.meta.url; const t = setTimeout(() => { upgradeShell().catch(() => {}); }, 8000); t.unref?.(); }
 
 // ---------- GPT(Codex) 잠수함 업데이트 ----------
 const SELF_EVERY = 12 * 3600e3;
