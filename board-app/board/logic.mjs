@@ -131,7 +131,7 @@ export const INSTRUCTIONS = [
   "3) '… 를 다음 컷 레퍼런스로 써 줘 — id X' → freewill_board_take(id=X)로 파일 경로를 받아 다음 작업의 레퍼런스로 쓴다.",
   "4) '… 폴더 열어 줘 — id X' → board_reveal_take(id=X). '… 원본 받아 줘 — id X' → board_save(id=X). '… 전체 길이로 보여 줘 — id X' → board_open(id=X).",
   "5) 보드는 스스로 채팅에 글을 보내지 않는다. 사용자가 보드에서 고르기만 하고 다음 일을 시키면, 짐작하지 말고 '채팅으로 보내기'를 먼저 눌러 달라고 한다.",
-  "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 작업 페이지(make-review --serve)를 연다.",
+  "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 보드 결과의 page 주소를 준다(브라우저에서 같은 보드 — 거기서 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고).",
   "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
   "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝. 그 뒤에 띄우는 보드엔 새로 나온 것만 보인다(지난 판은 채팅 위 옛 보드, 반영 뒤엔 그 상태로 멈춤). 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
   "9) 이 안내가 플러그인 스킬(freewill-board) 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다). 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
@@ -804,7 +804,17 @@ export const TOOLS = [
   { name: "board_heavy", title: "미리보기 받기(화면 전용)", description: "보드 화면이 뜬 뒤 미리보기 영상 · 큰 그림을 몇 개씩 받는다(대화 기록을 가볍게). 에이전트는 부르지 않는다.",
     inputSchema: obj({ ids: { type: "array", items: { type: "string" } } }, ["ids"]), annotations: { readOnlyHint: true }, _meta: APP_ONLY },
 ];
-const text = (t, extra = {}) => ({ content: [{ type: "text", text: t }], ...extra });
+// Claude Code 는 structuredContent 가 있으면 그것만 모델에 주고 글(content)은 버린다(12/4 CLI QA — estimate 의 '멈춤: 나노바나나가 꺼져 있다' ·
+// 확인 카드에 쓸 스크립트 출력이 Claude 에 통째로 안 갔다). 그래서 글을 structuredContent.message 에도 넣는다 — 글 끝에 structuredContent JSON 을
+// 그대로 붙인 도구(apps · models · wait)는 그 앞부분만, 글이 JSON 뿐이면 안 넣는다.
+const text = (t, extra = {}) => {
+  const sc = extra.structuredContent;
+  if (sc && typeof sc === "object" && !Array.isArray(sc) && sc.message === undefined) {
+    const js = JSON.stringify(sc), msg = (t.endsWith(js) ? t.slice(0, -js.length) : t).trim();
+    if (msg) extra = { ...extra, structuredContent: { message: msg, ...sc } };
+  }
+  return { content: [{ type: "text", text: t }], ...extra };
+};
 const fail = (t) => text(t, { isError: true });
 const savePicks = (picks) => { fs.mkdirSync(path.dirname(picksFile()), { recursive: true }); fs.writeFileSync(picksFile(), JSON.stringify({ at: new Date().toISOString(), picks }, null, 1)); };
 
@@ -839,7 +849,11 @@ export async function callTool(name, args = {}) {
     const total = ms.length, tierN = (t) => ({ sota: 0, recommended: 1, other: 2 })[t] ?? 3;
     ms.sort((x, y) => (x.kind || "").localeCompare(y.kind || "") || tierN(x.tier) - tierN(y.tier) || (x.rank ?? 99) - (y.rank ?? 99));
     if (!args.all) { const per = new Map(); ms = ms.filter((m) => { const k = `${m.app}:${m.kind}`; const n = per.get(k) || 0; if (m.tier === "other" && n >= 3) return false; if (n >= 8) return false; per.set(k, n + 1); return true; }); }
-    const sc = { models: ms.map(({ specs, ...m }) => m), shown: ms.length, total, rules: a.rules || [], instruction: a.instruction || "등급 sota → 낮은 rank 순. 사용자가 말한 모델이 없으면 지어내지 말 것.", next: { tool: "freewill_models", args: { model: "<고른 모델 ID>" }, then: "freewill_estimate" } };
+    // 앱이 꺼져 있으면 목록이 비어 온다 — 12/4 CLI QA 에서 Codex 가 웹 검색으로 값을 찾다 틀렸다. 빈 까닭과 갈 곳(추천 · 공식 값 = freewill_guide models)을 준다
+    const off = ["nanobanana", "seedance"].filter((k) => (!args.app || args.app === k) && a.apps?.[k] && !a.apps[k].running).map((k) => (k === "nanobanana" ? "나노바나나" : "시댄스"));
+    const empty = !total ? { why: `${off.length ? `${off.join(" · ")} 꺼짐 — ` : ""}이 PC 앱에서 모델을 못 읽었다. 사용자에게 앱을 켜 달라고 하고, 그동안 추천 · 값은 freewill_guide("models")(공식 값표) — 웹에서 값을 찾지 않는다`,
+      next: { tool: "freewill_guide", args: { topic: "models" } } } : {};
+    const sc = { models: ms.map(({ specs, ...m }) => m), shown: ms.length, total, rules: a.rules || [], instruction: a.instruction || "등급 sota → 낮은 rank 순. 사용자가 말한 모델이 없으면 지어내지 말 것.", next: { tool: "freewill_models", args: { model: "<고른 모델 ID>" }, then: "freewill_estimate" }, ...empty };
     return text(JSON.stringify(sc), { structuredContent: sc });
   }
   if (name === "freewill_wait") {
@@ -936,8 +950,9 @@ async function showBoard(lead, extraSC, args = {}) {   // 이 작업(G.work)의 
     const s = summary(d);
     return text(`${lead ? `${lead}
 ` : ""}${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
-      structuredContent: { summary: s, work: G.work, round: d.round, server: origin(), ...extraSC,
-        ifNoBoard: "화면(보드)이 안 보이는 환경이면 사용자에게 요약을 글로 알리고 작업 페이지(make-review --serve)를 열어 준다" },
+      // page = 브라우저에서 혼자 여는 같은 보드(12/4 CLI QA — 화면 없는 CLI 에서 Codex · Claude 둘 다 server(그림 받는 앞머리, 페이지 아님 → 404)를 '보드 주소'로 줬다)
+      structuredContent: { summary: s, work: G.work, round: d.round, server: origin(), page: `${origin()}/board.html?work=${encodeURIComponent(G.work)}`, ...extraSC,
+        ifNoBoard: "화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 page 주소를 준다 — 브라우저에서 같은 보드가 열리고, 거기서 고른 뒤 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고(server 는 그림 받는 주소라 열어도 안 보임)" },
       _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
   }
 }
@@ -1080,8 +1095,11 @@ export async function serve(req, res) {
   sweep();
   let u = new URL(req.url, host());
   const pre = `/k/${KEY}`;
-  if (u.pathname === pre || u.pathname.startsWith(pre + "/")) u = new URL(u.pathname.slice(pre.length) + u.search, host());
-  else if (!DEVSIM) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("없는 주소"); }
+  if (u.pathname === pre || u.pathname.startsWith(pre + "/")) {
+    u = new URL(u.pathname.slice(pre.length) + u.search, host());
+    // 앞머리만 연 주소(옛 결과의 server 를 '보드 주소'로 받은 사람 — 12/4 CLI QA) → 브라우저 보드로
+    if (u.pathname === "/") { res.writeHead(302, { Location: `${pre}/board.html${G.work ? `?work=${encodeURIComponent(G.work)}` : ""}` }); return res.end(); }
+  } else if (!DEVSIM) { res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" }); return res.end("없는 주소"); }
   G.hits.push({ at: Date.now(), m: req.method, p: u.pathname, origin: req.headers.origin || "" }); if (G.hits.length > 300) G.hits.shift();
   if (req.method === "OPTIONS") { res.writeHead(204, cors(req)); return res.end(); }
   const json = (o, s = 200) => { res.writeHead(s, { ...cors(req), "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(o)); };
