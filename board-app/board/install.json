@@ -1,5 +1,5 @@
 {
-  "seq": 1796358067156,
+  "seq": 1796359825908,
   "files": {
     "board/logic.mjs": "e9b13187d3895f33a1b6e59add651d870946ecbbe34d351a09bded6296f30c66",
     "board/board.html": "239ea79181dc83c857b8872a5c4e223f7cb7149d48382291999defc11c0b7bca",
@@ -11,8 +11,8 @@
     "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
     "board/live.mjs": "c87381339f5ec9ed66a87052072932951757a4f921fc7e4a26849a1f3ff2f95c",
     "board/daemon.mjs": "d38c8d7f18e2bbcb1a27405884adad9e3ff5f7bbb7116b829bc13c166d808f99",
-    "board/app.js": "417b588f343529011d0cc262345e2e854fc91d975b2ef933c1c107c789436a45",
+    "board/app.js": "223556d8bd9968e1f22ba9b27b0c172043d230ea2187bfb4174826bf387af58f",
     "board/app.css": "c11b164669ce89b8491a0fd1e32396750f4ddf2bf8634489b814be4912106909"
   },
-  "sig": "iEGJ5VScmgZdYqhvotm0PSnNxZeYrPsrvQM2vNz8UPKJe6mW77zuIZM7qi+dzQQhPI58+UL+co16puocwMvpDg=="
+  "sig": "uq2MQijlS4pfDItNCDYAGX2/cLmxC8fQcDx/610FFYqa3UMYxZzJnNmuIus9lKPI61D/sVaxrXaDF8OeDwsBAg=="
 }

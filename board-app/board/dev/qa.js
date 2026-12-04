@@ -26,6 +26,8 @@
     draw(false);
   };
   const closeViewerIfOpen = async () => { if (D().querySelector(".viewer")) { key("Escape"); await until(() => !D().querySelector(".viewer"), 2000); await sleep(150); } };
+  // 전체 화면으로 — 12/4 부터 채팅 안 머리엔 크게 단추가 없어(크게일 때만 '작게') 보드 함수로 들어간다. 돌아올 땐 머리 '작게' 단추
+  const goBig = async () => { if (!ev("canBig()")) return false; ev("toggleDisplay()"); await sleep(600); return ev("st.display") === "fullscreen"; };
   const rect = (el) => el.getBoundingClientRect();
   const overlap = (a, b) => !(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top);
   // 화면이 깨졌는지: 가로 넘침 · 틀(또는 크게 보기) 밖으로 나간 단추 · 풍선말 없이 잘린 글 · 카드 표시 겹침
@@ -199,6 +201,7 @@
       const none = !D().querySelector("[data-vfull]") && !D().querySelector("[data-display]") && !D().querySelector(".hd .icon"); await closeViewerIfOpen();   // 12/3 사용자 "이 버튼 좀 없애" — 머리 단추 없음
       return { ok: none, note: none ? "Claude — 보드 안 크게 단추 없음(호스트 단추 하나만)" : "Claude 인데 보드 안 크게 단추가 있음" };
     }
+    const noHdInline = !D().querySelector(".hd [data-display]");   // 12/4 사용자 — 채팅 안 머리엔 크게 단추 없음(크게일 때만 '작게')
     const t0 = Date.now(); D().querySelector("[data-vfull]").click(); await sleep(400);
     const fsReq = since(t0, "ui/request-display-mode").filter((r) => r.params.mode === "fullscreen").length, fsNow = ev("st.display") === "fullscreen";
     const vr = rect(D().querySelector(".viewer")), fills = vr.top <= 1 && Math.abs(vr.height - W().innerHeight) <= 2;
@@ -207,7 +210,8 @@
     const t1 = Date.now(); D().querySelector("[data-display]").click(); await sleep(400);
     const back = ev("st.display") === "inline" && since(t1, "ui/request-display-mode").some((r) => r.params.mode === "inline");
     await sleep(200);
-    return { ok: fsReq === 1 && fsNow && fills && stay && inlReq === 0 && back, note: `크게 요청 ${fsReq} · 화면 꽉 ${fills} · 닫아도 패널 유지 ${stay}(작게 요청 ${inlReq}) · 작게 단추로 복귀 ${back}` };
+    const noHdAgain = !D().querySelector(".hd [data-display]");
+    return { ok: noHdInline && fsReq === 1 && fsNow && fills && stay && inlReq === 0 && back && noHdAgain, note: `채팅 안 머리 크게 단추 없음 ${noHdInline && noHdAgain} · 크게 요청 ${fsReq} · 화면 꽉 ${fills} · 닫아도 패널 유지 ${stay}(작게 요청 ${inlReq}) · 작게 단추로 복귀 ${back}` };
   });
   await test("새로 도착 알림 — 카드 자리 · 보드 높이 안 밀림(엉뚱한 단추 누름 방지)", async () => {
     await closeViewerIfOpen();
@@ -544,8 +548,7 @@
     return { ok: even && oneLine && ring, note: `카드 겉높이 ${[...new Set(hs)].join("/")} · 이름표 한 줄 ${oneLine} · 고른 칸 테두리 ${ring ? "안 잘림" : "잘림"}` };
   });
   await test("전체 화면(옆 패널) — 크기가 바뀌어도 틀 = 창 높이 · 보내기 줄 · 썸네일 줄은 바닥에 붙고 그림이 가운데를 채움 · 가로 넘침 없음", async () => {
-    const b = D().querySelector(".hd [data-display]"); if (!b) return { ok: true, note: "전체 화면 단추 없음 — 건너뜀" };
-    b.click(); await sleep(600); if (ev("st.display") !== "fullscreen") return { ok: true, note: "이 호스트는 전체 화면을 안 줌 — 건너뜀" };
+    if (!(await goBig())) return { ok: true, note: "이 호스트는 전체 화면을 안 줌 — 건너뜀" };
     const bad = [], seen = [];
     for (const [w, h] of [[500, 1000], [380, 700], [1200, 800]]) {
       f.style.width = w + "px"; f.style.height = h + "px"; await sleep(400);
@@ -573,8 +576,7 @@
     };
     for (const w of [720, 320]) { f.style.width = w + "px"; await sleep(300); await look(`폭 ${w}`); }
     f.style.width = "";
-    const b = D().querySelector(".hd [data-display]");
-    if (b) { b.click(); await sleep(600); if (ev("st.display") === "fullscreen") { f.style.width = "500px"; f.style.height = "1000px"; await sleep(300); await look("전체 500×1000"); f.style.width = ""; f.style.height = ""; D().querySelector(".hd [data-display]")?.click(); await sleep(600); } }
+    if (await goBig()) { f.style.width = "500px"; f.style.height = "1000px"; await sleep(300); await look("전체 500×1000"); f.style.width = ""; f.style.height = ""; D().querySelector(".hd [data-display]")?.click(); await sleep(600); }
     return { ok: !bad.length, note: bad.slice(0, 10).join(" | ") || "모든 단추 · 입력칸 초점 테두리 보임 · 잘림 없음" };
   });
   await test("아주 작은 크기(폭 240)부터 4K 전체 화면까지 — 다 보이고 안 깨짐(가로 넘침 · 밖으로 나간 단추 · 풍선말 없는 잘린 글 · 카드 표시 겹침 없음)", async () => {
@@ -588,9 +590,8 @@
     for (const w of [240, 280, 320, 375, 480, 768, 1024, 1440]) { f.style.width = w + "px"; await sleep(300); await look(`채팅 안 ${w}`); }
     f.style.width = ""; await sleep(200);
     let big = "";
-    const b = D().querySelector(".hd [data-display]");
-    if (b) { b.click(); await sleep(600);
-      if (ev("st.display") === "fullscreen") {
+    if (await goBig()) {
+      {
         for (const [w, h] of [[240, 360], [375, 667], [768, 1024], [1440, 900], [2560, 1440], [3840, 2160]]) { f.style.width = w + "px"; f.style.height = h + "px"; await sleep(350); await look(`전체 ${w}×${h}`); }
         const card = rect(D().querySelector(".grid .thumb")); big = ` · 4K 카드 폭 ${Math.round(card.width)}`; if (card.width < 240) bad.push(`4K 카드가 작음 ${Math.round(card.width)}`);
         f.style.width = ""; f.style.height = ""; D().querySelector(".hd [data-display]")?.click(); await sleep(600);
