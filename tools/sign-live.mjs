@@ -5,6 +5,8 @@
 //   node tools/sign-live.mjs --check    live.json 이 지금 파일과 맞는지만(안 맞으면 실패 — 커밋 전 검사)
 // 보드 설치(install/install-board.ps1)가 받는 파일 묶음(board/install.json)도 같이 서명한다 — 화면(app.js · app.css)만 고쳐도 다시 서명.
 //   node tools/sign-live.mjs --shell    껍데기(server.mjs · live.mjs)를 일부러 바꿨을 때 — SHELL 을 올린 뒤
+//   node tools/sign-live.mjs --shell-same  껍데기를 고쳤지만 속과 주고받는 건 그대로일 때(SHELL 그대로 — 옛 껍데기도 새 속을 계속 받고,
+//                                          새로 설치한 PC 만 고친 껍데기). 12/4 받기 주소 꼬리표처럼. SHELL 을 올리면 옛 설치가 새 속을 거절한다
 // 비밀 열쇠: ~/.freewill-studio/signing/live-ed25519.pem (저장소 밖 · 이 PC 만). 공개 열쇠는 board/live.mjs 에 박혀 있다.
 // 껍데기는 사용자 PC 에서 설치 스크립트를 다시 돌려야만 바뀐다 — 그래서 실수로 바뀌면 여기서 막는다(사용자에게 "이것도 해 주세요"가 생기지 않게).
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import crypto from "node:crypto"; import { fileURLToPath, pathToFileURL } from "node:url";
@@ -42,10 +44,11 @@ const shellNow = Object.fromEntries(SHELL_FILES.map((f) => [f, hashOf(f)]));
 const lock = readJson(LOCK);
 const shellChanged = !lock || SHELL_FILES.some((f) => lock.files?.[f] !== shellNow[f]);
 if (shellChanged) {
-  if (!args.has("--shell")) fail(`껍데기 파일이 바뀌었어요: ${SHELL_FILES.filter((f) => lock?.files?.[f] !== shellNow[f]).join(", ")}\n  사용자 PC 에선 플러그인 업데이트가 있어야 퍼집니다. 정말 바꾼 거면 board/live.mjs 의 SHELL 을 올리고 --shell 로 다시.`);
+  if (!args.has("--shell") && !args.has("--shell-same")) fail(`껍데기 파일이 바뀌었어요: ${SHELL_FILES.filter((f) => lock?.files?.[f] !== shellNow[f]).join(", ")}\n  사용자 PC 에선 설치 스크립트를 다시 돌려야 퍼집니다. 정말 바꾼 거면 board/live.mjs 의 SHELL 을 올리고 --shell 로(속이 새 껍데기를 요구할 때),\n  속과 주고받는 게 그대로면 --shell-same 으로 다시.`);
   // 껍데기 파일을 새로 더하기만 했으면(있던 것은 그대로) SHELL 은 그대로 — 옛 설치도 새 속을 계속 받는다
   const changedOld = SHELL_FILES.filter((f) => lock?.files?.[f] && lock.files[f] !== shellNow[f]);
-  if (lock && changedOld.length && SHELL <= lock.shell) fail(`껍데기를 바꿨으면 SHELL 을 올려야 해요(지금 ${SHELL}, 잠금 ${lock.shell})`);
+  if (lock && changedOld.length && SHELL <= lock.shell && !args.has("--shell-same")) fail(`껍데기를 바꿨으면 SHELL 을 올려야 해요(지금 ${SHELL}, 잠금 ${lock.shell}) — 속과 주고받는 게 그대로면 --shell-same`);
+  if (args.has("--shell-same") && lock && SHELL !== lock.shell) fail(`--shell-same 인데 SHELL 이 바뀜(지금 ${SHELL}, 잠금 ${lock.shell})`);
 }
 
 // 2) 서명할 내용

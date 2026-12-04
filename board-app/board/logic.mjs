@@ -52,8 +52,9 @@ const DEV_CHECKOUT = fs.existsSync(path.join(HERE, "..", "..", ".git")) || proce
 const levelOf = (js) => Number((/board-app level (\d+)/.exec(String(js).slice(0, 300)) || [])[1] || 1);
 async function pullUi() {
   const get = async (f) => {
-    // 캐시 우회(?t=) 없이 — 깃허브 파일 서버(CDN)가 5분 동안 같은 사본을 내줘서 사무실 70명이 한 주소로 받아도 깃허브에 거의 안 닿는다(올린 판은 최대 5분 뒤 퍼짐)
-    const r = await fetch(`${UI_RAW}${f}`, { signal: AbortSignal.timeout(5000), redirect: "error" });
+    // 5분 단위 꼬리표(?v=) — 같은 5분 안엔 사무실 70명이 한 사본을 나눠 받아 깃허브에 거의 안 닿고, 깃허브 CDN 이 옛 사본을 오래 붙들어도
+    // (12/4 live.json gzip 사본이 12시간 넘게 옛것) 5분 뒤엔 새 열쇠라 새로 받는다
+    const r = await fetch(`${UI_RAW}${f}?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000), redirect: "error" });
     if (!r.ok) throw new Error(`${f} HTTP ${r.status}`);
     const t = await r.text(); if (!t || t.length > 2e6) throw new Error(`${f} 크기 이상`); return t;
   };
@@ -87,6 +88,42 @@ const srvInfo = () => { try { return globalThis.__fwLive?.() || null; } catch { 
 const app = () => { const u = readUi(); return { js: u.js, css: u.css, ver: APP_VER(u), from: u.from, level: SERVER_LEVEL, srv: srvInfo() }; };
 const client = () => String((sess().client || globalThis.__fwClient)?.info?.name || "");
 const isCodex = () => /codex|openai|chatgpt/i.test(client());
+// ---------- 껍데기 스스로 바꾸기(12/4) ----------
+// 껍데기(live · server · daemon)는 설치 스크립트로만 바뀌었다 — 그래서 12/4 받기 주소 고침(꼬리표)이 이미 설치한 PC 엔 안 갔다
+// (사용자 12/4 "깃허브 업데이트 안 된 게 너무 큼"). 설치 스크립트와 같은 확인(서명된 install.json · 파일마다 SHA256)을 거친 껍데기만,
+// SHELL 번호가 이 PC 것과 같을 때만(속과 주고받는 게 그대로) 바꿔 끼운다. 도는 보드 서버는 옛 껍데기를 그대로 쓰고 다음에 켜질 때
+// (Windows 로그인 · 설치)부터 새 껍데기. 설치 스크립트로 깐 자리(~/.freewill-studio/board-app)만 · 6시간에 한 번까지.
+const APP_RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/";
+const INSTALL_PUB = "MCowBQYDK2VwAyEAwBFy75LSFxn2MtAul9JnvTSFfWthCGUox4DSUWUExaw=";   // live.mjs 의 공개 열쇠와 같다
+const SHELL_FILES = ["board/live.mjs", "board/server.mjs", "board/daemon.mjs"];
+const shellNo = (t) => Number((/export const SHELL = (\d+)/.exec(String(t)) || [])[1] || 0);
+export async function upgradeShell() {
+  if (DEV_CHECKOUT || DEVSIM || process.env.FREEWILL_LIVE_TEST === "1") return "건너뜀";
+  if (path.resolve(HERE).toLowerCase() !== path.join(os.homedir(), ".freewill-studio", "board-app", "board").toLowerCase()) return "설치 자리 아님";
+  const stamp = path.join(STATE, "shell-check.json");
+  if (Date.now() - (readJson(stamp).at || 0) < 6 * 3600e3) return "방금 확인함";
+  try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(stamp, JSON.stringify({ at: Date.now() })); } catch {}
+  try {
+    const v = Math.floor(Date.now() / 120e3), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
+    const get = async (rel) => { const r = await fetch(`${APP_RAW}${rel}?v=${v}`, { signal: AbortSignal.timeout(15000), redirect: "error" }); if (!r.ok) throw new Error(`${rel} HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
+    const m = JSON.parse((await get("board/install.json")).toString("utf8"));
+    const signed = `freewill-install\n${m.seq}\n` + Object.keys(m.files || {}).sort().map((k) => `${k} ${m.files[k]}`).join("\n");   // install-board.ps1 · sign-live.mjs 와 같은 글
+    if (!crypto.verify(null, Buffer.from(signed), crypto.createPublicKey({ key: Buffer.from(INSTALL_PUB, "base64"), format: "der", type: "spki" }), Buffer.from(String(m.sig || ""), "base64"))) throw new Error("설치 묶음 서명이 안 맞음 — 안 씀");
+    const todo = SHELL_FILES.filter((rel) => { if (!/^[0-9a-f]{64}$/.test(m.files?.[rel] || "")) return false; try { return sha(fs.readFileSync(path.join(ROOT, rel))) !== m.files[rel]; } catch { return false; } });
+    if (!todo.length) return "껍데기 최신";
+    const got = [];
+    for (const rel of todo) { const b = await get(rel); if (sha(b) !== m.files[rel]) throw new Error(`${rel} 내용이 서명과 다름(아직 퍼지는 중일 수 있음)`); got.push([rel, b]); }
+    // 속과 주고받는 번호(SHELL)가 올라갔으면 새 속 · 새 설치 묶음이 같이 필요하다 — 그건 설치 스크립트 몫
+    const cur = shellNo(fs.readFileSync(path.join(ROOT, "board", "live.mjs"), "utf8")), nl = got.find(([rel]) => rel === "board/live.mjs");
+    const next = nl ? shellNo(nl[1].toString("utf8")) : cur;
+    if (!cur || next !== cur) { note(`껍데기 바꾸기 건너뜀 — SHELL ${cur} → ${next}(설치 스크립트를 다시 돌려야)`); return "SHELL 다름"; }
+    for (const [rel, b] of got) { const p = path.join(ROOT, rel), tmp = `${p}.${process.pid}.tmp`; fs.writeFileSync(tmp, b); try { fs.copyFileSync(p, `${p}.bak`); } catch {} fs.renameSync(tmp, p); }
+    note(`껍데기 바꿈(${todo.join(" · ")}, 설치 묶음 ${m.seq}) — 보드 서버가 다시 켜질 때부터`);
+    return "바꿈";
+  } catch (e) { note(`껍데기 확인 못 함(그대로): ${e.message || e}`); return "실패"; }
+}
+if (!globalThis.__fwShellUp) { globalThis.__fwShellUp = 1; const t = setTimeout(() => { upgradeShell().catch(() => {}); }, 8000); t.unref?.(); }   // 서버 속이 처음 불릴 때 뒤에서 한 번(대화는 안 막음)
+
 // ---------- GPT(Codex) 잠수함 업데이트 ----------
 const SELF_EVERY = 12 * 3600e3;
 function codexExe() {
@@ -431,7 +468,7 @@ async function catalogFile() {
   const f = path.join(STATE, "catalog.json");
   try { if (Date.now() - fs.statSync(f).mtimeMs < 3600e3) return f; } catch {}
   try {
-    const get = async (p) => { const r = await fetch(RAW_BASE + p, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };
+    const get = async (p) => { const r = await fetch(`${RAW_BASE}${p}?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000) }); if (!r.ok) throw new Error(String(r.status)); return r.json(); };   // 5분 꼬리표 — 위 pullUi 와 같은 까닭
     const [rec, pr] = await Promise.all([get("models.json"), get("official/pricing.json")]);
     const c = { at: new Date().toISOString(), rules: rec.rules || [], recommend: rec.models || {}, pricing: pr.models || {}, pricingUpdated: pr.updated || "", pricingSources: pr.sources || {}, missing: pr.missing || [] };
     fs.mkdirSync(STATE, { recursive: true }); writeAtomic(f, JSON.stringify(c)); return f;
@@ -587,7 +624,7 @@ async function guideTopicsFor(id, kind) {
   const f = path.join(STATE, "versions.md");
   let md = "";
   try { if (Date.now() - fs.statSync(f).mtimeMs < 3600e3) md = fs.readFileSync(f, "utf8"); } catch {}
-  if (!md) try { const r = await fetch(RAW_BASE + "official/VERSIONS.md", { signal: AbortSignal.timeout(5000) }); if (r.ok) { md = await r.text(); fs.mkdirSync(STATE, { recursive: true }); writeAtomic(f, md); } } catch { try { md = fs.readFileSync(f, "utf8"); } catch {} }
+  if (!md) try { const r = await fetch(`${RAW_BASE}official/VERSIONS.md?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) { md = await r.text(); fs.mkdirSync(STATE, { recursive: true }); writeAtomic(f, md); } } catch { try { md = fs.readFileSync(f, "utf8"); } catch {} }
   const out = [{ topic: kind === "video" ? "seedance-prompting" : "image-prompting", why: "사내 형식(먼저 — 사용자가 다른 형식을 말하면 그쪽)" }];
   const rows = md.split("\n"); const start = rows.findIndex((l) => /^\| 앱 모델 ID/.test(l));
   for (const l of start < 0 ? [] : rows.slice(start + 2)) {

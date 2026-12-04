@@ -45,8 +45,11 @@ const BAD = new Set();   // 받은 판이 실제로 안 돌면(불러오기 오�
 export const markBad = (rel, why) => { BAD.add(rel); note(`받은 판 ${rel} 이 안 돌아 플러그인 판으로: ${String(why).slice(0, 160)}`); };
 export const info = () => { const c = PIN === undefined ? current() : PIN; return { shell: SHELL, bundled: bundledSeq(), live: c ? c.seq : 0, using: c ? "받은 판" : "플러그인 판", dev: DEV }; };
 
+// 12/4 — 깃허브 원본 주소(CDN, 서울)가 gzip 으로 달라는 요청에만 live.json 옛 사본(12/3)을 12시간 넘게 내줬다(압축 안 함 · br 은 새것).
+// Node 는 늘 gzip 을 달라고 해서 이 PC 의 보드 서버가 그동안 새 판을 하나도 못 받았다. 2분 단위 꼬리표(?v=)로 묻는다 — 같은 2분 안의
+// PC 들은 한 사본을 나눠 받아 깃허브엔 거의 안 닿고, 옛 사본이 끼어도 2분 뒤엔 새 열쇠라 새로 받는다(받은 것은 어차피 서명 · 해시로 확인).
 async function get(rel, ms) {
-  const r = await fetch(RAW + rel, { signal: AbortSignal.timeout(ms), redirect: "error" });
+  const r = await fetch(`${RAW}${rel}?v=${Math.floor(Date.now() / 120e3)}`, { signal: AbortSignal.timeout(ms), redirect: "error" });
   if (!r.ok) throw new Error(`${rel} HTTP ${r.status}`);
   const b = Buffer.from(await r.arrayBuffer()); if (b.length > 4e6) throw new Error(`${rel} 너무 큼`); return b;
 }

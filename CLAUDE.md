@@ -113,7 +113,12 @@
 - 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
   화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.
+  **raw 주소는 늘 시간 꼬리표(`?v=<2~5분 단위>`)를 붙여 받는다** — 12/4 깃허브 CDN(서울)이 gzip 요청에만 live.json 옛 사본을 12시간 넘게 내줘서
+  (Node fetch 는 늘 gzip) 보드 서버가 12/3 밤부터 새 판을 하나도 못 받았다. 퍼졌는지는 이 PC `~/.freewill-studio/board/mcp.log` 의 '받은 판' 번호로 본다.
 - 껍데기(`board/server.mjs` · `board/live.mjs` · `board/daemon.mjs`)는 바꾸지 않는다 — 바꾸면 팀원이 설치 스크립트를 다시 돌려야 퍼진다(그땐 SHELL 올림 → `sign-live.mjs --shell`).
+  속과 주고받는 게 그대로인 고침(12/4 받기 주소 꼬리표)은 SHELL 을 그대로 두고 `sign-live.mjs --shell-same` — SHELL 을 올리면 옛 설치가 새 속을 거절한다.
+  이런 고침은 **이미 설치한 PC 에도 저절로 퍼진다**(12/4 `logic.mjs` `upgradeShell`): 서버 속이 서명된 install.json 의 껍데기와 이 PC 껍데기를 비교해
+  SHELL 이 같으면 받아 바꿔 끼운다(6시간에 한 번 · `.bak` 남김 · 다음에 보드 서버가 켜질 때부터). SHELL 이 오른 고침만 설치 스크립트를 다시 돌려야 한다.
   껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
 - `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
 - 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.

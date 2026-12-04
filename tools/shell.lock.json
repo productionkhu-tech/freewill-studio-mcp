@@ -2,7 +2,7 @@
   "shell": 1,
   "files": {
     "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
-    "board/live.mjs": "8115605782f5687addc1fff22c377bfd12027353e703bfaba9aaebd58f62aa5f",
+    "board/live.mjs": "c87381339f5ec9ed66a87052072932951757a4f921fc7e4a26849a1f3ff2f95c",
     "board/daemon.mjs": "d38c8d7f18e2bbcb1a27405884adad9e3ff5f7bbb7116b829bc13c166d808f99"
   }
 }
