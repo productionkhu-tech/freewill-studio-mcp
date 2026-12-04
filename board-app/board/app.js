@@ -960,3 +960,5 @@ function timeline() {
   }
   flush(); return out;
 }
+
+// 12/4 업데이트 퍼짐 시험(GPT 새 채팅에서 화면 판이 바뀌는지) — 기능 변화 없음

@@ -1181,3 +1181,5 @@ export async function serve(req, res) {
   if (u.pathname === "/sim/call" && req.method === "POST") { const { name, arguments: a } = JSON.parse((await body(req)) || "{}"); return json(await callTool(name, a)); }
   json({ error: "없는 주소" }, 404);
 }
+
+// 12/4 업데이트 퍼짐 시험(GPT 새 채팅에서 판 정보가 바뀌는지) — 기능 변화 없음
