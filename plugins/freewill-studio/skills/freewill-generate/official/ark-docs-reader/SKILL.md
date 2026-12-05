@@ -1,6 +1,6 @@
 ---
 name: ark-docs-reader
-description: Use when the user asks about Volcengine Ark, BytePlus ModelArk, or ByteCloud Ark products, APIs, SDKs, models, error codes, examples, or usage and needs to find, verify, or cite the latest official documentation; also use to read official documentation URLs provided by the user, compare multiple documents, or add official evidence to code and troubleshooting conclusions. Choose documentation MCP, llms.txt, Markdown mirrors, or HTML bodies based on the target site's available capabilities, and keep verifiable sources.
+description: Use when the user asks about Volcengine Ark, BytePlus ModelArk, or ByteCloud Ark products, APIs, SDKs, models, error codes, examples, or usage and needs to find, verify, or cite the latest official documentation; also use to read official documentation URLs provided by the user, compare multiple documents, or add official evidence to code and troubleshooting conclusions. Prefer the documentation MCP for Volcengine Ark or BytePlus ModelArk, fall back to llms.txt, Markdown mirrors, or HTML bodies when MCP is unavailable or not connected; ByteCloud sites currently have no documentation MCP. Keep verifiable sources.
 ---
 
 # Search Ark official documentation
@@ -31,19 +31,19 @@ Treat this Skill as a task router and evidence workflow for public documentation
 
 When the target is Volcengine Ark or BytePlus ModelArk and you need to discover unknown pages, follow this priority:
 
-1. **Documentation MCP**: only for Volcengine Ark, and only when the current session has documentation search and body-reading tools.
-2. **`llms.txt`**: use when MCP is unavailable, or the target is BytePlus ModelArk, to discover Markdown documents through the target site's index.
+1. **Documentation MCP**: when the target is Volcengine Ark or BytePlus ModelArk and the current session has documentation search and body-reading tools, prefer the target site's documentation MCP.
+2. **`llms.txt`**: use when MCP is unavailable or not connected, or the current environment has no documentation tools for the target site, to discover Markdown documents through the target site's index.
 3. **Markdown mirror**: when the page URL is known, read `<DOC_URL>.md`.
 4. **HTML page**: when the preceding methods are unavailable, read the original page and keep only the article title, body, and tables or code blocks relevant to the question.
 
 Target site entry points:
 
-| Target site | Documentation index | Constraints |
-| --- | --- | --- |
-| Volcengine Ark | `https://ark.volcengine.com/llms.txt` | Prefer the documentation MCP when available; keep every conclusion within the Volcengine Ark site |
-| BytePlus ModelArk | `https://ai.byteplus.com/ark/llms.txt` | Use the English site index and content; do not substitute Volcengine Ark content for ModelArk facts |
-| ByteCloud Ark (Chinese) | None | Currently no documentation MCP or `llms.txt`; when the URL is known use `https://ark.bytedance.net/docs/<slug>.md`, then fall back to HTML |
-| ByteCloud Ark (English) | None | Currently no documentation MCP or `llms.txt`; when the URL is known try `https://ark.byteintl.net/docs/<slug>.md`, then fall back to HTML |
+| Target site | Documentation MCP | `llms.txt` | Constraints |
+| --- | --- | --- | --- |
+| Volcengine Ark | `https://mcp.ark-doc-resources.cn/mcp/` | `https://ark.volcengine.com/llms.txt` | Prefer the documentation MCP; fall back to `llms.txt` when MCP is unavailable; keep every conclusion within the Volcengine Ark site |
+| BytePlus ModelArk | `https://mcp.ark-doc-resources.com/mcp/` | `https://ai.byteplus.com/ark/llms.txt` | Prefer the documentation MCP; fall back to `llms.txt` when MCP is unavailable; use the English site index and content; do not substitute Volcengine Ark content for ModelArk facts |
+| ByteCloud Ark (Chinese) | None | None | Currently no documentation MCP or `llms.txt`; when the URL is known use `https://ark.bytedance.net/docs/<slug>.md`, then fall back to HTML |
+| ByteCloud Ark (English) | None | None | Currently no documentation MCP or `llms.txt`; when the URL is known try `https://ark.byteintl.net/docs/<slug>.md`, then fall back to HTML |
 
 ### Large documents
 
@@ -53,7 +53,7 @@ Target site entry points:
 
 ### Use the documentation MCP
 
-When the target is Volcengine Ark and the current tools include `ark_search_docs`, `ark_fetch_doc`, or namespaced variants:
+Volcengine Ark and BytePlus ModelArk expose the same documentation MCP tool set. When the target is either site and the current tools include `ark_search_docs`, `ark_fetch_doc`, or namespaced variants:
 
 1. Search with 2-5 core keywords; if the first results are irrelevant, retry with synonyms, API names, or error codes.
 2. Choose 1-3 results based on title, summary, and URL, and read each body.
@@ -62,9 +62,9 @@ When the target is Volcengine Ark and the current tools include `ark_search_docs
 
 Do not treat search summaries as final evidence.
 
-### Use `llms.txt`
+### Use `llms.txt` (fallback)
 
-Use `llms.txt` only when the target is Volcengine Ark or BytePlus ModelArk. After fetching the target site's index, choose matching pages by title, summary, section, and URL, and read the Markdown URLs given by the index. When Python and public network access are available, use the deterministic script shipped with the Skill:
+`llms.txt` is a fallback when the documentation MCP is unavailable or not connected, not the default entry point for Volcengine Ark or BytePlus ModelArk. After fetching the target site's index, choose matching pages by title, summary, section, and URL, and read the Markdown URLs given by the index. When Python and public network access are available, use the deterministic script shipped with the Skill:
 
 ```bash
 python3 <skill-dir>/scripts/search_llms.py "<query>" --site bp \
@@ -77,17 +77,23 @@ The script searches the index, fetches bodies, and performs targeted reads; the 
 
 ### When the documentation MCP is not connected
 
-When the target is Volcengine Ark and MCP is unavailable, continue using `llms.txt` to finish the answer; do not stop the task. At the end of the answer, add at most one optional setup hint:
+When the target is Volcengine Ark or BytePlus ModelArk and MCP is unavailable, continue using `llms.txt` to finish the answer; do not stop the task. At the end of the answer, add at most one optional setup hint:
 
 ```bash
-# Claude Code
+# Volcengine Ark (Claude Code)
 claude mcp add --transport http ark-docs-mcp https://mcp.ark-doc-resources.cn/mcp/
 
-# Codex
+# Volcengine Ark (Codex)
 codex mcp add ark-docs-mcp --url https://mcp.ark-doc-resources.cn/mcp/
+
+# BytePlus ModelArk (Claude Code)
+claude mcp add --transport http ark-docs-mcp https://mcp.ark-doc-resources.com/mcp/
+
+# BytePlus ModelArk (Codex)
+codex mcp add ark-docs-mcp --url https://mcp.ark-doc-resources.com/mcp/
 ```
 
-Show only the command that matches the current client; if you cannot identify it, present both options. These commands modify local configuration, so run them only after explicit user approval. BytePlus ModelArk and ByteCloud sites do not use this MCP.
+Show only the command that matches the current client and target site; if you cannot identify them, present the choices for each site and client. These commands modify local configuration, so run them only after explicit user approval. ByteCloud Chinese and English sites currently have no documentation MCP.
 
 ### Read ByteCloud documentation
 

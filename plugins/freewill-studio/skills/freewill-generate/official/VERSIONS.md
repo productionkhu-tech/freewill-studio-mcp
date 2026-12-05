@@ -12,14 +12,14 @@
 | `seedance-2-0` | `official:sd2-pe` | BytePlus 공식 스킬 | 전체 | — | #301a03be · 2026-10-02 |
 | `gemini-omni` | `official:gemini-omni-flash-api` | Google 공식 스킬 | "Prompting Gemini Omni Flash" 이하 | SDK·스크립트·업로드·의존성 | #a2991071 · 2026-11-06 |
 | `gpt-image` | `official:gpt-image` | OpenAI 공식 문서(원문에서 바로) | 맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만 | 코드 예시(SDK) | #40075132 · 2026-12-01 |
-| `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도) | — | #f226f6f2 · 2026-11-25 |
-| `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #1332d187 · 2026-12-04 |
+| `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도) | — | #1f7706d5 · 2026-12-05 |
+| `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #632c5e4f · 2026-12-05 |
 | `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 전체 — 만들기·편집 템플릿과 예시 프롬프트, Best practices, Limitations | — | #0303b6d3 · 2026-12-03 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #c0cca84a · 2026-12-03 |
 
 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 모델이면 쓴다:
 
-- `official:ark-docs-reader` (BytePlus) — #0a64ffbb · 2026-11-03
+- `official:ark-docs-reader` (BytePlus) — #e0b68cef · 2026-12-05
 - `official:seed-audio-1-5-pe` (BytePlus) — 0.0.1 · 2026-11-18
 
 **커뮤니티 참고 가이드(MIT)** — 모델 회사 공식이 아니다. 사내 쓰는 법(`seedance-prompting`)·공식 가이드를 보충하는 작성법·어휘로 쓰고,

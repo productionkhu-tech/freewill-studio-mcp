@@ -28,7 +28,7 @@ ANCHOR_ONLY_RE = re.compile(
     r"^\s*<span\s+id\s*=\s*[\"'][^\"']*[\"']\s*>\s*</span>\s*$",
     re.IGNORECASE,
 )
-USER_AGENT = "ark-docs-reader/0.1.6"
+USER_AGENT = "ark-docs-reader/0.1.7"
 SUMMARY_LIMIT = 120
 DEFAULT_MAX_CHARS = 4000
 OUT_DIR_NAME = "ark-docs-reader"

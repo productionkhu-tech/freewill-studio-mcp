@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-03T05:18:53Z",
+  "updated": "2026-12-05T07:44:16Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -191,70 +191,6 @@
       "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
       "source": "openai"
     },
-    "dreamina-seedance-2-5-260628": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.103,
-        "720p": 0.231,
-        "1080p": 0.569,
-        "4k": 0.914
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
-      "source": "byteplus"
-    },
-    "dreamina-seedance-2-5-flash-261115": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.07,
-        "720p": 0.15
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
-      "source": "byteplus"
-    },
-    "dreamina-seedance-2-0-260128": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.07,
-        "720p": 0.15,
-        "1080p": 0.37,
-        "4k": 0.78
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
-      "source": "byteplus"
-    },
-    "dreamina-seedance-2-0-fast-260128": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.06,
-        "720p": 0.12
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
-      "source": "byteplus"
-    },
-    "dreamina-seedance-2-0-mini-260615": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.04,
-        "720p": 0.08
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준",
-      "source": "byteplus"
-    },
     "gemini-omni-1.2-flash": {
       "vendor": "Google",
       "kind": "video",
@@ -271,5 +207,11 @@
       "source": "google"
     }
   },
-  "missing": []
+  "missing": [
+    "dreamina-seedance-2-5-260628",
+    "dreamina-seedance-2-5-flash-261115",
+    "dreamina-seedance-2-0-260128",
+    "dreamina-seedance-2-0-fast-260128",
+    "dreamina-seedance-2-0-mini-260615"
+  ]
 }

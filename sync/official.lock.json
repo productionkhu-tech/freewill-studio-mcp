@@ -159,10 +159,10 @@
         "seedream"
       ],
       "version": null,
-      "hash": "f226f6f286b6d7d2195b828c0fef8bb4140ef575ea42d119465f9c4b5a918646",
+      "hash": "1f7706d59771939f3f8461ccc1b28937ddd60b0b22fd693fa54dad4d37b0469e",
       "digest": null,
-      "appliedAt": "2026-11-25",
-      "chars": 12560,
+      "appliedAt": "2026-12-05",
+      "chars": 12850,
       "files": []
     },
     "gpt-image": {
@@ -551,9 +551,9 @@
       "models": [],
       "families": [],
       "version": null,
-      "hash": "0a64ffbb2104cf6997b01738d27d010d9de9c4cae92cd034e48bce36a774e3fd",
-      "digest": "sha256:6a40e81066ec5fa210c68617ae370708f76248399922f81d0242a118900962a8",
-      "appliedAt": "2026-11-03",
+      "hash": "e0b68cef1db1b18ba262286cd11e0b9ed87a007d40c8070a1c3be0f909e9f12e",
+      "digest": "sha256:96e3366280a4c400cb0240020bd0fd7b26d98f52c4db0cf9c0056ae2651b146e",
+      "appliedAt": "2026-12-05",
       "files": [
         "SKILL.md"
       ]
@@ -569,10 +569,10 @@
         "seedream-5-5"
       ],
       "version": null,
-      "hash": "1332d187aac07e935fe0e6ae07e9b7809b1123ccaf5eddf228648e73473de0f1",
+      "hash": "632c5e4f9052830d0999c9dea908eba95a1024616bcb097a558f1889847c6e4a",
       "digest": null,
-      "appliedAt": "2026-12-04",
-      "chars": 11455,
+      "appliedAt": "2026-12-05",
+      "chars": 11592,
       "files": []
     },
     "seed-audio-1-5-pe": {
@@ -733,5 +733,6 @@
     "seedream-5-0-pro-editing-guide",
     "seedream-5-5",
     "use-seedance-plugin"
-  ]
+  ],
+  "pricingMissing": "dreamina-seedance-2-5-260628,dreamina-seedance-2-5-flash-261115,dreamina-seedance-2-0-260128,dreamina-seedance-2-0-fast-260128,dreamina-seedance-2-0-mini-260615"
 }

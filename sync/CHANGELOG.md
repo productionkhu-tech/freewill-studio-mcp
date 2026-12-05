@@ -2,6 +2,13 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-05
+
+- **ark-docs-reader** (BytePlus) #0a64ffbb → #e0b68cef · 파일 3개, +25 −19줄
+- **seedream** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #f226f6f2 → #1f7706d5 · 12850자
+- **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #1332d187 → #632c5e4f · 11592자
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 15개, 못 찾음 5)
+
 ## 2026-12-04
 
 - **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #ab702162 → #1332d187 · 11455자
