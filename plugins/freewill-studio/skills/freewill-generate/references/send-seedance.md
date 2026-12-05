@@ -6,7 +6,7 @@
 > 보내기(`--watch`) 자리는 `freewill_send(app: "seedance", jobs)` — jobs 내용 · 칸 · 확인 카드 · 표 승인은 그대로, 파일 대신 내용을 넘긴다. 보드가 같이 뜬다.
 > 읽기 · 앱 기능 명령도 도구로: `--manual` → `freewill_seedance("manual")`, `--do <명령> <인자>` → `freewill_seedance(command, args)`(인자는 JSON 그대로 — @파일 필요 없음),
 > `--choices` → `freewill_billing("seedance", "list")`. **💰 본편 `card.final` 은 `freewill_final(draft, billing, resolution?)`** — 보드에 '본편 만드는 중' → 끝나면 `--save-final` 과 같은 자리(04_video_final)에
-> 같은 번호로 놓인다(뒤에서 기다렸다 받음, → `freewill_wait`). 💰 `card.regenerate` 는 `freewill_seedance` 에 billing. 보드가 있는 PC 에선 이 둘을 명령줄로 직접 못 한다(`--no-board` 는 도구가 없을 때만).
+> 같은 번호로 놓인다(뒤에서 기다렸다 받음, → `freewill_wait`). 💰 `card.regenerate` 는 `freewill_seedance` 에 billing. 보드가 있는 PC 에선 이 둘을 명령줄로 직접 못 한다(도구가 대화에 없으면 사용자에게 새 채팅에서 다시 — 스크립트가 할 말을 준다).
 
 **시댄스** (앱 26.10.304 이상)
 

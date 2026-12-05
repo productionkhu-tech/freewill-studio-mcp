@@ -44,7 +44,7 @@
 //   node send-to-nanobanana.mjs --set-billing --tab "K" --team "팀 이름" --project "프로젝트 이름"
 //                                                    (새 앱, 사용자가 대화에서 고른 값만) K 탭 과금을 넣는다 — 명단 이름 그대로만 받고, 화면 탭은 안 바뀐다.
 //                                                    이미 다른 과금이 골라진 탭은 사용자가 바꾸라고 했을 때만 --change
-//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 도구(freewill_send) 없이 직접 보낼 때만. 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
+//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 서버를 켤 수 없을 때(설치가 깨짐) 사용자가 그래도 보내라고 했을 때만(12/5). 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
 //   진행을 JSON 줄로 덧붙이고(보드용), FREEWILL_FROM_BOARD=1 은 보드가 이 스크립트를 돌릴 때 붙인다(보드 안내 멈춤을 건너뜀)
 //
 // jobs.json:
@@ -147,12 +147,34 @@ const jobStatus = (name, state, { files, reason } = {}) => {
   status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}) });
 };
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
-// 채팅 안 보드가 있는 윈도 PC 에서는 직접 보내지 않는다 — 보드가 보내야 결과가 보드에 뜬다
+// 채팅 안 보드가 있는 윈도 PC 에서는 보드 없이 생성하지 않는다 — 보드가 보내야 결과가 보드에 뜬다.
+// 12/5 사용자 "무조건 떠야 하는데" — 다른 PC 에서 보드 서버가 꺼져 GPT 대화에 보드 도구가 안 붙자, 옛 안내("도구가 없으면 --no-board")대로
+// 보드 없이 보냈다. 이제: 보드 서버가 켜져 있으면 --no-board 도 안 통하고 "새 채팅에서 다시"로 멈춘다. 꺼져 있으면 아무것도 안 보내고
+// 에이전트에게 켜는 명령(로그인 때 켜는 시작프로그램)과 할 말을 준다 — 이 스크립트는 다른 프로그램을 실행하지 않는다(커넥터 스크립트 검사).
+// --no-board 는 보드 서버가 꺼져 있고 켤 수도 없는데 사용자가 그래도 보내라고 했을 때만 통한다.
+const BOARD_ASK = "사용자에게 \"결과가 보드에 뜨도록 새 채팅에서 같은 요청을 한 번 더 해 주세요\"라고만 말하고 멈춘다(GPT 는 새 채팅에도 보드가 안 붙으면 트레이에서 앱을 껐다 켠 뒤). " +
+  "보드 없이 보내지 않는다 — --no-board 는 보드 서버가 켜져 있으면 안 통한다.";
 const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
-  "이 대화에 freewill_send 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board 를 붙여 보낸다.";
-function boardGuard() {
-  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1" || flag("--no-board")) return;
-  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(BOARD_STOP);
+  "이 대화에 freewill_send 도구가 없으면(보드가 이 대화에 안 붙음) " + BOARD_ASK;
+const boardVbs = () => path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs");
+const boardDown = () => {
+  const vbs = boardVbs();
+  return "이 PC 의 보드 서버가 꺼져 있다(그래서 이 대화엔 보드 도구가 안 붙었다) — 아무것도 안 보냈다. " +
+    (fs.existsSync(vbs) ? `보드 서버를 다시 켠다(로그인 때 켜는 것과 같음): wscript "${vbs}" — 켠 뒤 ` : "보드 서버를 켜는 시작프로그램이 없다 — 보드 설치를 다시 한다(freewill_script(\"install-board\")). 그 뒤 ") +
+    BOARD_ASK + " 켤 수 없고 사용자가 보드 없이 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
+};
+async function boardUp(home) {   // 보드 서버가 듣고 있나 — 어떤 답이든 오면 켜짐(열쇠 없는 주소는 404)
+  let port = 47961; try { port = Number(JSON.parse(fs.readFileSync(path.join(home, "board", "daemon.json"), "utf8")).port) || port; } catch {}
+  const u = new URL("http://127.0.0.1:47961/"); u.port = String(port);
+  try { await fetch(u, { signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
+}
+async function boardGuard(msg = BOARD_STOP) {
+  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1") return;
+  const home = path.join(os.homedir(), ".freewill-studio");
+  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) return;
+  if (await boardUp(home)) fail(msg);   // 보드 서버가 도는데 보드 도구를 안 씀(대화에 안 붙음 · 명령으로 우회) — --no-board 도 안 통함
+  if (flag("--no-board")) return log("(보드 서버가 꺼져 있고 사용자가 보드 없이 보내라고 함 — 끝나면 보드 서버를 다시 켜자고 알린다)");
+  fail(boardDown());
 }
 
 // 보낸 기록(사용자 11/2 "나노바나나도 똑같이") — 끊긴 대화가 같은 명령을 다시 돌리거나 앱을 다시 켜도 같은 그림을 또 만들지 않게
@@ -790,7 +812,7 @@ async function setBilling() {
 }
 
 async function main() {
-  if (!(DRY || CREATE_TAB !== null || CHOICES || SET_BILLING)) boardGuard();   // 진짜 보내기일 때만(점검 · 설정 모드는 통과)
+  if (!(DRY || CREATE_TAB !== null || CHOICES || SET_BILLING)) await boardGuard();   // 진짜 보내기일 때만(점검 · 설정 모드는 통과)
   if (CREATE_TAB !== null) return createTab(String(CREATE_TAB || "").trim());
   if (CHOICES) return showChoices();
   if (SET_BILLING) return setBilling();

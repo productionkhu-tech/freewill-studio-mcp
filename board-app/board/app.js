@@ -194,7 +194,12 @@ async function firstData() {
 }
 function adopt(d) { DATA = d; T = d.takes; byCut = {}; for (const t of T) (byCut[t.scene] ??= {}, byCut[t.scene][t.cut] ??= []).push(t); }
 // freewill_send 가 보내지 못했으면(표 승인 · 과금 · 설명서 바뀜 등) 머리줄 아래에 까닭 한 줄 — 에이전트가 고쳐 다시 보내면 새 보드가 뜬다
-const sendStop = () => { const s = window.__tr?.structuredContent?.send; if (!s?.failed) return ""; const why = String(s.stop || "").split("\n").map((l) => l.trim()).filter(Boolean)[0] || "까닭은 채팅에";
+// 12/5 — 표 승인으로 멈춘 것은 에이전트가 바로 승인받고 다시 보낸다: 에이전트용 지시문 대신 사람 말로. 그리고 이 보드가 저절로 새로 고쳐지지 못하는데(Claude —
+// 'IPC not available') 만드는 중 · 승인 중 카드가 있으면 굳은 보드라고 알린다(다 되면 에이전트가 결과 보드를 아래에 새로 띄움)
+const frozenNote = () => (diag.toolPoll === false && MEDIA === "C" && T.some((t) => t.state === "running")
+  ? `<div class="toast" role="status">이 보드는 저절로 안 바뀌어요 — 다 되면 아래에 <b>결과 보드</b>가 새로 떠요</div>` : "");
+const sendStop = () => { const s = window.__tr?.structuredContent?.send; if (!s?.failed) return frozenNote();
+  if (window.__tr?.structuredContent?.recovery?.tool === "freewill_ticket") return `<div class="toast send-stop" role="status"><b>사용 승인 받는 중</b> — 에이전트가 승인받고 곧 다시 보내요</div>`; const why = String(s.stop || "").split("\n").map((l) => l.trim()).filter(Boolean)[0] || "까닭은 채팅에";
   return `<div class="toast send-stop" role="status"><b style="color:var(--err)">보내지 못했어요</b> — ${esc(why.slice(0, 160))}</div>`; };
 // 카드 · 크게 보기 · 미리보기 줄은 모두 16:9 틀에 그림 전체(contain, 안 자름) — 사용자 12/3 "비율이 다양하고 커스텀이 많으니 16:9 기준으로 다".
 // (작업 비율대로 칸을 바꾸던 것은 뺌. 예전 21:9 고정은 시댄스 시네마 영상 기준으로 처음 잡았던 값)
@@ -237,9 +242,10 @@ const toolPoll = () => MEDIA === "C" && diag.toolPoll !== false && Bridge.inFram
 async function toolData(all = false) {   // all: 그림을 다 다시 받는다(길을 옮겼을 때 — 가진 것도 옛 주소라)
   const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: all ? [] : T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
   let r;
+  const frozen = () => { if (T.some((t) => t.state === "running")) render({ keepMedia: true }); };   // 굳은 보드 알림을 보이게
   try { r = await Bridge.request("tools/call", { name: "board_data", arguments: args }, 20000); }
-  catch (e) { diag.toolPoll = false; logEv("새로 확인 막힘", String(e.message || e).slice(0, 120)); return STOP; }
-  if (r?.isError) { diag.toolPoll = false; logEv("새로 확인 막힘", JSON.stringify(r.content || r).slice(0, 160)); return STOP; }
+  catch (e) { diag.toolPoll = false; logEv("새로 확인 막힘", String(e.message || e).slice(0, 120)); frozen(); return STOP; }
+  if (r?.isError) { diag.toolPoll = false; logEv("새로 확인 막힘", JSON.stringify(r.content || r).slice(0, 160)); frozen(); return STOP; }
   if (r?.structuredContent?.stale) { logEv("새로 확인 멈춤", r.structuredContent.round ? `이 판 뒤에 반영됨(${r.structuredContent.round}회차) — 이 보드는 이대로` : "다른 작업 보드가 새로 뜸"); return STOP; }
   diag.toolPoll = true;
   const m = r?._meta || {}; Object.assign(THUMBS, m["freewill/thumbs"] || {}); Object.assign(PREVIEWS, m["freewill/previews"] || {});
@@ -846,6 +852,19 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
+// ---------- 진행 카드(12/5) — 보내기 · 본편의 화면. 결과 보드는 다 끝난 뒤 한 번만 뜬다(사용자 "여러 작업 걸었는데 보드가 여러 개") ----------
+// 이 카드는 그 순간 모습 그대로다(Claude 는 화면이 스스로 새로 고칠 수 없음) — 그래서 '결과는 아래 보드 하나로'를 늘 같이 적는다
+function sendCardHtml(c) {
+  const app = c.app === "seedance" ? "시댄스" : "나노바나나", what = c.kind === "final" ? "본편 올림" : `${app}로 보냄`;
+  const n = c.total || 0, run = Math.max(0, n - (c.done || 0) - (c.failed || 0));
+  const line = c.approval ? `<b>사용 승인 받는 중</b> — 에이전트가 승인받고 곧 다시 보내요`
+    : c.why ? `<b style="color:var(--err)">보내지 못했어요</b> — ${esc(c.why)}`
+    : c.finished ? `<b style="color:var(--ok)">다 됨</b> — ${n}개${c.failed ? ` 중 실패 ${c.failed}` : ""}`
+    : `<b>만드는 중</b> — ${n}개${c.done ? ` · 다 됨 ${c.done}` : ""}${c.failed ? ` · 실패 ${c.failed}` : ""}${run && (c.done || c.failed) ? ` · 남음 ${run}` : ""}`;
+  const foot = c.why && !c.approval ? "까닭을 고쳐 다시 보내면 결과는 아래 보드 하나로 모아 보여 드려요" : c.finished ? "결과는 아래 보드에서 봐요" : "다 끝나면 결과는 아래 보드 하나로 모아 보여 드려요";
+  return `<div class="sendcard" role="status"><div class="sc-hd"><b>${what}</b>${c.title ? `<span class="sc-sub">${esc(c.title)}</span>` : ""}</div>` +
+    `<div class="sc-line">${line}</div><div class="sc-foot">${foot}</div></div>`;
+}
 // ---------- 크기 알림 · 시작 ----------
 new ResizeObserver(() => notifySize()).observe(document.getElementById("app"));   // 보드 내용 높이 — 문서 높이는 틀이 커지면 같이 커져 다시 줄지 않았음(빈 여백)
 function onToolResult(p) {
@@ -862,6 +881,8 @@ Bridge.on("ui/resource-teardown", () => ({}));
       diag.host = `${h?.hostInfo?.name || "?"} ${h?.hostInfo?.version || ""}`.trim(); diag.caps = h?.hostCapabilities || {};
       HOSTCTX = h?.hostContext || null; if (h?.hostContext?.displayMode) st.display = h.hostContext.displayMode;
       if (window.__tr) onToolResult(window.__tr);
+      const card = window.__tr?.structuredContent?.sendCard;
+      if (card) { document.getElementById("app").innerHTML = sendCardHtml(card); logEv("진행 카드", `${card.kind} ${card.total || 0}개`); setTimeout(notifySize, 0); return; }   // 보드 안 그림 · 새로 확인 안 함
   } else if (/^https?:\/\/127\.0\.0\.1/.test(location.origin)) { SERVER = location.href.replace(/\/board\.html.*$/, "").replace(/\/$/, ""); }   // /k/<열쇠> 까지(12/3 — 브라우저에서 혼자 열 때, 없으면 404)
   // 실려 온 데이터(META)가 있으면 바로 그린다 — 다른 길(리소스 · 직접)은 뒤에서 시험하고 되면 올라탄다
   if (Bridge.inFrame) for (let i = 0; i < 20 && !META; i++) await new Promise((r) => setTimeout(r, 100));

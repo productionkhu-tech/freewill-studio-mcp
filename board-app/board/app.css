@@ -92,6 +92,11 @@ html.lock,html.lock body{overflow:hidden}
 .fine{margin-top:10px;display:flex;justify-content:flex-end;gap:14px;font-size:11px;color:var(--font-06)} .fine .lnk{font-size:11px;color:var(--font-06)}
 .help{margin-top:6px;font-size:11px;line-height:17px;color:var(--font-06)}
 .loading{padding:32px 16px;text-align:center;color:var(--font-05);font-size:13px}
+/* 진행 카드(12/5) — 보내기 · 본편 화면. 결과 보드는 다 끝난 뒤 한 번만 뜬다 */
+.sendcard{padding:14px 16px;display:grid;gap:6px;font-size:13px;line-height:20px;color:var(--font-03)}
+.sendcard .sc-hd{display:flex;align-items:baseline;gap:8px;min-width:0} .sendcard .sc-hd b{color:var(--font-01);font-size:14px;flex:none}
+.sendcard .sc-sub{color:var(--font-06);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.sendcard .sc-line b{color:var(--font-02)} .sendcard .sc-foot{color:var(--font-05);font-size:12px}
 @media (max-width:640px){.detail{grid-template-columns:1fr}}
 
 /* 크게 보기(힉스필드 큰 미리보기 방식) — 보드 위에 덮어 열림, 고정 크기, 넘겨도 크기 · 자리 안 변함 */

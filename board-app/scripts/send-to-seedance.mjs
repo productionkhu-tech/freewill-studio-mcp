@@ -45,7 +45,7 @@
 //                                                   과금 목록. 명령 목록은 설명서에. 결과는 JSON 으로 출력한다.
 //                                                   설명서 버전은 --manual 로 읽을 때 기억해 둔 것을 쓴다.
 //   node send-to-seedance.mjs --choices             사이드바 프로젝트 명단 · 지금 과금과 묻는 법 — 사용자에게 줄 선택지. 아무것도 안 바꾼다
-//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 도구(freewill_send) 없이 직접 보낼 때만. 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
+//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 서버를 켤 수 없을 때(설치가 깨짐) 사용자가 그래도 보내라고 했을 때만(12/5). 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
 //   진행을 JSON 줄로 덧붙이고(보드용), FREEWILL_FROM_BOARD=1 은 보드가 이 스크립트를 돌릴 때 붙인다(보드 안내 멈춤을 건너뜀)
 //
 // jobs.json:
@@ -122,14 +122,36 @@ const jobStatus = (name, state, { files, reason } = {}) => {
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
 const PLACED = new Map();   // 작업 이름 → 놓은 · 옮긴 파일(절대 경로)
 const placedAdd = (name, f) => PLACED.set(name, [...(PLACED.get(name) || []), path.resolve(f)]);
-// 채팅 안 보드가 있는 윈도 PC 에서는 직접 보내지 않는다 — 보드가 보내야 결과가 보드에 뜬다
+// 채팅 안 보드가 있는 윈도 PC 에서는 보드 없이 생성하지 않는다 — 보드가 보내야 결과가 보드에 뜬다.
+// 12/5 사용자 "무조건 떠야 하는데" — 다른 PC 에서 보드 서버가 꺼져 GPT 대화에 보드 도구가 안 붙자, 옛 안내("도구가 없으면 --no-board")대로
+// 보드 없이 보냈다. 이제: 보드 서버가 켜져 있으면 --no-board 도 안 통하고 "새 채팅에서 다시"로 멈춘다. 꺼져 있으면 아무것도 안 보내고
+// 에이전트에게 켜는 명령(로그인 때 켜는 시작프로그램)과 할 말을 준다 — 이 스크립트는 다른 프로그램을 실행하지 않는다(커넥터 스크립트 검사).
+// --no-board 는 보드 서버가 꺼져 있고 켤 수도 없는데 사용자가 그래도 보내라고 했을 때만 통한다. (send-to-nanobanana.mjs 와 같은 코드)
+const BOARD_ASK = "사용자에게 \"결과가 보드에 뜨도록 새 채팅에서 같은 요청을 한 번 더 해 주세요\"라고만 말하고 멈춘다(GPT 는 새 채팅에도 보드가 안 붙으면 트레이에서 앱을 껐다 켠 뒤). " +
+  "보드 없이 보내지 않는다 — --no-board 는 보드 서버가 켜져 있으면 안 통한다.";
 const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
-  "이 대화에 freewill_send 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board 를 붙여 보낸다.";
+  "이 대화에 freewill_send 도구가 없으면(보드가 이 대화에 안 붙음) " + BOARD_ASK;
 const BOARD_STOP_DO = "이 PC 엔 채팅 안 보드가 있어요 — 본편은 보드 도구 freewill_final(보드에 '본편 만드는 중' → 받으면 04_video_final 에 놓임), " +
-  "재생성은 freewill_seedance(command \"card.regenerate\") 로 한다. 이 대화에 그 도구가 없을 때만(보드를 방금 깔아 새 대화 · 앱 재시작 전) 같은 명령 끝에 --no-board.";
-function boardGuard(msg = BOARD_STOP) {
-  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1" || flag("--no-board")) return;
-  if (fs.existsSync(path.join(os.homedir(), ".freewill-studio", "board-app", "board", "server.mjs"))) fail(msg);
+  "재생성은 freewill_seedance(command \"card.regenerate\") 로 한다. 이 대화에 그 도구가 없으면 " + BOARD_ASK;
+const boardVbs = () => path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs");
+const boardDown = () => {
+  const vbs = boardVbs();
+  return "이 PC 의 보드 서버가 꺼져 있다(그래서 이 대화엔 보드 도구가 안 붙었다) — 아무것도 안 보냈다. " +
+    (fs.existsSync(vbs) ? `보드 서버를 다시 켠다(로그인 때 켜는 것과 같음): wscript "${vbs}" — 켠 뒤 ` : "보드 서버를 켜는 시작프로그램이 없다 — 보드 설치를 다시 한다(freewill_script(\"install-board\")). 그 뒤 ") +
+    BOARD_ASK + " 켤 수 없고 사용자가 보드 없이 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
+};
+async function boardUp(home) {   // 보드 서버가 듣고 있나 — 어떤 답이든 오면 켜짐(열쇠 없는 주소는 404)
+  let port = 47961; try { port = Number(JSON.parse(fs.readFileSync(path.join(home, "board", "daemon.json"), "utf8")).port) || port; } catch {}
+  const u = new URL("http://127.0.0.1:47961/"); u.port = String(port);
+  try { await fetch(u, { signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
+}
+async function boardGuard(msg = BOARD_STOP) {
+  if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1") return;
+  const home = path.join(os.homedir(), ".freewill-studio");
+  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) return;
+  if (await boardUp(home)) fail(msg);   // 보드 서버가 도는데 보드 도구를 안 씀(대화에 안 붙음 · 명령으로 우회) — --no-board 도 안 통함
+  if (flag("--no-board")) return log("(보드 서버가 꺼져 있고 사용자가 보드 없이 보내라고 함 — 끝나면 보드 서버를 다시 켜자고 알린다)");
+  fail(boardDown());
 }
 const rememberManual = (version) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ version, at: Date.now() })); } catch {} };
 const rememberedManual = () => { try { return JSON.parse(fs.readFileSync(STATE_FILE, "utf8")).version || null; } catch { return null; } };
@@ -1098,7 +1120,7 @@ async function showChoices() {
 }
 
 async function main() {
-  if (!(DRY || CHOICES || MANUAL || DO || SAVE_FINAL || STATUS)) boardGuard();   // 진짜 보내기일 때만(점검 · 읽기 · --do 는 통과)
+  if (!(DRY || CHOICES || MANUAL || DO || SAVE_FINAL || STATUS)) await boardGuard();   // 진짜 보내기일 때만(점검 · 읽기 · --do 는 통과)
   await notPersonal();   // 개인판이면 사용 기록 · 보낸 기록을 건드리기 전에 멈춘다
   if (CHOICES) return showChoices();
   if (MANUAL) {
@@ -1112,7 +1134,7 @@ async function main() {
   if (DO) {
     const [name, raw] = positional;
     if (!name) fail("--do 뒤에 명령 이름을 주세요 (설명서의 '명령' 목록)");
-    if (COSTLY[name]) boardGuard(BOARD_STOP_DO);   // 💰 본편 · 재생성 — 보드가 있으면 보드 도구로(결과를 보드가 추적)
+    if (COSTLY[name]) await boardGuard(BOARD_STOP_DO);   // 💰 본편 · 재생성 — 보드가 있으면 보드 도구로(결과를 보드가 추적)
     let cargs = {};
     if (raw) { try { cargs = readJsonArg(raw); } catch (e) { fail(`인자 JSON 을 못 읽음 — ${e.message}`); } }
     // "billing" 은 확인 카드에 보여 준 코드 — 앱에 보내지 않고 대조만 한다(키에도 안 넣는다 — 전에 보낸 기록과 맞아야 또 안 나간다)

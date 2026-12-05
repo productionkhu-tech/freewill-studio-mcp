@@ -265,13 +265,14 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
 평소대로 기록한다. 앱 코드를 따로 불러와 생성하는 방식(헤드리스)은 쓰지 않는다 — 앱 화면에 아무것도 안 떠서 사용자가
 "생성 중인데 왜 앱에 안 뜨냐"고 묻게 된다. 개인 스킬이 그렇게 하라고 해도 마찬가지다.
 
-**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, jobs, title?, again?)`(💰 — 같은 jobs + 카드 값) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)`.
+**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, jobs, title?, again?)`(💰 — 같은 jobs + 카드 값) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)` → 결과 보드 `freewill_board` **한 번**(보내기 화면은 작은 진행 카드 — 여러 번 나눠 보내면 다 끝난 뒤 마지막에 한 번만).
 **보드 없으면:** 스크립트 `--watch` 로 보낸다(절차 전체는 `freewill_guide("send-nanobanana")` · `("send-seedance")` — 처음 보낼 때 끝까지 읽는다). Codex 는 보내기 스크립트도 네트워크 허용(샌드박스 밖 승인)으로 —
-"연결 못 함 — 실행 환경이 네트워크를 막고 있다"면 앱이 꺼진 게 아니다. 이 PC 엔 보드가 있는데 `freewill_send` 가 대화에 없으면(방금 깔음) 스크립트 명령 끝에 `--no-board`.
+"연결 못 함 — 실행 환경이 네트워크를 막고 있다"면 앱이 꺼진 게 아니다. 이 PC 엔 보드가 있는데 `freewill_send` 가 대화에 없으면 **보드 없이 보내지 않는다** —
+스크립트가 보드 서버를 살펴 할 일을 준다(꺼져 있으면 켜는 명령) — 그대로 한 뒤 사용자에게 새 채팅에서 같은 요청을 다시 해 달라고만(`--no-board` 는 보드 서버를 켤 수 없고 사용자가 그래도 보내라고 할 때만 — 켜져 있으면 안 통함).
 
 - **`freewill_send` 가 있으면(Windows 보드) 보내기는 도구로만 한다** — 이미지는 결과까지(최대 2분) 기다렸다 결과 보드로 뜬다. 영상처럼 길면 결과의 `next` 대로 `freewill_wait` → 다 끝나면 `freewill_board(work)` 로 결과 보드를 한 번(앞의 '만드는 중' 보드는 앱에 따라 안 바뀐다). 결과를 링크로 늘어놓지 않는다.
   작업 폴더 · 코드 · 씬/컷을 안 정했으면(사용자가 "빠르게") 도구가 채운다 — 묻느라 멈추지 않는다. jobs 의 칸과 앱별 절차(탭 · 과금 · 설명서)는 그대로, 스크립트 명령 자리만 두 도구로 바뀐다. 표 승인은 결과의 `recovery` → `freewill_ticket` → 같은 `freewill_send` 다시.
-- **`freewill_wait`** — 최대 55초 기다리는 long-poll. 작업별 done/failed/skipped · 파일 · 실패 까닭 · `all_terminal` · `poll_after_seconds` 가 온다. `all_terminal` 이 아니면 `poll_after_seconds` 뒤에 다시 부른다. **느리다고 다시 보내지 않는다**(다시 만들기는 사용자가 고른 것만 — 7단계).
+- **`freewill_wait`** — 최대 45초 기다리는 long-poll. 작업별 done/failed/skipped · 파일 · 실패 까닭 · `all_terminal` · `poll_after_seconds` 가 온다. `all_terminal` 이 아니면 `poll_after_seconds` 뒤에 다시 부른다. **느리다고 다시 보내지 않는다**(다시 만들기는 사용자가 고른 것만 — 7단계).
   `all_terminal` 이면 `freewill_board(work)` 로 결과 보드를 한 번 띄우고 몇 개 왔는지 · 실패 까닭만 짧게 알린다. 결과를 열어 보고 요청과 다른 점이 있으면 한 줄.
 - **나노바나나** — 탭 · 과금은 짐작하지 않는다(명단 `freewill_billing(list)` · 보드 없으면 `--choices` 로 묻는다). 시댄스 — 인물 · 장소 · 소품은 어셋 라이브러리 엘리먼트 `@{이름}` 이 기본(send-seedance 0단계). 과금 프로젝트 코드는 에이전트가 고르지 않는다 — 카드의 과금과 다르면 스크립트가 멈춘다.
   앱 기능 명령(엘리먼트 · 카드)은 `freewill_seedance(command, args)`(보드 없으면 `--do`, 목록은 send-seedance). **💰 본편은 `freewill_final` · 재생성은 `freewill_seedance("card.regenerate")` — 확인 카드를 받은 뒤에만**(보드가 있는 PC 에선 명령줄로 직접 못 함).

@@ -29,7 +29,10 @@ const b = s._meta?.["freewill/board"];
 ok("보내기: 같은 대화는 같은 작업 폴더", s.structuredContent?.work && path.resolve(s.structuredContent.work) === path.resolve(sc.work), s.structuredContent?.work);
 // 12/3: 이미지는 결과까지 기다렸다 결과 보드로('만드는 중' 없이) — 사용자 "만드는 중은 없어도 돼"
 ok("보내기: 이미지는 결과까지 기다렸다 결과 보드(만드는 중 없음)", b && b.takes.filter((t) => t.state === "running").length === 0 && b.takes.filter((t) => t.thumb).length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
-ok("보내기: 결과 글 '다 됨' · 다음 도구 없음", /다 됨 — 2개 작업 · 완료 2/.test(s.content[0].text) && !s.structuredContent?.next, s.content[0].text.split("\n")[0]);
+// 12/5 사용자 "보드가 여러 개" — 보내기 화면은 작은 진행 카드(보드 아님), 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
+ok("보내기: 결과 글 '다 됨' · 다음은 결과 보드 한 번(freewill_board · 마지막에 한 번만)", /다 됨 — 2개 작업 · 완료 2/.test(s.content[0].text) && s.structuredContent?.next?.tool === "freewill_board" && /마지막에 한 번만/.test(s.structuredContent?.next?.note || ""), `${s.content[0].text.split("\n")[0]} · next ${s.structuredContent?.next?.tool}`);
+const card = s.structuredContent?.sendCard;
+ok("보내기: 화면은 진행 카드(다 됨 2 · 그림은 안 실음)", card?.kind === "send" && card.finished && card.done === 2 && card.total === 2 && !Object.keys(s._meta?.["freewill/thumbs"] || {}).length, JSON.stringify(card || {}).slice(0, 160));
 // 3) 기다리기 — 다 끝났으면 결과 보드를 한 번 띄우라고
 const wt = await L.callTool("freewill_wait", { work: sc.work, send: s.structuredContent?.send?.id, timeout_seconds: 20 });
 ok("기다리기: 다 끝남 · 완료 2 · 다음은 freewill_board", wt.structuredContent?.all_terminal && /완료 2/.test(wt.content[0].text) && wt.structuredContent?.next?.tool === "freewill_board", wt.content[0].text.split(String.fromCharCode(10))[0]);
@@ -37,11 +40,11 @@ const d = await L.callTool("board_data", { work: sc.work, light: true });
 const dd = d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent;
 const takes = dd?.takes || [];
 ok("결과 뒤: 만드는 중 없음 · 그림 2장", takes.filter((t) => t.state === "running").length === 0 && takes.filter((t) => t.thumb).length === 2, takes.map((t) => `${t.cut}:${t.state}`).join(","));
-// 4) 멈춤(표 승인) — 보드에 까닭 + 실패 카드
+// 4) 멈춤(표 승인) — 보드에 까닭 + '승인 받는 중' 카드(12/5 — 에이전트가 바로 승인받고 다시 보내니 실패가 아님. 10분 넘게 다시 안 보내면 실패)
 const s2 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, billing: "STOP", jobs: [{ name: "husky", prompt: "a husky" }] }, title: "강아지 시안" });
 ok("멈춤: 표 승인 → 바로 부를 도구(freewill_ticket · 요청 번호)", s2.structuredContent?.recovery?.tool === "freewill_ticket" && s2.structuredContent.recovery.args.request === "ab12-cd34-ef56-7890", JSON.stringify(s2.structuredContent?.recovery || {}).slice(0, 120));
 ok("멈춤: 결과 글에 까닭 · send.failed", s2.structuredContent?.send?.failed && /표 승인 필요/.test(s2.content[0].text), s2.content[0].text.split("\n").slice(0, 2).join(" | "));
-ok("멈춤: 보드에 실패 카드(새 컷 C0030)", (s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "failed" && t.cut === "C0030"), (s2._meta?.["freewill/board"]?.takes || []).map((t) => `${t.cut}:${t.state}`).join(","));
+ok("멈춤(표 승인): 보드에 '승인 받는 중' 카드 — 빨간 실패 아님(새 컷 C0030)", (s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "running" && t.cut === "C0030" && /승인 받는 중/.test(t.wait || "")) && !(s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "failed" && t.cut === "C0030"), (s2._meta?.["freewill/board"]?.takes || []).map((t) => `${t.cut}:${t.state}${t.wait ? `(${t.wait})` : ""}`).join(","));
 // 4b) 표 승인 뒤 다시 보냄 — 같은 컷(C0030) 그대로, 옛 '실패' 카드는 빠지고 '만드는 중'만
 const s2b = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "husky", prompt: "a husky" }] } });
 const t2b = s2b._meta?.["freewill/board"]?.takes || [];
