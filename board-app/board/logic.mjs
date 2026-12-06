@@ -1094,8 +1094,8 @@ export async function callTool(name, args = {}) {
     const n = Math.min(20, Math.max(1, Math.round(Number(args.limit) || 8)));
     const when = (ms) => (ms ? new Date(ms).toLocaleString("ko-KR", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "결과 없음");
     const works = list.slice(0, n).map((w) => {
-      const rows = tsvRows(w), cnt = (re) => rows.filter((r) => re.test(String(r["폴더"] || ""))).length, at = resultsAt(w);
-      return { name: path.basename(w), work: w, results: rows.length, images: cnt(/^02_images/), videos: cnt(/^0[34]_video/), last: at ? new Date(at).toISOString() : null, current: !!G.work && path.resolve(G.work) === w };
+      const rows = tsvRows(w), cnt = (re) => rows.filter((r) => re.test(String(r["파일"] || ""))).length, at = resultsAt(w);   // 확장자로 센다 — 에셋(01_assets)도 이미지 · 영상이다(12/6 실물: 인물 시트 163개가 이미지 0 으로 나옴)
+      return { name: path.basename(w), work: w, results: rows.length, images: cnt(/\.(jpe?g|png|webp|gif|bmp|tiff?)$/i), videos: cnt(/\.(mp4|mov|webm|m4v|avi|mkv)$/i), last: at ? new Date(at).toISOString() : null, current: !!G.work && path.resolve(G.work) === w };
     });
     const sc = { works, shown: works.length, total: list.length, next: { tool: "freewill_board", args: { work: "<고른 작업의 work>" }, say: "말한 작업이 분명하면 바로 띄우고, 아니면 이름 · 날짜로 골라 달라고(경로는 보이지 않는다)" } };
     const lines = works.map((w, i) => `${i + 1}. ${w.name} — 결과 ${w.results}개(이미지 ${w.images} · 영상 ${w.videos}) · 마지막 ${when(w.last ? Date.parse(w.last) : 0)}${w.current ? " · 지금 대화의 작업" : ""}`);

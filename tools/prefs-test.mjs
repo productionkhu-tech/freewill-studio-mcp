@@ -54,9 +54,13 @@ ok("영상: 2.5 가 아니면 출력 형식을 안 채움", !jobsOf(v2.structure
 const v3 = await L.callTool("freewill_estimate", { app: "seedance", jobs: { defaults: { model: "dreamina-seedance-2-5-260628", output_format: "mov" }, jobs: [{ name: "jump", prompt: "jumping" }] } });
 ok("영상: 말한 출력 형식은 안 바꿈", jobsOf(v3.structuredContent).defaults.output_format === "mov");
 
-// 지난 작업 찾기가 저장된 둘 자리도 본다
+// 지난 작업 찾기가 저장된 둘 자리도 본다 · 에셋(01_assets)에 든 결과도 이미지 · 영상으로 센다(12/6 실물: 인물 시트 163개가 이미지 0)
+const AW = path.join(ROOTDIR, "에셋 작업"); fs.mkdirSync(path.join(AW, "05_prompts", "review"), { recursive: true });
+fs.writeFileSync(path.join(AW, "05_prompts", "review", "목록.tsv"), "폴더\t파일\t작업\n01_assets/character\tA_sheet.png\tsheet\n01_assets/reference\tB_move.mov\tmove\n02_images/S010/C0010\tC_I001.jpg\tshot\n");
 const wk = await L.callTool("freewill_works", {});
+const aw = (wk.structuredContent?.works || []).find((w) => path.resolve(w.work) === path.resolve(AW));
 ok("지난 작업 찾기: 저장된 둘 자리의 작업도 나옴", (wk.structuredContent?.works || []).some((w) => path.resolve(w.work) === path.resolve(s1.work)), T(wk).split("\n").slice(0, 2).join(" | "));
+ok("지난 작업 찾기: 에셋 폴더 결과도 이미지 · 영상으로 셈(확장자)", aw && aw.results === 3 && aw.images === 2 && aw.videos === 1, aw ? `결과 ${aw.results} · 이미지 ${aw.images} · 영상 ${aw.videos}` : "없음");
 
 // 지우기 — 다시 묻게
 const p2 = await L.callTool("freewill_prefs", { clear: ["workRoot", "videoFormat"] });
