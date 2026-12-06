@@ -44,7 +44,7 @@
 //   node send-to-nanobanana.mjs --set-billing --tab "K" --team "팀 이름" --project "프로젝트 이름"
 //                                                    (새 앱, 사용자가 대화에서 고른 값만) K 탭 과금을 넣는다 — 명단 이름 그대로만 받고, 화면 탭은 안 바뀐다.
 //                                                    이미 다른 과금이 골라진 탭은 사용자가 바꾸라고 했을 때만 --change
-//   (덧붙임) --no-board 는 채팅 안 보드가 깔린 윈도 PC 에서 보드 서버를 켤 수 없을 때(설치가 깨짐) 사용자가 그래도 보내라고 했을 때만(12/5). 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
+//   (덧붙임) --no-board 는 윈도 PC 에서 보드를 깔 수 없거나 보드 서버를 켤 수 없을 때 사용자가 그래도 보내라고 했을 때만(12/5 — 보드가 없으면 깔고 새 채팅에서). 환경 변수 FREEWILL_STATUS_FILE(절대 경로)이 있으면
 //   진행을 JSON 줄로 덧붙이고(보드용), FREEWILL_FROM_BOARD=1 은 보드가 이 스크립트를 돌릴 때 붙인다(보드 안내 멈춤을 건너뜀)
 //
 // jobs.json:
@@ -154,6 +154,10 @@ const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 6
 // --no-board 는 보드 서버가 꺼져 있고 켤 수도 없는데 사용자가 그래도 보내라고 했을 때만 통한다.
 const BOARD_ASK = "사용자에게 \"결과가 보드에 뜨도록 새 채팅에서 같은 요청을 한 번 더 해 주세요\"라고만 말하고 멈춘다(GPT 는 새 채팅에도 보드가 안 붙으면 트레이에서 앱을 껐다 켠 뒤). " +
   "보드 없이 보내지 않는다 — --no-board 는 보드 서버가 켜져 있으면 안 통한다.";
+const BOARD_INSTALL = "이 PC 엔 채팅 안 보드가 아직 없다 — 아무것도 안 보냈다. 결과는 늘 보드로 보여 주니 먼저 보드를 깐다(묻지 않음 — 팀 기본): " +
+  "freewill_script(\"install-board\") 로 받은 설치 스크립트를 그 안내대로 한 번 실행(Node · ffmpeg 가 없으면 알아서 받음 · Codex 는 네트워크 허용으로). " +
+  "깔리면 사용자에게 \"보드를 깔았어요 — Claude 는 새 채팅, GPT 는 트레이에서 앱을 한 번 껐다 켠 뒤 새 채팅에서 같은 요청을 다시 해 주세요(그 대화에서 보드와 함께 만들어요)\"라고만. " +
+  "설치가 안 되고 사용자가 보드 없이 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
 const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
   "이 대화에 freewill_send 도구가 없으면(보드가 이 대화에 안 붙음) " + BOARD_ASK;
 const boardVbs = () => path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs");
@@ -171,7 +175,10 @@ async function boardUp(home) {   // 보드 서버가 듣고 있나 — 어떤 �
 async function boardGuard(msg = BOARD_STOP) {
   if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1") return;
   const home = path.join(os.homedir(), ".freewill-studio");
-  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) return;
+  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) {   // 보드가 아직 없음 — 깔고 새 채팅에서 보드와 함께(12/5)
+    if (flag("--no-board")) return log("(보드를 깔 수 없어 사용자가 허락한 대로 보드 없이 보냄 — 끝나면 보드 설치를 다시 하자고 알린다)");
+    fail(BOARD_INSTALL);
+  }
   if (await boardUp(home)) fail(msg);   // 보드 서버가 도는데 보드 도구를 안 씀(대화에 안 붙음 · 명령으로 우회) — --no-board 도 안 통함
   if (flag("--no-board")) return log("(보드 서버가 꺼져 있고 사용자가 보드 없이 보내라고 함 — 끝나면 보드 서버를 다시 켜자고 알린다)");
   fail(boardDown());
