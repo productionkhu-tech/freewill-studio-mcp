@@ -197,8 +197,9 @@ export const INSTRUCTIONS = [
   "5) 보드는 스스로 채팅에 글을 보내지 않는다. 사용자가 보드에서 고르기만 하고 다음 일을 시키면, 짐작하지 말고 '채팅으로 보내기'를 먼저 눌러 달라고 한다.",
   "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 보드 결과의 page 주소를 준다(브라우저에서 같은 보드 — 거기서 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고).",
   "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움) — 단 한 번: 보내기(freewill_send · freewill_final) · 기다리기(freewill_wait)는 화면 없이 돌고, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(여러 번 나눠 보냈으면 다 끝난 뒤 마지막에 한 번만). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
-  "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝. 그 뒤에 띄우는 보드엔 새로 나온 것만 보인다(지난 판은 채팅 위 옛 보드, 반영 뒤엔 그 상태로 멈춤). 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
+  "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝(채팅 위 옛 보드는 그 상태로 멈춤). 다음 보드엔 반영한 것은 그 상태(OK · KEEP)로, 새로 나온 것은 '볼 것'으로 같이 보인다. 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
   "9) 이 안내가 플러그인 스킬(freewill-board) 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다). 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
+  "10) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -536,17 +537,31 @@ async function estimate(app, jobs, title) {
   p.filled = [...pre, ...p.filled];
   const r = await runAsync([F(SEND[app]), p.file, "--dry-run"], { cwd: p.work, env: envWith(cat), timeout: 120000 });
   // 견적 번호(12/6 — 힉스필드 quote_ref): 보낼 땐 이 번호만 — 모델이 jobs(프롬프트 전부)를 다시 적지 않고, 확인 카드와 다른 값이 나가지 않는다. 이 대화에만 · 6시간
-  const quote = `q${Date.now().toString(36)}${crypto.randomBytes(2).toString("hex")}`;
+  const quote = `q${Date.now().toString(36)}${crypto.randomBytes(4).toString("hex")}`;
   (G.quotes ||= new Map()).set(quote, { app, jobs: p.jobs, at: Date.now() });
   for (const [k, v] of G.quotes) if (Date.now() - v.at > QUOTE_AGE) G.quotes.delete(k);
+  keepQuote(quote, { app, jobs: p.jobs, at: Date.now() });
   return { ...p, quote, ok: r.status === 0, out: tail(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim()) };
 }
 const QUOTE_AGE = 6 * 3600e3;
+// 스크립트 말(명령줄 --again=이름)을 보드 도구 말로(12/6 시나리오 QA — 보드에선 freewill_send 의 again 인자)
+const boardTalk = (s) => String(s ?? "").replace(/--again=작업 이름/g, 'freewill_send 의 again="작업 이름"').replace(/--again=([^\s)"']*[^\s)"'.,])/g, 'freewill_send 의 again="$1"').replace(/--again\b/g, "freewill_send 의 again");
+// 견적은 파일에도(12/6 시나리오 QA) — 대화 연결이 새로 붙으면(GPT 대화 이어 하기 · 앱 다시 켜기 · 보드 서버 다시 켜짐) 세션 상태가 비어
+// '견적 번호를 모름'으로 멈췄다. 번호는 그 대화만 아는 무작위 값이라 다른 대화가 못 쓴다. 6시간 · 최근 200개만.
+const QUOTES_FILE = () => path.join(STATE, "quotes.json");
+function keepQuote(id, q) {
+  try {
+    const all = Object.entries(readJson(QUOTES_FILE())).filter(([, v]) => Date.now() - (v?.at || 0) < QUOTE_AGE);
+    all.push([id, q]);
+    fs.mkdirSync(STATE, { recursive: true }); writeAtomic(QUOTES_FILE(), JSON.stringify(Object.fromEntries(all.slice(-200))));
+  } catch {}
+}
+const savedQuote = (id) => { const q = readJson(QUOTES_FILE())[id]; return q && q.app && q.jobs ? q : null; };
 // 보낼 jobs — 견적 번호면 그 견적의 jobs 그대로 + 확인 카드 값(set: billing · tab · project · manual 만), 아니면 받은 jobs(예전 방식)
 function quotedJobs(app, jobs, quote, set) {
   if (!quote) return { jobs };
-  const q = G.quotes?.get(String(quote));
-  if (!q || Date.now() - q.at > QUOTE_AGE) return { error: `견적 번호를 모름: ${quote} — 이 대화에서 6시간 안에 낸 견적만 된다. freewill_estimate 를 다시 부르고(돈 안 듦) 새 번호로 보낸다` };
+  const q = G.quotes?.get(String(quote)) || savedQuote(String(quote));
+  if (!q || Date.now() - q.at > QUOTE_AGE) return { error: `견적 번호를 모름: ${quote} — 6시간 안에 낸 견적만 된다. freewill_estimate 를 다시 부르고(돈 안 듦) 새 번호로 보낸다` };
   if (q.app !== app) return { error: `견적 번호 ${quote} 는 ${q.app} 견적이다 — app 을 맞춘다` };
   const j = JSON.parse(JSON.stringify(q.jobs));
   for (const k of ["billing", "tab", "project", "projectId", "manual"]) if (set && set[k] !== undefined && set[k] !== "") j[k] = set[k];
@@ -792,7 +807,15 @@ async function apply(text, force) {
   // 다시 만들 것 = NG · KEEP 에 고칠 점 메모가 있는 것(보낸 것이 곧 다시 만들기 승인) · 버림 = 메모 없는 NG(묻지 않음)
   const remake = r.picks.filter((p) => (p.status === "탈락" || p.status === "보류") && p.memo).map((p) => {
     const x = G.byId.get(p.t.id) || {}; const pr = x.prompt && !x.prompt.why ? x.prompt : null;
-    return { take: `${p.t.scene} ${p.t.cut} ${p.t.take}`, pick: p.status === "탈락" ? "NG" : "KEEP", memo: p.memo, job: x.job || "", folder: x.folder || "", record: pr?.file || "", model: pr?.model || x.model || "" };
+    // 보낸 값 그대로(12/6 시나리오 QA — 기록 파일 이름만 줘서 에이전트가 셸로 파일을 뒤지다 막힘): 그 작업 하나만 남긴 jobs 를 같이 준다
+    const rec = pr?.file ? [path.join(work, "05_prompts", pr.file), path.join(SEND_DIR(work), pr.file)].find((f) => fs.existsSync(f)) || "" : "";
+    let sentJobs = null;
+    if (rec) {
+      const spec = readJson(rec, null), jj = (spec?.jobs || []).filter((j) => j && String(j.prompt || "").trim()).find((j, i) => (j.name || `job_${i + 1}`) === x.job);
+      if (jj) { const { jobs: _all, ...rest } = spec; sentJobs = { ...rest, work, jobs: [jj] }; }
+    }
+    return { take: `${p.t.scene} ${p.t.cut} ${p.t.take}`, pick: p.status === "탈락" ? "NG" : "KEEP", memo: p.memo, job: x.job || "", folder: x.folder || "", record: rec || pr?.file || "",
+      model: pr?.model || x.model || "", app: x.kind === "video" ? "seedance" : "nanobanana", ...(sentJobs ? { sentJobs } : {}) };
   });
   const dropped = r.picks.filter((p) => p.status === "탈락" && !p.memo).map((p) => `${p.t.scene} ${p.t.cut} ${p.t.take}`);
   return { ok: run.status === 0, stale, text: outText, n: r.picks.length, miss: r.miss, dup: r.dup, said: r.said, remake, dropped };
@@ -842,7 +865,7 @@ export const TOOLS = [
     annotations: { readOnlyHint: true, openWorldHint: false } },
   // 취향(12/6 타사 비교 검수 — 매그니픽 account_defaults_get/set 처럼). 화면 없음
   { name: "freewill_prefs", title: "취향 저장(다시 안 묻게)",
-    description: "대화마다 다시 묻던 것을 이 PC 사용자 설정으로 저장 · 읽는다 — 새 작업을 둘 자리(workRoot) · 시댄스 2.5 출력 형식(videoFormat mov · mp4). " +
+    description: "기본값 기억하기('앞으로 · 늘 · 기본으로 …') — 대화마다 다시 묻던 것을 이 PC 사용자 설정으로 저장 · 읽는다: 새 작업을 둘 자리(workRoot) · 시댄스 2.5 출력 형식(videoFormat mov · mp4). 다른 메모리 기능 말고 이것으로. " +
       "저장된 값은 freewill_apps 결과의 prefs 에도 실리니 그게 있으면 다시 묻지 않는다. 사용자가 '앞으로 늘 …' 하고 정하면 set 으로 저장, '다시 물어 줘'면 clear. " +
       "과금 · 탭은 저장하지 않는다(사람이 매번 고름). set · clear 없이 부르면 지금 값만. 돈 안 듦 · 화면 없음.",
     inputSchema: obj({ set: { type: "object", description: "저장할 값만", properties: { workRoot: { type: "string", description: "새 작업 폴더를 만들 자리(절대 경로)" }, videoFormat: { type: "string", enum: ["mov", "mp4"] } } },
@@ -970,7 +993,7 @@ export async function callTool(name, args = {}) {
     const recovery = r.ok ? null : ticketRecovery(r.out);
     const next = r.ok ? { tool: "freewill_send", when: "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote },
       set: "카드에서 정한 과금 · 탭 · 프로젝트 · 설명서 버전이 jobs 에 없으면 set 에(billing · tab · project · manual)" } : null;
-    return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${r.out}`,
+    return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${boardTalk(r.out)}`,
       { structuredContent: { ok: r.ok, quote: r.quote, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled, ...(next ? { next } : {}), ...(recovery ? { recovery } : {}) } });
   }
   if (name === "freewill_apps") {
@@ -1021,7 +1044,7 @@ export async function callTool(name, args = {}) {
     const done = r.status.filter((x) => x.t === "job" && x.state === "done").length, bad = r.status.filter((x) => x.t === "job" && x.state === "failed").length;
     // 12/5 사용자 "여러 작업 걸었는데 최종적으로 보드가 뜨는 게 아니라 보드가 여러 개" — 12/6 부터 보내기는 화면 없음(옛 대화에 남은 화면만 진행 카드로 그림), 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
     const ONCE = "결과 보드는 freewill_board(work) 로 한 번 — 이 대화에서 더 보낼 게 남았으면 다 보낸 뒤 마지막에 한 번만(보낼 때마다 띄우지 않는다)";
-    const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다(진행 카드에 까닭).\n${r.stop}`
+    const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다(진행 카드에 까닭).\n${boardTalk(r.stop)}`
       : r.finished ? `다 됨 — ${r.jobs.jobs.length}개 작업 · 완료 ${done}${bad ? ` · 실패 ${bad}` : ""}. ${ONCE}. 링크로 늘어놓지 말고 몇 개 왔는지 · 실패 까닭만 짧게.`
       : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}, 아직 만드는 중. freewill_wait 로 기다린 뒤 다 끝나면 ${ONCE}.`;
     const recovery = r.failed ? ticketRecovery(r.stop) : null;
@@ -1117,8 +1140,11 @@ export async function callTool(name, args = {}) {
     return text(`${works.length ? `최근 작업 ${works.length}개${list.length > works.length ? `(모두 ${list.length}개 중)` : ""}\n${lines.join("\n")}` : "작업 폴더를 못 찾음 — 사용자에게 작업 폴더를 묻는다"}`, { structuredContent: sc });
   }
   if (name === "freewill_board") {
-    const w = args.work ? useWork(args.work) : guessWork(); if (w.error) return fail(w.error);
-    const guess = w.guessed ? `(work 를 안 줘서 결과가 가장 최근에 들어온 작업을 띄움: ${path.basename(G.work)} — 이 대화에서 결과를 받은 작업이 아니면 freewill_board(work=<그 작업 폴더>)로 다시 띄운다)` : "";
+    // 작업 폴더가 아닌 폴더(12/6 시나리오 QA — GPT 가 대화 폴더(cwd)를 work 로 넣어 오류)면: 그 아래 작업이 하나면 그것, 아니면 work 를 안 준 것처럼
+    let given = args.work, notWork = false;
+    if (given && !findWork(given) && fs.existsSync(String(given)) && fs.statSync(String(given)).isDirectory()) { const u = worksUnder(String(given)); given = u.length === 1 ? u[0] : ""; notWork = true; }
+    const w = given ? useWork(given) : guessWork(); if (w.error) return fail(w.error);
+    const guess = w.guessed || notWork ? `(${notWork ? "준 폴더가 작업 폴더가 아니라" : "work 를 안 줘서"} ${w.guessed ? "결과가 가장 최근에 들어온 작업" : "그 아래 작업"}을 띄움: ${path.basename(G.work)} — 이 대화에서 결과를 받은 작업이 아니면 freewill_board(work=<그 작업 폴더>)로 다시 띄운다)` : "";
     return showBoard(guess, {}, args);
   }
   return otherTool(name, args);
@@ -1160,7 +1186,8 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
       r.dropped?.length ? `버림(메모 없는 NG) ${r.dropped.length}개: ${r.dropped.slice(0, 6).join(" · ")} — 묻지 않고 끝` : "",
       r.said?.length ? `사용자가 덧붙인 말: "${r.said.join(" / ")}" — 검수 줄이 아니라 사용자 말이다. 반영과 별도로 이 말에 답한다(묻는 말이면 답하고, 시키는 일이면 한다)` : "",
       r.remake?.length ? `다시 만들 것 ${r.remake.length}개 — 사용자가 NG · KEEP 에 고칠 점을 적어 보냈다. 보낸 것 자체가 다시 만들기 승인이니 묻지 말고 바로 만든다:\n` +
-        r.remake.map((m) => `  - ${m.take}(${m.pick}) "${m.memo}" — 작업 ${m.job}${m.record ? ` · 보낸 기록 ${m.record}` : ""} · 폴더 ${m.folder}`).join("\n") +
+        r.remake.map((m) => `  - ${m.take}(${m.pick}) "${m.memo}" — 작업 ${m.job}${m.record ? ` · 보낸 기록 ${m.record}` : ""} · 폴더 ${m.folder}` +
+          (m.sentJobs ? `\n    보낸 값(이 작업만 — 파일을 찾지 않는다. prompt 만 메모대로 고쳐 freewill_estimate(app="${m.app}", jobs=아래) → freewill_send(app, quote)): ${JSON.stringify(m.sentJobs)}` : "")).join("\n") +
         "\n  그 작업의 보낸 기록(jobs.json)과 같은 모델 · 설정 · 탭/과금 · 장수로, 프롬프트에 메모만 반영해 보낸다(확인 카드 생략). 과금이 비었거나 메모대로 하려면 설정 · 모델을 바꿔야 할 때만 묻는다. 메모가 고칠 점이 아니라 그냥 남긴 말이면 만들지 않는다." : "", r.stale ? "참고: 지난 회차 보드에서 보낸 글 — 바뀐 것만 반영됨" : ""].filter(Boolean).join("\n");
     return text(`${r.ok ? "반영함" : "반영 실패"} — ${r.n}개\n${r.text}${tail ? `\n${tail}` : ""}`, { structuredContent: { ok: r.ok, n: r.n, remake: r.remake, dropped: r.dropped }, ...(r.ok ? {} : { isError: true }) });
   }

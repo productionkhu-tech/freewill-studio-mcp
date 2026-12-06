@@ -563,7 +563,10 @@ async function withSendLock(name, fn) {
 }
 
 // 연결 거부가 아닌 연결 실패는 실행 환경(Codex 샌드박스 등)이 네트워크를 막은 것일 수 있다.
-const BLOCKED = "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
+// 보드 서버가 돌릴 때(FREEWILL_FROM_BOARD=1)는 샌드박스 밖이다 — 연결이 끊기면 앱 쪽 문제(12/6 시나리오 QA: "샌드박스가 막는다"고 잘못 안내함)
+const BLOCKED = process.env.FREEWILL_FROM_BOARD === "1"
+  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 보드 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
+  : "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
 const MAX_IN_FLIGHT = 6;   // 그 프로젝트에서 동시에 진행 중인(대기 포함) 영상 — 2판 3덩이(사용자 10/21)
 const PER_REQUEST = 3;     // 요청 하나의 영상 수 최대(앱 한 번 최대)
 const DONE = new Set(["succeeded", "failed", "cancelled", "canceled", "expired"]);
@@ -1105,7 +1108,7 @@ function writePlan(spec, plan, { sent = false, jobsFile = "" } = {}) {
     const now = new Date().toISOString();
     fs.writeFileSync(path.join(dir, "보낼것.json"), JSON.stringify({ ...plan, at: now, sent, ...(sent ? { sentAt: now } : {}) }, null, 1));
     if (sent && jobsFile) keepJobs(work, jobsFile);
-    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : "에 레퍼런스를 올렸다 — 페이지에서 그림으로 보여 준 뒤 확인 카드로"}: ${path.join(dir, "보낼것.json")}`);
+    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : (plan.jobs || []).some((j) => (j.refs || []).length) ? "에 레퍼런스를 올렸다 — 페이지에서 그림으로 보여 준 뒤 확인 카드로" : "을 적었다"}: ${path.join(dir, "보낼것.json")}`);
   } catch (e) { log(`  참고: 보낼 것을 못 남김 — ${e.message}`); }
 }
 

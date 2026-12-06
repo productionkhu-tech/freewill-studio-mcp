@@ -480,7 +480,10 @@ function compareVersions(a, b) {
 
 // 앱이 켜져 있는지 — 연결 거부(ECONNREFUSED)만 "꺼짐" 이다. 그 밖의 실패(EACCES·시간 초과 등)는 이 실행 환경이 네트워크를
 // 막은 것일 수 있어서(Codex 샌드박스) "꺼짐" 이라고 하지 않는다 — 그렇게 말하면 에이전트가 사람에게 앱을 다시 켜라고만 한다.
-const BLOCKED = "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
+// 보드 서버가 돌릴 때(FREEWILL_FROM_BOARD=1)는 샌드박스 밖이다 — 연결이 끊기면 앱 쪽 문제(12/6 시나리오 QA: "샌드박스가 막는다"고 잘못 안내함)
+const BLOCKED = process.env.FREEWILL_FROM_BOARD === "1"
+  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 보드 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
+  : "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
 async function reach(url, ms) {
   try {
     const r = await fetch(url, { signal: AbortSignal.timeout(ms) });

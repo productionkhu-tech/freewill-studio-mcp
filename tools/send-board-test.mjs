@@ -90,6 +90,15 @@ ok("지난 작업 찾기: 지금 작업이 목록에(결과 수 · 이미지 수
 const one = (await boardOf(sc.work))?.takes?.find((t) => t.thumb);
 const bi = await L.callTool("freewill_board", { work: sc.work, ids: [one?.id] });
 ok("보드 ids: 그 테이크만", (bi._meta?.["freewill/board"]?.takes || []).length === 1 && bi._meta["freewill/board"].takes[0].id === one?.id, `${(bi._meta?.["freewill/board"]?.takes || []).length}개 · ${one?.id}`);
+// 5d) 12/6 시나리오 QA — 대화 연결이 새로 붙어도(GPT 대화 이어 하기 · 앱 다시 켜기) 견적 번호로 보낸다 · 대화 폴더(작업 폴더 아님)를 work 로 줘도 보드가 뜬다
+const eq2 = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "pug", prompt: "a pug" }] } })).structuredContent || {};
+const NEWSESS = {}; globalThis.__fwSession = () => NEWSESS;
+const sn = await L.callTool("freewill_send", { app: "nanobanana", quote: eq2.quote });
+ok("견적 번호: 새 연결(세션 상태 빔)에서도 보냄 — 파일에 남은 견적", !sn.isError && !!sn.structuredContent?.send, (sn.content?.[0]?.text || "").slice(0, 70));
+const chatDir = path.join(HOME, "chats", "gpt-1"); fs.mkdirSync(chatDir, { recursive: true });
+const bc = await L.callTool("freewill_board", { work: chatDir });
+ok("보드: 작업 폴더가 아닌 대화 폴더를 work 로 줘도 오류 없이 최근 작업", !bc.isError && !!bc.structuredContent?.work, (bc.content?.[0]?.text || "").slice(0, 80));
+globalThis.__fwSession = undefined;
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}
