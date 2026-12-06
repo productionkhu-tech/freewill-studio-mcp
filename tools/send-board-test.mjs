@@ -31,8 +31,10 @@ ok("보내기: 같은 대화는 같은 작업 폴더", s.structuredContent?.work
 ok("보내기: 이미지는 결과까지 기다렸다 결과 보드(만드는 중 없음)", b && b.takes.filter((t) => t.state === "running").length === 0 && b.takes.filter((t) => t.thumb).length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
 // 12/5 사용자 "보드가 여러 개" — 보내기 화면은 작은 진행 카드(보드 아님), 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
 ok("보내기: 결과 글 '다 됨' · 다음은 결과 보드 한 번(freewill_board · 마지막에 한 번만)", /다 됨 — 2개 작업 · 완료 2/.test(s.content[0].text) && s.structuredContent?.next?.tool === "freewill_board" && /마지막에 한 번만/.test(s.structuredContent?.next?.note || ""), `${s.content[0].text.split("\n")[0]} · next ${s.structuredContent?.next?.tool}`);
-const card = s.structuredContent?.sendCard;
-ok("보내기: 화면은 진행 카드(다 됨 2 · 그림은 안 실음)", card?.kind === "send" && card.finished && card.done === 2 && card.total === 2 && !Object.keys(s._meta?.["freewill/thumbs"] || {}).length, JSON.stringify(card || {}).slice(0, 160));
+// 12/6 사용자 "마지막 보드만" — 힉스필드 batch 처럼 보내기 · 본편 · 기다리기는 화면 없음, 보드만 화면(다 끝난 뒤 한 번)
+const card = s.structuredContent?.sendCard, uiOf = (n) => !!L.TOOLS.find((t) => t.name === n)?._meta?.ui?.resourceUri;
+ok("보내기: 화면 없음(보내기 · 본편 · 기다리기) · 보드만 화면 · 상태 요약은 돌려줌", !uiOf("freewill_send") && !uiOf("freewill_final") && !uiOf("freewill_wait") && uiOf("freewill_board") && card?.finished && card.done === 2 && card.total === 2,
+  `send ${uiOf("freewill_send")} · final ${uiOf("freewill_final")} · wait ${uiOf("freewill_wait")} · board ${uiOf("freewill_board")} · ${JSON.stringify(card || {}).slice(0, 100)}`);
 // 3) 기다리기 — 다 끝났으면 결과 보드를 한 번 띄우라고
 const wt = await L.callTool("freewill_wait", { work: sc.work, send: s.structuredContent?.send?.id, timeout_seconds: 20 });
 ok("기다리기: 다 끝남 · 완료 2 · 다음은 freewill_board", wt.structuredContent?.all_terminal && /완료 2/.test(wt.content[0].text) && wt.structuredContent?.next?.tool === "freewill_board", wt.content[0].text.split(String.fromCharCode(10))[0]);

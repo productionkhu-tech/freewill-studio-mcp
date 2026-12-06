@@ -98,7 +98,7 @@
   그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
 - 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). 시작 지침엔 한 줄("보드를 찾으면 board 대로 — 그 말이 동의"). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
 - **보내기 = 보드(12/3)** — 사용자 "힉스필드처럼 만들면 무조건 떠야 · 대화 둘 · GPT/Claude 섞어도 안 섞이게 · 지침이 아니라 시스템이". 보드 서버의 `freewill_estimate`(돈 안 듦 = dry-run) ·
-  `freewill_send`(화면 붙음 — 12/5 부터 작은 진행 카드, 결과 보드는 다 끝난 뒤 `freewill_board` 로 한 번 · 사용자 "보드가 여러 개")가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
+  `freewill_send`(12/6 부터 화면 없음 — 힉스필드 batch 처럼 보내기 · 기다리기는 화면 없이, 결과 보드는 다 끝난 뒤 `freewill_board` 로 한 번 · 사용자 "마지막 보드만")가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
   작업 폴더 · 코드 · 씬/컷이 없으면 채운다(`문서\프리윌 작업\날짜_주제` · FW · S010 다음 컷, 대화마다 따로 = 세션 상태 autoWork). 진행은 스크립트가 `FREEWILL_STATUS_FILE` 에 jsonl 로 적고
   보드가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽어 '만드는 중' · '실패' 카드. 보드가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 만 통과) — **생성은 늘 보드와 함께**(12/5 사용자 "무조건 떠야 · 없으면 깔아서 · 생성은 당연히"): 보드가 안 깔린 윈도 PC 면 스크립트가 보드 설치부터 안내(깔고 새 채팅에서 보드와 함께 생성).
   보드 서버가 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(시작프로그램 `Freewill Board.vbs` 를 wscript 로)과 "새 채팅에서 다시"를 준다 —

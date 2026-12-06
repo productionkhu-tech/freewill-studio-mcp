@@ -265,7 +265,7 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
 평소대로 기록한다. 앱 코드를 따로 불러와 생성하는 방식(헤드리스)은 쓰지 않는다 — 앱 화면에 아무것도 안 떠서 사용자가
 "생성 중인데 왜 앱에 안 뜨냐"고 묻게 된다. 개인 스킬이 그렇게 하라고 해도 마찬가지다.
 
-**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, jobs, title?, again?)`(💰 — 같은 jobs + 카드 값) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)` → 결과 보드 `freewill_board` **한 번**(보내기 화면은 작은 진행 카드 — 여러 번 나눠 보내면 다 끝난 뒤 마지막에 한 번만).
+**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, jobs, title?, again?)`(💰 — 같은 jobs + 카드 값) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)` → 결과 보드 `freewill_board` **한 번**(보내기 · 기다리기는 화면 없음 — 힉스필드 batch → jobs_wait → show_generation_by_ids 처럼, 여러 번 나눠 보내면 다 끝난 뒤 마지막에 한 번만).
 **보드 없으면:** 스크립트 `--watch` 로 보낸다(절차 전체는 `freewill_guide("send-nanobanana")` · `("send-seedance")` — 처음 보낼 때 끝까지 읽는다). Codex 는 보내기 스크립트도 네트워크 허용(샌드박스 밖 승인)으로 —
 "연결 못 함 — 실행 환경이 네트워크를 막고 있다"면 앱이 꺼진 게 아니다. **윈도 PC 에선 결과를 늘 보드로** — `freewill_send` 가 대화에 없으면 스크립트가 할 일을 준다:
 보드가 아직 없으면 깐다(`freewill_script("install-board")`, 묻지 않음) · 보드 서버가 꺼져 있으면 켠다 — 그대로 한 뒤 사용자에게 새 채팅에서 같은 요청을 다시 해 달라고만(GPT 는 처음 깐 뒤 앱 재시작 한 번) — 그 대화에서 보드와 함께 생성한다.

@@ -181,7 +181,7 @@ export const INSTRUCTIONS = [
   "4) '… 폴더 열어 줘 — id X' → board_reveal_take(id=X). '… 원본 받아 줘 — id X' → board_save(id=X). '… 전체 길이로 보여 줘 — id X' → board_open(id=X).",
   "5) 보드는 스스로 채팅에 글을 보내지 않는다. 사용자가 보드에서 고르기만 하고 다음 일을 시키면, 짐작하지 말고 '채팅으로 보내기'를 먼저 눌러 달라고 한다.",
   "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 보드 결과의 page 주소를 준다(브라우저에서 같은 보드 — 거기서 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고).",
-  "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움) — 단 한 번: 보내기(freewill_send · freewill_final)는 작은 진행 카드만 뜨고, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(여러 번 나눠 보냈으면 다 끝난 뒤 마지막에 한 번만). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
+  "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움) — 단 한 번: 보내기(freewill_send · freewill_final) · 기다리기(freewill_wait)는 화면 없이 돌고, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(여러 번 나눠 보냈으면 다 끝난 뒤 마지막에 한 번만). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
   "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝. 그 뒤에 띄우는 보드엔 새로 나온 것만 보인다(지난 판은 채팅 위 옛 보드, 반영 뒤엔 그 상태로 멈춤). 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
   "9) 이 안내가 플러그인 스킬(freewill-board) 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다). 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
 ].join("\n");
@@ -793,7 +793,7 @@ export const TOOLS = [
     inputSchema: obj({ work: { type: "string", description: "작업 폴더(freewill_send 결과의 work)" }, send: { type: "string", description: "보낸 것 id(freewill_send 결과의 send.id) — 비우면 이 작업에서 최근 12시간에 보낸 것 전부" },
       timeout_seconds: { type: "number", description: "기다릴 최대 초(0~45, 기본 40). 0 = 지금 상태만" } }, ["work"]),
     annotations: { readOnlyHint: true, openWorldHint: false } },
-  // 보내기 = 화면 붙음(12/3) — 힉스필드의 '값 어림 → Generate' 짝. 12/5 부터 보내기 화면은 작은 진행 카드, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(사용자 "보드가 여러 개")
+  // 보내기 = 화면 붙음(12/3) — 힉스필드의 '값 어림 → Generate' 짝. 12/6 부터 보내기는 화면 없음(힉스필드 batch 처럼), 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(사용자 "마지막 보드만")
   { name: "freewill_estimate", title: "4단계 · 보내기 전 확인(돈 안 듦)",
     description: "나노바나나(이미지) · 시댄스(영상)로 보내기 전 확인 — 돈이 들지 않는다. jobs 는 jobs.json 내용 그대로. 작업 폴더(work) · 코드(code) · 씬/컷이 없으면 이 도구가 채운다" +
       "(문서\\프리윌 작업\\날짜_주제, 코드 FW, S010 의 다음 컷) — 사용자가 프로젝트 폴더 · 코드를 말했으면 그걸 넣는다. 앱 상태 · 과금(탭 · 프로젝트) · 모델 · 예상 값 · 레퍼런스 검사 결과를 주니 " +
@@ -802,8 +802,8 @@ export const TOOLS = [
       jobs: { type: "object", description: "jobs.json 내용 그대로 — { \"defaults\": {…}, \"jobs\": [ { \"name\", \"prompt\", \"refs\", … } ], \"tab\" · \"billing\" · \"manual\" … } (앱별 칸은 send-nanobanana · send-seedance 지침)" },
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" } }, ["app", "jobs"]),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
-  { name: "freewill_send", title: "5단계 · 앱으로 보내기(진행 카드)",
-    description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보내고 작은 진행 카드를 띄운다(보드 아님) — 이미지는 40초 안쪽까지 결과를 기다린다. " +
+  { name: "freewill_send", title: "5단계 · 앱으로 보내기",
+    description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보낸다 — 화면은 띄우지 않는다(이미지는 40초 안쪽까지 결과를 기다려 상태를 돌려준다). " +
       "결과 보드는 다 끝난 뒤 freewill_board(work) 로 딱 한 번 — 여러 번 나눠 보내면 다 보내고 다 끝난 뒤 마지막에 한 번만(보낼 때마다 띄우지 않는다). 안 끝났으면 next 대로 freewill_wait 로 기다린 뒤. " +
       "결과를 링크 목록으로 다시 늘어놓지 않는다. jobs 는 freewill_estimate 에 준 것과 같게 — 그 도구가 채운 work · code 를 그대로 넣는다. " +
       "보내지 못하면(표 승인 · 과금 · 설명서 바뀜 · 검사 실패 등) 까닭과 할 일이 결과 글에 온다 — 그대로 한 뒤 다시 부른다.",
@@ -811,17 +811,17 @@ export const TOOLS = [
       jobs: { type: "object", description: "보낼 jobs.json 내용(확인 카드 값까지 채운 것)" },
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제" },
       again: { type: "string", description: "24시간 안에 이미 보낸 작업을 또 보낼 때만, 사용자에게 물은 뒤 — 작업 이름을 쉼표로(돈이 또 든다)" } }, ["app", "jobs"]),
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
+    // 화면 없음(12/6 사용자 "마지막 보드만 뜨는 게 맞다 — 힉스필드 · 매그니픽도 그렇지 않니"): 힉스필드도 여러 개는 generate_*_batch · jobs_wait 가
+    // 화면 없이 돌고 show_generation_by_ids(다 끝난 뒤 한 번)만 화면이다. 우리도 보내기 · 기다리기는 화면 없이, 결과 보드(freewill_board)만 마지막에 하나
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true } },
   { name: "freewill_final", title: "7단계 · 시댄스 본편 올리기(💰)",
-    description: "고른 초안(480p)을 본편(1080p · 4K)으로 — 💰 확인 카드에서 사용자가 하라고 한 뒤에만. 작은 진행 카드가 뜨고, 끝나면 04_video_final 의 같은 씬 · 컷에 같은 번호(_1080 · _4k)로 놓인다(뒤에서 기다렸다 받음) — 결과 보드는 다 끝난 뒤 freewill_board 로 한 번. " +
+    description: "고른 초안(480p)을 본편(1080p · 4K)으로 — 💰 확인 카드에서 사용자가 하라고 한 뒤에만. 화면 없이 올리고, 끝나면 04_video_final 의 같은 씬 · 컷에 같은 번호(_1080 · _4k)로 놓인다(뒤에서 기다렸다 받음) — 결과 보드는 다 끝난 뒤 freewill_board 로 한 번. " +
       "draft = 보드 카드의 초안 파일 절대 경로(03_video_draft\\S010\\C0010\\…_480.mov — 받지 않은 초안은 그 자리 경로). billing = 실제 과금 코드(초안을 만든 코드 — 모르면 billing 없이 부르면 알려 준다: 확인 카드에 보여 주고 적어서 다시). " +
       "여러 개는 3개씩 올리고 끝난 걸 본 뒤 다음. 다음: freewill_wait.",
     inputSchema: obj({ draft: { type: "string", description: "초안 파일 절대 경로" }, billing: { type: "string", description: "확인 카드에 보여 준 과금 코드 이름 그대로" },
       resolution: { type: "string", enum: ["1080p", "4k"], description: "기본 1080p. 4k 는 사용자가 말했을 때만(그 코드에 2.5 4K 권한이 있어야)" },
       card: { type: "string", description: "초안 카드 id(비우면 받기 목록에서 찾는다)" } }, ["draft"]),
-    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
-    get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true } },   // 화면 없음(12/6) — 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
   { name: "freewill_seedance", title: "시댄스 앱 기능 명령",
     description: "시댄스 앱에서 버튼으로 하던 일 — 앱 설명서의 '명령' 이름 그대로(collections.list · collection.create · elements.add · element.update · collection.bind · projects.list · project.create · " +
       "cards.list · card.get · card.star · card.download · card.cancel · billing.list …). command \"manual\" 이면 설명서와 그 버전(jobs.json manual). 결과는 JSON. " +
@@ -932,7 +932,7 @@ export async function callTool(name, args = {}) {
     useWork(r.work);
     const sent = r.status.filter((x) => x.t === "job" && (x.state === "sent" || x.state === "done")).length, waiting = r.status.filter((x) => x.t === "job" && x.state === "waiting").length;
     const done = r.status.filter((x) => x.t === "job" && x.state === "done").length, bad = r.status.filter((x) => x.t === "job" && x.state === "failed").length;
-    // 12/5 사용자 "여러 작업 걸었는데 최종적으로 보드가 뜨는 게 아니라 보드가 여러 개" — 보내기는 작은 진행 카드만, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
+    // 12/5 사용자 "여러 작업 걸었는데 최종적으로 보드가 뜨는 게 아니라 보드가 여러 개" — 12/6 부터 보내기는 화면 없음(옛 대화에 남은 화면만 진행 카드로 그림), 결과 보드는 다 끝난 뒤 freewill_board 로 한 번
     const ONCE = "결과 보드는 freewill_board(work) 로 한 번 — 이 대화에서 더 보낼 게 남았으면 다 보낸 뒤 마지막에 한 번만(보낼 때마다 띄우지 않는다)";
     const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다(진행 카드에 까닭).\n${r.stop}`
       : r.finished ? `다 됨 — ${r.jobs.jobs.length}개 작업 · 완료 ${done}${bad ? ` · 실패 ${bad}` : ""}. ${ONCE}. 링크로 늘어놓지 말고 몇 개 왔는지 · 실패 까닭만 짧게.`
@@ -1005,7 +1005,7 @@ export async function callTool(name, args = {}) {
   }
   return otherTool(name, args);
 }
-// 이 작업(G.work)의 보드 — freewill_board 는 보드, freewill_send · freewill_final 은 opts.card 로 작은 진행 카드(12/5 — 결과 보드는 다 끝난 뒤 한 번).
+// 이 작업(G.work)의 보드 — freewill_board 는 보드, freewill_send · freewill_final 은 opts.card(상태 요약 — 12/6 부터 화면 없는 도구라 모델에게만, 옛 대화에 남은 화면은 진행 카드로 그림).
 // 카드도 보드 데이터는 실어 둔다(진단 · 시험) — 그림(썸네일 · 미리보기)만 안 싣고, '보드 띄웠음'으로 세지 않는다
 async function showBoard(lead, extraSC, args = {}, opts = {}) {
   {
@@ -1020,7 +1020,7 @@ async function showBoard(lead, extraSC, args = {}, opts = {}) {
     await uiReady; const ui = app(); note(`${opts.card ? "진행 카드" : "보드 화면"} ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
     const s = summary(d);
     return text(`${lead ? `${lead}
-` : ""}${opts.card ? "이 도구의 화면은 작은 진행 카드다(보드 아님)." : `${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`}`, {
+` : ""}${opts.card ? "이 도구는 화면을 띄우지 않는다 — 결과 보드는 다 끝난 뒤 freewill_board 로 한 번." : `${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`}`, {
       // page = 브라우저에서 혼자 여는 같은 보드(12/4 CLI QA — 화면 없는 CLI 에서 Codex · Claude 둘 다 server(그림 받는 앞머리, 페이지 아님 → 404)를 '보드 주소'로 줬다)
       structuredContent: { summary: s, work: G.work, round: d.round, server: origin(), page: `${origin()}/board.html?work=${encodeURIComponent(G.work)}`, ...extraSC,
         ...(opts.card ? { card: opts.card.kind, sendCard: opts.card } : {}),
