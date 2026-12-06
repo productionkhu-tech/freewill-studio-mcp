@@ -24,8 +24,18 @@ const sc = e.structuredContent || {};
 ok("확인: 기본 작업 폴더를 문서\\프리윌 작업 아래에 만듦", sc.work && sc.work.includes(path.join(HOME, "Documents", "프리윌 작업")) && /강아지 시안/.test(sc.work), sc.work);
 ok("확인: 코드 FW · 씬/컷 채움 · 출력 그대로", sc.code === "FW" && /S010 C0010/.test(e.content[0].text) && /확인 카드/.test(e.content[0].text) && /카탈로그/.test(e.content[0].text), e.content[0].text.split("\n").slice(0, 4).join(" | "));
 // 2) 보내기 — 보드가 바로(만드는 중 카드)
-const s = await L.callTool("freewill_send", { app: "nanobanana", jobs, title: "강아지 시안" });
-const b = s._meta?.["freewill/board"];
+// 12/6 — 견적 번호로 보낸다(힉스필드 quote_ref): jobs 를 다시 적지 않는다
+ok("확인: 견적 번호 · 다음은 freewill_send(app, quote)", /^q[0-9a-z]+$/.test(sc.quote || "") && sc.next?.args?.quote === sc.quote && sc.next?.tool === "freewill_send", `${sc.quote} · next ${JSON.stringify(sc.next?.args || {})}`);
+const s = await L.callTool("freewill_send", { app: "nanobanana", quote: sc.quote });
+// 12/6 — 보내기 결과엔 보드 데이터를 안 싣는다(가볍게). 카드 상태는 보드 화면이 쓰는 board_data 로 읽는다
+const boardOf = async (work) => { const d = await L.callTool("board_data", { work, light: true }); return d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent; };
+const b = await boardOf(s.structuredContent?.work);
+const sc0 = s.structuredContent || {};
+ok("보내기 응답 가볍게: 모델 칸에 보드 안내문 · 주소(열쇠) · 요약 없음 · 보드 데이터 안 실음", !("ifNoBoard" in sc0) && !("server" in sc0) && !("page" in sc0) && !("summary" in sc0) && !s._meta?.["freewill/board"] && !s._meta?.["freewill/thumbs"],
+  `모델 칸 ${JSON.stringify(sc0).length}자 · 칸 ${Object.keys(sc0).join(",")}`);
+const destr = L.TOOLS.filter((t) => !t.annotations?.readOnlyHint && t.annotations?.destructiveHint !== false).map((t) => t.name);
+ok("주석: 모든 도구에 주석 · '지우는 도구'는 반영(freewill_board_apply) 하나뿐 — 없으면 GPT 가 부를 때마다 승인을 물음", L.TOOLS.every((t) => t.annotations) && destr.join(",") === "freewill_board_apply",
+  `주석 없음 ${L.TOOLS.filter((t) => !t.annotations).map((t) => t.name).join(",") || "0"} · 지우는 표시 ${destr.join(",")}`);
 ok("보내기: 같은 대화는 같은 작업 폴더", s.structuredContent?.work && path.resolve(s.structuredContent.work) === path.resolve(sc.work), s.structuredContent?.work);
 // 12/3: 이미지는 결과까지 기다렸다 결과 보드로('만드는 중' 없이) — 사용자 "만드는 중은 없어도 돼"
 ok("보내기: 이미지는 결과까지 기다렸다 결과 보드(만드는 중 없음)", b && b.takes.filter((t) => t.state === "running").length === 0 && b.takes.filter((t) => t.thumb).length === 2, b ? b.takes.map((t) => `${t.cut}:${t.state}`).join(",") : "없음");
@@ -46,10 +56,11 @@ ok("결과 뒤: 만드는 중 없음 · 그림 2장", takes.filter((t) => t.stat
 const s2 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, billing: "STOP", jobs: [{ name: "husky", prompt: "a husky" }] }, title: "강아지 시안" });
 ok("멈춤: 표 승인 → 바로 부를 도구(freewill_ticket · 요청 번호)", s2.structuredContent?.recovery?.tool === "freewill_ticket" && s2.structuredContent.recovery.args.request === "ab12-cd34-ef56-7890", JSON.stringify(s2.structuredContent?.recovery || {}).slice(0, 120));
 ok("멈춤: 결과 글에 까닭 · send.failed", s2.structuredContent?.send?.failed && /표 승인 필요/.test(s2.content[0].text), s2.content[0].text.split("\n").slice(0, 2).join(" | "));
-ok("멈춤(표 승인): 보드에 '승인 받는 중' 카드 — 빨간 실패 아님(새 컷 C0030)", (s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "running" && t.cut === "C0030" && /승인 받는 중/.test(t.wait || "")) && !(s2._meta?.["freewill/board"]?.takes || []).some((t) => t.state === "failed" && t.cut === "C0030"), (s2._meta?.["freewill/board"]?.takes || []).map((t) => `${t.cut}:${t.state}${t.wait ? `(${t.wait})` : ""}`).join(","));
+const B2 = await boardOf(s2.structuredContent?.work);
+ok("멈춤(표 승인): 보드에 '승인 받는 중' 카드 — 빨간 실패 아님(새 컷 C0030)", (B2?.takes || []).some((t) => t.state === "running" && t.cut === "C0030" && /승인 받는 중/.test(t.wait || "")) && !(B2?.takes || []).some((t) => t.state === "failed" && t.cut === "C0030"), (B2?.takes || []).map((t) => `${t.cut}:${t.state}${t.wait ? `(${t.wait})` : ""}`).join(","));
 // 4b) 표 승인 뒤 다시 보냄 — 같은 컷(C0030) 그대로, 옛 '실패' 카드는 빠지고 '만드는 중'만
 const s2b = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "husky", prompt: "a husky" }] } });
-const t2b = s2b._meta?.["freewill/board"]?.takes || [];
+const t2b = (await boardOf(s2b.structuredContent?.work))?.takes || [];
 ok("다시 보냄: 같은 컷 · 옛 실패 카드 없음", t2b.some((t) => t.cut === "C0030" && t.state !== "failed") && !t2b.some((t) => t.state === "failed"), t2b.map((t) => `${t.cut}:${t.state}`).join(","));
 await new Promise((r) => setTimeout(r, 3000));
 // 5) 앱이 한 작업만 실패
@@ -57,12 +68,28 @@ const s3 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...job
 await new Promise((r) => setTimeout(r, 3000));
 const d3 = (await L.callTool("board_data", { work: sc.work, light: true })); const t3 = (d3.structuredContent?.board || d3._meta?.["freewill/board"] || d3.structuredContent)?.takes || [];
 ok("한 작업 실패: 그 작업만 실패 카드(까닭), 나머지는 그림", t3.some((t) => t.state === "failed" && /안전 필터/.test(t.hint)) && t3.filter((t) => t.thumb).length === 4 && t3.filter((t) => t.state === "failed").length === 1, t3.map((t) => `${t.cut}:${t.state}`).join(","));
+// 5a) 견적 번호: 모르는 번호는 거절 · set(카드 값)은 견적 jobs 에 덧붙는다(STOP 과금 → 표 승인 멈춤이 나와야)
+const sq = await L.callTool("freewill_send", { app: "nanobanana", quote: "qnope123" });
+ok("견적 번호: 모르는 번호는 거절(돈 안 나감) · 견적 다시 하라고", sq.isError && /견적 번호를 모름/.test(sq.content[0].text), sq.content[0].text.slice(0, 70));
+const eq = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "corgi", prompt: "a corgi" }] } })).structuredContent || {};
+const sx = await L.callTool("freewill_send", { app: "nanobanana", quote: eq.quote, set: { billing: "STOP" } });
+ok("견적 번호 + set: 카드 값(과금)이 실제로 붙어 나감", sx.structuredContent?.send?.failed && sx.structuredContent?.recovery?.tool === "freewill_ticket", JSON.stringify(sx.structuredContent?.send || {}).slice(0, 90));
+const sw = await L.callTool("freewill_send", { app: "seedance", quote: eq.quote });
+ok("견적 번호: 다른 앱 번호면 거절", sw.isError && /seedance|nanobanana/.test(sw.content[0].text), sw.content[0].text.slice(0, 60));
 // 5b) 검토(12/3): 모르는 send id 로 기다리면 '다 끝남'이 아니라 오류 · 이 PC 가 낸 번호가 아니면 표 승인 안내를 하지 않음
 const wu = await L.callTool("freewill_wait", { work: sc.work, send: "nope-123", timeout_seconds: 0 });
 ok("기다리기: 모르는 send id 는 오류", wu.isError && /없음/.test(wu.content[0].text), wu.content[0].text.slice(0, 60));
 fs.writeFileSync(path.join(HOME, ".freewill-studio", "ticket-ask.json"), JSON.stringify({ v: "x", code: "ffff0000ffff0000", at: Date.now() }));
 const s4 = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...jobs, billing: "STOP", jobs: [{ name: "beagle", prompt: "b" }] } });
 ok("멈춤: 이 PC 가 낸 번호가 아니면 바로 부를 도구 없음", s4.structuredContent?.send?.failed && !s4.structuredContent?.recovery, JSON.stringify(s4.structuredContent?.recovery || null));
+// 5c) 지난 작업 찾기(freewill_works) · 테이크만 보드(ids) — 12/6 타사 비교 검수
+const wk = await L.callTool("freewill_works", {});
+const mine = (wk.structuredContent?.works || []).find((w) => path.resolve(w.work) === path.resolve(sc.work));
+ok("지난 작업 찾기: 지금 작업이 목록에(결과 수 · 이미지 수 · 지금 대화 표시) · 다음은 freewill_board", !!mine && mine.results >= 4 && mine.images >= 4 && mine.current && wk.structuredContent?.next?.tool === "freewill_board" && !L.TOOLS.find((t) => t.name === "freewill_works")?._meta?.ui,
+  `${(wk.content[0].text || "").split(String.fromCharCode(10)).slice(0, 2).join(" | ")}`);
+const one = (await boardOf(sc.work))?.takes?.find((t) => t.thumb);
+const bi = await L.callTool("freewill_board", { work: sc.work, ids: [one?.id] });
+ok("보드 ids: 그 테이크만", (bi._meta?.["freewill/board"]?.takes || []).length === 1 && bi._meta["freewill/board"].takes[0].id === one?.id, `${(bi._meta?.["freewill/board"]?.takes || []).length}개 · ${one?.id}`);
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

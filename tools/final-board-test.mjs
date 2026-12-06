@@ -63,7 +63,7 @@ const c4 = await L.callTool("freewill_seedance", { command: "card.regenerate", a
 // 본편
 const f0 = await L.callTool("freewill_final", { draft: DRAFT }); ok("본편 billing 없으면 멈춤(과금 코드 알려 줌)", f0.isError && /TA Test/.test(T(f0)));
 const f1 = await L.callTool("freewill_final", { draft: DRAFT, billing: "TA Test" });
-const b = f1._meta?.["freewill/board"];
+const b = await (async () => { const d = await L.callTool("board_data", { work: W, light: true }); return d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent; })();   // 12/6 본편 결과엔 보드 데이터를 안 싣는다
 ok("본편: 카드 id 는 받기 목록에서(draft-1) · 보드에 '만드는 중'", f1.structuredContent?.final?.card === "final-draft-1" && (b?.takes || []).some((t) => t.state === "running" && t.cut === "C0010"), (b?.takes || []).map((t) => `${t.cut}:${t.state}`).join(","));
 const w = await L.callTool("freewill_wait", { work: W, send: f1.structuredContent?.final?.send, timeout_seconds: 20 });
 ok("본편: 기다리면 완료 · 04_video_final 에 _1080", w.structuredContent?.all_terminal && /완료 1/.test(T(w)) && fs.existsSync(path.join(W, "04_video_final", "S010", "C0010", "FW_S010_C0010_V001_1080.mov")), T(w).split("\n")[0]);

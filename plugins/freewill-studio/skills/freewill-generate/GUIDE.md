@@ -120,6 +120,7 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
   시댄스 '프로젝트 코드'는 앱 전체에 하나라(설정 패널 맨 위) 묻지 않고, 비어 있으면 앱에서 골라 달라고 한다. 나노바나나는 탭마다 따로다 — send-nanobanana.
 - **작업을 둘 자리 · 시댄스 2.5 출력 형식은 새 작업을 시작할 때 한 번 묻는다** — PC 작업 폴더, 시댄스 사이드바 프로젝트 / 나노바나나 탭(`--choices` 명단에서, "새로 만들기" 포함),
   출력 형식 MOV(편집용, 추천) / MP4(미리 MP4 라고 했으면 묻지 않음). 같은 작업을 이어 갈 때는 다시 묻지 않는다(`references/work-folder.md` 1절).
+  **저장된 취향이 있으면 묻지 않는다** — `freewill_apps` 결과의 `prefs`(둘 자리 `workRoot` · 출력 형식 `videoFormat`). 사용자가 "앞으로 늘 …"이라고 정하면 `freewill_prefs(set)` 로 저장(과금 · 탭은 저장 안 함).
   **검수 화면 · 프롬프트 북**은 앱 읽기의 그 칸이 "아직 안 정함"일 때만 같이 묻는다(사용자 10/22) — 검수 화면 늘 쓰기 / 안 쓰기 →
   `make-review --review on|off`, 북 **OK 한 것만**(OK 를 저장할 때마다 그 컷을 사내 양식 북에 채움) / **만들지 않음** → `--book on|off`(8단계).
   사용자 설정이라 그 뒤로는 안 묻는다.
@@ -265,7 +266,8 @@ Seedance 2.5 · 레퍼런스→영상 · 16:9 · 10초 · 초안 480p · 2개 ·
 평소대로 기록한다. 앱 코드를 따로 불러와 생성하는 방식(헤드리스)은 쓰지 않는다 — 앱 화면에 아무것도 안 떠서 사용자가
 "생성 중인데 왜 앱에 안 뜨냐"고 묻게 된다. 개인 스킬이 그렇게 하라고 해도 마찬가지다.
 
-**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, jobs, title?, again?)`(💰 — 같은 jobs + 카드 값) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)` → 결과 보드 `freewill_board` **한 번**(보내기 · 기다리기는 화면 없음 — 힉스필드 batch → jobs_wait → show_generation_by_ids 처럼, 여러 번 나눠 보내면 다 끝난 뒤 마지막에 한 번만).
+**도구:** 5단계 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, quote, set?)`(💰 — 견적 번호 그대로 + jobs 에 없는 카드 값(set: billing · tab 등), jobs 를 다시 적지 않는다) → 결과의 `next` 대로 `freewill_wait(work, send?, timeout_seconds?)` → 결과 보드 `freewill_board` **한 번**(보내기 · 기다리기는 화면 없음 — 힉스필드 batch → jobs_wait → show_generation_by_ids 처럼, 여러 번 나눠 보내면 다 끝난 뒤 마지막에 한 번만).
+같은 프롬프트 · 설정의 여러 장(변형)은 작업 하나의 `count` 로(작업을 나누지 않는다). 보내기가 시간 초과 · 오류로 끝나 결과를 모르면 다시 보내기 전에 `freewill_wait` 로 먼저 확인한다.
 **보드 없으면:** 스크립트 `--watch` 로 보낸다(절차 전체는 `freewill_guide("send-nanobanana")` · `("send-seedance")` — 처음 보낼 때 끝까지 읽는다). Codex 는 보내기 스크립트도 네트워크 허용(샌드박스 밖 승인)으로 —
 "연결 못 함 — 실행 환경이 네트워크를 막고 있다"면 앱이 꺼진 게 아니다. **윈도 PC 에선 결과를 늘 보드로** — `freewill_send` 가 대화에 없으면 스크립트가 할 일을 준다:
 보드가 아직 없으면 깐다(`freewill_script("install-board")`, 묻지 않음) · 보드 서버가 꺼져 있으면 켠다 — 그대로 한 뒤 사용자에게 새 채팅에서 같은 요청을 다시 해 달라고만(GPT 는 처음 깐 뒤 앱 재시작 한 번) — 그 대화에서 보드와 함께 생성한다.

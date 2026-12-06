@@ -103,7 +103,7 @@
   보드가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽어 '만드는 중' · '실패' 카드. 보드가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 만 통과) — **생성은 늘 보드와 함께**(12/5 사용자 "무조건 떠야 · 없으면 깔아서 · 생성은 당연히"): 보드가 안 깔린 윈도 PC 면 스크립트가 보드 설치부터 안내(깔고 새 채팅에서 보드와 함께 생성).
   보드 서버가 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(시작프로그램 `Freewill Board.vbs` 를 wscript 로)과 "새 채팅에서 다시"를 준다 —
   스크립트가 직접 켜지 않는 건 커넥터 스크립트 검사(다른 프로그램 실행 금지) 때문. `--no-board` 는 보드 서버를 켤 수 없을 때 사용자가 그래도 보내라고 할 때만(켜져 있으면 안 통함).
-  시험: `node tools/send-board-test.mjs`(가짜 홈 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림, 12/3 15개).
+  시험: `node tools/prefs-test.mjs`(12/6 취향 저장 freewill_prefs · 모델 추천 1순위 자동 · 지난 작업 찾기) · `node tools/send-board-test.mjs`(가짜 홈 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림, 12/3 15개).
 - **단계 도구(12/3 — 힉스필드 · 매그니픽 조사 보고서대로)** — 사용자 "단계/서버화 · 지침은 순서대로". 단계마다 도구 하나, 결과는 데이터 + `next`(다음 도구) · `recovery`(막히면 바로 부를 도구):
   커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → 보드 `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
   → `freewill_guide` → `freewill_estimate` → `freewill_send`(보드 화면) → `freewill_wait`(최대 55초, all_terminal · poll_after_seconds) → `freewill_board` · `_apply`.
