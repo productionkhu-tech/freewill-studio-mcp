@@ -146,13 +146,27 @@ async function stop(c) {
 const ALS = new AsyncLocalStorage();
 const SESS = new Map();   // 대화(MCP 세션) → { work, model, modelAt, client, seen }
 globalThis.__fwSession = () => { const id = ALS.getStore(); return id ? SESS.get(id) : undefined; };
-globalThis.__fwRoot = live.ROOT; globalThis.__fwFile = live.resolve; globalThis.__fwLive = () => ({ ...live.info(), shared: true });
+// 대화마다 판 고정(12/6 사용자 "업데이트하면 원래 채팅의 보드가 애매하게 바뀌며 오류"): 대화를 시작할 때 쓴 서버 속(logic)과 같은 판의 파일(스크립트 · 화면 틀)을
+// 그 대화가 끝날 때까지 쓴다 — 그 대화가 쥔 도구 목록과 어긋나지 않게. 새 판은 새 대화부터(예전 '대화마다 서버'의 PIN 과 같음). 판 폴더는 일주일 남는다
+const sessNow = () => { const id = ALS.getStore(); return id ? SESS.get(id) : undefined; };
+const pinnedFile = (rel) => {
+  const s = sessNow(); if (!s?.logic) return live.resolve(rel);
+  const p = path.join(path.dirname(path.dirname(s.logic)), rel);   // <판>/board/logic.mjs → <판>/<rel>
+  return fs.existsSync(p) ? p : live.resolve(rel);
+};
+globalThis.__fwRoot = live.ROOT; globalThis.__fwFile = pinnedFile;
+globalThis.__fwLive = () => {   // 판 정보도 그 대화의 판으로
+  const i = live.info(), s = sessNow(), m = /[\\/](\d{10,})[\\/]board[\\/]logic\.mjs$/.exec(s?.logic || "");
+  return { ...i, ...(m ? { live: Number(m[1]), using: "받은 판" } : s?.logic ? { live: 0, using: "플러그인 판" } : {}), shared: true };
+};
 const newSess = (req) => ({ work: "", model: null, modelAt: 0, seen: Date.now(),
   client: { info: { name: /codex|openai/i.test(req?.headers?.["user-agent"] || "") ? "codex" : "" }, caps: {}, guessed: true } });   // 서버가 다시 켜져 모르는 대화 — 머리글로 짐작
 const L = async () => {
-  const f = live.resolve("board/logic.mjs");
+  const s = sessNow();
+  const f = s?.logic && fs.existsSync(s.logic) ? s.logic : live.resolve("board/logic.mjs");
+  if (s && !s.logic) s.logic = f;   // 대화의 첫 메시지(initialize — 새 판 확인 뒤)에 정해져 그 대화 끝까지
   try { return await import(`${pathToFileURL(f).href}?v=${fs.statSync(f).mtimeMs}`); }
-  catch (e) { if (f === path.join(HERE, "logic.mjs")) throw e; live.markBad("board/logic.mjs", e.message || e); const b = path.join(HERE, "logic.mjs"); return import(`${pathToFileURL(b).href}?v=${fs.statSync(b).mtimeMs}`); }
+  catch (e) { if (f === path.join(HERE, "logic.mjs")) throw e; live.markBad("board/logic.mjs", e.message || e); const b = path.join(HERE, "logic.mjs"); if (s) s.logic = b; return import(`${pathToFileURL(b).href}?v=${fs.statSync(b).mtimeMs}`); }   // 안 도는 판이면 그 대화는 들어 있는 판으로
 };
 const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 async function handle(msg, req) {

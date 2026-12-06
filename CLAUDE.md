@@ -121,6 +121,9 @@
   속과 주고받는 게 그대로인 고침(12/4 받기 주소 꼬리표)은 SHELL 을 그대로 두고 `sign-live.mjs --shell-same` — SHELL 을 올리면 옛 설치가 새 속을 거절한다.
   이런 고침은 **이미 설치한 PC 에도 저절로 퍼진다**(12/4 `logic.mjs` `upgradeShell`): 서버 속이 서명된 install.json 의 껍데기와 이 PC 껍데기를 비교해
   SHELL 이 같으면 받아 바꿔 끼운다(6시간에 한 번 · `.bak` 남김 · 다음에 보드 서버가 켜질 때부터). SHELL 이 오른 고침만 설치 스크립트를 다시 돌려야 한다.
+- **공유 서버는 대화마다 판을 고정한다**(12/6 사용자 "업데이트하면 원래 채팅 보드가 애매하게 바뀌며 오류", `daemon.mjs` 세션의 `logic`): 대화를 시작할 때 쓴 서버 속 ·
+  같은 판의 스크립트 · 화면 틀을 그 대화 끝까지 — 그 대화가 쥔 도구 목록과 안 어긋나게. 새 판은 새 대화부터. 화면(app.js · app.css)은 서명된 install.json 해시와
+  **둘 다 맞을 때만** 바꿔 끼운다(`pullUi` — 깃허브가 파일마다 따로 늦게 바뀌어 짝이 어긋나지 않게). 옛 대화가 없어진 도구를 부르면 "새 채팅에서 다시" 안내. 시험 `live-test`(18).
   껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
 - `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
 - 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.

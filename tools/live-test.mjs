@@ -95,6 +95,58 @@ ok("받은 판이 깨졌으면 플러그인 판으로 돎(대화 안 막힘)", !
 const log2 = fs.readFileSync(path.join(TMP, "c2", "mcp.log"), "utf8");
 ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(log2));
 
+// 12~14) 공유 보드 서버 — 대화마다 판 고정(12/6 사용자 "업데이트하면 원래 채팅 보드가 애매하게 바뀌며 오류"):
+// 대화 A 를 판 하나로 시작 → 판 둘을 올리고 대화 B 시작 → A 는 끝까지 판 하나(도구 목록과 안 어긋남), B 는 판 둘
+{
+  const HOMED = path.join(TMP, "dhome"); fs.mkdirSync(HOMED, { recursive: true });
+  const STD = path.join(HOMED, ".freewill-studio", "board");
+  const denv = { ...process.env, USERPROFILE: HOMED, HOME: HOMED, FREEWILL_DAEMON_NOREG: "1", FREEWILL_DAEMON_PORTS: "47996,47997", FREEWILL_LIVE_TEST: "1", FREEWILL_LIVE_PUB: PUB, FREEWILL_LIVE_RAW: RAW, FREEWILL_LIVE_STATE: STD };
+  delete denv.FREEWILL_LIVE_ROOT;   // 진짜 플러그인 뿌리
+  const mark = (t) => realLogic.replace('description: "작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다', `description: "${t} 작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다`);
+  const SEQ1 = Date.now() + 3e9;   // 판 번호 = 서명 시각 — 두 판 사이를 실제처럼 가깝게(일주일 넘게 벌어지면 옛 판 폴더가 정리된다)
+  publish({ "board/logic.mjs": mark("판-하나") }, { seq: SEQ1 });
+  const dp = spawn(process.execPath, [path.join(PLUG, "board", "daemon.mjs")], { env: denv, stdio: "ignore" });
+  let conf = null; for (let i = 0; i < 80 && !conf; i++) { await new Promise((r) => setTimeout(r, 150)); try { conf = JSON.parse(fs.readFileSync(path.join(STD, "daemon.json"), "utf8")); } catch {} }
+  const base = `http://127.0.0.1:${conf?.port}`;
+  for (let i = 0; i < 60; i++) { try { if ((await fetch(`${base}/health`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 150)); }
+  const H = { "Content-Type": "application/json", "X-Freewill-Board": conf?.token || "" };
+  const rpc = async (body, sid) => { const r = await fetch(`${base}/mcp`, { method: "POST", headers: { ...H, ...(sid ? { "Mcp-Session-Id": sid } : {}) }, body: JSON.stringify(body) }); return { sid: r.headers.get("mcp-session-id"), j: await r.json().catch(() => null) }; };
+  const start = async (name) => (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "1" } } })).sid;
+  const ver = async (sid) => { const t = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, sid)).j?.result?.tools?.find((x) => x.name === "freewill_board"); return /판-하나/.test(t?.description || "") ? "판-하나" : /판-둘/.test(t?.description || "") ? "판-둘" : `?(${(t?.description || "없음").slice(0, 12)})`; };
+  try {
+    const A = await start("대화-A"); const a1 = await ver(A);
+    publish({ "board/logic.mjs": mark("판-둘") }, { seq: SEQ1 + 60000 }); fs.rmSync(path.join(STD, "live-check.json"), { force: true });
+    const B = await start("대화-B"); const b1 = await ver(B), a2 = await ver(A);
+    ok("공유 서버: 대화 A 를 판 하나로 시작", a1 === "판-하나", a1);
+    ok("공유 서버: 새 판을 올린 뒤 새 대화 B 는 판 둘", b1 === "판-둘", b1);
+    ok("공유 서버: 대화 A 는 끝까지 판 하나 — 다른 대화가 새 판을 받아도 안 바뀜(도구 목록과 안 어긋남)", a2 === "판-하나", `A 다시 → ${a2}`);
+  } finally { try { dp.kill(); } catch {} }
+}
+// 15~17) 화면 짝 맞추기(12/6): 서명된 설치 묶음과 app.js · app.css 가 둘 다 맞을 때만 바꿔 끼운다 — 한쪽만 새것이면 지금 화면 그대로
+{
+  const HOMEU = path.join(TMP, "uhome"); fs.mkdirSync(HOMEU, { recursive: true });
+  const siteUi = (files, { tamper } = {}) => {   // board/app.js · app.css · install.json 을 가짜 깃허브에(install 의 해시는 files 대로)
+    const hashes = {}; for (const [k, v] of Object.entries(files)) hashes[k] = sha(Buffer.from(v));
+    const m = { seq: Date.now(), files: hashes }; const text = `freewill-install\n${m.seq}\n` + Object.keys(m.files).sort().map((k) => `${k} ${m.files[k]}`).join("\n");
+    m.sig = crypto.sign(null, Buffer.from(text), privateKey).toString("base64"); if (tamper) tamper(m);
+    fs.mkdirSync(path.join(SITE, "board"), { recursive: true }); fs.writeFileSync(path.join(SITE, "board", "install.json"), JSON.stringify(m));
+  };
+  const put = (rel, v) => fs.writeFileSync(path.join(SITE, rel), v);
+  Object.assign(process.env, { USERPROFILE: HOMEU, HOME: HOMEU, FREEWILL_LIVE_TEST: "1", FREEWILL_LIVE_PUB: PUB, FREEWILL_UI_RAW: `${RAW}board/` });
+  const LG = await import(`${pathToFileURL(path.join(PLUG, "board", "logic.mjs")).href}?ui=${++n}`);
+  const UI = path.join(HOMEU, ".freewill-studio", "board", "live-ui"), read = (f) => { try { return fs.readFileSync(path.join(UI, f), "utf8"); } catch { return null; } };
+  const J1 = "// board-app level 1\nconst A = 1;\n", C1 = ".a{color:red}\n", J2 = "// board-app level 1\nconst B = 2;\n", C2 = ".b{color:blue}\n";
+  siteUi({ "board/app.js": J1, "board/app.css": C1 }); put("board/app.js", J1); put("board/app.css", C1);
+  let e1 = null; try { await LG.pullUi(); } catch (e) { e1 = e.message; }
+  ok("화면 짝: 서명된 묶음과 둘 다 맞으면 바꿔 끼움", !e1 && read("app.js") === J1 && read("app.css") === C1, e1 || "판 1");
+  siteUi({ "board/app.js": J2, "board/app.css": C2 }); put("board/app.js", J2);   // 깃허브가 js 만 새것 · css 는 아직 옛것
+  let e2 = null; try { await LG.pullUi(); } catch (e) { e2 = e.message; }
+  ok("화면 짝: 한쪽만 새것(퍼지는 중)이면 지금 화면 그대로 — 새 js · 옛 css 로 안 섞임", !!e2 && read("app.js") === J1 && read("app.css") === C1, (e2 || "바뀜!").slice(0, 50));
+  put("board/app.css", C2); siteUi({ "board/app.js": J2, "board/app.css": C2 }, { tamper: (m) => { m.sig = crypto.sign(null, Buffer.from("다른 글"), privateKey).toString("base64"); } });
+  let e3 = null; try { await LG.pullUi(); } catch (e) { e3 = e.message; }
+  ok("화면 짝: 서명이 틀리면 안 바꿈", !!e3 && read("app.js") === J1, (e3 || "바뀜!").slice(0, 40));
+}
+
 srv.close(); fs.rmSync(TMP, { recursive: true, force: true });
 const bad = results.filter((x) => !x.ok).length;
 console.log(`\n${bad ? "✗" : "✓"} ${results.length - bad} / ${results.length} 통과`); process.exit(bad ? 1 : 0);

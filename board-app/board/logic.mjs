@@ -46,22 +46,30 @@ export const MIME = { ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "imag
 // 파일을 옮기거나 지우는 도구(freewill_board_apply)와 설정 도구는 화면이 못 부른다(모델 전용). 화면이 서버보다 새 기능을 요구하면(level) 들어 있는 화면을 쓴다.
 // 못 받으면(오프라인 등) 받아 둔 화면 → 플러그인에 든 화면. 개발 중인 저장소에서 띄우면(.git 있음) 받지 않고 이 폴더 화면.
 export const SERVER_LEVEL = 6;   // 화면이 기대하는 서버 기능 단계 — 서버에 화면이 쓰는 새 도구 · 데이터가 생기면 올리고, app.js 첫 줄 level 도 같이
-const UI_RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/board/";
+const UI_RAW = (process.env.FREEWILL_LIVE_TEST === "1" && process.env.FREEWILL_UI_RAW) || "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/board/";   // 시험 모드에서만 가짜 주소(live.mjs 와 같은 방식)
 const UI_LIVE = path.join(STATE, "live-ui");
 const DEV_CHECKOUT = fs.existsSync(path.join(HERE, "..", "..", ".git")) || process.env.FREEWILL_BOARD_LIVE === "0";
 const levelOf = (js) => Number((/board-app level (\d+)/.exec(String(js).slice(0, 300)) || [])[1] || 1);
-async function pullUi() {
+export async function pullUi() {   // 내보냄 — 시험(tools/live-test.mjs)이 짝 맞추기를 본다
+  // 5분 단위 꼬리표(?v=) — 같은 5분 안엔 사무실 70명이 한 사본을 나눠 받아 깃허브에 거의 안 닿고, 깃허브 CDN 이 옛 사본을 오래 붙들어도
+  // (12/4 live.json gzip 사본이 12시간 넘게 옛것) 5분 뒤엔 새 열쇠라 새로 받는다
+  const v = Math.floor(Date.now() / 300e3);
   const get = async (f) => {
-    // 5분 단위 꼬리표(?v=) — 같은 5분 안엔 사무실 70명이 한 사본을 나눠 받아 깃허브에 거의 안 닿고, 깃허브 CDN 이 옛 사본을 오래 붙들어도
-    // (12/4 live.json gzip 사본이 12시간 넘게 옛것) 5분 뒤엔 새 열쇠라 새로 받는다
-    const r = await fetch(`${UI_RAW}${f}?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000), redirect: "error" });
+    const r = await fetch(`${UI_RAW}${f}?v=${v}`, { signal: AbortSignal.timeout(5000), redirect: "error" });
     if (!r.ok) throw new Error(`${f} HTTP ${r.status}`);
-    const t = await r.text(); if (!t || t.length > 2e6) throw new Error(`${f} 크기 이상`); return t;
+    const b = Buffer.from(await r.arrayBuffer()); if (!b.length || b.length > 2e6) throw new Error(`${f} 크기 이상`); return b;
   };
-  const [js, css] = await Promise.all([get("app.js"), get("app.css")]);
+  const [mb, jb, cb] = await Promise.all([get("install.json"), get("app.js"), get("app.css")]);
+  // 짝 맞추기(12/6 사용자 "업데이트하면 애매하게 바뀌며 오류"): 깃허브는 올린 직후 파일마다 따로 늦게 바뀐다 — 새 app.js 에 옛 app.css 처럼
+  // 짝이 어긋난 채 받지 않게, 서명된 설치 묶음(install.json)의 해시와 둘 다 맞을 때만 바꿔 끼운다. 아니면 지금 화면 그대로(5분 뒤 다시)
+  const m = JSON.parse(mb.toString("utf8"));
+  if (!verifyInstall(m)) throw new Error("설치 묶음 서명이 안 맞음 — 지금 화면 그대로");
+  const sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
+  if (sha(jb) !== m.files?.["board/app.js"] || sha(cb) !== m.files?.["board/app.css"]) throw new Error("화면 짝(app.js · app.css)이 서명된 묶음과 다름 — 깃허브가 아직 퍼뜨리는 중, 지금 화면 그대로");
+  const js = jb.toString("utf8"), css = cb.toString("utf8");
   if (levelOf(js) > SERVER_LEVEL) throw new Error(`새 화면이 더 새 서버를 요구(${levelOf(js)} > ${SERVER_LEVEL}) — 플러그인이 업데이트될 때까지 들어 있는 화면`);
   fs.mkdirSync(UI_LIVE, { recursive: true });
-  for (const [f, t] of [["app.js", js], ["app.css", css]]) { const p = path.join(UI_LIVE, f); if (!fs.existsSync(p) || fs.readFileSync(p, "utf8") !== t) fs.writeFileSync(p, t); }
+  for (const [f, t] of [["app.css", css], ["app.js", js]]) { const p = path.join(UI_LIVE, f); if (!fs.existsSync(p) || fs.readFileSync(p, "utf8") !== t) writeAtomic(p, t); }   // css 먼저 · js 나중(readUi 는 js 시각을 본다)
 }
 async function freshUi(wait = 0) {   // 5분에 한 번까지 — 보드를 띄울 때 최대 wait ms 기다린다
   if (DEV_CHECKOUT) return;
@@ -94,9 +102,17 @@ const isCodex = () => /codex|openai|chatgpt/i.test(client());
 // SHELL 번호가 이 PC 것과 같을 때만(속과 주고받는 게 그대로) 바꿔 끼운다. 도는 보드 서버는 옛 껍데기를 그대로 쓰고 다음에 켜질 때
 // (Windows 로그인 · 설치)부터 새 껍데기. 설치 스크립트로 깐 자리(~/.freewill-studio/board-app)만 · 6시간에 한 번까지.
 const APP_RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/";
-const INSTALL_PUB = "MCowBQYDK2VwAyEAwBFy75LSFxn2MtAul9JnvTSFfWthCGUox4DSUWUExaw=";   // live.mjs 의 공개 열쇠와 같다
+const INSTALL_PUB = (process.env.FREEWILL_LIVE_TEST === "1" && process.env.FREEWILL_LIVE_PUB) || "MCowBQYDK2VwAyEAwBFy75LSFxn2MtAul9JnvTSFfWthCGUox4DSUWUExaw=";   // live.mjs 의 공개 열쇠와 같다(시험 모드에서만 시험 열쇠)
 const SHELL_FILES = ["board/live.mjs", "board/server.mjs", "board/daemon.mjs"];
 const shellNo = (t) => Number((/export const SHELL = (\d+)/.exec(String(t)) || [])[1] || 0);
+// 서명된 설치 묶음(install.json)인가 — install-board.ps1 · sign-live.mjs 와 같은 글로 확인. 껍데기 바꾸기 · 화면 받기(pullUi)가 같이 쓴다
+function verifyInstall(m) {
+  try {
+    if (!m || !m.files || typeof m.sig !== "string") return false;
+    const signed = `freewill-install\n${m.seq}\n` + Object.keys(m.files).sort().map((k) => `${k} ${m.files[k]}`).join("\n");
+    return crypto.verify(null, Buffer.from(signed), crypto.createPublicKey({ key: Buffer.from(INSTALL_PUB, "base64"), format: "der", type: "spki" }), Buffer.from(m.sig, "base64"));
+  } catch { return false; }
+}
 export async function upgradeShell() {
   if (DEV_CHECKOUT || DEVSIM || process.env.FREEWILL_LIVE_TEST === "1") return "건너뜀";
   if (path.resolve(HERE).toLowerCase() !== path.join(os.homedir(), ".freewill-studio", "board-app", "board").toLowerCase()) return "설치 자리 아님";
@@ -108,8 +124,7 @@ export async function upgradeShell() {
     const v = Math.floor(Date.now() / 120e3), sha = (b) => crypto.createHash("sha256").update(b).digest("hex");
     const get = async (rel) => { const r = await fetch(`${APP_RAW}${rel}?v=${v}`, { signal: AbortSignal.timeout(15000), redirect: "error" }); if (!r.ok) throw new Error(`${rel} HTTP ${r.status}`); return Buffer.from(await r.arrayBuffer()); };
     const m = JSON.parse((await get("board/install.json")).toString("utf8"));
-    const signed = `freewill-install\n${m.seq}\n` + Object.keys(m.files || {}).sort().map((k) => `${k} ${m.files[k]}`).join("\n");   // install-board.ps1 · sign-live.mjs 와 같은 글
-    if (!crypto.verify(null, Buffer.from(signed), crypto.createPublicKey({ key: Buffer.from(INSTALL_PUB, "base64"), format: "der", type: "spki" }), Buffer.from(String(m.sig || ""), "base64"))) throw new Error("설치 묶음 서명이 안 맞음 — 안 씀");
+    if (!verifyInstall(m)) throw new Error("설치 묶음 서명이 안 맞음 — 안 씀");
     // 올린 직후 몇 분은 깃허브가 파일마다 따로 늦게 바뀐다(12/4: live.json 은 새것 · install.json 은 옛것). 설치 묶음은 같은 서명 때 서버 판보다
     // 늦게 서명되니(seq 가 더 큼) 지금 도는 서버 판보다 옛것이면 아직 안 퍼진 것 — 10분 뒤 다시
     // 바닥 = 지금 도는 서버 판 · 설치 때 받은 판(board/live.json) · 마지막으로 바꿔 끼운 묶음 — 이보다 옛 묶음으로는 절대 안 바꾼다(되돌리기 방지)
@@ -1222,7 +1237,8 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     const media = fresh.length ? await boardMedia({ ...d, takes: fresh }, !args.light) : { thumbs: {}, previews: {} };
     return text("보드 데이터", { structuredContent: { board: d }, _meta: { "freewill/thumbs": media.thumbs, "freewill/previews": media.previews } });
   }
-  return fail(`모르는 도구 ${name}`);
+  // 옛 대화가 이 판에 없는 도구를 부름(보드가 업데이트되며 도구가 바뀜 — 12/6) — 오류 대신 할 일을 준다
+  return fail(`이 보드 판에 없는 도구: ${name} — 보드가 업데이트되며 도구가 바뀌었다(이 대화의 도구 목록이 옛것). 사용자에게 새 채팅에서 같은 요청을 다시 해 달라고 한다`);
 }
 
 // ---------- 리소스(화면이 호스트를 거쳐 읽는 길 — Codex) ----------

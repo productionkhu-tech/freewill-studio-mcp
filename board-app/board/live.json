@@ -1,13 +1,13 @@
 {
-  "seq": 1796523840284,
+  "seq": 1796525498427,
   "shell": 1,
   "files": {
-    "board/logic.mjs": "1e7070a66e619c997208bc49451c968693571800f921c95f6862676cf711c224",
+    "board/logic.mjs": "d6190d25cac21e392bd8af392beaa18db17bf4fd061a05218ac91024653dbb1c",
     "board/board.html": "239ea79181dc83c857b8872a5c4e223f7cb7149d48382291999defc11c0b7bca",
     "scripts/make-review.mjs": "b2b8e690a617a69a0e1ab511f51c1bcc185779da83f2be2d6c404499da4862f0",
     "scripts/send-to-nanobanana.mjs": "4d34c183ff369d37c235097e65a04232231829363cf32b0bd0944dac7bac0a27",
     "scripts/send-to-seedance.mjs": "3275475673371ac05b138ce05125b0a0940407b485f9e3c64e5a2f7560944947",
     "scripts/read-local-apps.mjs": "b3181928c941d04e81f7f187ac8eea8b9353c073d9d39f795952f8bc724d026a"
   },
-  "sig": "t02wBJU3IurwRKb8gg2EhyvKSp0zWpT2REL5CW2iLZa99hzie5wYXOWoUeYAAuy+/F44fG2i6ck0hFXnjH5yAg=="
+  "sig": "5Wob8x0Y9DHi426Y/pwW/yz4BDVG9mZ84zgRS7zC69mjl+AjErqOlbVVZcLYfPkWxaBJ/mO9ulhn88Ni3YaxBA=="
 }
