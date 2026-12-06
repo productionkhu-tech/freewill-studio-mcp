@@ -58,7 +58,7 @@ window.addEventListener("message", async (e) => {
         hostContext: { theme: "dark", displayMode: "inline", availableDisplayModes: ["inline", "fullscreen"] } }); break;
     case "ui/notifications/initialized": {
       log("← initialized"); send({ jsonrpc: "2.0", method: "ui/notifications/tool-input", params: { arguments: { view: "review" } } });
-      const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify({ name: "freewill_board", arguments: { work: q.get("work") || undefined, scene: q.get("scene") || undefined } }) })).json();
+      const r = await (await fetch("/sim/call", { method: "POST", body: JSON.stringify({ name: q.get("tool") || "freewill_board", arguments: q.get("args") ? JSON.parse(q.get("args")) : { work: q.get("work") || undefined, scene: q.get("scene") || undefined } }) })).json();
       send({ jsonrpc: "2.0", method: "ui/notifications/tool-result", params: r }); log("→ tool-result", r.structuredContent); break; }
     case "tools/call":
       if (CLAUDE && !(CTOOLS && APP_TOOLS.includes(m.params.name))) { log(`← tools/call ${m.params.name} (막음)`); fail(CTOOLS ? -32600 : -32601, CTOOLS ? `The host refused this app call to the tool "${m.params.name}" (흉내)` : "Method not found"); break; }
@@ -87,5 +87,7 @@ window.addEventListener("message", async (e) => {
     default: if (m.id !== undefined) { log(`← ${m.method} (모름)`); reply({}); }
   }
 });
-if (q.has("qa")) { const s = document.createElement("script"); s.src = "/qa.js?t=" + Date.now(); document.body.appendChild(s); }
+// 12/6 — work 없이 돌리면 이 PC 의 마지막 작업(사용자의 실제 작업 폴더)이 떠서 점검이 실제 작업을 만진다 → 시험용 작업 폴더를 꼭 준다
+if (q.has("qa") && !q.get("work")) log("자동 점검 안 함 — &work=<시험용 작업 폴더(복사본)> 를 붙여야 돈다(실제 작업 폴더를 건드리지 않게)");
+else if (q.has("qa")) { const s = document.createElement("script"); s.src = "/qa.js?t=" + Date.now(); document.body.appendChild(s); }
 </script></body></html>

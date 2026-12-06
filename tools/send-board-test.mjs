@@ -103,6 +103,13 @@ globalThis.__fwSession = undefined;
 const newWork = path.join(HOME, "chats", "gpt-2", "work", "apple");
 const en = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, work: newWork, jobs: [{ name: "apple", prompt: "an apple" }] } });
 ok("확인: 없는 작업 폴더(절대 경로)는 만들어 씀 · 카드에 보임", !en.isError && fs.existsSync(newWork) && path.resolve(en.structuredContent?.work || "") === path.resolve(newWork) && /새로 만듦/.test(en.content?.[0]?.text || ""), (en.content?.[0]?.text || "").split("\n")[0]);
+// 5f) 12/6 사용자 "무슨 권한이든 당연히 옵션이" — 선택 카드(freewill_choose): 화면 있는 도구 · 카드 데이터 · 턴을 끝내라는 글 · 잘못된 인자는 거절
+const ch = await L.callTool("freewill_choose", { message: "사과 1장", questions: [{ title: "이대로 생성할까요?", options: ["생성", "고치기", "취소"], default: "생성" }], note: "고칠 점" });
+const chT = L.TOOLS.find((t) => t.name === "freewill_choose");
+ok("선택 카드: 카드 데이터 · 화면 코드 · 턴 끝 안내 · 읽기 전용 · 화면 주소", !ch.isError && ch.structuredContent?.choice?.questions?.[0]?.options?.length === 3 && ch.structuredContent.choice.note === "고칠 점" &&
+  !!ch._meta?.["freewill/app"]?.js && /턴은 여기서 끝내고/.test(ch.content?.[0]?.text || "") && chT?.annotations?.readOnlyHint === true && !!chT?._meta?.ui?.resourceUri, (ch.content?.[0]?.text || "").slice(0, 60));
+const chBad = await L.callTool("freewill_choose", { message: "x", questions: [{ title: "선택지 하나뿐", options: ["예"] }] });
+ok("선택 카드: 선택지 2개 미만이면 거절", chBad.isError === true, (chBad.content?.[0]?.text || "").slice(0, 60));
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

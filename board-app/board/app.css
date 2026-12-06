@@ -97,6 +97,20 @@ html.lock,html.lock body{overflow:hidden}
 .sendcard .sc-hd{display:flex;align-items:baseline;gap:8px;min-width:0} .sendcard .sc-hd b{color:var(--font-01);font-size:14px;flex:none}
 .sendcard .sc-sub{color:var(--font-06);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .sendcard .sc-line b{color:var(--font-02)} .sendcard .sc-foot{color:var(--font-05);font-size:12px}
+/* 선택 카드(freewill_choose, 12/6) — 버튼은 보드의 알약 모양, 고른 것은 주황 */
+.askcard{padding:14px 16px;display:grid;gap:12px;font-size:13px;line-height:20px;color:var(--font-03);max-width:720px}
+.askcard .ch-msg{white-space:pre-wrap;color:var(--font-02);overflow-wrap:anywhere}
+.askcard .ch-q{display:grid;gap:8px} .askcard .ch-t{color:var(--font-01);font-weight:600;font-size:14px} .askcard .ch-sub{color:var(--font-06);font-weight:400;font-size:12px}
+.askcard .ch-opts{display:flex;flex-wrap:wrap;gap:6px}
+.askcard button{min-height:32px;padding:5px 14px;border:1px solid var(--line-02);border-radius:999px;background:var(--bg-dark-03);color:var(--font-02);font-size:13px;font-weight:600;line-height:20px;cursor:pointer;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.askcard button:hover:not(:disabled){background:var(--bg-dark-04);border-color:var(--font-06)}
+.askcard button:focus-visible,.askcard .ch-in:focus-visible{outline:2px solid var(--key-primary);outline-offset:2px}
+.askcard .ch-opt[aria-pressed="true"]{background:var(--key-primary);border-color:var(--key-primary);color:#1d0d03}
+.askcard .ch-send{background:var(--key-primary);border-color:var(--key-primary);color:#1d0d03} .askcard .ch-send:hover:not(:disabled){background:var(--key-primary-hover);border-color:var(--key-primary-hover)}
+.askcard button:disabled{opacity:.45;cursor:default}
+.askcard .ch-note{display:grid;gap:6px;color:var(--font-04);font-size:12px}
+.askcard .ch-in{height:34px;padding:0 12px;border:1px solid var(--line-02);border-radius:8px;background:var(--bg-dark-03);color:var(--font-01);font-size:13px;min-width:0}
+.askcard .ch-ft{display:flex;align-items:center;gap:10px;flex-wrap:wrap} .askcard .ch-st{color:var(--font-04);font-size:12px} .askcard .ch-st b{color:var(--font-01)}
 @media (max-width:640px){.detail{grid-template-columns:1fr}}
 
 /* 크게 보기(힉스필드 큰 미리보기 방식) — 보드 위에 덮어 열림, 고정 크기, 넘겨도 크기 · 자리 안 변함 */

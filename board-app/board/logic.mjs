@@ -200,6 +200,7 @@ export const INSTRUCTIONS = [
   "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝(채팅 위 옛 보드는 그 상태로 멈춤). 다음 보드엔 반영한 것은 그 상태(OK · KEEP)로, 새로 나온 것은 '볼 것'으로 같이 보인다. 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
   "9) 이 안내가 플러그인 스킬(freewill-board) 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다). 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "10) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
+  "11) 선택지는 어느 권한에서든 버튼으로 받는다 — 선택 창(freewill_ask)이 '바로 닫혔다 · 못 띄운다'고 돌아오거나 GPT 권한이 '전체 액세스'면 번호로 글로 묻지 말고 freewill_choose(같은 인자)로 채팅 안 버튼 카드를 띄우고 그 턴을 끝낸다. 사용자가 누르면 고른 답이 채팅 글로 온다.",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -851,6 +852,20 @@ const openSystem = (target) => {
 const APP_ONLY = { ui: { visibility: ["app"] } }, BOTH = { ui: { visibility: ["model", "app"] } }, MODEL_ONLY = { ui: { visibility: ["model"] } };   // 반영(파일 옮기기 · 지우기) · 설정은 화면이 못 부름
 const obj = (properties, required = []) => ({ type: "object", properties, required, additionalProperties: false });
 export const TOOLS = [
+  // 선택 카드(12/6 사용자 "무슨 권한이든 당연히 옵션이") — GPT '전체 권한'은 MCP 선택 창(freewill_ask)을 띄우지 않고 저절로 닫는다.
+  // 같은 질문을 채팅 안 카드의 버튼으로: 누르면 답이 채팅 글로 온다(GPT 는 바로 들어감 · Claude 는 입력칸). 돈 · 파일 안 건드림.
+  { name: "freewill_choose", title: "선택 카드(버튼)",
+    description: "확인 카드(\"이대로 생성할까요?\")나 선택지 질문을 채팅 안 버튼 카드로 띄운다 — 사용자가 누르면 고른 답이 이 대화에 글로 온다. " +
+      "freewill_ask(선택 창)가 '바로 닫혔다 · 못 띄운다'고 돌아오면(GPT 권한 '전체 액세스' 등) 번호로 글로 묻지 말고 같은 인자로 이것을 부른 뒤 그 턴을 끝내고 답을 기다린다. " +
+      "Claude 는 자체 질문 도구(AskUserQuestion)를 쓴다. 질문 1~4개, 질문마다 선택지 2~6개(multi 면 여러 개), 자유 입력이 필요하면 note.",
+    inputSchema: obj({ message: { type: "string", description: "카드 위에 보일 글 — 확인 카드 요약 또는 질문 설명" },
+      questions: { type: "array", minItems: 1, maxItems: 4, items: { type: "object", properties: {
+        title: { type: "string", description: "질문 — 예: \"이대로 생성할까요?\"" },
+        options: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 6, description: "선택지 글 그대로 — 예: [\"생성\", \"고치기\", \"취소\"]" },
+        default: { type: "string", description: "미리 골라 둘 선택지(선택)" }, multi: { type: "boolean", description: "여러 개 고르기(선택)" } }, required: ["title", "options"] } },
+      note: { type: "string", description: "자유 입력 칸 제목(선택) — 예: \"고칠 점\"" } }, ["message", "questions"]),
+    annotations: { readOnlyHint: true, openWorldHint: false },
+    get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
   { name: "freewill_board", title: "프리윌 보드",
     description: "작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다 — 씬 · 컷 번호대로 카드, OK · KEEP · NG 고르기, 받기, 레퍼런스로. " +
       "사용자가 보드 · 검수 · 결과 보기를 원하면 부른다. 고른 결과는 사용자가 보드의 '채팅으로 보내기'를 누를 때만 이 대화에 '[검수 N회차] …' 글로 온다(→ freewill_board_apply). 생성 · 과금 없음.",
@@ -1140,6 +1155,15 @@ export async function callTool(name, args = {}) {
     const sc = { works, shown: works.length, total: list.length, next: { tool: "freewill_board", args: { work: "<고른 작업의 work>" }, say: "말한 작업이 분명하면 바로 띄우고, 아니면 이름 · 날짜로 골라 달라고(경로는 보이지 않는다)" } };
     const lines = works.map((w, i) => `${i + 1}. ${w.name} — 결과 ${w.results}개(이미지 ${w.images} · 영상 ${w.videos}) · 마지막 ${when(w.last ? Date.parse(w.last) : 0)}${w.current ? " · 지금 대화의 작업" : ""}`);
     return text(`${works.length ? `최근 작업 ${works.length}개${list.length > works.length ? `(모두 ${list.length}개 중)` : ""}\n${lines.join("\n")}` : "작업 폴더를 못 찾음 — 사용자에게 작업 폴더를 묻는다"}`, { structuredContent: sc });
+  }
+  if (name === "freewill_choose") {
+    const qs = (Array.isArray(args.questions) ? args.questions : []).filter((q) => q && String(q.title || "").trim() && Array.isArray(q.options) && q.options.filter((o) => String(o ?? "").trim()).length >= 2).slice(0, 4)
+      .map((q) => ({ title: String(q.title), options: q.options.map((o) => String(o ?? "").trim()).filter(Boolean).slice(0, 6), ...(q.default ? { default: String(q.default) } : {}), ...(q.multi ? { multi: true } : {}) }));
+    if (!qs.length) return fail("questions 는 1~4개 — 질문마다 title 과 options(2~6개)");
+    const choice = { message: String(args.message || "").slice(0, 4000), questions: qs, ...(String(args.note || "").trim() ? { note: String(args.note).trim() } : {}) };
+    await freshUi(3000); const ui = app();
+    return text(`선택 카드를 띄웠다(버튼) — 사용자가 고르면 답이 이 대화에 글로 온다(예: "${qs[0].options[0]}"). 이 턴은 여기서 끝내고 기다린다 — 같은 질문을 글 · 번호로 다시 묻지 않는다.`,
+      { structuredContent: { choice }, _meta: { "freewill/ui": ui.ver, "freewill/app": ui } });
   }
   if (name === "freewill_board") {
     // 작업 폴더가 아닌 폴더(12/6 시나리오 QA — GPT 가 대화 폴더(cwd)를 work 로 넣어 오류)면: 그 아래 작업이 하나면 그것, 아니면 work 를 안 준 것처럼

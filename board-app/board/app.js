@@ -865,6 +865,52 @@ function sendCardHtml(c) {
   return `<div class="sendcard" role="status"><div class="sc-hd"><b>${what}</b>${c.title ? `<span class="sc-sub">${esc(c.title)}</span>` : ""}</div>` +
     `<div class="sc-line">${line}</div><div class="sc-foot">${foot}</div></div>`;
 }
+// ---------- 선택 카드(12/6 사용자 "무슨 권한이든 당연히 옵션이") — freewill_choose 의 화면 ----------
+// GPT '전체 권한'은 MCP 선택 창을 띄우지 않고 저절로 닫는다 → 같은 질문을 버튼으로. 누르면 답을 채팅 글로(GPT 는 바로 들어감 · Claude 는 입력칸 · 막히면 복사).
+// 질문이 하나 · 하나 고르기 · 메모 칸 없음이면 누르는 즉시 보낸다. 그 밖엔 다 고르고 '보내기'.
+function renderChoice(c) {
+  const root = document.getElementById("app");
+  const qs = (c.questions || []).filter((q) => q && Array.isArray(q.options) && q.options.length).slice(0, 4);
+  const pick = qs.map((q) => new Set(q.default && q.options.includes(q.default) ? [q.options.indexOf(q.default)] : []));
+  const instant = qs.length === 1 && !qs[0].multi && !c.note;
+  let sent = false;
+  root.innerHTML = `<div class="askcard" role="group" aria-label="${esc(qs[0]?.title || "선택")}">` +
+    (c.message ? `<div class="ch-msg">${esc(c.message)}</div>` : "") +
+    qs.map((q, i) => `<div class="ch-q"><div class="ch-t">${esc(q.title)}${q.multi ? ` <span class="ch-sub">여러 개 골라도 돼요</span>` : ""}</div><div class="ch-opts">` +
+      q.options.map((o, k) => `<button type="button" class="ch-opt" data-q="${i}" data-o="${k}" aria-pressed="${pick[i].has(k) && !instant}">${esc(o)}</button>`).join("") + `</div></div>`).join("") +
+    (c.note ? `<label class="ch-note"><span>${esc(c.note)}</span><input type="text" class="ch-in" maxlength="500"></label>` : "") +
+    `<div class="ch-ft">${instant ? "" : `<button type="button" class="ch-send">보내기</button>`}<span class="ch-st" role="status"></span></div></div>`;
+  const st1 = root.querySelector(".ch-st"), sendBtn = root.querySelector(".ch-send");
+  const ready = () => pick.every((s) => s.size > 0);
+  const refresh = () => { if (sendBtn) sendBtn.disabled = sent || !ready(); };
+  const answer = () => {
+    const memo = root.querySelector(".ch-in")?.value.trim() || "";
+    const one = (q, i) => [...pick[i]].sort((a, b) => a - b).map((k) => q.options[k]).join(", ");
+    const body = qs.length === 1 ? one(qs[0], 0) : qs.map((q, i) => `${q.title} → ${one(q, i)}`).join("\n");
+    return memo ? `${body}\n${c.note}: ${memo}` : body;
+  };
+  const go = async () => {
+    if (sent || !ready()) return;
+    const r = await chatGate(answer(), "선택 카드");
+    if (r === "busy") return;
+    sent = r === "sent" || r === "box";
+    st1.innerHTML = r === "sent" ? "보냈어요 — 채팅에서 이어져요" : r === "box" ? "채팅 입력칸에 넣어 뒀어요 · <b>Enter</b> 를 눌러 주세요"
+      : r === "copied" ? "복사해 뒀어요 — 채팅창에 붙여 넣어 주세요" : "보내기가 막혔어요 — 고른 답을 채팅에 적어 주세요";
+    if (sent) root.querySelectorAll("button, input").forEach((b) => (b.disabled = true));
+    refresh(); notifySize();
+  };
+  root.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b || b.disabled || sent) return;
+    if (b.classList.contains("ch-send")) { go(); return; }
+    const i = +b.dataset.q, k = +b.dataset.o, q = qs[i]; if (!q) return;
+    if (q.multi) { pick[i].has(k) ? pick[i].delete(k) : pick[i].add(k); } else { pick[i].clear(); pick[i].add(k); }
+    root.querySelectorAll(`.ch-opt[data-q="${i}"]`).forEach((x) => x.setAttribute("aria-pressed", String(pick[i].has(+x.dataset.o))));
+    if (instant) { go(); return; }
+    refresh();
+  });
+  root.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList?.contains("ch-in")) { e.preventDefault(); go(); } });
+  refresh(); logEv("선택 카드", `${qs.length}개 질문`); setTimeout(notifySize, 0);
+}
 // ---------- 크기 알림 · 시작 ----------
 new ResizeObserver(() => notifySize()).observe(document.getElementById("app"));   // 보드 내용 높이 — 문서 높이는 틀이 커지면 같이 커져 다시 줄지 않았음(빈 여백)
 function onToolResult(p) {
@@ -883,6 +929,8 @@ Bridge.on("ui/resource-teardown", () => ({}));
       if (window.__tr) onToolResult(window.__tr);
       const card = window.__tr?.structuredContent?.sendCard;
       if (card) { document.getElementById("app").innerHTML = sendCardHtml(card); logEv("진행 카드", `${card.kind} ${card.total || 0}개`); setTimeout(notifySize, 0); return; }   // 보드 안 그림 · 새로 확인 안 함
+      const choice = window.__tr?.structuredContent?.choice;
+      if (choice) { renderChoice(choice); return; }   // 선택 카드(freewill_choose) — 보드 데이터를 안 받는다
   } else if (/^https?:\/\/127\.0\.0\.1/.test(location.origin)) { SERVER = location.href.replace(/\/board\.html.*$/, "").replace(/\/$/, ""); }   // /k/<열쇠> 까지(12/3 — 브라우저에서 혼자 열 때, 없으면 404)
   // 실려 온 데이터(META)가 있으면 바로 그린다 — 다른 길(리소스 · 직접)은 뒤에서 시험하고 되면 올라탄다
   if (Bridge.inFrame) for (let i = 0; i < 20 && !META; i++) await new Promise((r) => setTimeout(r, 100));
