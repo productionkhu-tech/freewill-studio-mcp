@@ -99,6 +99,10 @@ const chatDir = path.join(HOME, "chats", "gpt-1"); fs.mkdirSync(chatDir, { recur
 const bc = await L.callTool("freewill_board", { work: chatDir });
 ok("보드: 작업 폴더가 아닌 대화 폴더를 work 로 줘도 오류 없이 최근 작업", !bc.isError && !!bc.structuredContent?.work, (bc.content?.[0]?.text || "").slice(0, 80));
 globalThis.__fwSession = undefined;
+// 5e) 12/6 GPT 실사용 — 에이전트가 없는 작업 폴더(절대 경로)를 work 로 주면 만들어 쓴다(셸로 만들다 오류 나던 것)
+const newWork = path.join(HOME, "chats", "gpt-2", "work", "apple");
+const en = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, work: newWork, jobs: [{ name: "apple", prompt: "an apple" }] } });
+ok("확인: 없는 작업 폴더(절대 경로)는 만들어 씀 · 카드에 보임", !en.isError && fs.existsSync(newWork) && path.resolve(en.structuredContent?.work || "") === path.resolve(newWork) && /새로 만듦/.test(en.content?.[0]?.text || ""), (en.content?.[0]?.text || "").split("\n")[0]);
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

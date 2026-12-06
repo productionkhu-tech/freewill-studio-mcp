@@ -473,7 +473,9 @@ function prepJobs(app, jobs, title, docs) {
   let work = "";
   if (j.work) {
     if (!path.isAbsolute(String(j.work))) return { error: `work 는 절대 경로로: ${j.work}` };
-    work = findWork(j.work) || path.resolve(String(j.work)); if (!fs.existsSync(work)) return { error: `작업 폴더가 없음: ${j.work} — 비우면 이 도구가 만든다` };
+    work = findWork(j.work) || path.resolve(String(j.work));
+    // 없는 절대 경로면 만든다(12/6 GPT 실사용 — "작업 폴더가 없음"에 막혀 셸로 폴더를 만들다 또 오류). 못 만들면 그때 오류
+    if (!fs.existsSync(work)) { try { fs.mkdirSync(work, { recursive: true }); filled.push(`작업 폴더를 새로 만듦 ${work}`); } catch (e) { return { error: `작업 폴더를 못 만듦: ${j.work} (${e.code || e.message}) — 비우면 이 도구가 기본 자리에 만든다` }; } }
     fs.mkdirSync(path.join(work, "05_prompts", "review"), { recursive: true });
   } else { work = autoWork(title || j.title || j.jobs[0]?.name, docs); filled.push(`작업 폴더 ${work}`); }
   j.work = work;
