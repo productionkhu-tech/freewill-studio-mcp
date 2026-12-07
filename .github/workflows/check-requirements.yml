@@ -1,0 +1,27 @@
+name: 요구 대장 검사
+
+# REQUIREMENTS.md(사용자가 정한 요구)마다 적힌 시험이 실제로 있는지 푸시마다 본다 — 시험 이름을 바꾸거나 지우면,
+# 시험 없는 요구를 더하면 여기서 걸린다(12/8 — 12/2 에 정한 요구가 12/3 고침에 조용히 깨진 일 뒤로). (시험 자체는 윈도 관리 PC 에서 — CLAUDE.md 의 시험 목록)
+
+on:
+  push:
+    paths:
+      - "REQUIREMENTS.md"
+      - "board-app/**"
+      - "plugins/freewill-studio/scripts/**"
+      - "tools/**"
+      - ".github/workflows/check-requirements.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/req-check.mjs

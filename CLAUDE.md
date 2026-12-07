@@ -1,5 +1,15 @@
 # freewill-studio 개발 규칙
 
+## 먼저 — 요구 대장(`REQUIREMENTS.md`)
+
+**고치기 전에 `REQUIREMENTS.md` 를 읽고, 이번 고침이 거기 적힌 사용자 요구를 깨지 않는지 대조한다.** 한 불만을 고치다 예전에 정한 요구를
+조용히 깨는 일이 12/3 에 두 번 있었다(크게 보기 화질 · 반영하면 새 판 — 12/8 사용자 "패치할 때마다 놓치지 않나").
+- 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
+- 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
+- 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard) + `node tools/req-check.mjs`,
+  보드 화면을 바꿨으면 실제 Claude 흉내 · GPT 흉내 자동 점검(보드 절).
+
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
 팀원이 GitHub 계정 없이 설치하도록), 마켓플레이스 이름 `freewill`, 플러그인 이름 `freewill-studio`.
 
