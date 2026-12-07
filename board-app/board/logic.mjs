@@ -1263,7 +1263,8 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     return text("폴더 열었음", { structuredContent: { ok: true } });
   }
   if (name === "board_pick") { if (useWork().error) return fail("작업 폴더를 모름"); savePicks(args.picks || []); return text(`저장 ${args.picks?.length ?? 0}건`, { structuredContent: { saved: args.picks?.length ?? 0 } }); }
-  if (["board_media", "board_heavy", "board_data"].includes(name)) G.appCalls = true;   // 화면이 부를 수 있는 호스트(가볍게를 써도 됨)
+  // 화면이 부를 수 있는 호스트(가볍게를 써도 됨) — 대화(세션)가 있을 때만 남긴다(개발 서버처럼 세션 없는 곳에선 한 탭의 기록이 다른 탭 · 시험에 번지지 않게)
+  if (["board_media", "board_heavy", "board_data"].includes(name) && globalThis.__fwSession?.()) G.appCalls = true;
   if (name === "board_media") {
     const x = G.byId.get(String(args.id || "")); if (!x) return fail("모르는 id — 보드를 다시 열어 본다");
     const video = !!x.video;

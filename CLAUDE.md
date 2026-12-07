@@ -128,6 +128,11 @@
   껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
 - `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
 - 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.
+- **보드 화질은 낮추지 않는다**(사용자 12/2 "크게 보면 흐림" → 고화질, 12/8 "화질 좋게 해 달라고 분명 했었음"). 12/3 가볍게(썸네일만 싣고 큰 그림은 화면이 board_heavy 로)가
+  실제 Claude 에선 큰 그림이 영영 안 와 480px 썸네일이 늘어나 보였다 — **공유 보드 서버(12/3~)에선 Claude 화면 → 서버 도구 호출이 서버에 안 온다**(기록상 0회).
+  그래서 가볍게는 그 대화의 화면이 도구를 부른 게 확인됐을 때만(`appCalls`). 싣는 것 · 용량 · 인코딩을 바꾸면 **실제 Claude 흉내** 점검을 꼭 돌린다:
+  `/sim?claude=1&real=1&forceC=1&qa=1&work=<시험용 작업 복사본>` — real=1 은 화면 → 서버 도구를 막는다(실제와 같게, 12/2 옛 방식 흉내는 `tools=1`).
+  '크게 보기 화질'(이미지 1000px · 영상 600px 이상) 항목이 통과해야 올린다. 자동 점검은 `work=` 없이는 안 돈다(이 PC 의 마지막 작업 = 사용자의 실제 작업 폴더가 뜨므로).
 - GPT(Codex) 앱은 처음 등록 뒤 앱을 한 번 껐다 켜야 붙는다. Claude 는 새 대화면 된다. Mac 은 아직 없음.
 
 ## 로컬 앱 읽기 (`plugins/freewill-studio/scripts/read-local-apps.mjs`)

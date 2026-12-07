@@ -337,11 +337,21 @@
     if (cp.texts.length) return { ok: !links.length && msgs.length <= 1 && cp.texts.length === 1 && /전체 길이로 보여 줘/.test(cp.texts[0] || ""), note: `링크 ${links.length} · 채팅 ${msgs.length} · 복사 "${(cp.texts[0] || "").slice(0, 40)}"` };
     return { ok: !links.length && msgs.length === 1 && /전체 길이로 보여 줘/.test(msgs[0].params.content[0].text), note: `링크 ${links.length} · 채팅 ${msgs.length}` };
   });
-  await test("이미지 크게 보기 — 빈 그림 아님", async () => {
+  // 12/8 사용자 "화질이 왜 이래 · 화질 좋게 해 달라고 분명 했었음" — 12/3 가볍게 이후 Claude 크게 보기가 480px 썸네일을 늘려 보였는데 '빈 그림 아님'만 봐서 못 잡았다.
+  // 이제 폭까지 본다(시험 작업의 그림은 1280px 넘음): 이미지 1000px 이상 · 영상 600px 이상
+  await test("이미지 크게 보기 — 빈 그림 아님 · 화질(폭 1000px 이상, 썸네일을 늘린 것 아님)", async () => {
     const img = ev("visibleList().find((t) => t.kind === 'image')?.id"); if (!img) return { ok: true, note: "이미지 없음 — 건너뜀" };
     ev(`st.open = '${img}'; render();`); await sleep(600);
+    await until(() => (D().querySelector(".v-media img")?.naturalWidth || 0) >= 1000, 4000);
     const el = D().querySelector(".v-media img"); const src = el?.getAttribute("src") || "";
-    return { ok: !!src && el.naturalWidth > 0, note: `src ${src.slice(0, 24)} · 폭 ${el?.naturalWidth}` };
+    return { ok: !!src && el.naturalWidth >= 1000, note: `src ${src.slice(0, 24)} · 폭 ${el?.naturalWidth}px` };
+  });
+  await test("영상 크게 보기 — 화질(폭 600px 이상)", async () => {
+    const vid = ev("visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running')?.id"); if (!vid) return { ok: true, note: "영상 없음 — 건너뜀" };
+    ev(`openViewer('${vid}')`); await sleep(300);
+    const w = () => { const v = D().querySelector(".v-media video[data-detail], video[data-detail]"); return v?.videoWidth || 0; };
+    await until(() => w() >= 600, 6000);
+    const r = { ok: w() >= 600, note: `영상 폭 ${w()}px · 방식 ${ev("MEDIA")}` }; await closeViewerIfOpen(); return r;
   });
   await test("크게 단추 — 누르면 전체화면 요청만(채팅 안 보냄) · 막혀도 기다리라는 말 없음", async () => {
     const b = D().querySelector("[data-vfull]"); if (!b) return { ok: true, note: "크게 단추 없음(호스트가 전체화면 없음)" };
