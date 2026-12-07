@@ -2,6 +2,10 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-07
+
+- **gemini-omni-flash-api** (Google) #a2991071 → #a63f49aa · 파일 1개, +3 −0줄
+
 ## 2026-12-05
 
 - **ark-docs-reader** (BytePlus) #0a64ffbb → #e0b68cef · 파일 3개, +25 −19줄

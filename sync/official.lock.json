@@ -53,9 +53,9 @@
         "gemini-omni"
       ],
       "version": null,
-      "hash": "a2991071e6830862665246379f8ac984ac49694fb9840e1809875c836065c13c",
+      "hash": "a63f49aa0e02853e05b560e403678e9f9920b95a2cca98aa411d544a06155170",
       "digest": null,
-      "appliedAt": "2026-11-06",
+      "appliedAt": "2026-12-07",
       "files": [
         "SKILL.md"
       ]
@@ -606,7 +606,8 @@
       "gemini-api-cli",
       "gemini-api-dev",
       "gemini-live-api-dev",
-      "gemini-omni-flash-api"
+      "gemini-omni-flash-api",
+      "genie-4-live-world"
     ],
     "openai/skills": [
       "aspnet-core",
