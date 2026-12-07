@@ -752,7 +752,8 @@ async function readApps(extra = []) {
 async function boardMedia(d, heavy = true, { single = false } = {}) {   // heavy=false: 썸네일만(미리보기 · 큰 그림은 화면이 board_heavy 로)
   // 응답 하나에 싣는 그림 · 영상은 합쳐 CAP 까지 — 12/8 실측: Claude 는 16MB 가 넘는 도구 응답을 아예 못 읽는다(보드 자체가 안 뜸).
   // 화면 코드 · 보드 데이터 몫을 남기고 11MB(데이터 주소 글자 수 기준).
-  const CAP = 11 * 1024 * 1024; let used = 0;
+  // 테이크 하나('원본으로 보기')는 화면 코드 · 데이터가 작아 13.5MB 까지(16MB 한도에 여유 2MB 넘게 — 12/8 실제 Claude 로 확인)
+  const CAP = (single ? 13.5 : 11) * 1024 * 1024; let used = 0;
   const thumbs = {}, previews = {}, originals = [];
   const put = (map, k, u) => { if (!u) return false; const old = map[k]?.length || 0; if (used - old + u.length > CAP) return false; map[k] = u; used += u.length - old; return true; };
   const tm = await withDeadline(d.takes.filter((t) => t.thumb), (t) => safeMedia(t.thumb), 60000);
