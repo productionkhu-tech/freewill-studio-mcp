@@ -110,6 +110,15 @@ ok("선택 카드: 카드 데이터 · 화면 코드 · 턴 끝 안내 · 읽기
   !!ch._meta?.["freewill/app"]?.js && /턴은 여기서 끝내고/.test(ch.content?.[0]?.text || "") && chT?.annotations?.readOnlyHint === true && !!chT?._meta?.ui?.resourceUri, (ch.content?.[0]?.text || "").slice(0, 60));
 const chBad = await L.callTool("freewill_choose", { message: "x", questions: [{ title: "선택지 하나뿐", options: ["예"] }] });
 ok("선택 카드: 선택지 2개 미만이면 거절", chBad.isError === true, (chBad.content?.[0]?.text || "").slice(0, 60));
+// 5g) 12/8 사용자 "화질이 왜 이래" — 화면이 서버 도구를 못 부르는 호스트(실제 Claude)면 처음부터 큰 그림 · 미리보기를 싣는다(가볍게 아님).
+//     화면이 도구를 한 번이라도 부른 대화에서만 가볍게
+const S1 = {}; globalThis.__fwSession = () => S1;
+const bh1 = await L.callTool("freewill_board", { work: sc.work });
+await L.callTool("board_data", { work: sc.work, light: true });   // 화면이 부른 셈
+const bh2 = await L.callTool("freewill_board", { work: sc.work });
+globalThis.__fwSession = undefined;
+const nThumb = (r) => Object.keys(r._meta?.["freewill/thumbs"] || {}).length;
+ok("보드: 화면이 도구를 못 부르는 대화는 큰 그림까지 실음 · 부를 수 있으면 가볍게", !bh1._meta?.["freewill/lazy"] && !!bh2._meta?.["freewill/lazy"] && nThumb(bh1) >= nThumb(bh2), `처음 ${nThumb(bh1)}개(가볍게 ${!!bh1._meta?.["freewill/lazy"]}) · 확인 뒤 ${nThumb(bh2)}개(가볍게 ${!!bh2._meta?.["freewill/lazy"]})`);
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

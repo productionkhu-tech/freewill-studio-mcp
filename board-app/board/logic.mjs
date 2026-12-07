@@ -32,7 +32,7 @@ export const origin = () => `${host()}/k/${KEY}`;
 // 대화별 상태 — 공유 보드 서버는 대화(MCP 세션)마다 작업 폴더 · 읽어 둔 모델 · 상대(Claude · Codex)가 따로다(globalThis.__fwSession 이 그 대화 것을 준다).
 // 대화마다 뜨는 옛 서버엔 그게 없어 한 벌(SHARED)을 쓴다. 테이크 표 · 레퍼런스 · ffmpeg 줄 · 기록은 서버 하나에 한 벌.
 const SHARED = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
-const PER = new Set(["work", "model", "modelAt", "allTakes", "autoWork", "quotes"]);   // quotes = 이 대화의 견적 번호(12/6)   // autoWork = 이 대화에서 freewill_send 가 만든 기본 작업 폴더   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
+const PER = new Set(["work", "model", "modelAt", "allTakes", "autoWork", "quotes", "appCalls"]);   // appCalls = 이 대화의 화면이 서버 도구를 부를 수 있음이 확인됨(12/8)   // quotes = 이 대화의 견적 번호(12/6)   // autoWork = 이 대화에서 freewill_send 가 만든 기본 작업 폴더   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
 const sess = () => { try { return globalThis.__fwSession?.() || SHARED; } catch { return SHARED; } };
 const G = new Proxy(SHARED, { get: (t, k) => (PER.has(k) ? sess()[k] : t[k]), set: (t, k, v) => { (PER.has(k) ? sess() : t)[k] = v; return true; } });
 
@@ -310,13 +310,13 @@ async function ensure(out, args) {   // out 이 없으면 ffmpeg 로 만든다(�
 }
 // 카드 그림 — 긴 변 480px · 화질 5(12/3 사용자 "화질이 왜 이리 안 좋아": 320px · 7 이라 고해상도 화면에서 늘려 보여 뿌옜다). 새 이름 자리(t2)라 옛 작은 것을 안 쓴다
 const thumbOf = (m) => ensure(path.join(CACHE, "t2", keyOf(m) + ".jpg"), [...(m.video ? ["-ss", "0.4"] : []), "-i", srcOf(m), "-frames:v", "1", "-vf", "scale='if(gt(iw,ih),min(480,iw),-2)':'if(gt(iw,ih),-2,min(480,ih))'", "-q:v", "5"]);
-const largeOf = (m) => ensure(path.join(CACHE, "lg", keyOf(m) + ".jpg"), ["-i", srcOf(m), "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "5"]);
+const largeOf = (m) => ensure(path.join(CACHE, "lg3", keyOf(m) + ".jpg"), ["-i", srcOf(m), "-frames:v", "1", "-vf", "scale='min(1280,iw)':-2", "-q:v", "3"]);   // 12/8 화질 5→3(Claude 크게 보기는 이것뿐)
 const hiOf = (m) => ensure(path.join(CACHE, "hi", keyOf(m) + ".jpg"), ["-i", srcOf(m), "-frames:v", "1", "-vf", "scale='min(2560,iw)':-2", "-q:v", "2"]);   // 크게 보기 고화질(필요할 때 한 장씩)
 const fullOf = (m) => ensure(path.join(CACHE, "fv", keyOf(m) + ".mp4"), ["-i", srcOf(m), "-vf", "scale='min(960,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]);   // 크게 보기 영상 — 전체 길이(필요할 때 한 편씩)
 const viewOf = (m) => ensure(path.join(CACHE, "vw", keyOf(m) + ".mp4"), ["-i", srcOf(m), "-vf", "scale='min(1280,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]);
-const previewOf = (m) => ensure(path.join(CACHE, "pv", keyOf(m) + ".mp4"), ["-i", srcOf(m), "-t", "6", "-vf", "scale=480:-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "31",
+const previewOf = (m) => ensure(path.join(CACHE, "pv2", keyOf(m) + ".mp4"), ["-i", srcOf(m), "-t", "6", "-vf", "scale='min(640,iw)':-2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "28",   // 12/8 480·31 → 640·28
   "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "48k", "-movflags", "+faststart"]);
 const refThumbOf = (p) => ensure(path.join(CACHE, "rf", sha(p, 16) + ".jpg"), ["-i", p, "-frames:v", "1", "-vf", "scale=240:-2", "-q:v", "7"]);
 async function originalOf(m) {   // 받기 — 받은 파일은 그대로, 받지 않은 영상은 앱에서 한 번 받아 임시 폴더에
@@ -747,12 +747,15 @@ async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미�
   for (const [t, p] of tm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.thumb] = u; }
   for (const t of d.takes) for (const r of t.refs || []) if (!thumbs[r.thumb]) { const p = await safeMedia(r.thumb).catch(() => null); const u = dataUrl(p, "image/jpeg"); if (u) thumbs[r.thumb] = u; }
   if (heavy && !isCodex()) {
-    const big = d.takes.filter((t) => t.kind === "image" && t.large).slice(0, 40);
-    const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
-    for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.large] = u; }
-    const want = d.takes.filter((t) => t.kind === "video" && t.play).sort((a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0)).slice(0, 24);
+    // 볼 것 · 새것 먼저, 한 보드에 싣는 큰 그림 + 미리보기는 합쳐 약 6MB 까지(12/8 화질을 올리며 — 대화 기록이 너무 커지지 않게)
+    const order = (a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0);
+    let budget = 6 * 1024 * 1024;
+    const want = d.takes.filter((t) => t.kind === "video" && t.play).sort(order).slice(0, 24);
     const pm = await withDeadline(want, (t) => previewOf(G.byId.get(t.id)), 60000);
-    for (const [t, p] of pm) { const u = dataUrl(p, "video/mp4"); if (u) previews[t.play] = u; }
+    for (const [t, p] of pm) { const u = dataUrl(p, "video/mp4"); if (u && u.length <= budget) { previews[t.play] = u; budget -= u.length; } }
+    const big = d.takes.filter((t) => t.kind === "image" && t.large).sort(order).slice(0, 40);
+    const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
+    for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u && u.length <= budget) { thumbs[t.large] = u; budget -= u.length; } }
   }
   return { thumbs, previews };
 }
@@ -1185,7 +1188,9 @@ async function showBoard(lead, extraSC, args = {}, opts = {}) {
     const uiReady = freshUi(3000);
     // 가볍게(12/3): 대화 기록에 실리는 이 결과엔 썸네일만. 미리보기 영상 · 큰 그림은 화면이 뜬 뒤 board_heavy 로 따로 받는다(기록에 안 남음).
     // 보드 하나가 1.2MB(영상 11개 기준, 80% 가 미리보기)였다. 화면이 그걸 할 줄 알 때(6단계 화면)만 — 아니면 예전처럼 다 싣는다.
-    const light = !isCodex() && levelOf(readUi().js) >= 6;
+    // 12/8 사용자 "화질이 왜 이래" — 실제 Claude 화면은 서버 도구를 못 불러(기록상 34번 모두 0회) 가볍게면 큰 그림이 영영 안 와 썸네일(480px)이 늘어나 보였다.
+    // 그래서 가볍게는 이 대화의 화면이 도구를 부를 수 있음이 확인됐을 때만(board_heavy · board_media · board_data 가 한 번이라도 옴)
+    const light = !isCodex() && !!G.appCalls && levelOf(readUi().js) >= 6;
     const { thumbs, previews } = opts.card ? { thumbs: {}, previews: {} } : await boardMedia(d, !light);
     if (!opts.card) markShown();   // 훅(대답 끝낼 때 검사)이 '보드 띄웠음'으로 본다
     await uiReady; const ui = app(); note(`${opts.card ? "진행 카드" : "보드 화면"} ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
@@ -1258,6 +1263,7 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     return text("폴더 열었음", { structuredContent: { ok: true } });
   }
   if (name === "board_pick") { if (useWork().error) return fail("작업 폴더를 모름"); savePicks(args.picks || []); return text(`저장 ${args.picks?.length ?? 0}건`, { structuredContent: { saved: args.picks?.length ?? 0 } }); }
+  if (["board_media", "board_heavy", "board_data"].includes(name)) G.appCalls = true;   // 화면이 부를 수 있는 호스트(가볍게를 써도 됨)
   if (name === "board_media") {
     const x = G.byId.get(String(args.id || "")); if (!x) return fail("모르는 id — 보드를 다시 열어 본다");
     const video = !!x.video;
