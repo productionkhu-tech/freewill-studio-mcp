@@ -240,7 +240,7 @@ const SLEVEL = () => window.__tr?._meta?.["freewill/app"]?.level || 3;
 // 불러 보고 막히면(오류) 그때 멈춘다
 const toolPoll = () => MEDIA === "C" && diag.toolPoll !== false && Bridge.inFrame;
 async function toolData(all = false) {   // all: 그림을 다 다시 받는다(길을 옮겼을 때 — 가진 것도 옛 주소라)
-  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: all ? [] : T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}) } : {};
+  const args = SLEVEL() >= 4 ? { work: window.__tr?.structuredContent?.work || "", have: all ? [] : T.map((t) => t.id), ...(SLEVEL() >= 5 ? { round: DATA?.round } : {}), ...(SLEVEL() >= 6 ? { light: true } : {}), ...(window.__tr?.structuredContent?.all ? { all: true } : {}) } : {};   // all = 지난 회차까지 띄운 보드(12/8)
   let r;
   const frozen = () => { if (T.some((t) => t.state === "running")) render({ keepMedia: true }); };   // 굳은 보드 알림을 보이게
   try { r = await Bridge.request("tools/call", { name: "board_data", arguments: args }, 20000); }

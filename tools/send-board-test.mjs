@@ -119,6 +119,23 @@ const bh2 = await L.callTool("freewill_board", { work: sc.work });
 globalThis.__fwSession = undefined;
 const nThumb = (r) => Object.keys(r._meta?.["freewill/thumbs"] || {}).length;
 ok("보드: 화면이 도구를 못 부르는 대화는 큰 그림까지 실음 · 부를 수 있으면 가볍게", !bh1._meta?.["freewill/lazy"] && !!bh2._meta?.["freewill/lazy"] && nThumb(bh1) >= nThumb(bh2), `처음 ${nThumb(bh1)}개(가볍게 ${!!bh1._meta?.["freewill/lazy"]}) · 확인 뒤 ${nThumb(bh2)}개(가볍게 ${!!bh2._meta?.["freewill/lazy"]})`);
+// 5h) 12/8 사용자 "셀렉한 게 보드에 나오는 건 진짜 심각 — 셀렉한 건 끝난 거고 새로 요청한 거에서 고르는 것"
+//     반영(회차)이 끝나면 다음 보드엔 그 뒤에 새로 나온 것만(고른 것 · 안 고른 것 모두 뺌) · all=true 면 전부
+const RW = path.join(HOME, "Documents", "프리윌 작업", "회차 시험");
+const sendWait = async (names) => {
+  const q = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, work: RW, jobs: names.map((n) => ({ name: n, prompt: `a ${n}` })) } })).structuredContent;
+  await L.callTool("freewill_send", { app: "nanobanana", quote: q.quote }); await L.callTool("freewill_wait", { work: RW, timeout_seconds: 20 });
+};
+const boardTakes = async (a = {}) => ((await L.callTool("freewill_board", { work: RW, ...a }))._meta?.["freewill/board"]?.takes || []).filter((t) => t.state !== "running" && t.state !== "failed");
+await sendWait(["fox", "owl"]);
+const r1 = await boardTakes();
+const ap = await L.callTool("freewill_board_apply", { work: RW, text: `[검수 1회차] 1개\n${r1[0].scene} ${r1[0].cut} ${r1[0].take} · OK` });
+const r2 = await boardTakes();
+await sendWait(["cat"]);
+const r3 = await boardTakes(), r3all = await boardTakes({ all: true });
+ok("회차: 반영 뒤 보드엔 지난 회차(고른 것 · 안 고른 것) 없음 → 새로 나온 것만 · all 이면 전부",
+  r1.length === 2 && !ap.isError && r2.length === 0 && r3.length === 1 && r3[0].scene === "S010" && !r1.some((t) => t.id === r3[0].id) && r3all.length === 3,
+  `1회차 ${r1.length} · 반영 뒤 ${r2.length} · 새로 보낸 뒤 ${r3.length}(${r3.map((t) => t.cut).join(",")}) · 전부 ${r3all.length}`);
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

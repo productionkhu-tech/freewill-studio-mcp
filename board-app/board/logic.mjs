@@ -197,7 +197,7 @@ export const INSTRUCTIONS = [
   "5) 보드는 스스로 채팅에 글을 보내지 않는다. 사용자가 보드에서 고르기만 하고 다음 일을 시키면, 짐작하지 말고 '채팅으로 보내기'를 먼저 눌러 달라고 한다.",
   "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 보드 결과의 page 주소를 준다(브라우저에서 같은 보드 — 거기서 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고).",
   "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움) — 단 한 번: 보내기(freewill_send · freewill_final) · 기다리기(freewill_wait)는 화면 없이 돌고, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(여러 번 나눠 보냈으면 다 끝난 뒤 마지막에 한 번만). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
-  "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝(채팅 위 옛 보드는 그 상태로 멈춤). 다음 보드엔 반영한 것은 그 상태(OK · KEEP)로, 새로 나온 것은 '볼 것'으로 같이 보인다. 새 결과가 아직 없으면 보드가 기다리다 스스로 채운다.",
+  "8) 보드는 판(회차) 단위 — 피드백을 보내 반영되면 그 판은 끝(고른 것 · 안 고른 것 모두 — 채팅 위 옛 보드는 그 상태로 멈춤). 다음 보드엔 그 뒤에 새로 나온 것만 보인다. 새 결과가 아직 없으면 '새 결과를 기다리는 중'. 사용자가 '지난 것도 · 전체'라고 할 때만 freewill_board(all=true).",
   "9) 이 안내가 플러그인 스킬(freewill-board) 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다). 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "10) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
   "11) 선택지는 어느 권한에서든 버튼으로 받는다 — 선택 창(freewill_ask)이 '바로 닫혔다 · 못 띄운다'고 돌아오거나 GPT 권한이 '전체 액세스'면 번호로 글로 묻지 말고 freewill_choose(같은 인자)로 채팅 안 버튼 카드를 띄우고 그 턴을 끝낸다. 사용자가 누르면 고른 답이 채팅 글로 온다.",
@@ -370,9 +370,9 @@ const picksFile = () => path.join(STATE, "picks", sha(G.work, 12) + ".json");
 const prettyModel = (s) => String(s || "").replace(/^dreamina-/, "").replace(/-\d{6}$/, "").replace(/^seedance-(\d)-(\d)/i, "Seedance $1.$2");
 const IMG = /\.(png|jpe?g|webp)$/i;
 const sceneOrder = (s) => (/^S\d{3}$/.test(s) ? `1${s}` : `0${s}`);   // 에셋 먼저, 씬은 번호 순
-export async function data(work = G.work) {
+export async function data(work = G.work, opts = {}) {
   const m = await model(work); if (!m) return null;
-  if (G.work !== work) return data(G.work);   // 기다리는 사이 이 대화의 작업이 바뀌었으면 지금 작업으로(idOf · picks 가 G.work 를 본다)
+  if (G.work !== work) return data(G.work, opts);   // 기다리는 사이 이 대화의 작업이 바뀌었으면 지금 작업으로(idOf · picks 가 G.work 를 본다)
   const picks = new Map((readJson(picksFile()).picks || []).map((p) => [p[0], p]));
   G.byId = new Map(); G.refs = new Map();
   const takes = m.takes.map((x) => {
@@ -401,9 +401,10 @@ export async function data(work = G.work) {
   }
   G.allTakes = takes;   // 반영(parsePicks)은 전체에서 찾는다 — 채팅 위 옛 보드에서 보내도
   // 새 판: 반영(회차)이 한 번이라도 있으면 그 뒤에 새로 나온 테이크만(지난 회차에 본 것 — 고른 것 · 안 고른 것 모두 — 은 빼고). 처음 판은 전부.
-  // 반영(회차) 뒤에도 전부 보인다 — 이미 반영한 것은 그 상태(OK · KEEP)로, 다시 보내지 않는다(화면이 saved 와 같으면 뺌). 12/3 사용자 "보드에 이미지 있는 건 어디 갔니"
-  // (예전엔 새 회차에 새로 나온 것만 보여 반영하자마자 보드가 비었다) + 보내는 중인 작업('만드는 중' · '실패' 카드)
-  const shown = [...takes, ...pendingTakes(m.takes)];
+  // 12/8 사용자 "셀렉한 게 보드에 나오는 건 진짜 심각 · 셀렉한 건 끝난 거고 새로 요청한 거에서 고르는 것" — 12/3 에 "반영하자마자 보드가 비었다"를 고치며
+  // 지난 회차까지 다 보이게 바꿨던 것을 되돌림. 반영한 그 보드는 채팅 위에서 그 상태로 멈추고(board_data 회차 비교), 새 결과가 없으면 화면이 '새 결과를 기다리는 중'.
+  // 지난 회차까지 보려면 all(사용자가 '전체 · 지난 것도'라고 할 때) · 테이크를 집어 보면(ids) 전부에서 찾는다. + 보내는 중인 작업('만드는 중' · '실패' 카드)
+  const shown = [...(m.round > 1 && !opts.all ? takes.filter((t) => t.isNew) : takes), ...pendingTakes(m.takes)];
   const version = sha(shown.map((t) => `${t.id}:${t.state}`).join("|"), 12);
   const pend = shown.filter((t) => t.state === "running" || t.state === "failed").length;
   return { work: m.name, title: m.title, round: m.round, scenes: {}, takes: shown, seen: Math.max(0, takes.length - (shown.length - pend)), version };
@@ -874,7 +875,8 @@ export const TOOLS = [
       "사용자가 보드 · 검수 · 결과 보기를 원하면 부른다. 고른 결과는 사용자가 보드의 '채팅으로 보내기'를 누를 때만 이 대화에 '[검수 N회차] …' 글로 온다(→ freewill_board_apply). 생성 · 과금 없음.",
     inputSchema: obj({ work: { type: "string", description: "늘 준다 — 이 대화에서 결과를 받은(또는 사용자가 말한) 작업 폴더 절대 경로(05_prompts/review 가 있는 폴더, 그 안 아무 폴더도 됨). 비우면 결과가 가장 최근에 들어온 작업을 띄우는데, 다른 대화의 작업일 수 있다" },
       scene: { type: "string", description: "이 씬만(예: S030 또는 S030,S040). 비우면 전부" },
-      ids: { type: "array", items: { type: "string" }, description: "이 테이크들만(보드 글 · freewill_board_take 의 id — '아까 그 컷만 다시 보여 줘'). 비우면 전부" } }),
+      ids: { type: "array", items: { type: "string" }, description: "이 테이크들만(보드 글 · freewill_board_take 의 id — '아까 그 컷만 다시 보여 줘'). 비우면 전부" },
+      all: { type: "boolean", description: "지난 회차(반영 끝난 것)까지 다 — 사용자가 '지난 것도 · 전체 보여 줘'라고 할 때만. 비우면 반영 뒤 새로 나온 것만" } }),
     annotations: { readOnlyHint: true, openWorldHint: false },
     get _meta() { const u = `${UI}?v=${UI_VER()}`; return { ui: { resourceUri: u }, "ui/resourceUri": u, "openai/outputTemplate": u }; } },
   // 지난 작업 찾기(12/6 타사 비교 검수 — 힉스필드 show_generations · 매그니픽 creations_list 처럼 지난 결과를 찾는 길). 화면 없음 — 고르면 freewill_board 로
@@ -1182,7 +1184,8 @@ export async function callTool(name, args = {}) {
 // 카드도 보드 데이터는 실어 둔다(진단 · 시험) — 그림(썸네일 · 미리보기)만 안 싣고, '보드 띄웠음'으로 세지 않는다
 async function showBoard(lead, extraSC, args = {}, opts = {}) {
   {
-    let d; try { d = await data(G.work); } catch (e) { return fail(String(e.message || e)); }
+    const all = !!args.all || (Array.isArray(args.ids) && args.ids.length > 0);   // 지난 회차까지(사용자가 말할 때) · 집어 본 테이크
+    let d; try { d = await data(G.work, { all }); } catch (e) { return fail(String(e.message || e)); }
     if (args.scene) { const want = new Set(String(args.scene).split(/[,\s]+/).filter(Boolean).map((s) => s.toUpperCase())); d.takes = d.takes.filter((t) => want.has(String(t.scene).toUpperCase())); }
     if (Array.isArray(args.ids) && args.ids.length) { const want = new Set(args.ids.map(String)); d.takes = d.takes.filter((t) => want.has(String(t.id))); }   // 이 테이크들만(12/6)
     const uiReady = freshUi(3000);
@@ -1203,7 +1206,7 @@ async function showBoard(lead, extraSC, args = {}, opts = {}) {
     return text(`${lead ? `${lead}
 ` : ""}${s}. 사용자가 보드에서 고르고 '채팅으로 보내기'를 누르면 결과가 이 대화로 온다(그때 freewill_board_apply).`, {
       // page = 브라우저에서 혼자 여는 같은 보드(12/4 CLI QA — 화면 없는 CLI 에서 Codex · Claude 둘 다 server(그림 받는 앞머리, 페이지 아님 → 404)를 '보드 주소'로 줬다)
-      structuredContent: { summary: s, work: G.work, round: d.round, server: origin(), page: `${origin()}/board.html?work=${encodeURIComponent(G.work)}`, ...extraSC,
+      structuredContent: { summary: s, work: G.work, round: d.round, ...(all ? { all: true } : {}), server: origin(), page: `${origin()}/board.html?work=${encodeURIComponent(G.work)}`, ...extraSC,
         ifNoBoard: "화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 page 주소를 준다 — 브라우저에서 같은 보드가 열리고, 거기서 고른 뒤 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고(server 는 그림 받는 주소라 열어도 안 보임)" },
       _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
   }
@@ -1291,7 +1294,7 @@ async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
     if (args.work && G.work && path.resolve(String(args.work)) !== path.resolve(G.work)) return text("다른 작업", { structuredContent: { stale: true } });
     if (args.work && !G.work) { const w = useWork(String(args.work)); if (w.error) return fail(w.error); }   // 서버가 새로 켜졌으면 이 보드의 작업으로(마지막 작업으로 짐작하지 않음)
     if (useWork().error) return fail("작업 폴더를 모름");
-    const d = await data(), have = new Set(Array.isArray(args.have) ? args.have : []);
+    const d = await data(G.work, { all: !!args.all }), have = new Set(Array.isArray(args.have) ? args.have : []);
     if (args.round && d.round !== args.round) return text("지난 판", { structuredContent: { stale: true, round: d.round } });   // 이 보드 뒤에 반영(새 판)이 있었음 — 옛 보드는 멈춤
     const fresh = d.takes.filter((t) => !have.has(t.id)).slice(0, 40);
     const media = fresh.length ? await boardMedia({ ...d, takes: fresh }, !args.light) : { thumbs: {}, previews: {} };
