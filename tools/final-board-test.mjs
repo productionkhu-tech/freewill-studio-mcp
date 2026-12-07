@@ -63,12 +63,15 @@ const c4 = await L.callTool("freewill_seedance", { command: "card.regenerate", a
 // 본편
 const f0 = await L.callTool("freewill_final", { draft: DRAFT }); ok("본편 billing 없으면 멈춤(과금 코드 알려 줌)", f0.isError && /TA Test/.test(T(f0)));
 const f1 = await L.callTool("freewill_final", { draft: DRAFT, billing: "TA Test" });
-const b = await (async () => { const d = await L.callTool("board_data", { work: W, light: true }); return d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent; })();   // 12/6 본편 결과엔 보드 데이터를 안 싣는다
-ok("본편: 카드 id 는 받기 목록에서(draft-1) · 보드에 '만드는 중'", f1.structuredContent?.final?.card === "final-draft-1" && (b?.takes || []).some((t) => t.state === "running" && t.cut === "C0010"), (b?.takes || []).map((t) => `${t.cut}:${t.state}`).join(","));
+// 12/8 — 결과 보드를 뺐다: 본편은 올린 뒤 기다리기로 추적(다음 도구 freewill_wait), 보드 말 없음
+const w0 = await L.callTool("freewill_wait", { work: W, send: f1.structuredContent?.final?.send, timeout_seconds: 0 });
+const j0 = w0.structuredContent?.sends?.[0]?.jobs?.[0];
+ok("본편: 카드 id 는 받기 목록에서(draft-1) · 기다리기에 그 컷(C0010)이 만드는 중 · 다음은 freewill_wait(보드 없음)", f1.structuredContent?.final?.card === "final-draft-1" && j0?.cut === "C0010" && j0?.state !== "failed" &&
+  f1.structuredContent?.next?.tool === "freewill_wait" && !JSON.stringify(f1).includes("freewill_board"), `${j0?.cut}:${j0?.state} · next ${f1.structuredContent?.next?.tool}`);
 const w = await L.callTool("freewill_wait", { work: W, send: f1.structuredContent?.final?.send, timeout_seconds: 20 });
 ok("본편: 기다리면 완료 · 04_video_final 에 _1080", w.structuredContent?.all_terminal && /완료 1/.test(T(w)) && fs.existsSync(path.join(W, "04_video_final", "S010", "C0010", "FW_S010_C0010_V001_1080.mov")), T(w).split("\n")[0]);
-const d = await L.callTool("board_data", { work: W, light: true }); const tk = (d.structuredContent?.board || d._meta?.["freewill/board"] || d.structuredContent)?.takes || [];
-ok("본편: 보드에 본편 카드(만드는 중 없음)", !tk.some((t) => t.state === "running") && tk.some((t) => /_1080/.test(t.file || "")), tk.map((t) => `${t.file}:${t.state}`).join(","));
+const fl = w.structuredContent?.sends?.[0]?.jobs?.[0]?.files || [];
+ok("본편: 기다리기 결과에 놓인 본편 파일(_1080) · 다음은 알리기(앱 화면)", fl.some((f) => /_1080/.test(f) && fs.existsSync(f)) && /앱 화면/.test(w.structuredContent?.next?.say || ""), fl.map((f) => path.basename(f)).join(","));
 const f2 = await L.callTool("freewill_final", { draft: DRAFT, billing: "TA Test", card: "bad-1" });
 await new Promise((r) => setTimeout(r, 3000));
 const w2 = await L.callTool("freewill_wait", { work: W, send: f2.structuredContent?.final?.send, timeout_seconds: 5 });

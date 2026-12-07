@@ -482,7 +482,7 @@ function compareVersions(a, b) {
 // 막은 것일 수 있어서(Codex 샌드박스) "꺼짐" 이라고 하지 않는다 — 그렇게 말하면 에이전트가 사람에게 앱을 다시 켜라고만 한다.
 // 보드 서버가 돌릴 때(FREEWILL_FROM_BOARD=1)는 샌드박스 밖이다 — 연결이 끊기면 앱 쪽 문제(12/6 시나리오 QA: "샌드박스가 막는다"고 잘못 안내함)
 const BLOCKED = process.env.FREEWILL_FROM_BOARD === "1"
-  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 보드 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
+  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 프리윌 도구 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
   : "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
 async function reach(url, ms) {
   try {
@@ -583,9 +583,9 @@ if (ONLY_MODEL !== null) {
           "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
     ]);
   }
-  // 채팅 안 보드(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록) — 깔렸는지 설정 파일만 읽는다.
-  // 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성하면 결과를 처음 보여 줄 때 보드가 자연스럽게 깔리게 하는 자리다
-  // (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 보드 설치로 · 말할 때마다 '보드 확인할게요' 하지 않기"). 보드 설치는 지금 Windows 만.
+  // 프리윌 도구 서버(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록 · 설치 이름 '보드') — 깔렸는지 설정 파일만 읽는다.
+  // 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성할 때 도구가 자연스럽게 깔리게 하는 자리다
+  // (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 설치로 · 말할 때마다 '확인할게요' 하지 않기"). 설치는 지금 Windows 만. 12/8 — 채팅 안 결과 보드는 뺐다(도구 서버는 그대로).
   if (process.platform === "win32") {
     const read = (p) => { try { return fs.readFileSync(p, "utf8"); } catch { return ""; } };
     const fw = path.join(os.homedir(), ".freewill-studio");
@@ -604,17 +604,17 @@ if (ONLY_MODEL !== null) {
     const vbs = process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
     const state = !app ? "안 깔림"
       : !dconf ? `옛 방식(대화마다 서버 — 무거움) — ${reg}`
-      : up ? `깔림 — 보드 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
-      : `깔림 — 보드 서버 꺼짐 · ${reg}`;
+      : up ? `깔림 — 도구 서버 켜짐(포트 ${up.port} · 대화 ${up.sessions}개 · ${up.rss}MB) · ${reg}`
+      : `깔림 — 도구 서버 꺼짐 · ${reg}`;
     J.board = { installed: app, mode: !app ? null : dconf ? "daemon" : "per-chat", running: dconf ? !!up : null, registered: { claude, codex } };
     sections.push([
-      "## 채팅 안 보드",
+      "## 프리윌 도구(이 PC 도구 서버)",
       `- 이 PC: ${state}`,
-      "- 이 대화에 이름이 freewill_send 로 끝나는 도구가 있으면 보내기는 freewill_estimate → 확인 카드 → freewill_send 로만(보드가 같이 뜨고 결과가 거기 쌓임 — 스크립트 명령으로 보내지 않는다). " +
-      "다시 볼 땐 freewill_board(work=<작업 폴더>). 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
-      "- 위가 '안 깔림' · '옛 방식'이거나, 도구가 없고 지금 쓰는 앱이 '없음'이면 → 결과를 처음 보여 줄 때 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
-      ...(app && dconf && !up ? [`- '보드 서버 꺼짐'이면 결과를 보여 주기 전에 창 없이 켠다(묻지 않음): ${fs.existsSync(vbs) ? `wscript "${vbs}"` : `"${dconf.node}" "${dconf.daemon}"`} — 이 대화에 도구가 없으면 새 대화부터 붙는다.`] : []),
-      "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 결과를 보여 줄 때 한 번만: Claude \"새 대화부터 보드가 떠요\" · GPT \"앱을 한 번 껐다 켜면 보드가 떠요\".",
+      "- 이 대화에 이름이 freewill_send 로 끝나는 도구가 있으면 보내기는 freewill_estimate → 확인 카드 → freewill_send 로만(스크립트 명령으로 보내지 않는다). " +
+      "결과는 채팅 안 보드로 띄우지 않는다 — 앱 화면에서 보고(나노바나나 즐겨찾기 · 시댄스 카드 ★), 고르기 · 정리 · 저장은 freewill_review(work). 있는지 확인한다는 말은 하지 않는다(도구 목록만 본다).",
+      "- 위가 '안 깔림' · '옛 방식'이거나, 도구가 없고 지금 쓰는 앱이 '없음'이면 → 보내기 전에 묻지 않고 freewill_guide(\"board\") 대로 깐다. 한 대화에 한 번, 알리는 말은 한 줄.",
+      ...(app && dconf && !up ? [`- '도구 서버 꺼짐'이면 보내기 전에 창 없이 켠다(묻지 않음): ${fs.existsSync(vbs) ? `wscript "${vbs}"` : `"${dconf.node}" "${dconf.daemon}"`} — 이 대화에 도구가 없으면 새 대화부터 붙는다.`] : []),
+      "- 도구가 없는데 지금 쓰는 앱이 '등록'이면 다시 깔지 않는다(이 대화가 설치 전에 열림) — 한 번만: Claude \"새 대화부터 프리윌 도구가 붙어요\" · GPT \"앱을 한 번 껐다 켜면 프리윌 도구가 붙어요\".",
     ]);
   }
   if (JSON_MODE) {

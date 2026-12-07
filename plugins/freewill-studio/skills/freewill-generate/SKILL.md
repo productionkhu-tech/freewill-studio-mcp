@@ -10,7 +10,7 @@ description: 나노바나나(이미지)·시댄스(영상)로 만들 것을 맡�
 
 1. 이 대화에 `freewill_guide`·`freewill_script` 도구가 있으면 **먼저 `freewill_guide(topic="start")` 를 받아 그대로 따른다.**
    이 폴더의 `GUIDE.md`·`references/`·`official/` 사본보다 그게 우선이다(사본은 플러그인을 설치한 때의 것이라 낡았을 수 있다).
-   사용자가 "앞으로 · 늘" 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 보드의 `freewill_prefs(set)` 로 저장한다 — 다른 메모리 · 설정 파일에 적지 않는다(새 대화마다 `freewill_apps` 의 `prefs` 로 돌아온다).
+   사용자가 "앞으로 · 늘" 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 프리윌 도구의 `freewill_prefs(set)` 로 저장한다 — 다른 메모리 · 설정 파일에 적지 않는다(새 대화마다 `freewill_apps` 의 `prefs` 로 돌아온다).
 2. 도구가 없으면 커넥터 로그인 전이다 — 아래 "로그인" 대로 한다. 로그인 전에는 이 폴더의 `GUIDE.md` 사본으로 프롬프트·설정
    정리까지만 하고(낡았을 수 있다고 말한다), 앱으로 보내기는 하지 않는다.
 

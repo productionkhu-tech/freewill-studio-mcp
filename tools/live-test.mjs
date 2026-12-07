@@ -86,12 +86,12 @@ async function chat(stateName) {
 }
 const realLogic = fs.readFileSync(path.join(PLUG, "board", "logic.mjs"), "utf8");
 const MARK = "시험 표식 — 새 채팅에 받은 서버 판";
-publish({ "board/logic.mjs": realLogic.replace("프리윌 보드 — 작업 폴더의", `${MARK} 프리윌 보드 — 작업 폴더의`) }, { seq: Date.now() + 1e9 });
+publish({ "board/logic.mjs": realLogic.replace("프리윌 도구 — 이 PC 의", `${MARK} 프리윌 도구 — 이 PC 의`) }, { seq: Date.now() + 1e9 });
 let res = await chat("c1");
 ok("새 채팅(서버 새로 띄움) → 받은 서버 판의 안내문", res?.instructions?.includes(MARK), res ? (res.instructions || "").slice(0, 40) : "응답 없음");
 publish({ "board/logic.mjs": "export const INSTRUCTIONS = ; // 깨진 판\n" }, { seq: Date.now() + 2e9 });
 res = await chat("c2");
-ok("받은 판이 깨졌으면 플러그인 판으로 돎(대화 안 막힘)", !!res?.instructions && !res.instructions.includes(MARK) && /프리윌 보드/.test(res.instructions), res ? (res.instructions || "").slice(0, 30) : "응답 없음");
+ok("받은 판이 깨졌으면 플러그인 판으로 돎(대화 안 막힘)", !!res?.instructions && !res.instructions.includes(MARK) && /프리윌 도구/.test(res.instructions), res ? (res.instructions || "").slice(0, 30) : "응답 없음");
 const log2 = fs.readFileSync(path.join(TMP, "c2", "mcp.log"), "utf8");
 ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(log2));
 
@@ -102,7 +102,7 @@ ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(lo
   const STD = path.join(HOMED, ".freewill-studio", "board");
   const denv = { ...process.env, USERPROFILE: HOMED, HOME: HOMED, FREEWILL_DAEMON_NOREG: "1", FREEWILL_DAEMON_PORTS: "47996,47997", FREEWILL_LIVE_TEST: "1", FREEWILL_LIVE_PUB: PUB, FREEWILL_LIVE_RAW: RAW, FREEWILL_LIVE_STATE: STD };
   delete denv.FREEWILL_LIVE_ROOT;   // 진짜 플러그인 뿌리
-  const mark = (t) => realLogic.replace('description: "작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다', `description: "${t} 작업 폴더의 생성 결과(이미지 · 영상)를 채팅 안 검수 보드로 띄운다`);
+  const mark = (t) => realLogic.replace('description: "최근 작업 폴더 목록(', `description: "${t} 최근 작업 폴더 목록(`);
   const SEQ1 = Date.now() + 3e9;   // 판 번호 = 서명 시각 — 두 판 사이를 실제처럼 가깝게(일주일 넘게 벌어지면 옛 판 폴더가 정리된다)
   publish({ "board/logic.mjs": mark("판-하나") }, { seq: SEQ1 });
   const dp = spawn(process.execPath, [path.join(PLUG, "board", "daemon.mjs")], { env: denv, stdio: "ignore" });
@@ -112,7 +112,7 @@ ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(lo
   const H = { "Content-Type": "application/json", "X-Freewill-Board": conf?.token || "" };
   const rpc = async (body, sid) => { const r = await fetch(`${base}/mcp`, { method: "POST", headers: { ...H, ...(sid ? { "Mcp-Session-Id": sid } : {}) }, body: JSON.stringify(body) }); return { sid: r.headers.get("mcp-session-id"), j: await r.json().catch(() => null) }; };
   const start = async (name) => (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "1" } } })).sid;
-  const ver = async (sid) => { const t = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, sid)).j?.result?.tools?.find((x) => x.name === "freewill_board"); return /판-하나/.test(t?.description || "") ? "판-하나" : /판-둘/.test(t?.description || "") ? "판-둘" : `?(${(t?.description || "없음").slice(0, 12)})`; };
+  const ver = async (sid) => { const t = (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/list" }, sid)).j?.result?.tools?.find((x) => x.name === "freewill_works"); return /판-하나/.test(t?.description || "") ? "판-하나" : /판-둘/.test(t?.description || "") ? "판-둘" : `?(${(t?.description || "없음").slice(0, 12)})`; };
   try {
     const A = await start("대화-A"); const a1 = await ver(A);
     publish({ "board/logic.mjs": mark("판-둘") }, { seq: SEQ1 + 60000 }); fs.rmSync(path.join(STD, "live-check.json"), { force: true });

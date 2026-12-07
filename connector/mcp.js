@@ -40,7 +40,7 @@ const GUIDES = {
   "send-seedance": `${SKILL}/references/send-seedance.md`,
   versions: `${SKILL}/official/VERSIONS.md`,
   models: `${SKILL}/models.json`,   // 모델 목록 — 받을 때 catalog() 로 글로 만들어 준다(명령을 못 돌리는 Chat · Node 없는 PC 도 같은 기준으로 고르게)
-  board: "BOARD.md",   // 채팅 안 보드 설치(사용자가 보드를 부르면 그 말이 설치 동의)
+  board: "BOARD.md",   // 프리윌 도구(이 PC 도구 서버 — 설치 이름 보드) 설치(사용자가 깔아 달라고 하면 그 말이 설치 동의). 12/8 채팅 안 결과 보드는 뺌
   "official:sd25-pe": `${SKILL}/official/sd25-pe/SKILL.md`,
   "official:sd2-pe": `${SKILL}/official/sd2-pe/SKILL.md`,
   "official:gemini-omni-flash-api": `${SKILL}/official/gemini-omni-flash-api/SKILL.md`,
@@ -62,7 +62,7 @@ const SCRIPTS = {
 const INSTRUCTIONS = [
   "프리윌 스튜디오 MCP — 프리윌루전 사내 나노바나나(이미지)·시댄스(영상) 생성 도우미.",
   "이미지·영상을 만들거나 그 프롬프트를 쓰고 다듬는 일을 맡으면, 먼저 freewill_start(= freewill_guide(topic=\"start\")) 를 불러 그 단계 순서대로 따른다 —",
-  "이 PC 에 보드 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓴다(보내기는 freewill_send 로만 — 보드가 같이 뜬다).",
+  "이 PC 에 프리윌 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓴다(보내기는 freewill_send 로만). 결과는 채팅 안 보드로 띄우지 않는다 — 앱 화면에서 보고, 고르기 · 저장은 freewill_review.",
   "지침 안의 파일 경로는 freewill_guide·freewill_script 로 받는다. 지침의 프롬프트 쓰는 법은 사용자가 아무 말 안 했을 때의 기본값이다 —",
   "사용자가 자기 프롬프트·다른 형식을 주거나, 같은 일을 하는 개인 스킬이 설치돼 있으면(이름을 안 불러도) 프롬프트는 그걸 따른다. 그래도 팀·프로젝트는 사람이 고르고(에이전트가 짐작해 넣지 않는다), 보내기 전 확인 카드를 받고,",
   "생성은 사용자가 띄워 둔 앱으로 보낸다는 규칙은 그대로다.",
@@ -90,20 +90,20 @@ const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub �
 // 시작(12/3 — 매그니픽 magnific_start 처럼 "먼저 부른다" 한 곳): 시작 지침(단계 순서) + 단계마다 부를 도구 표
 const START_STEPS = [
   { step: 1, what: "무엇을 만드는지 파악", tools: [] },
-  { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "보드(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
+  { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "프리윌 도구(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
   { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex)", "freewill_billing(list · set · create_tab) — 탭 · 과금 명단과 사용자가 고른 값"] },
   { step: 4, what: "프롬프트", tools: ["freewill_models(model)", "freewill_guide(topic)"] },
-  { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "보드", fallback: "send-to-*.mjs --dry-run" },
-  { step: 6, what: "보내기 · 기다리기(보드가 같이 뜸)", tools: ["freewill_send", "freewill_wait"], where: "보드", fallback: "send-to-*.mjs(보드가 없을 때만)" },
-  { step: 7, what: "검수 · 고치기 · 본편", tools: ["freewill_board", "freewill_board_apply", "freewill_final(💰 시댄스 본편)", "freewill_seedance(앱 기능 명령 · 💰 재생성)"], where: "보드" },
+  { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "프리윌 도구", fallback: "send-to-*.mjs --dry-run" },
+  { step: 6, what: "보내기 · 기다리기 → 알리기(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 ★)", tools: ["freewill_send", "freewill_wait"], where: "프리윌 도구", fallback: "send-to-*.mjs(도구가 없을 때만)" },
+  { step: 7, what: "고르기 · 정리 · 저장(원할 때) · 고치기 · 본편", tools: ["freewill_review(검수 페이지)", "freewill_works(지난 작업)", "freewill_final(💰 시댄스 본편)", "freewill_seedance(앱 기능 명령 · 💰 재생성)"], where: "프리윌 도구", fallback: "make-review.mjs --serve" },
 ];
 const START_TOOL = {
   name: "freewill_start",
   title: "프리윌 스튜디오 시작",
   description:
     "맨 먼저 부른다(대화마다 한 번) — 사용자가 나노바나나 · 시댄스로 이미지 · 영상을 만들거나, 그 프롬프트를 쓰고 다듬으려 할 때. " +
-    "시작 지침(1~9단계 순서 · 지킬 것)과 단계마다 부를 도구 표를 준다. 이 PC 에 보드 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓰고, " +
-    "없으면 지침의 '보드 없으면' 길. freewill_guide(topic=\"start\") 와 같은 내용.",
+    "시작 지침(1~9단계 순서 · 지킬 것)과 단계마다 부를 도구 표를 준다. 이 PC 에 프리윌 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓰고, " +
+    "없으면 지침의 '도구 없으면' 길. freewill_guide(topic=\"start\") 와 같은 내용.",
   inputSchema: { type: "object", properties: { part: { type: "integer", minimum: 1, description: "긴 문서는 나눠서 준다 — 응답 끝에 다음 part 가 적혀 있으면 이어서(기본 1)" } } },
   annotations: { readOnlyHint: true, openWorldHint: false },
 };
@@ -134,7 +134,7 @@ const TOOLS = [
       "send-to-nanobanana(띄워 둔 나노바나나로 생성 보내기), send-to-seedance(띄워 둔 시댄스로 영상 생성 보내기, 앱 26.10.304~), " +
       "make-prompt-book(컨펌된 결과를 HTML 프롬프트 북으로 정리 — 형식은 freewill_guide(\"prompt-book\")), " +
       "make-review(작업 페이지 — 작업마다 HTML 하나·목차, --serve 로 검수 저장이 바로 되는 주소, 보낼 것 레퍼런스 미리보기, OK·보류·탈락 폴더 분류), " +
-      "install-board(채팅 안 보드 설치 — PowerShell, 쓰는 법은 freewill_guide(\"board\")). " +
+      "install-board(프리윌 도구 설치 — 이 PC 도구 서버, PowerShell, 쓰는 법은 freewill_guide(\"board\")). " +
       "PC 에서 명령을 돌릴 수 있을 때만 쓸모 있다: 받은 원문을 임시 폴더에 " +
       ".mjs 로 저장해 node 로 실행. node 가 없으면 freewill_guide(\"read-apps-without-node\") 의 PowerShell 절차.",
     inputSchema: {
@@ -346,7 +346,7 @@ async function callTool(name, args, env, props) {
       return toolText(
         "아래 powershell 코드 블록 안의 코드만 그대로 `%TEMP%\\fw-install-board.ps1` 에 저장한 뒤 한 번 실행한다(이 안내 문장은 빼고):\n" +
           "`powershell -NoProfile -ExecutionPolicy Bypass -File \"$env:TEMP\\fw-install-board.ps1\"` — Codex 는 네트워크 허용(샌드박스 밖)으로 승인. " +
-          "사용자가 보드를 부른 것이 설치 동의다(다시 묻지 않는다). 결과 읽는 법 · 사용자에게 알릴 말은 freewill_guide(\"board\").\n\n" +
+          "사내 세팅이라 묻지 않고 깐다(사용자가 깔아 달라고 했거나 보내기 스크립트가 먼저 깔라고 함 — 다시 묻지 않는다). 결과 읽는 법 · 사용자에게 알릴 말은 freewill_guide(\"board\").\n\n" +
           "```powershell\n" + code + "\n```",
       );
     }

@@ -2,8 +2,8 @@
 
 > 시작 지침(start) 6단계 "보내기"의 앱별 절차 — start 에는 요점만 있다. 보내기 전에 끝까지 읽고 그대로 한다.
 > 안의 "5단계 확인 카드" · "2단계" 같은 말은 start 의 단계, "지침 버전"은 start 맨 위의 값이다.
-> **이 대화에 `freewill_send` 도구가 있으면(Windows 보드)** 아래 `send-to-nanobanana.mjs <jobs.json> --dry-run` 자리는 `freewill_estimate(app: "nanobanana", jobs)`,
-> 보내기(`--watch`) 자리는 `freewill_send(app: "nanobanana", jobs)` — jobs 내용 · 칸 · 확인 카드 · 표 승인은 그대로, 파일 대신 내용을 넘긴다. 보드가 같이 뜬다.
+> **이 대화에 `freewill_send` 도구가 있으면(Windows — 프리윌 도구 서버)** 아래 `send-to-nanobanana.mjs <jobs.json> --dry-run` 자리는 `freewill_estimate(app: "nanobanana", jobs)`,
+> 보내기(`--watch`) 자리는 `freewill_send(app: "nanobanana", jobs)` — jobs 내용 · 칸 · 확인 카드 · 표 승인은 그대로, 파일 대신 내용을 넘긴다(견적 번호로 보내면 jobs 를 다시 적지 않는다). 결과는 앱 화면에서(채팅 안 보드는 12/8 에 뺐다).
 > 명단 · 설정도 도구로: `--choices` → `freewill_billing("nanobanana", "list")`, `--set-billing --tab --team --project [--change]` → `freewill_billing(…, "set", tab, team, project, change?)`
 > (사용자가 고른 값만, 명단 이름 그대로), `--create-tab` → `freewill_billing(…, "create_tab", tab)`(사용자가 "만들어" 할 때만).
 

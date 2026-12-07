@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 공유 보드 서버(board-app/board/daemon.mjs) 자동 시험 — 가짜 홈 · 시험 포트 · 등록 안 함(Claude · Codex · 시작프로그램을 건드리지 않음).
+// 공유 도구 서버(board-app/board/daemon.mjs — 예전 이름 '보드 서버') 자동 시험 — 가짜 홈 · 시험 포트 · 등록 안 함(Claude · Codex · 시작프로그램을 건드리지 않음).
 //   node tools/daemon-test.mjs
-// 본다: 남이 쓰는 포트면 옆 포트로 · 두 번 켜도 하나 · 열쇠 없거나 브라우저면 거절 · 대화마다 작업 폴더 따로 · 그림 주소는 /k/<열쇠>/ 로만 · 끄기
+// 본다: 남이 쓰는 포트면 옆 포트로 · 두 번 켜도 하나 · 열쇠 없거나 브라우저면 거절 · 대화마다 작업 폴더 따로 · 이 PC 주소는 /k/<열쇠>/ 로만 · 끄기
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import http from "node:http";
 import { spawn, spawnSync } from "node:child_process"; import { fileURLToPath } from "node:url";
 
@@ -48,17 +48,20 @@ const b = await rpc(init("codex")), sb = b.headers.get("mcp-session-id");
 ok("initialize — 대화마다 세션 번호", a.status === 200 && b.status === 200 && sa && sb && sa !== sb);
 const call = async (sid, name, args) => (await (await rpc({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: args } }, { ...H, "Mcp-Session-Id": sid })).json()).result;
 const tl = (await (await rpc({ jsonrpc: "2.0", id: 3, method: "tools/list" }, { ...H, "Mcp-Session-Id": sa })).json()).result?.tools || [];
-ok("tools/list", tl.some((t) => t.name === "freewill_board"), `${tl.length}개`);
-const r1 = await call(sa, "freewill_board", { work: W1 }), r2 = await call(sb, "freewill_board", { work: W2 }), r3 = await call(sa, "freewill_board", {});
-const wOf = (r) => path.resolve(r?.structuredContent?.work || "?");
-ok("대화 A 는 작업 하나 · B 는 작업 둘", wOf(r1) === path.resolve(W1) && wOf(r2) === path.resolve(W2), `${path.basename(wOf(r1))} / ${path.basename(wOf(r2))}`);
-ok("A 를 다시 부르면 여전히 작업 하나(B 에 안 섞임)", wOf(r3) === path.resolve(W1), path.basename(wOf(r3)));
+ok("tools/list — 단계 도구 · 보드 도구 없음(12/8)", tl.some((t) => t.name === "freewill_send") && tl.some((t) => t.name === "freewill_review") && !tl.some((t) => /^freewill_board|^board_/.test(t.name)), `${tl.length}개`);
+// 대화마다 작업 폴더 따로 — 검수 페이지(freewill_review)를 연 작업이 그 대화의 작업. 지난 작업 목록의 '지금 대화의 작업'(current)으로 본다
+const r1 = await call(sa, "freewill_review", { work: W1, open: false }), r2 = await call(sb, "freewill_review", { work: W2, open: false });
+const cur = async (sid) => path.resolve(((await call(sid, "freewill_works", {}))?.structuredContent?.works || []).find((w) => w.current)?.work || "?");
+const wa = await cur(sa), wb = await cur(sb), wa2 = await cur(sa);
+ok("대화 A 는 작업 하나 · B 는 작업 둘", !r1?.isError && !r2?.isError && wa === path.resolve(W1) && wb === path.resolve(W2), `${path.basename(wa)} / ${path.basename(wb)}`);
+ok("A 를 다시 부르면 여전히 작업 하나(B 에 안 섞임)", wa2 === path.resolve(W1), path.basename(wa2));
+for (const r of [r1, r2]) { try { const p = await (await fetch(new URL("api/ping", r.structuredContent.url))).json(); process.kill(p.pid); } catch {} }   // 시험이 띄운 검수 저장 서버 끄기
 
-// 5) 그림 주소는 /k/<열쇠>/ 로만, 개발용 길은 막힘
-const server = r1?.structuredContent?.server || "";
-ok("보드에 준 주소에 열쇠 앞머리", server === `http://127.0.0.1:${P2}/k/${conf.key}`, server.replace(conf.key, "<열쇠>"));
-ok("열쇠 없는 /api/board 는 404", (await fetch(`http://127.0.0.1:${P2}/api/board`)).status === 404);
-ok("열쇠 있는 /api/board 는 응답", (await fetch(`${server}/api/board?work=${encodeURIComponent(W1)}`)).status !== 404);
+// 5) 이 PC 주소는 /k/<열쇠>/ 로만, 개발용 길은 막힘
+const server = `http://127.0.0.1:${P2}/k/${conf.key}`;
+ok("열쇠 없는 /api/app 은 404", (await fetch(`http://127.0.0.1:${P2}/api/app`)).status === 404);
+ok("열쇠 있는 /api/app 은 응답", (await fetch(`${server}/api/app`)).status === 200);
+ok("옛 보드 길(/api/board)은 열쇠가 있어도 없음", (await fetch(`${server}/api/board?work=${encodeURIComponent(W1)}`)).status === 404);
 ok("개발용 /sim/call 은 열쇠가 있어도 404", (await fetch(`${server}/sim/call`, { method: "POST", body: "{}" })).status === 404);
 
 // 6) 세션 끝 · 모르는 세션은 조용히 이어 받음

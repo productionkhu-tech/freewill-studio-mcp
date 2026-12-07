@@ -2,7 +2,7 @@
 
 **사람이 할 일**: 이 파일을 Claude 데스크톱(Code 탭) · Codex · Antigravity 대화창에 끌어다 놓고 "이대로 세팅해 줘"라고 보내기.
 파일 대신 이 주소를 붙여 넣어도 됨: https://github.com/productionkhu-tech/freewill-studio-mcp/blob/main/SETUP.md
-그다음엔 실행 승인, 회사 구글 계정(@studiofreewill.com) 고르기, 새 대화 열기만 하면 됨. 채팅 안 검수 보드도 같이 깔린다(Windows).
+그다음엔 실행 승인, 회사 구글 계정(@studiofreewill.com) 고르기, 새 대화 열기만 하면 됨. 프리윌 도구(이 PC 도구 서버 — 단계마다 도구로 앱에 보냄)도 같이 깔린다(Windows).
 세팅이 끝난 뒤 새 대화에 이 파일을 다시 넣고 "확인해 줘"라고 하면 연결 상태를 확인해 줌.
 
 ---
@@ -26,14 +26,14 @@
 이 대화의 도구 목록에 이름이 `freewill_guide` 로 끝나는 도구가 있으면 연결된 상태다.
 그 도구를 topic `start` 로 불러 맨 위에 "지침 버전"이 나오면 연결은 끝났다. 이어서 **앱 상태**를 본다(명령을 쓸 수 있을 때만 — 읽기만 한다).
 
-1. `node -v` — 없으면 "앱으로 보내는 스크립트는 Node(LTS)가 있어야 편하다. 없어도 PowerShell 길로 보낼 수는 있다"라고 알린다(Node 를 따로 깔지 않는다 — 3의 보드 설치가 휴대용을 받아 두면 앱을 다시 켠 뒤 쓸 수 있다).
+1. `node -v` — 없으면 "앱으로 보내는 스크립트는 Node(LTS)가 있어야 편하다. 없어도 PowerShell 길로 보낼 수는 있다"라고 알린다(Node 를 따로 깔지 않는다 — 3의 프리윌 도구 설치가 휴대용을 받아 두면 앱을 다시 켠 뒤 쓸 수 있다).
 2. `freewill_script` 도구로 `read-local-apps` 를 받아 임시 폴더에 `.mjs` 로 저장하고 `node` 로 실행한다(Codex 는 샌드박스 밖 승인).
    두 앱이 켜져 있는지, 버전이 최신인지(⬆ 표시), 과금이 골라져 있는지가 나온다.
-3. **채팅 안 보드**(Windows 의 Claude Code 탭 · Codex) — 이름이 `freewill_board` 로 끝나는 도구가 없으면 `freewill_guide("board")` 대로 깐다(세팅 확인을 부탁한 것이 동의 — 다시 묻지 않는다).
+3. **프리윌 도구**(Windows 의 Claude Code 탭 · Codex — 설치 이름 '보드') — 이름이 `freewill_send` 로 끝나는 도구가 없으면 `freewill_guide("board")` 대로 깐다(세팅 확인을 부탁한 것이 동의 — 다시 묻지 않는다).
 
 사용자에게 아래처럼 알리고 끝낸다.
 
-- 연결돼 있음(지침 버전 ○○○○) · 보드: 있음 / 방금 깔았음(Claude 는 새 대화, GPT 는 앱을 한 번 껐다 켜기)
+- 연결돼 있음(지침 버전 ○○○○) · 프리윌 도구: 있음 / 방금 깔았음(Claude 는 새 대화, GPT 는 앱을 한 번 껐다 켜기)
 - 앱: 나노바나나 ○○ · 시댄스 ○○ — 꺼져 있으면 켜 달라고, ⬆ 가 있으면 "앱을 완전히 껐다 켜면(트레이에서 종료) 새 버전이 깔림"
   (나노바나나 v2026-10-2001 · 시댄스 26.10.2004 부터는 탭 · 프로젝트를 바꾸지 않고 보낸다)
 - 과금은 사람이 고름 — 나노바나나는 탭마다(저장한 탭은 앱을 다시 켜도 유지, 에이전트가 보여 주는 명단에서 고르거나 탭 옆 !), 시댄스는 설정 패널 맨 위 '프로젝트 코드'
@@ -54,16 +54,16 @@
    if (-not $cx) { $cx = (Get-Command codex -ErrorAction SilentlyContinue).Source }
    if (-not $cx) { $cx = (Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
    ```
-2. 마켓플레이스 · 플러그인과 **채팅 안 보드**(Windows)를 **승인 한 번에 같이** 넣는다 — 로그인을 기다리다 보드를 빠뜨리지 않게 로그인 전에.
-   플러그인 안에 커넥터가 들어 있어 같이 등록된다. 보드 설치는 Node · ffmpeg 가 없으면 휴대용을 사용자 폴더에 받는다(판 고정 · 체크섬 확인, 관리자 권한 없음) —
+2. 마켓플레이스 · 플러그인과 **프리윌 도구**(Windows — 설치 이름 '보드')를 **승인 한 번에 같이** 넣는다 — 로그인을 기다리다 빠뜨리지 않게 로그인 전에.
+   플러그인 안에 커넥터가 들어 있어 같이 등록된다. 프리윌 도구 설치는 Node · ffmpeg 가 없으면 휴대용을 사용자 폴더에 받는다(판 고정 · 체크섬 확인, 관리자 권한 없음) —
    팀원 PC 대부분은 Node 가 없어서 이게 Node 도 깐다. 받는 데 1~3분 걸릴 수 있으니 명령 시간 제한을 5분으로 준다. 결과 읽는 법은 `BOARD.md`.
    ```powershell
    & $cx plugin marketplace add https://github.com/productionkhu-tech/freewill-studio-mcp.git
    & $cx plugin add freewill-studio@freewill
    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 'Tls12'; $f = Join-Path $env:TEMP "fw-install-board.ps1"; Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/install/install-board.ps1" -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f
    ```
-   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade freewill` 을 실행하고 `plugin add` 를 다시 한다(보드는 다시 돌리지 않는다).
-   보드 마지막 줄(`FREEWILL-BOARD-INSTALL OK` / `FAIL: <까닭>`)을 기억해 두었다가 5에서 알린다. FAIL 이어도 나머지 세팅은 그대로 한다(보드는 나중에 "보드 깔아 줘"로 다시).
+   마켓플레이스가 이미 있다고 하면 `& $cx plugin marketplace upgrade freewill` 을 실행하고 `plugin add` 를 다시 한다(프리윌 도구 설치는 다시 돌리지 않는다).
+   설치 마지막 줄(`FREEWILL-BOARD-INSTALL OK` / `FAIL: <까닭>`)을 기억해 두었다가 5에서 알린다. FAIL 이어도 나머지 세팅은 그대로 한다(나중에 "프리윌 도구 깔아 줘"로 다시).
 3. `& $cx mcp list` 에 `freewill` 한 줄이 보이는지 확인한다. 두 줄이면(예전에 손으로 넣은 것) 지우지 말고 사용자에게 알린 뒤 TA팀에 문의하라고 한다.
 4. 로그인 — **브라우저가 저절로 뜨고, 같은 링크를 채팅에도 바로 보여 준다.** 로그인 명령은 끝날 때까지 기다려야 하므로 작은 창을 따로 띄워 돌리고, 나온 링크를 파일에서 읽는다.
    ```powershell
@@ -74,9 +74,9 @@
    나온 주소를 **누를 수 있는 링크로** 보여 주며 한 줄로 알린다: "브라우저에서 회사 구글 계정(@studiofreewill.com)을 골라 주세요. 브라우저가 안 떴거나 다른 브라우저라면 이 링크를 눌러 주세요(평소 쓰는 브라우저 아무거나 돼요)."
    작업 표시줄의 작은 창은 로그인이 끝나면 저절로 닫힌다 — 그 전에 닫으면 로그인이 안 된다. 회사 밖 계정은 거절된다.
    사용자가 끝났다고 하면 `& $cx mcp list` 로 `freewill` 이 로그인(OAuth) 상태인지 본다. 링크가 만료됐거나 창을 닫았으면 이 단계를 다시 한다.
-5. 끝나면 사용자에게 — **보드 줄을 빼지 않는다**:
-   - "Codex 앱을 트레이에서 완전히 껐다 켜고 새 대화를 열어 주세요(커넥터 · 보드가 같이 붙어요 — 처음 한 번만). 새 대화에 이 파일을 넣고 '확인해 줘'라고 하면 연결을 확인합니다."
-   - 보드: 깔림(Node · ffmpeg 를 받았으면 "사용자 폴더에 받았어요" 한 줄) / 실패 — 까닭 한 줄, 나중에 "보드 깔아 줘"로 다시
+5. 끝나면 사용자에게 — **프리윌 도구 줄을 빼지 않는다**:
+   - "Codex 앱을 트레이에서 완전히 껐다 켜고 새 대화를 열어 주세요(커넥터 · 프리윌 도구가 같이 붙어요 — 처음 한 번만). 새 대화에 이 파일을 넣고 '확인해 줘'라고 하면 연결을 확인합니다."
+   - 프리윌 도구: 깔림(Node · ffmpeg 를 받았으면 "사용자 폴더에 받았어요" 한 줄) / 실패 — 까닭 한 줄, 나중에 "프리윌 도구 깔아 줘"로 다시
 
 ### 2. Claude (데스크톱 앱)
 
@@ -86,7 +86,7 @@ Claude 커넥터는 Claude 계정에 붙는 것이라 에이전트가 대신 추
 1. 명령을 쓸 수 있으면(Code 탭) 연결 주소를 클립보드에 넣어 두고, 넣었다고 알린다.
    - Windows: `Set-Clipboard -Value "https://freewill-mcp.production-khu.workers.dev/mcp"`
    - Mac: `printf %s "https://freewill-mcp.production-khu.workers.dev/mcp" | pbcopy`
-   - Windows 면 **채팅 안 보드**도 이때 깐다(실행 승인 한 번, 시간 제한 5분, 결과 읽는 법은 `BOARD.md` — 커넥터를 붙이는 동안 돌려 둔다. Node 가 없는 PC 는 이게 Node 도 깐다):
+   - Windows 면 **프리윌 도구**도 이때 깐다(실행 승인 한 번, 시간 제한 5분, 결과 읽는 법은 `BOARD.md` — 커넥터를 붙이는 동안 돌려 둔다. Node 가 없는 PC 는 이게 Node 도 깐다):
      ```powershell
      [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 'Tls12'; $f = Join-Path $env:TEMP "fw-install-board.ps1"; Invoke-WebRequest -UseBasicParsing "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/install/install-board.ps1" -OutFile $f; powershell -NoProfile -ExecutionPolicy Bypass -File $f
      ```
@@ -119,7 +119,7 @@ Claude 커넥터는 Claude 계정에 붙는 것이라 에이전트가 대신 추
 ### 4. 알려 줄 것
 
 - 앱으로 보내기까지 되는 곳: Claude 데스크톱 Code 탭, Codex 앱, Antigravity(샌드박스 밖 실행 승인)
-- 채팅 안 보드(Windows 의 Claude Code 탭 · Codex): 결과가 나오면 채팅 안에 씬 · 컷 번호대로 뜨고 OK · KEEP · NG 를 고른다. 업데이트는 새 대화마다 자동
+- 프리윌 도구(Windows 의 Claude Code 탭 · Codex): 단계마다 도구로 앱에 보낸다(확인 카드 → 보내기 → 기다리기). 결과는 앱 화면(나노바나나 즐겨찾기 · 시댄스 ★), 고르기 · 저장은 검수 페이지 — 채팅 안 결과 보드는 12/8 에 뺐다. 업데이트는 새 대화마다 자동
 - 프롬프트·설정 정리까지만 되는 곳: claude.ai 웹, Claude 일반 채팅, Cowork, ChatGPT 웹
 - 보내려면 이 PC에 나노바나나·시댄스가 깔려 있고 켜져 있어야 함(완전히 껐다 켜면 자동 업데이트). 없으면 TA팀에 문의
 - 과금(나노바나나 탭의 팀·프로젝트, 시댄스 프로젝트 코드)은 사람이 고름 — 안 골라져 있으면 에이전트가 물어봄(나노바나나는 명단에서 고르면 넣어 주고, 시댄스는 앱에서)

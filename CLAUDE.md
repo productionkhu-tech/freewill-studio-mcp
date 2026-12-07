@@ -8,7 +8,7 @@
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
 - 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard) + `node tools/req-check.mjs`,
-  보드 화면을 바꿨으면 실제 Claude 흉내 · GPT 흉내 자동 점검(보드 절).
+  선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
 팀원이 GitHub 계정 없이 설치하도록), 마켓플레이스 이름 `freewill`, 플러그인 이름 `freewill-studio`.
@@ -94,60 +94,63 @@
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
-## 채팅 안 검수 보드 (`board-app/` · `BOARD.md`)
+## 프리윌 도구 서버 (`board-app/` · `BOARD.md` — 설치 이름 '보드')
 
-보드 = 작업 폴더 결과를 채팅 안에 띄우는 로컬 MCP 서버. 12/3 한 번 넣었다 뺀 뒤(플러그인 · Node · ffmpeg · 여러 번 승인 요구), 사용자 12/3 "공식으로 옮겨" — 지금 모양:
+**12/8 — 채팅 안 결과 보드(화면)는 뺐다.** 사용자 "이미지 · 영상 많이 뽑는 사람이 쓰면 오류가 잦다 — 로컬의 한계(서버를 안 쓰기 때문) · 대공사 ·
+이 MCP 디자인은 어딘가 살려 두고 나중에 서버 MCP 때 쓰고, 자동으로 깔게 만든 지금 지침에선 보드 보여 주는 건 빼자 · 롤백". 정한 것(12/8):
+남기는 것 = 단계 도구 서버("잡별로 나눠서 서버처럼 나눈 것"), 이미 깐 PC = 저절로 정리, 보관 = 깃허브 `archive/board-mcp` 가지, 결과 보기 = 둘 다
+(앱 화면 · 즐겨찾기 기본, 정리 · 저장은 검수 페이지). 왜 보드를 접었나: Claude 는 16MB 넘는 도구 응답을 못 읽고(12/8 실제 Claude CLI), 화면 → 서버 도구 호출이
+공유 서버에 안 와(기록상 0회) 결과를 첫 응답에 실어야 했다 — 300MB 묶음 · 영상은 로컬로는 못 싣는다. 되살리려면 공개 HTTPS 저장소 주소(힉스필드 · 매그니픽처럼)가 있어야 한다.
+**보드를 되살리는 일은 `archive/board-mcp` 가지에서 — 본 줄기에 보드 도구 · 화면 데이터를 다시 넣지 않는다**(요구 대장 '보관' 절).
+
 - **플러그인이 아니다.** `board-app/install/install-board.ps1` 하나가 Node(v20+) · ffmpeg 가 없으면 휴대용을 `~/.freewill-studio/runtime` 에 받고(판 고정 · SHA256),
-  보드 파일을 `board-app/board/install.json` 서명 확인 뒤 `~/.freewill-studio/board-app` 에 둔다.
-- **공유 보드 서버(12/3, `board/daemon.mjs`)** — PC 에 하나(약 70MB)만 떠서 모든 대화가 HTTP MCP(`http://127.0.0.1:<포트>/mcp`)로 붙는다. 대화마다 Node 를 띄우던 옛 방식은
+  서버 파일을 `board-app/board/install.json` 서명 확인 뒤 `~/.freewill-studio/board-app` 에 둔다.
+- **공유 도구 서버(12/3, `board/daemon.mjs`)** — PC 에 하나(약 70MB)만 떠서 모든 대화가 HTTP MCP(`http://127.0.0.1:<포트>/mcp`)로 붙는다. 대화마다 Node 를 띄우던 옛 방식은
   대화 20개면 1.3GB 였다(사용자 "존나 무겁네 · 최대한 가볍게"). 포트 · 비밀 머리글(X-Freewill-Board) · 주소 열쇠는 `~/.freewill-studio/board/daemon.json`.
   늘 쓰는 포트(47961…)를 남이 쓰면 빈 포트로 옮기고 Claude · Codex 등록을 고친다. 시작프로그램 `Freewill Board.vbs` 가 로그인 때 창 없이 켠다.
   Claude Code(사용자 범위 `freewill-board`, http + 머리글) · Codex(`[mcp_servers.freewill_board]` url + http_headers). 시험 `node tools/daemon-test.mjs`.
-  logic.mjs 의 대화별 상태(작업 폴더 · 읽어 둔 모델 · 상대 앱)는 `globalThis.__fwSession`(세션마다) — 대화마다 뜨는 옛 server.mjs 에선 한 벌.
-- **이 PC 주소 보안(12/3)** — 그림 · 영상 · 받기 주소는 `/k/<열쇠>/` 앞머리로만 받는다(아무 웹 페이지가 127.0.0.1 로 보드를 부르던 구멍을 막음). `/sim` · `/sim/call` 같은 개발용 길은 `--http-only` 에서만.
+  logic.mjs 의 대화별 상태(작업 폴더 · 견적 · 상대 앱)는 `globalThis.__fwSession`(세션마다) — 대화마다 뜨는 옛 server.mjs 에선 한 벌.
+  등록 이름 · 머리글 · 파일 자리의 'board' 는 껍데기에 박혀 있어 그대로 둔다(바꾸면 모두 다시 깔아야 함) — 사용자 · 에이전트에게 하는 말에서만 '프리윌 도구'.
+- **이 PC 주소 보안(12/3)** — 이 PC 주소는 `/k/<열쇠>/` 앞머리로만 받는다(아무 웹 페이지가 127.0.0.1 로 서버를 부르던 구멍을 막음). `/sim` · `/sim/call` 같은 개발용 길은 `--http-only` 에서만.
   그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
-- 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). 시작 지침엔 한 줄("보드를 찾으면 board 대로 — 그 말이 동의"). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
-- **보내기 = 보드(12/3)** — 사용자 "힉스필드처럼 만들면 무조건 떠야 · 대화 둘 · GPT/Claude 섞어도 안 섞이게 · 지침이 아니라 시스템이". 보드 서버의 `freewill_estimate`(돈 안 듦 = dry-run) ·
-  `freewill_send`(12/6 부터 화면 없음 — 힉스필드 batch 처럼 보내기 · 기다리기는 화면 없이, 결과 보드는 다 끝난 뒤 `freewill_board` 로 한 번 · 사용자 "마지막 보드만")가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
+- 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).
+- **보내기는 도구로(12/3)** — 사용자 "대화 둘 · GPT/Claude 섞어도 안 섞이게 · 지침이 아니라 시스템이". 서버의 `freewill_estimate`(돈 안 듦 = dry-run) ·
+  `freewill_send`(화면 없음)가 보내기 스크립트를 직접 돌린다(board-app/scripts 사본 — make-review 처럼 서명 · 새 대화마다, 플러그인 것과 바이트까지 같아야).
   작업 폴더 · 코드 · 씬/컷이 없으면 채운다(`문서\프리윌 작업\날짜_주제` · FW · S010 다음 컷, 대화마다 따로 = 세션 상태 autoWork). 진행은 스크립트가 `FREEWILL_STATUS_FILE` 에 jsonl 로 적고
-  보드가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽어 '만드는 중' · '실패' 카드. 보드가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 만 통과) — **생성은 늘 보드와 함께**(12/5 사용자 "무조건 떠야 · 없으면 깔아서 · 생성은 당연히"): 보드가 안 깔린 윈도 PC 면 스크립트가 보드 설치부터 안내(깔고 새 채팅에서 보드와 함께 생성).
-  보드 서버가 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(시작프로그램 `Freewill Board.vbs` 를 wscript 로)과 "새 채팅에서 다시"를 준다 —
-  스크립트가 직접 켜지 않는 건 커넥터 스크립트 검사(다른 프로그램 실행 금지) 때문. `--no-board` 는 보드 서버를 켤 수 없을 때 사용자가 그래도 보내라고 할 때만(켜져 있으면 안 통함).
-  시험: `node tools/prefs-test.mjs`(12/6 취향 저장 freewill_prefs · 모델 추천 1순위 자동 · 지난 작업 찾기) · `node tools/send-board-test.mjs`(가짜 홈 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림, 12/3 15개).
-  견적 번호(`freewill_estimate` → `freewill_send(quote)`)는 세션 상태와 함께 `~/.freewill-studio/board/quotes.json`(6시간)에도 둔다 — 12/6 시나리오 QA 에서 GPT 대화를 이어 하거나 연결이 새로 붙으면 "견적 번호를 모름"으로 멈췄다. 보드가 돌리는 스크립트는 샌드박스 밖이라 연결 실패를 "샌드박스가 막는다"고 말하지 않는다(`FREEWILL_FROM_BOARD`).
+  `freewill_wait` 가 `<작업>\05_prompts\review\보내기\`(목록.json · <id>.jsonl · <id>.log)를 읽는다. 도구 서버가 깔린 PC 에서 스크립트를 명령으로 직접 보내면 거절(`FREEWILL_FROM_BOARD=1` 만 통과) —
+  안 깔린 윈도 PC 면 스크립트가 설치부터 안내(깔고 새 채팅에서). 서버가 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(시작프로그램 `Freewill Board.vbs` 를 wscript 로)과
+  "새 채팅에서 다시"를 준다 — 스크립트가 직접 켜지 않는 건 커넥터 스크립트 검사(다른 프로그램 실행 금지) 때문. `--no-board` 는 서버를 켤 수 없을 때 사용자가 그래도 보내라고 할 때만(켜져 있으면 안 통함).
+  시험: `node tools/prefs-test.mjs`(취향 저장 freewill_prefs · 모델 추천 1순위 자동 · 지난 작업 찾기) · `node tools/send-board-test.mjs`(가짜 홈 · 가짜 임시 폴더 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림).
+  견적 번호(`freewill_estimate` → `freewill_send(quote)`)는 세션 상태와 함께 `~/.freewill-studio/board/quotes.json`(6시간)에도 둔다 — 12/6 시나리오 QA 에서 GPT 대화를 이어 하거나 연결이 새로 붙으면 "견적 번호를 모름"으로 멈췄다. 서버가 돌리는 스크립트는 샌드박스 밖이라 연결 실패를 "샌드박스가 막는다"고 말하지 않는다(`FREEWILL_FROM_BOARD`).
 - **단계 도구(12/3 — 힉스필드 · 매그니픽 조사 보고서대로)** — 사용자 "단계/서버화 · 지침은 순서대로". 단계마다 도구 하나, 결과는 데이터 + `next`(다음 도구) · `recovery`(막히면 바로 부를 도구):
-  커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → 보드 `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
-  → `freewill_guide` → `freewill_estimate` → `freewill_send`(보드 화면) → `freewill_wait`(최대 55초, all_terminal · poll_after_seconds) → `freewill_board` · `_apply`.
-  표 승인 안내(recovery → freewill_ticket)는 스크립트가 낸 줄이고 그 번호가 이 PC 의 `ticket-ask.json` 것일 때만. 공유 서버를 멈추지 않게 새 도구의 자식 프로세스는 비동기(runAsync) —
-  (12/3 늦게) 옛 spawnSync(make-review --board-json · ffprobe · --apply · 다운로드 폴더)도 모두 비동기(runAsyncExe · model() 같은 작업은 한 번만 돌고 나눠 씀).
-  본편 · 앱 명령 · 과금도 도구로: `freewill_final`(💰 card.final → 뒤에서 `--save-final … --wait` 를 보내기와 같은 목록 · 진행 줄로 → 보드 '만드는 중' → 04_video_final),
-  `freewill_seedance`(--do · manual, 💰 card.regenerate 는 billing), `freewill_billing`(--choices · --set-billing · --create-tab, 시댄스 과금은 사람이 앱에서). 보드가 있는 PC 에선
-  보내기 스크립트가 💰 --do 도 명령줄로 직접 못 하게(BOARD_STOP_DO). 시험 `node tools/final-board-test.mjs`(13개 — 가짜 앱 스크립트). GUIDE 는 단계마다 **도구:** · **보드 없으면:** 줄로 시작(단계 번호 0~9 는 그대로 — 다른 문서 · 스크립트가 가리킴).
-- 업데이트: 새 대화마다 보드 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · make-review)을 받는다.
-  화면(app.js · app.css)은 보드를 띄울 때마다 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
+  커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
+  → `freewill_guide` → `freewill_estimate` → `freewill_send` → `freewill_wait`(최대 45초, all_terminal · poll_after_seconds) → **알리기**(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 카드 ★).
+  고르기 · 정리 · 저장은 사용자가 원할 때 `freewill_review(work)` — make-review `--serve --force` 로 페이지를 쓰고, 꺼져 있으면 저장 서버(`--server-child`)를 서버가 직접 띄우고
+  사용자 브라우저에 연다(예전엔 에이전트가 '띄우기' 명령을 돌렸다). 지난 작업은 `freewill_works`. 채팅 안 화면은 선택 카드(`freewill_choose`) 하나뿐.
+  옛 지침대로 보드 도구(freewill_board · board_*)를 부르면 오류 대신 갈 곳(앱 화면 · freewill_review)을 준다.
+  표 승인 안내(recovery → freewill_ticket)는 스크립트가 낸 줄이고 그 번호가 이 PC 의 `ticket-ask.json` 것일 때만. 공유 서버를 멈추지 않게 새 도구의 자식 프로세스는 비동기(runAsync).
+  본편 · 앱 명령 · 과금도 도구로: `freewill_final`(💰 card.final → 뒤에서 `--save-final … --wait` 를 보내기와 같은 목록 · 진행 줄로 → `freewill_wait` → 04_video_final),
+  `freewill_seedance`(--do · manual, 💰 card.regenerate 는 billing), `freewill_billing`(--choices · --set-billing · --create-tab, 시댄스 과금은 사람이 앱에서). 서버가 있는 PC 에선
+  보내기 스크립트가 💰 --do 도 명령줄로 직접 못 하게(BOARD_STOP_DO). 시험 `node tools/final-board-test.mjs`(가짜 앱 스크립트). GUIDE 는 단계마다 **도구:** · **도구 없으면:** 줄로 시작(단계 번호 0~9 는 그대로 — 다른 문서 · 스크립트가 가리킴).
+- **저절로 정리(12/8)** — 이미 깐 PC 는 할 일 없음: 새 대화부터 보드 도구가 빠진 새 판이 붙고(옛 대화는 시작한 판으로 끝까지), 보드가 임시 폴더(`%TEMP%\freewill-board`)에 만들던
+  썸네일 · 미리보기 · 원본 맞춤 캐시는 서버 속의 `sweep()` 이 하루 지나면 지운다(도구를 부를 때 · 한 시간에 한 번까지).
+- 업데이트: 새 대화마다 서버(`board/live.mjs` 껍데기)가 이 저장소 `board-app/board/live.json` 의 ed25519 서명을 확인하고 서버 속(logic · board.html · 스크립트 사본)을 받는다.
+  화면(app.js · app.css — 지금은 선택 카드만 씀)은 카드를 띄울 때 받는다. **고치면 `node tools/sign-live.mjs`**(비밀 열쇠는 관리 PC `~/.freewill-studio/signing/` — 저장소에 절대 안 넣음) → 커밋 → 올림.
   live.json 과 install.json 을 같이 서명한다. Actions '보드 서명 검사'가 빠진 서명을 잡는다. 시험 `node tools/live-test.mjs`.
   **raw 주소는 늘 시간 꼬리표(`?v=<2~5분 단위>`)를 붙여 받는다** — 12/4 깃허브 CDN(서울)이 gzip 요청에만 live.json 옛 사본을 12시간 넘게 내줘서
-  (Node fetch 는 늘 gzip) 보드 서버가 12/3 밤부터 새 판을 하나도 못 받았다. 퍼졌는지는 이 PC `~/.freewill-studio/board/mcp.log` 의 '받은 판' 번호로 본다.
+  (Node fetch 는 늘 gzip) 서버가 12/3 밤부터 새 판을 하나도 못 받았다. 퍼졌는지는 이 PC `~/.freewill-studio/board/mcp.log` 의 '받은 판' 번호로 본다.
 - 껍데기(`board/server.mjs` · `board/live.mjs` · `board/daemon.mjs`)는 바꾸지 않는다 — 바꾸면 팀원이 설치 스크립트를 다시 돌려야 퍼진다(그땐 SHELL 올림 → `sign-live.mjs --shell`).
   속과 주고받는 게 그대로인 고침(12/4 받기 주소 꼬리표)은 SHELL 을 그대로 두고 `sign-live.mjs --shell-same` — SHELL 을 올리면 옛 설치가 새 속을 거절한다.
   이런 고침은 **이미 설치한 PC 에도 저절로 퍼진다**(12/4 `logic.mjs` `upgradeShell`): 서버 속이 서명된 install.json 의 껍데기와 이 PC 껍데기를 비교해
-  SHELL 이 같으면 받아 바꿔 끼운다(6시간에 한 번 · `.bak` 남김 · 다음에 보드 서버가 켜질 때부터). SHELL 이 오른 고침만 설치 스크립트를 다시 돌려야 한다.
+  SHELL 이 같으면 받아 바꿔 끼운다(6시간에 한 번 · `.bak` 남김 · 다음에 서버가 켜질 때부터). SHELL 이 오른 고침만 설치 스크립트를 다시 돌려야 한다.
+  껍데기가 속에서 쓰는 것(INSTRUCTIONS · TOOLS · callTool · readResource · resource · TEMPLATES · serve · note · UI · selfUpdate)은 속에서 빼지 않는다.
 - **공유 서버는 대화마다 판을 고정한다**(12/6 사용자 "업데이트하면 원래 채팅 보드가 애매하게 바뀌며 오류", `daemon.mjs` 세션의 `logic`): 대화를 시작할 때 쓴 서버 속 ·
   같은 판의 스크립트 · 화면 틀을 그 대화 끝까지 — 그 대화가 쥔 도구 목록과 안 어긋나게. 새 판은 새 대화부터. 화면(app.js · app.css)은 서명된 install.json 해시와
-  **둘 다 맞을 때만** 바꿔 끼운다(`pullUi` — 깃허브가 파일마다 따로 늦게 바뀌어 짝이 어긋나지 않게). 옛 대화가 없어진 도구를 부르면 "새 채팅에서 다시" 안내. 시험 `live-test`(18).
+  **둘 다 맞을 때만** 바꿔 끼운다(`pullUi` — 깃허브가 파일마다 따로 늦게 바뀌어 짝이 어긋나지 않게). 옛 대화가 없어진 도구를 부르면 "새 채팅에서 다시" 안내. 시험 `live-test`.
   껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
-- `board-app/scripts/make-review.mjs` 는 `plugins/freewill-studio/scripts/make-review.mjs` 와 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
-- 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 보드 자동 점검(qa)은 `board-app/board/dev/`.
-- **보드 회차: 반영하면 그 회차는 끝, 다음 보드엔 그 뒤에 새로 나온 것만**(고른 것 · 안 고른 것 모두 뺌 — 사용자 12/2 "피드백 줬으면 새 판", 12/8 "셀렉한 게 보드에
-  나오는 건 진짜 심각"). 12/3 "반영하자마자 보드가 비었다"를 고치며 지난 회차까지 보이게 바꿔 이걸 깼다(12/8 되돌림) — 빈 보드는 '새 결과를 기다리는 중' 안내로,
-  지난 것까지는 사용자가 말할 때만 `freewill_board(all=true)`. 시험 `send-board-test` '회차:'.
-- **보드 화질은 낮추지 않는다**(사용자 12/2 "크게 보면 흐림" → 고화질, 12/8 "화질 좋게 해 달라고 분명 했었음"). 12/3 가볍게(썸네일만 싣고 큰 그림은 화면이 board_heavy 로)가
-  실제 Claude 에선 큰 그림이 영영 안 와 480px 썸네일이 늘어나 보였다 — **공유 보드 서버(12/3~)에선 Claude 화면 → 서버 도구 호출이 서버에 안 온다**(기록상 0회).
-  그래서 가볍게는 그 대화의 화면이 도구를 부른 게 확인됐을 때만(`appCalls`). 싣는 것 · 용량 · 인코딩을 바꾸면 **실제 Claude 흉내** 점검을 꼭 돌린다:
-  `/sim?claude=1&real=1&forceC=1&qa=1&work=<시험용 작업 복사본>` — real=1 은 화면 → 서버 도구를 막는다(실제와 같게, 12/2 옛 방식 흉내는 `tools=1`).
-  '크게 보기 화질'(이미지 1000px · 영상 600px 이상) 항목이 통과해야 올린다.
-  **Claude 는 16MB 가 넘는 도구 응답을 아예 못 읽는다**(12/8 실제 Claude CLI 로 확인 — 보드 자체가 안 뜸). 그래서 보드 응답 하나에 싣는 그림 · 영상은 합계 11MB(테이크 하나면 13.5MB) —
-  결과가 6개 이하거나 테이크 하나면 원본(안 들어가면 원본 해상도 그대로 용량만 줄여서), 나머지는 미리보기 · 큰 그림. 원본을 끝없이 보려면 https 저장소 주소(힉스필드처럼)가 있어야 한다. 자동 점검은 `work=` 없이는 안 돈다(이 PC 의 마지막 작업 = 사용자의 실제 작업 폴더가 뜨므로).
+- `board-app/scripts/*.mjs`(make-review · 보내기 둘 · read-local-apps)는 `plugins/freewill-studio/scripts/` 의 것과 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
+- 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 화면(선택 카드) 흉내 호스트 · 자동 점검은 `board-app/board/dev/`(보드 화면 점검 항목은 보관 가지 몫).
+  흉내 호스트 자동 점검은 `work=` 없이는 안 돈다(이 PC 의 마지막 작업 = 사용자의 실제 작업 폴더가 뜨므로).
 - GPT(Codex) 앱은 처음 등록 뒤 앱을 한 번 껐다 켜야 붙는다. Claude 는 새 대화면 된다. Mac 은 아직 없음.
 
 ## 로컬 앱 읽기 (`plugins/freewill-studio/scripts/read-local-apps.mjs`)

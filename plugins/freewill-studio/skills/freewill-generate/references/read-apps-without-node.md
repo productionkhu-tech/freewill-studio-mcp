@@ -3,12 +3,12 @@
 `node` 명령이 없으면 (팀원 PC 대부분이 그렇다) `scripts/read-local-apps.mjs` 대신 에이전트 기본 도구(명령 실행, 파일 검색
 Grep·rg)로 직접 읽는다. Claude Code·Codex 둘 다 같은 방법이다.
 **읽기만 한다.** 결과는 스크립트와 같은 기준으로 쓴다 — 이 PC 의 앱이 정답, 스냅샷은 마지막 수단.
-**Windows 면 이 문서로 오기 전에 보드부터 깐다**(GUIDE 2단계 — `freewill_guide("board")`, 휴대용 Node 가 같이 깔려 그 `node:` 경로로 스크립트를 돌린다).
-이 문서는 보드 설치가 실패했을 때 · Windows 가 아닐 때만.
+**Windows 면 이 문서로 오기 전에 프리윌 도구(이 PC 도구 서버 — 설치 이름 '보드')부터 깐다**(GUIDE 2단계 — `freewill_guide("board")`, 휴대용 Node 가 같이 깔려 그 `node:` 경로로 스크립트를 돌린다).
+이 문서는 그 설치가 실패했을 때 · Windows 가 아닐 때만.
 
-## 스크립트로 읽기 — 보드 도구(`freewill_apps` · `freewill_models`)가 없고 Node 가 있을 때
+## 스크립트로 읽기 — 프리윌 도구(`freewill_apps` · `freewill_models`)가 없고 Node 가 있을 때
 
-(시작 지침 2단계의 "보드 없으면" 절차 — 원문 그대로 옮긴 것.) 이 PC 에서 명령을 돌릴 수 있으면(Claude Code · Codex 등) 작업을 시작할 때 한 번 읽는다:
+(시작 지침 2단계의 "도구 없으면" 절차 — 원문 그대로 옮긴 것.) 이 PC 에서 명령을 돌릴 수 있으면(Claude Code · Codex 등) 작업을 시작할 때 한 번 읽는다:
 ```bash
 node "<플러그인 폴더>/scripts/read-local-apps.mjs" seedance     # 영상
 node "<플러그인 폴더>/scripts/read-local-apps.mjs" nanobanana   # 이미지
@@ -26,7 +26,7 @@ node "<플러그인 폴더>/scripts/read-local-apps.mjs" nanobanana   # 이미�
 - 앱이 꺼져 있으면 켜 달라고 한다(시댄스는 설치 파일의 화면 코드 원문이 대신 나온다 — 값 범위를 함수까지 읽고 판단, 생성은 켜져 있어야).
 - 나노바나나 팀·프로젝트가 **선택 안 됨**이면 멈추고 `--choices` 명단으로 묻는다.
 - **⬆ 최신 릴리즈가 있다**고 나오면 한 줄로 알려주되, 규칙은 이 PC 버전 기준으로 쓴다.
-- **`node` 가 없다고 나오면** (팀원 PC 대부분 — 보드도 아직 없는 PC) Windows 면 **먼저 `freewill_guide("board")` 대로 보드를 깐다**(묻지 않음, 알림 한 줄 —
+- **`node` 가 없다고 나오면** (팀원 PC 대부분 — 도구 서버도 아직 없는 PC) Windows 면 **먼저 `freewill_guide("board")` 대로 프리윌 도구를 깐다**(묻지 않음, 알림 한 줄 —
   휴대용 Node 가 같이 깔린다). 그 출력의 `node:` 경로로 이 대화에서도 스크립트를 돌린다. 설치가 실패했거나 Windows 가 아니면 아래 절차로 기본 도구로 직접 읽는다.
 
 ## 나노바나나 — 켜져 있을 때만

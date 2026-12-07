@@ -122,29 +122,29 @@ const jobStatus = (name, state, { files, reason } = {}) => {
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
 const PLACED = new Map();   // 작업 이름 → 놓은 · 옮긴 파일(절대 경로)
 const placedAdd = (name, f) => PLACED.set(name, [...(PLACED.get(name) || []), path.resolve(f)]);
-// 채팅 안 보드가 있는 윈도 PC 에서는 보드 없이 생성하지 않는다 — 보드가 보내야 결과가 보드에 뜬다.
-// 12/5 사용자 "무조건 떠야 하는데" — 다른 PC 에서 보드 서버가 꺼져 GPT 대화에 보드 도구가 안 붙자, 옛 안내("도구가 없으면 --no-board")대로
-// 보드 없이 보냈다. 이제: 보드 서버가 켜져 있으면 --no-board 도 안 통하고 "새 채팅에서 다시"로 멈춘다. 꺼져 있으면 아무것도 안 보내고
-// 에이전트에게 켜는 명령(로그인 때 켜는 시작프로그램)과 할 말을 준다 — 이 스크립트는 다른 프로그램을 실행하지 않는다(커넥터 스크립트 검사).
-// --no-board 는 보드 서버가 꺼져 있고 켤 수도 없는데 사용자가 그래도 보내라고 했을 때만 통한다. (send-to-nanobanana.mjs 와 같은 코드)
-const BOARD_ASK = "사용자에게 \"결과가 보드에 뜨도록 새 채팅에서 같은 요청을 한 번 더 해 주세요\"라고만 말하고 멈춘다(GPT 는 새 채팅에도 보드가 안 붙으면 트레이에서 앱을 껐다 켠 뒤). " +
-  "보드 없이 보내지 않는다 — --no-board 는 보드 서버가 켜져 있으면 안 통한다.";
-const BOARD_INSTALL = "이 PC 엔 채팅 안 보드가 아직 없다 — 아무것도 안 보냈다. 결과는 늘 보드로 보여 주니 먼저 보드를 깐다(묻지 않음 — 팀 기본): " +
+// 이 PC 에 프리윌 도구 서버(설치 이름 '보드' — 12/8 부터 채팅 안 결과 보드는 없음)가 깔린 윈도 PC 에서는 이 스크립트를 명령으로 직접 돌려 보내지 않는다 —
+// 보내기는 도구(freewill_estimate → 확인 카드 → freewill_send)로: 견적 번호 그대로 나가고 · 대화마다 작업이 안 섞이고 · 기다리기(freewill_wait)가 추적한다.
+// 12/5 다른 PC 에서 서버가 꺼져 GPT 대화에 도구가 안 붙자 옛 안내("도구가 없으면 --no-board")대로 명령으로 보냈다. 이제: 서버가 켜져 있으면 --no-board 도
+// 안 통하고 "새 채팅에서 다시"로 멈춘다. 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(로그인 때 켜는 시작프로그램)과 할 말을 준다 —
+// 이 스크립트는 다른 프로그램을 실행하지 않는다(커넥터 스크립트 검사). --no-board 는 서버가 꺼져 있고 켤 수도 없는데 사용자가 그래도 보내라고 했을 때만. (send-to-nanobanana.mjs 와 같은 코드)
+const BOARD_ASK = "사용자에게 \"새 채팅에서 같은 요청을 한 번 더 해 주세요\"라고만 말하고 멈춘다(새 채팅엔 프리윌 도구가 붙는다 — GPT 는 새 채팅에도 안 붙으면 트레이에서 앱을 껐다 켠 뒤). " +
+  "명령으로 직접 보내지 않는다 — --no-board 는 도구 서버가 켜져 있으면 안 통한다.";
+const BOARD_INSTALL = "이 PC 엔 프리윌 도구(이 PC 의 도구 서버 — 설치 이름 '보드')가 아직 없다 — 아무것도 안 보냈다. 확인 카드 · 보내기 · 기다리기는 이 도구로 하니 먼저 깐다(묻지 않음 — 팀 기본): " +
   "freewill_script(\"install-board\") 로 받은 설치 스크립트를 그 안내대로 한 번 실행(Node · ffmpeg 가 없으면 알아서 받음 · Codex 는 네트워크 허용으로). " +
-  "깔리면 사용자에게 \"보드를 깔았어요 — Claude 는 새 채팅, GPT 는 트레이에서 앱을 한 번 껐다 켠 뒤 새 채팅에서 같은 요청을 다시 해 주세요(그 대화에서 보드와 함께 만들어요)\"라고만. " +
-  "설치가 안 되고 사용자가 보드 없이 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
-const BOARD_STOP = "이 PC 엔 채팅 안 보드가 있어요 — 보내기는 보드 도구 freewill_send 로 한다(보내는 동시에 보드가 뜨고 결과가 거기 들어온다). 확인은 freewill_estimate(돈 안 듦). " +
-  "이 대화에 freewill_send 도구가 없으면(보드가 이 대화에 안 붙음) " + BOARD_ASK;
-const BOARD_STOP_DO = "이 PC 엔 채팅 안 보드가 있어요 — 본편은 보드 도구 freewill_final(보드에 '본편 만드는 중' → 받으면 04_video_final 에 놓임), " +
+  "깔리면 사용자에게 \"프리윌 도구를 깔았어요 — Claude 는 새 채팅, GPT 는 트레이에서 앱을 한 번 껐다 켠 뒤 새 채팅에서 같은 요청을 다시 해 주세요\"라고만. " +
+  "설치가 안 되고 사용자가 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
+const BOARD_STOP = "이 PC 엔 프리윌 도구가 있어요 — 보내기는 도구 freewill_send 로 한다(견적 번호 그대로 · 대화마다 작업이 안 섞임 · 결과는 앱 화면에서). 확인은 freewill_estimate(돈 안 듦). " +
+  "이 대화에 freewill_send 도구가 없으면(도구가 이 대화에 안 붙음) " + BOARD_ASK;
+const BOARD_STOP_DO = "이 PC 엔 프리윌 도구가 있어요 — 본편은 도구 freewill_final(올리고 뒤에서 기다렸다 받아 04_video_final 에 놓음 → freewill_wait), " +
   "재생성은 freewill_seedance(command \"card.regenerate\") 로 한다. 이 대화에 그 도구가 없으면 " + BOARD_ASK;
 const boardVbs = () => path.join(process.env.APPDATA || path.join(os.homedir(), "AppData", "Roaming"), "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs");
 const boardDown = () => {
   const vbs = boardVbs();
-  return "이 PC 의 보드 서버가 꺼져 있다(그래서 이 대화엔 보드 도구가 안 붙었다) — 아무것도 안 보냈다. " +
-    (fs.existsSync(vbs) ? `보드 서버를 다시 켠다(로그인 때 켜는 것과 같음): wscript "${vbs}" — 켠 뒤 ` : "보드 서버를 켜는 시작프로그램이 없다 — 보드 설치를 다시 한다(freewill_script(\"install-board\")). 그 뒤 ") +
-    BOARD_ASK + " 켤 수 없고 사용자가 보드 없이 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
+  return "이 PC 의 프리윌 도구 서버가 꺼져 있다(그래서 이 대화엔 도구가 안 붙었다) — 아무것도 안 보냈다. " +
+    (fs.existsSync(vbs) ? `도구 서버를 다시 켠다(로그인 때 켜는 것과 같음): wscript "${vbs}" — 켠 뒤 ` : "도구 서버를 켜는 시작프로그램이 없다 — 설치를 다시 한다(freewill_script(\"install-board\")). 그 뒤 ") +
+    BOARD_ASK + " 켤 수 없고 사용자가 그래도 지금 보내라고 하면 그때만 같은 명령 끝에 --no-board.";
 };
-async function boardUp(home) {   // 보드 서버가 듣고 있나 — 어떤 답이든 오면 켜짐(열쇠 없는 주소는 404)
+async function boardUp(home) {   // 도구 서버(설치 이름 '보드')가 듣고 있나 — 어떤 답이든 오면 켜짐(열쇠 없는 주소는 404)
   let port = 47961; try { port = Number(JSON.parse(fs.readFileSync(path.join(home, "board", "daemon.json"), "utf8")).port) || port; } catch {}
   const u = new URL("http://127.0.0.1:47961/"); u.port = String(port);
   try { await fetch(u, { signal: AbortSignal.timeout(1500) }); return true; } catch { return false; }
@@ -152,12 +152,12 @@ async function boardUp(home) {   // 보드 서버가 듣고 있나 — 어떤 �
 async function boardGuard(msg = BOARD_STOP) {
   if (process.platform !== "win32" || process.env.FREEWILL_FROM_BOARD === "1") return;
   const home = path.join(os.homedir(), ".freewill-studio");
-  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) {   // 보드가 아직 없음 — 깔고 새 채팅에서 보드와 함께(12/5)
-    if (flag("--no-board")) return log("(보드를 깔 수 없어 사용자가 허락한 대로 보드 없이 보냄 — 끝나면 보드 설치를 다시 하자고 알린다)");
+  if (!fs.existsSync(path.join(home, "board-app", "board", "server.mjs"))) {   // 도구 서버가 아직 없음 — 깔고 새 채팅에서(12/5)
+    if (flag("--no-board")) return log("(프리윌 도구를 깔 수 없어 사용자가 허락한 대로 명령으로 보냄 — 끝나면 설치를 다시 하자고 알린다)");
     fail(BOARD_INSTALL);
   }
-  if (await boardUp(home)) fail(msg);   // 보드 서버가 도는데 보드 도구를 안 씀(대화에 안 붙음 · 명령으로 우회) — --no-board 도 안 통함
-  if (flag("--no-board")) return log("(보드 서버가 꺼져 있고 사용자가 보드 없이 보내라고 함 — 끝나면 보드 서버를 다시 켜자고 알린다)");
+  if (await boardUp(home)) fail(msg);   // 도구 서버가 도는데 도구를 안 씀(대화에 안 붙음 · 명령으로 우회) — --no-board 도 안 통함
+  if (flag("--no-board")) return log("(도구 서버가 꺼져 있고 사용자가 명령으로 보내라고 함 — 끝나면 도구 서버를 다시 켜자고 알린다)");
   fail(boardDown());
 }
 const rememberManual = (version) => { try { fs.writeFileSync(STATE_FILE, JSON.stringify({ version, at: Date.now() })); } catch {} };
@@ -565,7 +565,7 @@ async function withSendLock(name, fn) {
 // 연결 거부가 아닌 연결 실패는 실행 환경(Codex 샌드박스 등)이 네트워크를 막은 것일 수 있다.
 // 보드 서버가 돌릴 때(FREEWILL_FROM_BOARD=1)는 샌드박스 밖이다 — 연결이 끊기면 앱 쪽 문제(12/6 시나리오 QA: "샌드박스가 막는다"고 잘못 안내함)
 const BLOCKED = process.env.FREEWILL_FROM_BOARD === "1"
-  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 보드 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
+  ? "앱이 답하지 않는다(켜는 중 · 멈춤 · 다른 프로그램이 그 주소를 씀) — 프리윌 도구 서버는 샌드박스 밖에서 돌아 실행 환경 문제가 아니다. 사용자에게 앱 창이 떠 있는지 보고, 멈췄으면 앱을 껐다 켜 달라고 한 뒤 같은 도구를 다시 부를 것"
   : "이 실행 환경이 네트워크를 막고 있다(예: Codex 샌드박스 — network_access 꺼짐). 앱이 켜져 있어도 이렇게 나온다. 네트워크가 허용된 상태(샌드박스 밖, 실행 승인)로 이 명령을 다시 실행할 것";
 const MAX_IN_FLIGHT = 6;   // 그 프로젝트에서 동시에 진행 중인(대기 포함) 영상 — 2판 3덩이(사용자 10/21)
 const PER_REQUEST = 3;     // 요청 하나의 영상 수 최대(앱 한 번 최대)
