@@ -322,7 +322,7 @@ function header() {
   const arr = st.arrivals.map((id) => T.find((t) => t.id === id)).filter(Boolean);
   // 새로 도착 알림은 머리줄 아래에 떠 있는 띠(자리를 차지하지 않음) — 카드가 밀려 엉뚱한 단추를 누르는 일이 없게(Codex QA 12/2)
   // 머리 오른쪽 단추: 채팅 안에선 없음(12/4 사용자 "그 버튼 없애달라고 하지 않았나" — 12/3 엔 Claude 만 뺐음), 크게 본 상태에서만 '작게'(돌아갈 길)
-  return `<div class="top"><div class="hd"><h1 class="title" title="판 ${esc(UIVER || "?")}">${esc(DATA.title)}<small>${esc(DATA.work)} · ${DATA.round}회차</small></h1>
+  return `<div class="top"><div class="hd"><h1 class="title" title="판 ${esc(UIVER || "?")}"><span class="tt" title="${esc(DATA.title)}">${esc(DATA.title)}</span><small>${esc(DATA.work)} · ${DATA.round}회차</small></h1>
     <div class="tools"><div class="seg" role="group" aria-label="보기">${[["board","스토리보드"],["time","시간순"]].map(([k, l]) => `<button data-layout="${k}" aria-pressed="${st.view === k}">${l}</button>`).join("")}</div><div class="seg" role="group" aria-label="종류">${[["all","전체"],["video","영상"],["image","이미지"]].map(([k, l]) => `<button data-kind="${k}" aria-pressed="${st.kind === k}">${l} <span class="n">${k === "all" ? T.length : T.filter((t) => t.kind === k).length}</span></button>`).join("")}</div>
     <div class="seg"><button data-todo aria-pressed="${st.todo}">볼 것만</button></div>
 </div>${canBig() && st.display === "fullscreen" ? `<button class="icon" data-display aria-label="작게" title="작게(채팅 안으로)">${I.shrink}</button>` : ""}</div>
@@ -337,6 +337,7 @@ function panel(key, cut, list) {
   // 실패 · 만드는 중은 오른쪽 위 표시가 이미 말해 주므로 본문은 이유 한두 줄만(컷 번호와 안 겹치게 아래로)
   if (sel.state === "running") inner = `<div class="state-box"><span class="one">${esc(sel.wait)}</span><div class="bar"><i></i></div></div>`;
   else if (sel.state === "failed") inner = `<div class="state-box"><span class="one">${esc(sel.hint)}</span></div>`;
+  else if (sel.broken) inner = brokenBox(sel);   // 12/8 — 비었거나 깨진 파일은 까만 칸 대신 까닭
   else inner = `<img data-m="${esc(sel.thumb)}" data-small="1" alt="">` + (sel.play && canPlay(sel.play) ? `<video muted loop playsinline preload="none" data-v="${esc(sel.play)}"></video>` : "")
     + (sel.kind === "video" && sel.spec?.dur && sel.spec.dur !== "—" ? `<span class="tag dur">${esc(sel.spec.dur)}</span>` : "");
   const stTag = sel.state === "new" ? "" : `<span class="tag st ${sel.state}">${LABEL[sel.state]}</span>`;
@@ -351,6 +352,7 @@ function detail(t) {
   const pickable = t.state !== "running" && t.state !== "failed";
   const media = t.state === "failed" ? `<div class="state-box" style="position:relative"><b style="color:var(--err)">${I.alert}실패</b>${esc(t.hint)}</div>`
     : t.state === "running" ? `<div class="state-box" style="position:relative"><b>${I.clock}만드는 중</b>${esc(t.wait)}<div class="bar"><i></i></div></div>`
+    : t.broken ? brokenBox(t, true)
     : t.kind === "video" && canPlay(t.play) ? `<video controls playsinline autoplay data-v="${esc(t.play)}" data-detail="1"></video>`
     : `<img data-m="${esc(t.kind === "video" ? t.thumb : (t.large || t.thumb))}" alt="">`;
   const spec = [t.spec?.model, t.spec?.res, t.spec?.ratio, t.spec?.dur, t.spec?.audio ? `오디오 ${t.spec.audio}` : ""].filter((v) => v && v !== "—" && v !== "오디오 —").join(" · ");
@@ -472,7 +474,7 @@ function render(opt = {}) {
   const picked = T.filter((t) => ["ok","hold","redo"].includes(t.state));
   document.getElementById("app").innerHTML = header() + `<div class="scroll" id="scroll">${body || emptyView()}</div>` + `
     ${st.toast && !openT ? `<div class="toast">${st.toast}</div>` : ""}
-    <div class="foot">${arrivalBar() || `<div class="sum" title="고른 수 — 전체 기준(거르기와 상관없이)">${st.kind !== "all" || st.todo ? "전체 " : ""}OK <b>${picked.filter((t) => t.state === "ok").length}</b> · KEEP <b>${picked.filter((t) => t.state === "hold").length}</b> · NG <b>${picked.filter((t) => t.state === "redo").length}</b>${MEDIA === "C" && Object.keys(PREVIEWS).length ? ` · <span style="color:var(--font-05)">영상은 앞 6초 미리보기</span>` : ""}${lastSent && !unsentCount() ? (sentVia === "copy" ? ` · <span style="color:var(--info)" title="채팅창에 붙여 넣고 Enter 하면 반영돼요">복사함 — 붙여 넣으면 반영</span>` : sentVia === "box" ? ` · <span style="color:var(--info)" title="채팅 입력칸에서 Enter 하면 반영돼요">입력칸에 넣음 — Enter 하면 반영</span>` : ` · <span style="color:var(--ok)">보냄</span>`) : ""}</div>`}
+    <div class="foot">${arrivalBar() || `<div class="sum" title="고른 수 — 전체 기준(거르기와 상관없이)">${st.kind !== "all" || st.todo ? "전체 " : ""}OK <b>${picked.filter((t) => t.state === "ok").length}</b> · KEEP <b>${picked.filter((t) => t.state === "hold").length}</b> · NG <b>${picked.filter((t) => t.state === "redo").length}</b>${MEDIA === "C" && Object.keys(PREVIEWS).length ? ` · <span style="color:var(--font-04)">영상은 앞 6초 미리보기</span>` : ""}${lastSent && !unsentCount() ? (sentVia === "copy" ? ` · <span style="color:var(--info)" title="채팅창에 붙여 넣고 Enter 하면 반영돼요">복사함 — 붙여 넣으면 반영</span>` : sentVia === "box" ? ` · <span style="color:var(--info)" title="채팅 입력칸에서 Enter 하면 반영돼요">입력칸에 넣음 — Enter 하면 반영</span>` : ` · <span style="color:var(--ok)">보냄</span>`) : ""}</div>`}
       <span class="foot-r"><button class="icon" data-ver aria-label="판 정보" title="판 정보 — 화면 · 서버 판">${I.info}</button><button class="icon" data-log aria-label="버그 제보" title="버그 제보 — 로그 보기 · 복사">${I.bug}</button><button class="btn1" data-send${toSend().length ? "" : ` disabled title="먼저 OK · KEEP · NG 를 고르거나 메모를 적어 주세요"`}>${unsentCount() ? `채팅으로 보내기 · 안 보낸 ${unsentCount()}` : "채팅으로 보내기"}</button></span></div>
    `
     + (openT ? `<div class="ov-bg${st.display === "fullscreen" ? " fs" : ""}" data-ovbg></div><div class="ov${st.display === "fullscreen" ? " fs" : ""}" id="ov">${detail(openT)}</div>` : "");
@@ -865,6 +867,8 @@ function sendCardHtml(c) {
   return `<div class="sendcard" role="status"><div class="sc-hd"><b>${what}</b>${c.title ? `<span class="sc-sub">${esc(c.title)}</span>` : ""}</div>` +
     `<div class="sc-line">${line}</div><div class="sc-foot">${foot}</div></div>`;
 }
+// 비었거나 깨진 파일(서버가 broken 으로 알려 줌) — 까만 칸 · 깨진 그림 표시 대신 까닭과 할 일(12/8 넓은 QA)
+const brokenBox = (t, big) => `<div class="state-box broken-box"${big ? ' style="position:relative"' : ""}><b>${t.kind === "video" ? "영상" : "그림"} 파일을 못 읽음</b><span class="one">비었거나 깨진 파일 — ${big ? "경로 복사로 폴더에서 확인하거나 다시 만들어 주세요" : "다시 만들기 · 경로 확인"}</span></div>`;
 // ---------- 선택 카드(12/6 사용자 "무슨 권한이든 당연히 옵션이") — freewill_choose 의 화면 ----------
 // GPT '전체 권한'은 MCP 선택 창을 띄우지 않고 저절로 닫는다 → 같은 질문을 버튼으로. 누르면 답을 채팅 글로(GPT 는 바로 들어감 · Claude 는 입력칸 · 막히면 복사).
 // 질문이 하나 · 하나 고르기 · 메모 칸 없음이면 누르는 즉시 보낸다. 그 밖엔 다 고르고 '보내기'.

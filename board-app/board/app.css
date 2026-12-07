@@ -12,6 +12,10 @@ button,input{font-family:inherit}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .title{margin:0;font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.014em;color:var(--font-01)}
 .title small{font-size:12px;font-weight:400;color:var(--font-05);margin-left:8px;letter-spacing:0}
+/* 12/8 넓은 QA — 띄어쓰기 없는 긴 작업 이름이 머리를 세 줄 차지했다: 한 줄 · 말줄임(전체는 풍선말) */
+.title .tt{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+/* 비었거나 깨진 파일 */
+.broken-box{justify-content:center;align-items:center;text-align:center;background:repeating-linear-gradient(135deg,#141416 0 10px,#1b1b1e 10px 20px)} .broken-box b{color:var(--hold)}
 .line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--font-04)}
 .line b{font-weight:600;color:var(--font-01)} .line i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:1px}
 .line button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0} .line button:hover{color:var(--font-01)}
@@ -171,7 +175,7 @@ html.lock,html.lock body{overflow:hidden}
 
 /* GPT QA 12/2 — 꺼진 보내기 · 거르기 수 · 빈 화면 단추 · 좁은 폭(≤520)에선 합계와 단추를 두 줄로(합계가 잘리지 않게) */
 .btn1:disabled{opacity:.45;cursor:default;background:var(--key-primary)}
-.seg button .n{margin-left:2px;color:var(--font-06);font-weight:500} .seg button[aria-pressed="true"] .n{color:var(--font-04)}
+.seg button .n{margin-left:2px;color:var(--font-05);font-weight:500} .seg button[aria-pressed="true"] .n{color:var(--font-04)}
 .loading.empty .btn2{margin-left:8px;vertical-align:middle}
 @media (max-width:520px){.foot{flex-wrap:wrap;border-radius:18px;row-gap:8px}.foot .sum{white-space:normal;flex:1 1 100%}.foot-r{margin-left:auto}}
 

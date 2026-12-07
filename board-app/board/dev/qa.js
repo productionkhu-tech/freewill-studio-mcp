@@ -239,7 +239,7 @@
     return { ok: back === id && memo === "QA 메모 — 반 박자 늦게", note: `${back} · 메모 "${memo}"` };
   });
   await test("크게 보기 영상이 실제로 재생됨(호스트 보안 규칙 안에서) — 영상 막힘 0", async () => {
-    const vid = ev("visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running')?.id");
+    const vid = ev("visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running')?.id");
     ev(`openViewer('${vid}')`); await sleep(100);
     const el = () => D().querySelector("[data-detail]"), v = () => el()?.player || el();
     const t0 = Date.now(), cspBefore = ev("diag.csp.length");
@@ -326,7 +326,7 @@
     return { ok: !bad.length, note: bad.slice(0, 6).join(" | ") || `튐 없음 · 알림 · 프롬프트 · 메모 칸 다 보임 (${seen.join(" · ")})` };
   });
   await test("전체 길이 — 크게 보기가 전체 길이를 스스로 받으면 단추 없음 · 아니면 누름 하나에 부탁 하나(Claude 는 복사) · Codex 는 단추 없음", async () => {
-    const vid = ev("visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running' && PREVIEWS[t.play])?.id");
+    const vid = ev("visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running' && PREVIEWS[t.play])?.id");
     ev(`st.open = '${vid}'; render();`); await sleep(200);
     if (CODEX) return { ok: !D().querySelector("[data-full]"), note: "원본을 바로 받아 재생하는 길이라 '전체 길이' 단추 없음" };
     const b = D().querySelector("[data-full]"), hi = ev("hiCapable()");
@@ -339,15 +339,26 @@
   });
   // 12/8 사용자 "화질이 왜 이래 · 화질 좋게 해 달라고 분명 했었음" — 12/3 가볍게 이후 Claude 크게 보기가 480px 썸네일을 늘려 보였는데 '빈 그림 아님'만 봐서 못 잡았다.
   // 이제 폭까지 본다(시험 작업의 그림은 1280px 넘음): 이미지 1000px 이상 · 영상 600px 이상
+  // 원본이 작은 그림도 있으니(12/8 최악 데이터) 큰 그림판(large)을 직접 받아 비교: 크게 보기가 큰 그림판 이상이고, 큰 그림판이 1000px 넘으면 1000px 이상.
+  // 큰 그림판을 못 받으면(가볍게에서 Claude 가 board_heavy 를 못 부르던 퇴보) 실패.
   await test("이미지 크게 보기 — 빈 그림 아님 · 화질(폭 1000px 이상, 썸네일을 늘린 것 아님)", async () => {
-    const img = ev("visibleList().find((t) => t.kind === 'image')?.id"); if (!img) return { ok: true, note: "이미지 없음 — 건너뜀" };
+    const img = ev("visibleList().find((t) => t.kind === 'image' && !t.broken)?.id"); if (!img) return { ok: true, note: "이미지 없음 — 건너뜀" };
+    const lg = ev(`T.find((x) => x.id === '${img}')?.large || ''`);
+    const lu = lg ? await W().mediaUrl(lg).catch(() => "") : "";
+    const ref = new (W().Image)(); if (lu) ref.src = lu; await until(() => ref.complete && ref.naturalWidth > 0, 4000);
     ev(`st.open = '${img}'; render();`); await sleep(600);
-    await until(() => (D().querySelector(".v-media img")?.naturalWidth || 0) >= 1000, 4000);
-    const el = D().querySelector(".v-media img"); const src = el?.getAttribute("src") || "";
-    return { ok: !!src && el.naturalWidth >= 1000, note: `src ${src.slice(0, 24)} · 폭 ${el?.naturalWidth}px` };
+    await until(() => (D().querySelector(".v-media img")?.naturalWidth || 0) >= Math.min(1000, ref.naturalWidth || 1000), 4000);
+    const el = D().querySelector(".v-media img"); const src = el?.getAttribute("src") || "", nw = el?.naturalWidth || 0;
+    return { ok: !!lu && !!src && nw >= ref.naturalWidth && (nw >= 1000 || ref.naturalWidth < 1000), note: `src ${src.slice(0, 24)} · 폭 ${nw}px · 큰 그림판 ${ref.naturalWidth || "못 받음"}px` };
+  });
+  await test("깨진 파일 — 까만 칸 대신 '파일을 못 읽음'(카드 · 크게 보기)", async () => {
+    const id = ev("visibleList().find((t) => t.broken)?.id"); if (!id) return { ok: true, note: "깨진 파일 없음 — 건너뜀" };
+    const card = D().querySelector(`[data-open="${id}"] .broken-box`);
+    ev(`openViewer('${id}')`); await sleep(300); const view = D().querySelector(".v-media .broken-box");
+    const r = { ok: !!card && !!view && /못 읽음/.test(view.textContent), note: `카드 ${!!card} · 크게 보기 ${!!view}` }; await closeViewerIfOpen(); return r;
   });
   await test("영상 크게 보기 — 화질(폭 600px 이상)", async () => {
-    const vid = ev("visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running')?.id"); if (!vid) return { ok: true, note: "영상 없음 — 건너뜀" };
+    const vid = ev("visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running')?.id"); if (!vid) return { ok: true, note: "영상 없음 — 건너뜀" };
     ev(`openViewer('${vid}')`); await sleep(300);
     const w = () => { const v = D().querySelector(".v-media video[data-detail], video[data-detail]"); return v?.videoWidth || 0; };
     await until(() => w() >= 600, 6000);
@@ -578,7 +589,7 @@
     const look = async (tag) => {
       for (const p of focusProblems()) bad.push(`${tag}: ${p}`);
       ev("openViewer(visibleList().find((t) => t.kind === 'image').id)"); await sleep(300); for (const p of focusProblems()) bad.push(`${tag} 크게(이미지): ${p}`);
-      ev("openViewer(visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running').id)"); await sleep(300); for (const p of focusProblems()) bad.push(`${tag} 크게(영상): ${p}`);
+      ev("openViewer(visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running').id)"); await sleep(300); for (const p of focusProblems()) bad.push(`${tag} 크게(영상): ${p}`);
       await closeViewerIfOpen();
       if (!ev("toSend().length")) ev("T.find((t) => t.state === 'new' && t.kind === 'image') && (T.find((t) => t.state === 'new').state = 'ok'); render();");
       D().querySelector("[data-send]")?.click(); await sleep(250); for (const p of focusProblems()) bad.push(`${tag} 보낼 글: ${p}`); key("Escape"); await sleep(150);
@@ -618,7 +629,7 @@
     const states = {
       "보드": async () => { await reset(); },
       "크게(이미지)": async () => { await reset(); ev("openViewer(visibleList().find((t) => t.kind === 'image').id)"); await tick(10); },
-      "크게(영상)": async () => { await reset(); ev("openViewer(visibleList().find((t) => t.kind === 'video' && t.state !== 'failed' && t.state !== 'running').id)"); await tick(10); },
+      "크게(영상)": async () => { await reset(); ev("openViewer(visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running').id)"); await tick(10); },
       "보낼 글": async () => { await reset(); if (!ev("toSend().length")) { ev("T.find((t) => t.state === 'new').state = 'ok'; render();"); await tick(); } D().querySelector("[data-send]").click(); await tick(10); },
       "버그 제보": async () => { await reset(); D().querySelector("[data-log]").click(); await tick(10); },
       "판 정보": async () => { await reset(); D().querySelector("[data-ver]").click(); await tick(10); },

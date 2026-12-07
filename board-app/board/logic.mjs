@@ -295,6 +295,10 @@ function ffmpeg(args, ms = 180000) {
     p.on("close", (code) => { clearTimeout(to); res({ code, err }); }); p.on("error", (e) => { clearTimeout(to); res({ code: -1, err: String(e.message || e) }); });
   });
 }
+// 썸네일 · 보기용을 못 만든 원본(깨진 파일) — 보드가 '파일을 못 읽음'으로 보이게(12/8 넓은 QA: 0바이트 · 깨진 파일이 까만 칸으로만 보였다)
+const BROKEN_SRC = (globalThis.__fwBroken ||= new Map());   // 경로 → 그때의 수정 시각(파일을 바꿔 넣으면 다시 봄)
+const mtimeOf = (p) => { try { return fs.statSync(p).mtimeMs; } catch { return -1; } };
+const isBroken = (p) => { try { const st = fs.statSync(p); return st.size === 0 || BROKEN_SRC.get(path.resolve(p)) === st.mtimeMs; } catch { return false; } };
 async function ensure(out, args) {   // out 이 없으면 ffmpeg 로 만든다(같은 것을 동시에 두 번 만들지 않음)
   if (fs.existsSync(out) && fs.statSync(out).size > 0) return out;
   if (G.inflight.has(out)) return G.inflight.get(out);
@@ -303,7 +307,9 @@ async function ensure(out, args) {   // out 이 없으면 ffmpeg 로 만든다(�
     const tmp = out.replace(/(\.\w+)$/, `.part${process.pid}$1`);
     const r = await ffmpeg([...args, tmp]);
     if (r.code === 0 && fs.existsSync(tmp) && fs.statSync(tmp).size > 0) { try { fs.renameSync(tmp, out); } catch {} }
-    else { try { fs.unlinkSync(tmp); } catch {} note(`ffmpeg 실패 ${path.basename(out)}: ${r.err.trim().slice(0, 160)}`); }
+    else { try { fs.unlinkSync(tmp); } catch {} note(`ffmpeg 실패 ${path.basename(out)}: ${r.err.trim().slice(0, 160)}`); const src = args[args.indexOf("-i") + 1];
+      // 파일 자체가 깨졌다는 ffmpeg 말일 때만(ffmpeg 가 없거나 · 시간 초과 · 잠깐 실패면 표시하지 않음 — 12/8 시험에서 ffmpeg 가 없으니 전부 '못 읽음'이 됨)
+      if (src && !/^https?:/.test(src) && r.code > 0 && /Invalid (data found|PNG signature|JPEG)|inflate returned error|error while decoding|moov atom not found|could not find codec|End of file|does not contain any stream|Error opening input/i.test(r.err)) BROKEN_SRC.set(path.resolve(src), mtimeOf(src)); }
     return fs.existsSync(out) ? out : null;
   });
   G.inflight.set(out, job); try { return await job; } finally { G.inflight.delete(out); }
@@ -383,6 +389,7 @@ export async function data(work = G.work, opts = {}) {
     const refs = (p?.refs || []).filter((r) => IMG.test(r) && fs.existsSync(r)).slice(0, 6).map((r) => { const rid = sha(r, 16); G.refs.set(rid, r); return { name: path.basename(r), why: "", thumb: `rf/${rid}.jpg` }; });
     const t = { id, scene, cut, kind: x.video ? "video" : "image", take: x.take, brief: [x.label, x.job && x.job !== cut ? x.job : ""].filter(Boolean).join(" · "),
       file: x.file, path: x.abs, state: x.status === "OK" ? "ok" : x.status === "보류" ? "hold" : "new", saved: x.status === "OK" ? "ok" : x.status === "보류" ? "hold" : "new", memo: "", at: x.at || 0, isNew: x.isNew, remote: x.remote,
+      ...(!x.remote && x.abs && isBroken(x.abs) ? { broken: true } : {}),
       thumb: `th/${id}.jpg`, ...(x.video ? { play: `vw/${id}.mp4` } : { large: `lg/${id}.jpg` }),
       spec: { model: prettyModel(p?.model || x.model), res: /^\d+$/.test(x.res) ? `${x.res}p` : x.res, ratio: p?.ratio || "", dur: p?.duration ? `${p.duration}초` : "", record: p?.file || "" },
       prompt: p?.text || (x.prompt?.why ? `(${x.prompt.why})` : ""), refs };
@@ -751,10 +758,10 @@ async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미�
     // 볼 것 · 새것 먼저, 한 보드에 싣는 큰 그림 + 미리보기는 합쳐 약 6MB 까지(12/8 화질을 올리며 — 대화 기록이 너무 커지지 않게)
     const order = (a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0);
     let budget = 6 * 1024 * 1024;
-    const want = d.takes.filter((t) => t.kind === "video" && t.play).sort(order).slice(0, 24);
+    const want = d.takes.filter((t) => t.kind === "video" && t.play && !t.broken).sort(order).slice(0, 24);   // 깨진 파일은 빼고(자리만 차지하던 것)
     const pm = await withDeadline(want, (t) => previewOf(G.byId.get(t.id)), 60000);
     for (const [t, p] of pm) { const u = dataUrl(p, "video/mp4"); if (u && u.length <= budget) { previews[t.play] = u; budget -= u.length; } }
-    const big = d.takes.filter((t) => t.kind === "image" && t.large).sort(order).slice(0, 40);
+    const big = d.takes.filter((t) => t.kind === "image" && t.large && !t.broken).sort(order).slice(0, 40);
     const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
     for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u && u.length <= budget) { thumbs[t.large] = u; budget -= u.length; } }
   }
