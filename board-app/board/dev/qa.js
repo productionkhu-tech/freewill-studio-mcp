@@ -325,17 +325,25 @@
     ev("st.prOpen = false; st.toast = ''"); f.style.width = ""; await closeViewerIfOpen();
     return { ok: !bad.length, note: bad.slice(0, 6).join(" | ") || `튐 없음 · 알림 · 프롬프트 · 메모 칸 다 보임 (${seen.join(" · ")})` };
   });
-  await test("전체 길이 — 크게 보기가 전체 길이를 스스로 받으면 단추 없음 · 아니면 누름 하나에 부탁 하나(Claude 는 복사) · Codex 는 단추 없음", async () => {
+  // 12/8 사용자 "1080p 면 그거 원본으로 보드에서 봐야지" — Claude 는 첫 결과에 원본이 실려 오면 크게 보기가 원본(전체 길이) · '원본' 표시,
+  // 안 실린 것(많은 보드)은 '원본으로 보기' 누름 하나에 부탁 하나(→ 에이전트가 그 테이크만 원본으로 다시 띄움). Codex 는 원본을 바로 받으니 단추 없음
+  await test("원본 — 실려 왔으면 크게 보기가 원본(전체 길이) · 아니면 '원본으로 보기' 누름 하나에 부탁 하나 · Codex 는 단추 없음", async () => {
     const vid = ev("visibleList().find((t) => t.kind === 'video' && !t.broken && t.state !== 'failed' && t.state !== 'running' && PREVIEWS[t.play])?.id");
     ev(`st.open = '${vid}'; render();`); await sleep(200);
-    if (CODEX) return { ok: !D().querySelector("[data-full]"), note: "원본을 바로 받아 재생하는 길이라 '전체 길이' 단추 없음" };
-    const b = D().querySelector("[data-full]"), hi = ev("hiCapable()");
-    if (hi) return { ok: !b, note: hi ? "서버가 전체 길이를 줌 — 단추 없음" : "" };
-    if (!b) return { ok: false, note: "[data-full] 단추 없음" };
+    if (CODEX) return { ok: !D().querySelector("[data-full]"), note: "원본을 바로 받아 재생하는 길이라 단추 없음" };
+    const b = D().querySelector("[data-full]"), hi = ev("hiCapable()"), orig = ev(`ORIG.has('${vid}')`);
+    if (hi) return { ok: !b, note: "서버가 원본을 줌 — 단추 없음" };
+    if (orig) {
+      const v = () => D().querySelector(".v-media video[data-detail]");
+      await until(() => (v()?.readyState || 0) >= 1, 6000);
+      const full = (v()?.duration || 0) > 6.5 || !!D().querySelector(".acts .orig-tag");
+      return { ok: !b && !!D().querySelector(".acts .orig-tag") && full, note: `원본 실림 — 단추 없음 · '원본' 표시 · 길이 ${Math.round((v()?.duration || 0) * 10) / 10}초 · 폭 ${v()?.videoWidth || 0}px` };
+    }
+    if (!b) return { ok: false, note: "원본도 안 실렸는데 '원본으로 보기' 단추 없음" };
     const cp = spyCopy(), t0 = Date.now(); b.click(); await sleep(500);
     const links = since(t0, "ui/open-link"), msgs = since(t0, "ui/message");
-    if (cp.texts.length) return { ok: !links.length && msgs.length <= 1 && cp.texts.length === 1 && /전체 길이로 보여 줘/.test(cp.texts[0] || ""), note: `링크 ${links.length} · 채팅 ${msgs.length} · 복사 "${(cp.texts[0] || "").slice(0, 40)}"` };
-    return { ok: !links.length && msgs.length === 1 && /전체 길이로 보여 줘/.test(msgs[0].params.content[0].text), note: `링크 ${links.length} · 채팅 ${msgs.length}` };
+    if (cp.texts.length) return { ok: !links.length && msgs.length <= 1 && cp.texts.length === 1 && /원본으로 보여 줘/.test(cp.texts[0] || ""), note: `링크 ${links.length} · 채팅 ${msgs.length} · 복사 "${(cp.texts[0] || "").slice(0, 40)}"` };
+    return { ok: !links.length && msgs.length === 1 && /원본으로 보여 줘/.test(msgs[0].params.content[0].text), note: `링크 ${links.length} · 채팅 ${msgs.length}` };
   });
   // 12/8 사용자 "화질이 왜 이래 · 화질 좋게 해 달라고 분명 했었음" — 12/3 가볍게 이후 Claude 크게 보기가 480px 썸네일을 늘려 보였는데 '빈 그림 아님'만 봐서 못 잡았다.
   // 이제 폭까지 본다(시험 작업의 그림은 1280px 넘음): 이미지 1000px 이상 · 영상 600px 이상

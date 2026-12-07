@@ -143,6 +143,33 @@ ok("회차: 반영 뒤 보드엔 지난 회차(고른 것 · 안 고른 것) 없
   const after = (await boardTakes({ all: true })).find((t) => t.id === tk.id);
   ok("보드: 비었거나 깨진 파일은 broken(까닭을 보여 줄 수 있게)", !!after?.broken && !(await boardTakes({ all: true })).filter((t) => t.id !== tk.id).some((t) => t.broken), `${tk.cut} ${tk.take} → broken ${after?.broken}`);
 }
+// 5h3) 12/8 사용자 "1080p 면 그거 원본으로 보드에서 봐야지" — 화면이 서버를 못 부르는 대화(Claude)는 첫 결과에 원본을 싣는다(크게 보기 자리를 원본으로)
+{
+  const S2 = {}; globalThis.__fwSession = () => S2;
+  const ob = await L.callTool("freewill_board", { work: RW, all: true });
+  globalThis.__fwSession = undefined;
+  const meta = ob._meta || {}, origs = meta["freewill/originals"] || [], tk = (meta["freewill/board"]?.takes || []).find((t) => origs.includes(t.id) && t.large);
+  const u = tk ? meta["freewill/thumbs"]?.[tk.large] || "" : "";
+  ok("보드: 원본을 첫 결과에 실음(크게 보기 자리 = 원본 파일 그대로)", origs.length > 0 && /^data:image\/png;base64,/.test(u), `원본 ${origs.length}개 · ${u.slice(0, 24)}`);
+}
+// 5h4) 12/8 실측 — Claude 는 16MB 가 넘는 도구 응답을 못 읽는다(보드 자체가 안 뜸): 아주 큰 원본(약 20MB)이 섞여도 응답은 16MB 아래
+{
+  const zlib = await import("node:zlib"), crypto = await import("node:crypto");
+  const crcT = new Int32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c; });
+  const crc = (b) => { let c = -1; for (const x of b) c = crcT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ -1) >>> 0; };
+  const chunk = (t, d) => { const l = Buffer.alloc(4); l.writeUInt32BE(d.length); const td = Buffer.concat([Buffer.from(t), d]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([l, td, c]); };
+  const W2 = 2600, H2 = 2600, raw = crypto.randomBytes((W2 * 3 + 1) * H2); for (let y = 0; y < H2; y++) raw[y * (W2 * 3 + 1)] = 0;
+  const ih = Buffer.alloc(13); ih.writeUInt32BE(W2, 0); ih.writeUInt32BE(H2, 4); ih[8] = 8; ih[9] = 2;
+  const big = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ih), chunk("IDAT", zlib.deflateSync(raw, { level: 1 })), chunk("IEND", Buffer.alloc(0))]);
+  const dir = path.join(RW, "02_images", "S010", "C0090"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, "FW_S010_C0090_I001.png"), big);
+  const tsv = path.join(RW, "05_prompts", "review", "목록.tsv");
+  fs.appendFileSync(tsv, ["02_images/S010/C0090", "FW_S010_C0090_I001.png", "big", "A", "m", "", "", "", "S010", "C0090", "", "", "4K", new Date().toISOString(), "", ""].join("\t") + "\n");
+  const S3 = {}; globalThis.__fwSession = () => S3;
+  const rb = await L.callTool("freewill_board", { work: RW, all: true });
+  globalThis.__fwSession = undefined;
+  const mb = JSON.stringify(rb).length / 1048576, biggest = Math.max(0, ...Object.values({ ...(rb._meta?.["freewill/thumbs"] || {}), ...(rb._meta?.["freewill/previews"] || {}) }).map((x) => x.length)) / 1048576;
+  ok("보드: 아주 큰 원본(약 20MB)이 섞여도 응답은 16MB 아래(Claude 한도)", mb < 16 && biggest < 12, `원본 파일 ${(big.length / 1048576).toFixed(1)}MB · 응답 ${mb.toFixed(1)}MB · 가장 큰 칸 ${biggest.toFixed(1)}MB`);
+}
 // 5i) 12/8 요구 대장 R8 — 앱이 오래 걸려도(55초) 보내기는 40초 안에 돌아온다(Claude 는 한 번 부름에 60초에서 끊는다) · 아직 만드는 중이면 다음은 기다리기
 {
   const q = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "slow-dog", prompt: "a slow dog" }] } })).structuredContent;

@@ -40,7 +40,7 @@ if (window.Bridge && !Bridge.__logged) {   // 호스트와 주고받은 것을 �
     catch (e) { logEv(m, `실패${what} ${e.message}`); throw e; }
   };
 }
-let DATA = null, T = [], byCut = {}, SERVER = "http://127.0.0.1:7961", MEDIA = "C", META = null, THUMBS = {}, PREVIEWS = {}, UIVER = "", HOSTCTX = null;
+let DATA = null, T = [], byCut = {}, SERVER = "http://127.0.0.1:7961", MEDIA = "C", META = null, THUMBS = {}, PREVIEWS = {}, UIVER = "", HOSTCTX = null, ORIG = new Set(), ORIGHOW = {};   // ORIG = 원본이 실려 온 테이크(12/8 — 크게 보기가 원본 그대로)
 document.addEventListener("securitypolicyviolation", (e) => {
   if (!diag.policy && e.originalPolicy) diag.policy = String(e.originalPolicy).slice(0, 1800);   // 호스트 보안 규칙 원문(무엇이 허락되는지 정확히 알려고)
   logEv("막힘", `${e.effectiveDirective || e.violatedDirective} ${String(e.blockedURI).slice(0, 50)}`);
@@ -370,7 +370,7 @@ function detail(t) {
         ${pickable ? `<label class="memo-l">메모<textarea class="memo" rows="2" placeholder="고칠 점 · 남길 말(안 써도 됨) — 채팅으로 보낼 때 같이 감">${esc(t.memo)}</textarea></label>` : ""}
         ${t.brief ? `<p>${esc(t.brief)}</p>` : ""}${spec ? `<div class="spec">${esc(spec)}</div>` : ""}
         ${(t.refs || []).length ? `<div class="mats">${t.refs.map((r) => `<img data-m="${esc(r.thumb)}" data-small="1" alt="" title="${esc(r.name)} — ${esc(r.why)}">`).join("")}</div>` : ""}
-        ${pickable ? `<div class="acts"><button class="btn2" data-copypath title="${esc(t.path || t.file || "")}">경로 복사</button>${t.kind === "video" && MEDIA === "C" && PREVIEWS[t.play] && !hiCapable() ? `<button class="btn2" data-full title="여기선 앞 6초 미리보기 — 전체 길이는 에이전트가 열어 줌">전체 길이</button>` : ""}<button class="btn2" data-ref>${I.ref}레퍼런스로</button></div>` : ""}
+        ${pickable ? `<div class="acts"><button class="btn2" data-copypath title="${esc(t.path || t.file || "")}">경로 복사</button>${MEDIA === "C" && !hiCapable() ? (ORIG.has(t.id) ? `<span class="orig-tag" title="${ORIGHOW[t.id] === "원본 해상도" ? "원본 해상도 그대로(용량만 줄임 — 채팅 응답 한도)" : "원본 파일 그대로"}${t.kind === "video" ? " · 전체 길이" : ""}">${esc(ORIGHOW[t.id] || "원본")}</span>` : (t.kind === "image" || PREVIEWS[t.play]) ? `<button class="btn2" data-full title="여기선 미리보기 — 누르면 에이전트가 이 테이크를 원본으로 다시 띄워 줌">원본으로 보기</button>` : "") : ""}<button class="btn2" data-ref>${I.ref}레퍼런스로</button></div>` : ""}
         ${st.toast ? `<div class="toast" style="margin-top:0">${st.toast}</div>` : ""}
         ${t.prompt ? `<details class="pr"${st.prOpen ? " open" : ""}><summary>프롬프트 보기 <button class="lnk" data-copy>복사</button></summary><pre>${esc(t.prompt)}</pre></details>` : ""}
       </div></div>
@@ -807,7 +807,7 @@ function wire() {
     // 프롬프트 펼침은 다시 그려도 · 다음 테이크로 넘겨도 그대로, 펼치면 그 글이 보이게 칸을 옮김(12/2 GPT: 칸 밖에서 펼쳐져 아무 일 없는 것처럼 보임)
     const det = d.querySelector("details.pr"); if (det) det.ontoggle = () => { if (det.open === !!st.prOpen) return; st.prOpen = det.open; if (det.open) revealIn(det.querySelector("pre") || det); };
     const cpth = d.querySelector("[data-copypath]"); if (cpth) cpth.onclick = () => copyPath(t);
-    const fl = d.querySelector("[data-full]"); if (fl) fl.onclick = () => askOrLink(t, `${SERVER}/view/${t.play}`, "전체 길이로 보여 줘", "전체 길이");
+    const fl = d.querySelector("[data-full]"); if (fl) fl.onclick = () => askOrLink(t, t.kind === "video" ? `${SERVER}/view/${t.play}` : `${SERVER}/${t.large}`, "원본으로 보여 줘", "원본으로 보기");
     const rf = d.querySelector("[data-ref]"); if (rf) rf.onclick = async () => {
       const r = await chatGate(`${t.scene} ${t.cut} ${t.take} 를 다음 컷 레퍼런스로 써 줘 — id ${t.id}`, "레퍼런스로");
       st.toast = askToast(r, "레퍼런스로", "채팅에 보냈음"); st.revealToast = true; render({ keepMedia: true }); };
@@ -919,7 +919,7 @@ function renderChoice(c) {
 new ResizeObserver(() => notifySize()).observe(document.getElementById("app"));   // 보드 내용 높이 — 문서 높이는 틀이 커지면 같이 커져 다시 줄지 않았음(빈 여백)
 function onToolResult(p) {
   const s = p?.structuredContent?.server; if (s) SERVER = s;
-  const m = p?._meta || {}; if (m["freewill/board"]) { META = m["freewill/board"]; THUMBS = m["freewill/thumbs"] || {}; PREVIEWS = m["freewill/previews"] || {}; UIVER = m["freewill/ui"] || ""; }
+  const m = p?._meta || {}; if (m["freewill/board"]) { META = m["freewill/board"]; THUMBS = m["freewill/thumbs"] || {}; PREVIEWS = m["freewill/previews"] || {}; UIVER = m["freewill/ui"] || ""; ORIG = new Set(m["freewill/originals"] || []); ORIGHOW = m["freewill/originalHow"] || {}; }
 }
 Bridge.on("ui/notifications/tool-result", onToolResult);
 Bridge.on("ui/notifications/tool-input", () => {});

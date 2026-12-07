@@ -15,6 +15,7 @@ button,input{font-family:inherit}
 /* 12/8 넓은 QA — 띄어쓰기 없는 긴 작업 이름이 머리를 세 줄 차지했다: 한 줄 · 말줄임(전체는 풍선말) */
 .title .tt{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
 /* 비었거나 깨진 파일 */
+.acts .orig-tag{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;color:var(--ok);border:1px solid rgba(119,171,70,.45)}
 .broken-box{justify-content:center;align-items:center;text-align:center;background:repeating-linear-gradient(135deg,#141416 0 10px,#1b1b1e 10px 20px)} .broken-box b{color:var(--hold)}
 .line{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:13px;color:var(--font-04)}
 .line b{font-weight:600;color:var(--font-01)} .line i{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:1px}

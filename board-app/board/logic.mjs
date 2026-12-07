@@ -193,7 +193,7 @@ export const INSTRUCTIONS = [
   "   보드는 현장 말로 고른다 — OK(쓸 것) · KEEP(보류) · NG(안 씀 · 탈락). 반영 = 검수 페이지 저장과 같다: OK 제자리, KEEP 은 hold/ 로, NG 는 탈락(우리 사본만 지움 — 앱 원본은 앱에 남음), 받지 않은 영상은 OK · KEEP 만 받는다.",
   "   메모 없는 NG 는 버리고 끝(묻지 않음) · 메모 없는 KEEP 은 그대로. NG · KEEP 에 고칠 점 메모가 있으면 보낸 것 자체가 다시 만들기 승인 — 묻지 말고 같은 설정 · 과금으로 메모를 반영해 바로 다시 만든다(반영 결과에 '다시 만들 것'으로 나옴). 과금이 비었거나 설정을 바꿔야 할 때만 묻는다.",
   "3) '… 를 다음 컷 레퍼런스로 써 줘 — id X' → freewill_board_take(id=X)로 파일 경로를 받아 다음 작업의 레퍼런스로 쓴다.",
-  "4) '… 폴더 열어 줘 — id X' → board_reveal_take(id=X). '… 원본 받아 줘 — id X' → board_save(id=X). '… 전체 길이로 보여 줘 — id X' → board_open(id=X).",
+  "4) '… 폴더 열어 줘 — id X' → board_reveal_take(id=X). '… 원본 받아 줘 — id X' → board_save(id=X). '… 원본으로 보여 줘 — id X' → freewill_board(work, ids=[X])(그 테이크만 원본으로 이 보드에 — 25MB 넘는 파일이면 board_open). '… 전체 길이로 보여 줘 — id X' → board_open(id=X).",
   "5) 보드는 스스로 채팅에 글을 보내지 않는다. 사용자가 보드에서 고르기만 하고 다음 일을 시키면, 짐작하지 말고 '채팅으로 보내기'를 먼저 눌러 달라고 한다.",
   "6) 화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 보드 결과의 page 주소를 준다(브라우저에서 같은 보드 — 거기서 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고).",
   "7) 이미지 · 영상 결과가 나오면 보드는 늘 띄운다(아이데이션 중엔 안 띄움) — 단 한 번: 보내기(freewill_send · freewill_final) · 기다리기(freewill_wait)는 화면 없이 돌고, 결과 보드는 다 끝난 뒤 freewill_board 로 한 번(여러 번 나눠 보냈으면 다 끝난 뒤 마지막에 한 번만). 사용자가 '보드 띄우지 마'처럼 늘 끄라고 하면 freewill_board_auto(on=false), 다시 켜라면 on=true.",
@@ -749,23 +749,59 @@ async function readApps(extra = []) {
   try { return JSON.parse(String(r.stdout || "").trim()); } catch { return { error: `앱 읽기 실패: ${String(r.stderr || r.stdout || r.error?.message || "").slice(0, 400)}` }; }
 }
 
-async function boardMedia(d, heavy = true) {   // heavy=false: 썸네일만(미리보기 · 큰 그림은 화면이 board_heavy 로)
-  const thumbs = {}, previews = {};
+async function boardMedia(d, heavy = true, { single = false } = {}) {   // heavy=false: 썸네일만(미리보기 · 큰 그림은 화면이 board_heavy 로)
+  // 응답 하나에 싣는 그림 · 영상은 합쳐 CAP 까지 — 12/8 실측: Claude 는 16MB 가 넘는 도구 응답을 아예 못 읽는다(보드 자체가 안 뜸).
+  // 화면 코드 · 보드 데이터 몫을 남기고 11MB(데이터 주소 글자 수 기준).
+  const CAP = 11 * 1024 * 1024; let used = 0;
+  const thumbs = {}, previews = {}, originals = [];
+  const put = (map, k, u) => { if (!u) return false; const old = map[k]?.length || 0; if (used - old + u.length > CAP) return false; map[k] = u; used += u.length - old; return true; };
   const tm = await withDeadline(d.takes.filter((t) => t.thumb), (t) => safeMedia(t.thumb), 60000);
-  for (const [t, p] of tm) { const u = dataUrl(p, "image/jpeg"); if (u) thumbs[t.thumb] = u; }
-  for (const t of d.takes) for (const r of t.refs || []) if (!thumbs[r.thumb]) { const p = await safeMedia(r.thumb).catch(() => null); const u = dataUrl(p, "image/jpeg"); if (u) thumbs[r.thumb] = u; }
+  for (const [t, p] of tm) put(thumbs, t.thumb, dataUrl(p, "image/jpeg"));
+  for (const t of d.takes) for (const r of t.refs || []) if (!thumbs[r.thumb]) { const p = await safeMedia(r.thumb).catch(() => null); put(thumbs, r.thumb, dataUrl(p, "image/jpeg")); }
   if (heavy && !isCodex()) {
-    // 볼 것 · 새것 먼저, 한 보드에 싣는 큰 그림 + 미리보기는 합쳐 약 6MB 까지(12/8 화질을 올리며 — 대화 기록이 너무 커지지 않게)
-    const order = (a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0);
-    let budget = 6 * 1024 * 1024;
-    const want = d.takes.filter((t) => t.kind === "video" && t.play && !t.broken).sort(order).slice(0, 24);   // 깨진 파일은 빼고(자리만 차지하던 것)
-    const pm = await withDeadline(want, (t) => previewOf(G.byId.get(t.id)), 60000);
-    for (const [t, p] of pm) { const u = dataUrl(p, "video/mp4"); if (u && u.length <= budget) { previews[t.play] = u; budget -= u.length; } }
-    const big = d.takes.filter((t) => t.kind === "image" && t.large && !t.broken).sort(order).slice(0, 40);
-    const lm = await withDeadline(big, (t) => safeMedia(t.large), 60000);
-    for (const [t, p] of lm) { const u = dataUrl(p, "image/jpeg"); if (u && u.length <= budget) { thumbs[t.large] = u; budget -= u.length; } }
+    const order = (a, b) => (a.state === "ok") - (b.state === "ok") || (b.at || 0) - (a.at || 0);   // 볼 것 · 새것 먼저
+    const usable = d.takes.filter((x) => !x.broken && x.state !== "running" && x.state !== "failed").sort(order);
+    const vids = usable.filter((t) => t.kind === "video" && t.play), imgs = usable.filter((t) => t.kind === "image" && t.large);
+    // 1) 원본(12/8 사용자 "1080p 면 그거 원본으로 보드에서 봐야지") — Claude 화면은 서버에서 더 받을 길이 없어(화면 → 서버 도구가 안 옴 · 이 PC 주소 막힘)
+    //    첫 결과에 싣는다: 크게 보기 자리(큰 그림 · 영상 칸)를 원본으로. 결과가 몇 개뿐인 보드(6개 이하)거나 테이크 하나(single — '원본으로 보기')일 때.
+    //    그대로 안 들어가면 원본 해상도 그대로 용량만 맞춰 다시 압축(영상 1080p 는 1080p 로 · 그림은 고화질 JPEG) — 'ORIG'(원본) · 'RES'(원본 해상도)
+    const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".mp4": "video/mp4", ".mov": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm" };
+    if (single || usable.length <= 6) {
+      const cand = usable.slice(0, 6).map((t) => ({ t, m: G.byId.get(t.id) })).filter((x) => x.m && !x.m.remote && x.m.abs);
+      // 한 테이크 몫 — 그림은 4MB 까지만(고화질 JPEG 면 충분), 남는 것은 영상끼리 나눠 가짐(1080p 영상이 덜 깎이게)
+      const room = CAP - used, IMG_MAX = 4 * 1024 * 1024 * 1.34;
+      const sizeOf = (x) => { try { return fs.statSync(x.m.abs).size; } catch { return 0; } };
+      const imgNeed = cand.filter((x) => x.t.kind === "image").reduce((a, x) => a + Math.min(IMG_MAX, sizeOf(x) * 1.34 || IMG_MAX), 0);   // 그림이 실제로 쓸 만큼만
+      const nVid = cand.filter((x) => x.t.kind === "video").length;
+      const vidShare = Math.floor(Math.max(0, room - imgNeed) / Math.max(1, nVid));
+      const shareOf = (t) => (t.kind === "image" ? IMG_MAX : vidShare);
+      // 다시 압축은 시간이 걸린다 — Claude 는 한 번 부름에 60초에서 끊으니 25초 안에 된 것만(나머지는 뒤에서 계속 만들어 다음 번엔 바로)
+      const made = await withDeadline(cand, async ({ t, m }) => {
+        const mime = MIME[path.extname(m.abs).toLowerCase()]; let size = 0; try { size = fs.statSync(m.abs).size; } catch { return null; }
+        const share = shareOf(t); if (mime && size && size * 1.34 <= share) return { p: m.abs, mime, how: "원본" };
+        const p = await fitOf(m, t.kind, Math.floor(share / 1.37)); return p ? { p, mime: t.kind === "video" ? "video/mp4" : "image/jpeg", how: "원본 해상도" } : null;
+      }, 25000);
+      for (const x of cand) { const r = made.get(x); if (!r) continue; const { t } = x;
+        if (put(t.kind === "video" ? previews : thumbs, t.kind === "video" ? t.play : t.large, dataUrl(r.p, r.mime))) originals.push({ id: t.id, how: r.how }); }
+    }
+    // 2) 나머지는 미리보기(영상 앞 6초 640) · 큰 그림(1280) — 남은 몫 안에서
+    const done = new Set(originals.map((o) => o.id));
+    const pm = await withDeadline(vids.filter((t) => !done.has(t.id)).slice(0, 24), (t) => previewOf(G.byId.get(t.id)), 40000);
+    for (const [t, p] of pm) put(previews, t.play, dataUrl(p, "video/mp4"));
+    const lm = await withDeadline(imgs.filter((t) => !done.has(t.id)).slice(0, 40), (t) => safeMedia(t.large), 40000);
+    for (const [t, p] of lm) put(thumbs, t.large, dataUrl(p, "image/jpeg"));
   }
-  return { thumbs, previews };
+  return { thumbs, previews, originals: originals.map((o) => o.id), originalHow: Object.fromEntries(originals.map((o) => [o.id, o.how])) };
+}
+// 원본 해상도 그대로 용량만 맞춘 것(12/8) — Claude 응답 한도(16MB) 안에 1080p 를 1080p 로. 영상은 길이로 비트레이트를 정하고, 그림은 고화질 JPEG
+async function fitOf(m, kind, bytes) {
+  const src = srcOf(m); if (!src) return null;
+  if (kind === "image") return ensure(path.join(CACHE, "fit", `${keyOf(m)}.jpg`), ["-i", src, "-frames:v", "1", "-q:v", "2"]);
+  const pr = await runAsyncExe(FFX("ffprobe"), ["-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", src], { timeout: 20000 }).catch(() => null);
+  const dur = Math.max(1, parseFloat(String(pr?.stdout || "").trim()) || 10);
+  const kbps = Math.max(800, Math.floor((bytes * 8 / dur) / 1000 * 0.9) - 96);   // 소리 96k 몫을 빼고 10% 여유
+  return ensure(path.join(CACHE, "fit", `${keyOf(m)}_${kbps}.mp4`), ["-i", src, "-c:v", "libx264", "-preset", "veryfast", "-b:v", `${kbps}k`, "-maxrate", `${Math.floor(kbps * 1.2)}k`, "-bufsize", `${kbps * 2}k`,
+    "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "96k", "-movflags", "+faststart"]);
 }
 const summary = (d) => {
   const n = (s) => d.takes.filter((t) => t.state === s).length;
@@ -1201,7 +1237,7 @@ async function showBoard(lead, extraSC, args = {}, opts = {}) {
     // 12/8 사용자 "화질이 왜 이래" — 실제 Claude 화면은 서버 도구를 못 불러(기록상 34번 모두 0회) 가볍게면 큰 그림이 영영 안 와 썸네일(480px)이 늘어나 보였다.
     // 그래서 가볍게는 이 대화의 화면이 도구를 부를 수 있음이 확인됐을 때만(board_heavy · board_media · board_data 가 한 번이라도 옴)
     const light = !isCodex() && !!G.appCalls && levelOf(readUi().js) >= 6;
-    const { thumbs, previews } = opts.card ? { thumbs: {}, previews: {} } : await boardMedia(d, !light);
+    const { thumbs, previews, originals = [], originalHow = {} } = opts.card ? { thumbs: {}, previews: {} } : await boardMedia(d, !light, { single: Array.isArray(args.ids) && args.ids.length === 1 });
     if (!opts.card) markShown();   // 훅(대답 끝낼 때 검사)이 '보드 띄웠음'으로 본다
     await uiReady; const ui = app(); note(`${opts.card ? "진행 카드" : "보드 화면"} ${ui.ver}(${ui.from})${light ? " · 가볍게" : ""}`);
     const s = summary(d);
@@ -1215,7 +1251,7 @@ async function showBoard(lead, extraSC, args = {}, opts = {}) {
       // page = 브라우저에서 혼자 여는 같은 보드(12/4 CLI QA — 화면 없는 CLI 에서 Codex · Claude 둘 다 server(그림 받는 앞머리, 페이지 아님 → 404)를 '보드 주소'로 줬다)
       structuredContent: { summary: s, work: G.work, round: d.round, ...(all ? { all: true } : {}), server: origin(), page: `${origin()}/board.html?work=${encodeURIComponent(G.work)}`, ...extraSC,
         ifNoBoard: "화면(보드)이 안 보이는 환경(CLI 등)이면 요약을 글로 알리고 page 주소를 준다 — 브라우저에서 같은 보드가 열리고, 거기서 고른 뒤 '채팅으로 보내기'를 누르면 글이 복사되니 이 대화에 붙여 넣으라고(server 는 그림 받는 주소라 열어도 안 보임)" },
-      _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
+      _meta: { "freewill/board": d, "freewill/thumbs": thumbs, "freewill/previews": previews, "freewill/originals": originals, "freewill/originalHow": originalHow, "freewill/ui": ui.ver, "freewill/app": ui, ...(light ? { "freewill/lazy": true } : {}) } });
   }
 }
 async function otherTool(name, args) {   // 보드 · 보내기 밖의 도구들
