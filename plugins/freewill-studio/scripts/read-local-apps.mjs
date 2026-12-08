@@ -251,8 +251,8 @@ function priceText(id, withBasis) {
 }
 function nbLine(m) {
   const res = m.block.match(/resolutions:\s*\[([^\]]*)\]/)?.[1].match(/[\w.]+/g);
-  const ref = m.block.match(/refLimit:\s*(\d+)/)?.[1];
-  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""} · ${priceText(m.id)}`;
+  const ref = m.block.match(/refLimit:\s*(\d+)/)?.[1], start = m.block.match(/\bstartResolution:\s*"([^"]+)"/)?.[1];   // 시작 해상도(앱 v2026-12-0901~ — 비우면 이 값)
+  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}${start ? `(비우면 ${start})` : ""}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""} · ${priceText(m.id)}`;
 }
 // 시댄스 설명서: '## 모델' 앞이 공통 규칙 · 설정 키 · 명령, 뒤가 '### 이름 · `id`' 모델별 절
 function seedanceSplit(body) {
@@ -274,7 +274,7 @@ function nbSpecs(m) {
   const b = m.block, ref = b.match(/\brefLimit:\s*(\d+)/)?.[1];
   return { aspects: listOf(b, "aspects"), resolutions: listOf(b, "resolutions"), counts: listOf(b, "counts")?.map(Number), refLimit: ref ? Number(ref) : undefined,
     formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), complexities: listOf(b, "complexities"),
-    defaultAspect: strOf(b, "defaultAspect"), defaultResolution: strOf(b, "defaultResolution"), defaultQuality: strOf(b, "defaultQuality"), defaultComplexity: strOf(b, "defaultComplexity"),
+    defaultAspect: strOf(b, "defaultAspect"), defaultResolution: strOf(b, "defaultResolution"), startResolution: strOf(b, "startResolution"), defaultQuality: strOf(b, "defaultQuality"), defaultComplexity: strOf(b, "defaultComplexity"),
     hint: strOf(b, "hint"), fields: m.fields };
 }
 function sdSpecs(text) {
@@ -426,7 +426,7 @@ function sotaLines(ids, pinned = []) {
 }
 
 // 사내 문서가 아는 앱 사양 칸 — 여기 없는 칸이 생기면 에이전트에게 알린다
-const KNOWN_SPEC_FIELDS = new Set(["formats", "refLimit", "aspects", "resolutions", "counts", "showQuality", "qualities", "showBackground", "complexities", "defaultAspect", "defaultResolution", "defaultQuality", "defaultComplexity", "hint", "refHint"]);
+const KNOWN_SPEC_FIELDS = new Set(["formats", "refLimit", "aspects", "resolutions", "counts", "showQuality", "qualities", "showBackground", "complexities", "defaultAspect", "defaultResolution", "startResolution", "defaultQuality", "defaultComplexity", "hint", "refHint"]);
 // MODEL_SPECS 에서 모델 이름과 칸 이름만 글로 뽑는다(코드를 실행하지 않는다)
 function parseSpecs(specs) {
   const out = [], head = /"([a-z0-9][\w.-]*)"\s*:\s*\{/g;

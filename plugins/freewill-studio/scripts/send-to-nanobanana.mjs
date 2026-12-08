@@ -61,7 +61,7 @@
 //              "version": "A"(A/B안 — 목록에 남김), "covers": "C0010~C0040"(한 장이 여러 컷을 덮으면)
 //     "defaults": { "model": "gpt-image-2.6-sunburst", "resolution": "4K", "aspect": "16:9",
 //                   "quality": "max", "count": 1 },
-//     비운 칸은 앱 탭 값을 따르지 않는다 — 모델은 꼭 적고(비우면 멈춘다), 나머지는 그 모델의 맨 위(해상도 · 품질) · 기본(비율 GPT 1:1 · 그 밖 auto, 1장). dry-run 줄에 나온 값이 그대로 나간다
+//     비운 칸은 앱 탭 값을 따르지 않는다 — 모델은 꼭 적고(비우면 멈춘다), 나머지는 그 모델의 시작 값(해상도 — 앱이 정한 시작 값, 없으면 맨 위 · 품질은 맨 위) · 기본(비율 GPT 1:1 · 그 밖 auto, 1장). dry-run 줄에 나온 값이 그대로 나간다
 //     "complexity": GPT Image 2.6 전용(low · medium · high) — defaults 또는 작업마다. 렌더링 전에 얼마나 계획할지, 요금은 같고 비우면 high. 다른 모델에 적으면 멈춘다.
 //              한 곳만 고치는 편집은 low(높으면 시키지 않은 곳까지 바꿀 수 있다), 글자 · 복잡한 구도는 high — references/image-prompting.md 1절
 //     "output_format": "gif" | "svg" — GPT 2.6 이상, 사용자가 시켰을 때만(앱 v2026-11-0502~). 안 적으면 PNG. GIF 는 "gif_size" · "gif_frames" · "gif_frame_ms", SVG 는 레퍼런스 불가 — references/image-prompting.md 9절
@@ -689,8 +689,10 @@ async function readSpecs() {
     const list = (k) => one.match(new RegExp(`\\b${k}:\\s*\\[([^\\]]*)\\]`))?.[1].match(/"[^"]*"/g)?.map((x) => x.slice(1, -1));
     // 레퍼런스 장수 — 표의 칸(refLimit). 칸이 없는 옛 앱은 안내 글에서 읽고, 글에도 숫자가 없으면(GPT) 앱이 본다
     const refLimit = Number(one.match(/\brefLimit:\s*(\d+)/)?.[1] || one.match(/\brefHint:\s*"[^"]*\bup to (\d+) reference/i)?.[1]) || 0;
+    // 시작 해상도 — 맨 위가 너무 무거운 모델은 앱이 시작 값을 따로 둔다(앱 v2026-12-0901 나노바나나 3: 8K 까지 되지만 시작 4K, 사용자 12/9)
+    const start = one.match(/\bstartResolution:\s*"([^"]+)"/)?.[1];
     out[m[1]] = { aspects: list("aspects"), resolutions: list("resolutions"), qualities: list("qualities"), complexities: list("complexities"),
-      formats: list("formats"), background: /\bshowBackground:\s*true/.test(one), refLimit };
+      formats: list("formats"), background: /\bshowBackground:\s*true/.test(one), refLimit, ...(start ? { start } : {}) };
   }
   return out;
 }
@@ -977,7 +979,7 @@ async function main() {
     if (s.output_format === "gif") { s.gif_size ??= GIF_DEFAULT.size; s.gif_frames ??= GIF_DEFAULT.frames; s.gif_frame_ms ??= GIF_DEFAULT.ms; }
     const sp = specs[s.model];
     if (!sp?.resolutions || !sp.aspects) return s;
-    s.resolution ??= sp.resolutions.at(-1);
+    s.resolution ??= sp.start && sp.resolutions.includes(sp.start) ? sp.start : sp.resolutions.at(-1);   // 앱의 시작 값(startResolution), 없으면 맨 위
     s.aspect ??= sp.qualities && !j.refs.length ? "1:1" : "auto";   // GPT 의 auto 는 레퍼런스가 없으면 크기를 OpenAI 에 맡겨 해상도가 버려진다
     if (sp.qualities) s.quality ??= sp.qualities.includes("max") ? "max" : "high";
     else delete s.quality;   // 품질 칸이 없는 모델 — defaults 의 값이 기록에만 남아 고른 값처럼 보이지 않게
@@ -1188,7 +1190,7 @@ async function main() {
       else fail(`앱이 값 검사 요청에 맞지 않는 답을 했다(${JSON.stringify(r).slice(0, 120)}) — 생성됐을 수 있어 멈춘다. 사용자에게 "${tab.name}" 탭 갤러리를 봐 달라고 할 것`);
     }
   }
-  if (problems.length) fail(`한 장도 보내지 않았다 — 고칠 것(defaults 값이 어느 작업의 모델과 안 맞으면 그 작업 줄에 따로 적거나 비운다. 비우면 그 모델의 맨 위. 이미 보낸 작업이 같은 파일에 있으면 defaults 말고 이 작업 줄에):\n${problems.join("\n")}`);
+  if (problems.length) fail(`한 장도 보내지 않았다 — 고칠 것(defaults 값이 어느 작업의 모델과 안 맞으면 그 작업 줄에 따로 적거나 비운다. 비우면 그 모델의 시작 값(대개 맨 위). 이미 보낸 작업이 같은 파일에 있으면 defaults 말고 이 작업 줄에):\n${problems.join("\n")}`);
 
   const total = toSend.reduce((a, j) => a + countOf(j), 0);
   const need = await loadTicket();   // 표가 없으면 요청 번호 — dry-run 은 알려만 주고(카드 전에 승인해 두면 바로 보낸다) 보내기는 멈춘다
@@ -1256,14 +1258,14 @@ async function main() {
     return { usd: one * n, text: `약 ${usd(one * n)} (${s.resolution} ${n}장${refTxt})${p.approx ? " — 어림" : ""}`, basis: p.basis };
   };
   if (DRY) {
-    log(Object.values(specs).some((x) => x.resolutions) ? "  설정: 아래 줄의 값을 그대로 보낸다 — 앱 탭의 값은 쓰지 않는다. 비운 칸은 그 모델의 맨 위(해상도 · 품질) · 기본(비율 GPT 1:1 · 그 밖 auto, 레퍼런스가 있으면 그 비율 · 1장)"
+    log(Object.values(specs).some((x) => x.resolutions) ? "  설정: 아래 줄의 값을 그대로 보낸다 — 앱 탭의 값은 쓰지 않는다. 비운 칸은 그 모델의 시작 값(해상도 — 앱이 정한 시작 값, 대개 맨 위 · 품질은 맨 위) · 기본(비율 GPT 1:1 · 그 밖 auto, 레퍼런스가 있으면 그 비율 · 1장)"
       : "  설정: 앱의 모델 표를 못 읽어 적은 값만 보낸다 — 비운 칸은 앱이 정한다");
     // 기본 high 는 편집에서 시키지 않은 곳까지 바꿀 수 있다(공식 가이드 · 11/5)
     const cxLoose = toSend.filter((j) => (settingsOf(j).complexity || gpt26Up(settingsOf(j).model)) && (j.complexity ?? defaults.complexity) == null && j.refs.length);
     if (cxLoose.length) log(`  확인할 것: ${cxLoose.map((j) => j.name).join(", ")} — complexity 를 안 적어 high 로 간다. 한 곳만 고치는 편집이면 low, 글자 · 복잡한 구도는 high 로 적을 것(references/image-prompting.md 1절)`);
     // SVG 는 맨 위(4K · max)로 가면 비싸고 3분 넘게 걸린다 — 값을 정하게 한다
     const svgLoose = toSend.filter((j) => fmtOf(j) === "svg" && (j.resolution ?? defaults.resolution) == null);
-    if (svgLoose.length) log(`  확인할 것: ${svgLoose.map((j) => j.name).join(", ")} — SVG 해상도를 안 적어 맨 위(${settingsOf(svgLoose[0]).resolution ?? "앱 기본"})로 간다. 4K max 는 비싸고 3분 넘게 걸린다 — 사용자가 말하지 않았으면 "resolution": "1K" 로 적을 것`);
+    if (svgLoose.length) log(`  확인할 것: ${svgLoose.map((j) => j.name).join(", ")} — SVG 해상도를 안 적어 시작 값(${settingsOf(svgLoose[0]).resolution ?? "앱 기본"})로 간다. 4K max 는 비싸고 3분 넘게 걸린다 — 사용자가 말하지 않았으면 "resolution": "1K" 로 적을 것`);
     // 적은 값이 안 먹히거나 앱이 고치는 조합 — 틀린 값은 아니라서 멈추지 않고 알린다
     for (const j of toSend) {
       const s = settingsOf(j), asked = j.aspect ?? defaults.aspect, say = (t) => log(`  확인할 것: ${j.name} — ${t}`);

@@ -83,9 +83,10 @@ ok(/## Model selection/.test(got) && /Make a storyboard/.test(got) && /### Promp
 // 5) 추천표 — 미리 등록, SOTA 아님, 4K 까지 · 검색 없음 · 앱에 없으면 안 권함
 const models = JSON.parse(read(path.join(GEN, "models.json")));
 const rec = models.models[ID];
-ok(rec && rec.app === "nanobanana" && rec.kind === "image" && rec.tier !== "sota" && /4K 까지/.test(rec.summary) && /8K 안 씀/.test(rec.summary) &&
-  /검색 그라운딩 없음/.test(rec.summary) && /앱 모델 목록에 없으면 권하지 않는다/.test(rec.summary) && !rec.useFor.some((u) => /8K|검색/.test(u)),
-  "추천표: 나노바나나 3 미리 등록(SOTA 아님 · 4K 까지 · 검색 없음 · 앱에 없으면 안 권함)", JSON.stringify(rec));
+// 앱 v2026-12-0901: 해상도 1K~8K, 시작 4K(사용자 12/9 "8K 는 너무 과해서 4K") — 8K 는 사용자가 말할 때만
+ok(rec && rec.app === "nanobanana" && rec.kind === "image" && rec.tier !== "sota" && /시작은 4K/.test(rec.summary) && /8K 는 사용자가 말할 때만/.test(rec.summary) &&
+  /검색 그라운딩 없음/.test(rec.summary) && /앱 목록에 없으면/.test(rec.summary) && !rec.useFor.some((u) => /8K|검색/.test(u)),
+  "추천표: 나노바나나 3 (SOTA 아님 · 시작 4K · 8K 는 말할 때만 · 검색 없음 · 앱에 없으면 안 권함)", JSON.stringify(rec));
 // 사용자 12/9 "수정용 · 누끼 · 레이어 편집 작업에만 3 이 좋겠네, 5.5 랑 · 유저가 3 쓰라고 하면 3" — 그 밖은 Pro(SOTA) 그대로
 ok(["편집", "누끼", "레이어"].every((u) => rec.useFor.includes(u)) && /Seedream 5.5/.test(rec.summary) && /Pro/.test(rec.summary) && /3 을 말하면 3/.test(rec.summary) &&
   models.models["gemini-3-pro-image"]?.tier === "sota" && models.models["seedream-5-5-261028"]?.useFor.includes("레이어") &&
@@ -94,13 +95,60 @@ ok(["편집", "누끼", "레이어"].every((u) => rec.useFor.includes(u)) && /Se
 const ranks = Object.values(models.models).filter((m) => m.kind === "image").map((m) => m.rank);
 ok(new Set(ranks).size === ranks.length, "추천표: 이미지 순위가 겹치지 않음", JSON.stringify(ranks));
 
-// 6) 값 — 앱에 들어오기 전에도 공식 값(4K 까지만 쓰고 8K 값은 안 읽음)
+// 6) 값 — 앱에 들어오기 전에도 공식 값. 8K 도 읽어 둔다(사용자가 8K 를 말하면 카드에 값이 나오게)
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
 const p = pricing.models[ID];
-ok(p?.byResolution?.["4K"] > 0 && p.byResolution["1K"] > 0 && !Object.keys(p.byResolution).some((k) => /8k/i.test(k)) && p.source === "google",
-  "값: 나노바나나 3 공식 달러 값(1K · 2K · 4K, 8K 없음)", JSON.stringify(p));
+ok(p?.byResolution?.["4K"] > 0 && p.byResolution["1K"] > 0 && p.byResolution["8K"] > p.byResolution["4K"] && p.source === "google",
+  "값: 나노바나나 3 공식 달러 값(1K · 2K · 4K · 8K)", JSON.stringify(p));
 const ids = withCatalogIds(["앱-모델"]);
 ok(ids.includes("앱-모델") && ids.includes(ID) && ids.length === new Set(ids).size, "값: 추천표에 미리 적은 모델도 값을 받아 둠(앱 추가 예정)", JSON.stringify(ids));
+
+// 7) 보내기 — 해상도를 비우면 앱의 시작 값(startResolution · 나노바나나 3 은 4K), 칸이 없는 모델은 지금처럼 맨 위, 적으면 적은 대로(8K)
+//    나노바나나 앱 세션 12/9: "커넥터가 해상도를 비우면 8K 로 채워 보낸다 — 4K 로". 가짜 앱 · 임시 홈(진짜 앱 · 사용자 폴더 · 사용 기록을 안 건드림, R16)
+{
+  const http = await import("node:http"), os = await import("node:os"), { execFile } = await import("node:child_process");
+  const SPECS = `const MODEL_SPECS = {
+  "gemini-nano-banana-3": { resolutions: ["1K", "2K", "4K", "8K"], startResolution: "4K", aspects: ["auto", "1:1", "16:9"], refLimit: 14, showBackground: true },
+  "gemini-3-pro-image": { resolutions: ["1K", "2K", "4K"], aspects: ["auto", "1:1", "16:9"], refLimit: 14 },
+};`;
+  const json = (a, o) => { a.writeHead(200, { "Content-Type": "application/json" }); a.end(JSON.stringify(o)); };
+  const server = http.createServer((q, a) => {
+    const u = new URL(q.url, "http://x");
+    if (u.pathname === "/") { a.writeHead(200, { "Content-Type": "text/html" }); return a.end('<meta name="nb-csrf" content="tok">'); }
+    if (u.pathname === "/static/app.js") { a.writeHead(200); return a.end(SPECS); }
+    if (u.pathname === "/api/projects") return json(a, { projects: [{ pid: "p1", name: "시험탭" }], active: "p1", features: ["agent_pid"], restoring: false });
+    if (u.pathname === "/api/billing/state") return json(a, { ok: true, confirmed: true, team_id: "t1", project_id: "pj1" });
+    if (u.pathname === "/api/billing/catalog") return json(a, { teams: [{ id: "t1", name: "시험팀" }], projects: [{ id: "pj1", name: "시험프로젝트" }] });
+    if (u.pathname === "/api/settings") return json(a, { model: "gemini-3-pro-image", resolution: "1K", aspect: "auto", count: 1, output_format: "png", openai_bg_transparent: false });
+    json(a, {});
+  });
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fw-nb3-"));
+  const jobs = path.join(tmp, "jobs.json"), catalog = path.join(tmp, "catalog.json");
+  const PROMPT = "A red apple on a wooden table, soft window light";
+  fs.writeFileSync(jobs, JSON.stringify({ tab: "시험탭", jobs: [
+    { name: "nb3", model: ID, prompt: PROMPT }, { name: "pro", model: "gemini-3-pro-image", prompt: PROMPT }, { name: "nb3_8k", model: ID, resolution: "8K", prompt: PROMPT },
+  ] }));
+  fs.writeFileSync(catalog, JSON.stringify({ rules: models.rules, recommend: models.models, pricing: pricing.models }));
+  const t = await new Promise((done) => execFile(process.execPath, [path.join(REPO, "plugins", "freewill-studio", "scripts", "send-to-nanobanana.mjs"), "--dry-run", jobs], {
+    encoding: "utf8", timeout: 60000,
+    env: { ...process.env, USERPROFILE: tmp, HOME: tmp, APPDATA: tmp, LOCALAPPDATA: tmp, TEMP: tmp, TMP: tmp, FREEWILL_NB_URL: `http://127.0.0.1:${server.address().port}`,
+      FREEWILL_SD_URL: "http://127.0.0.1:1", FREEWILL_FROM_BOARD: "", FREEWILL_STATUS_FILE: "", FREEWILL_CATALOG_FILE: catalog },
+  }, (e, so, se) => done(`${so}${se}`)));
+  server.close();
+  ok(/1\. nb3 · gemini-nano-banana-3 · 4K ·/.test(t) && /2\. pro · gemini-3-pro-image · 4K ·/.test(t) && /3\. nb3_8k · gemini-nano-banana-3 · 8K ·/.test(t) && !/1\. nb3 · [^\n]* 8K/.test(t),
+    "보내기: 해상도를 비우면 앱의 시작 값(나노바나나 3 은 4K) · 시작 값이 없는 모델은 맨 위 · 8K 는 적었을 때만", t);
+  ok(/예상 값\(공식 달러\)[^\n]*\$0\.11/.test(t.split("2. pro")[0]) && /\$0\.34/.test(t.split("3. nb3_8k")[1] || ""),
+    "보내기: 확인 카드 예상 값 — 4K $0.113 · 8K 는 적었을 때 $0.34", t);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// 8) 앱 표(app-rules 자동 표)와 앱 읽기 — 시작 해상도를 괄호로
+const { nanobananaTable, readNanobanana } = await imp("sync/app-tables.js");
+const table = nanobananaTable(readNanobanana(`const MODEL_SPECS = { "${ID}": { resolutions: ["1K","2K","4K","8K"], startResolution: "4K", aspects: ["auto"], refLimit: 14 } }; const SOTA_MODELS = [];`));
+const rla = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs"));
+ok(/1K \/ 2K \/ 4K \/ 8K \(4K\)/.test(table) && /"startResolution"/.test(rla) && /비우면 \$\{start\}/.test(rla),
+  "앱 표 · 앱 읽기: 나노바나나 3 해상도에 시작 값(4K) 표시 · 새 칸 startResolution 을 아는 칸으로", table);
 
 console.log(out.join("\n"));
 const pass = out.filter((x) => x.startsWith("✓")).length;

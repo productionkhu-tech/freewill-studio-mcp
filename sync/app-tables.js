@@ -121,7 +121,7 @@ export function nanobananaTable({ models, pinned }) {
       arr(m.formats).filter((f) => f !== "png").map((f) => f.toUpperCase()).join(" · "),
     ].filter(Boolean).join(", ");
     const ref = num(m.refLimit);
-    return `| ${tick(m.id)}${pinned.includes(m.id) ? " ★" : ""} | ${cell(def(res, m.defaultResolution))} | ${cell(def(q, m.defaultQuality))} | ${ref === undefined ? "—" : ref ? `최대 ${ref}장` : "없음"} | ${cell(extra || "—")} | ${cell(noPrice(str(m.hint)) || "—")} |`;
+    return `| ${tick(m.id)}${pinned.includes(m.id) ? " ★" : ""} | ${cell(def(res, str(m.startResolution) ? m.startResolution : m.defaultResolution))} | ${cell(def(q, m.defaultQuality))} | ${ref === undefined ? "—" : ref ? `최대 ${ref}장` : "없음"} | ${cell(extra || "—")} | ${cell(noPrice(str(m.hint)) || "—")} |`;
   });
   const byAspects = new Map();
   for (const m of models) {

@@ -182,7 +182,8 @@ export function parseGoogle(md) {
     if (!out) return;
     const text = out.replace(/\{%[^%]*%\}/g, "");
     const byResolution = {};
-    for (const m of text.matchAll(/\$([\d.]+)\s+per\s+(?:(0\.5K|1K\/2K|1K|2K|4K)\s+)?(?:resolution\s+)?image/g)) {
+    // 8K(12/9 나노바나나 3 — 앱 시작은 4K, 8K 는 사용자가 말할 때만이지만 그때 카드에 값이 나오게 읽어 둔다)
+    for (const m of text.matchAll(/\$([\d.]+)\s+per\s+(?:(0\.5K|1K\/2K|1K|2K|4K|8K)\s+)?(?:resolution\s+)?image/g)) {
       const keys = m[2] === "1K/2K" ? ["1K", "2K"] : [m[2] === "0.5K" ? "512px" : m[2] || "1K"];
       for (const k of keys) if (byResolution[k] === undefined) byResolution[k] = Number(m[1]);   // 먼저 나온 값(표준 값표) 우선
     }

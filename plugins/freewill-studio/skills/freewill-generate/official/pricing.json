@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-08T17:21:33Z",
+  "updated": "2026-12-08T17:52:20Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -42,6 +42,20 @@
         "1K": 0.067,
         "2K": 0.101,
         "4K": 0.151
+      },
+      "basis": "표준 요금 · 출력 이미지 장당",
+      "source": "google"
+    },
+    "gemini-nano-banana-3": {
+      "vendor": "Google",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.0336,
+        "2K": 0.0504,
+        "4K": 0.113,
+        "8K": 0.3402
       },
       "basis": "표준 요금 · 출력 이미지 장당",
       "source": "google"
@@ -306,19 +320,6 @@
       },
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
-      "source": "google"
-    },
-    "gemini-nano-banana-3": {
-      "vendor": "Google",
-      "kind": "image",
-      "unit": "per_image",
-      "currency": "USD",
-      "byResolution": {
-        "1K": 0.0336,
-        "2K": 0.0504,
-        "4K": 0.113
-      },
-      "basis": "표준 요금 · 출력 이미지 장당",
       "source": "google"
     }
   },

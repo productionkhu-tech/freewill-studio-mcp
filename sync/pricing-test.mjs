@@ -49,8 +49,8 @@ if (dir) {
   assert.equal(g["gemini-3.1-flash-image"].byResolution["2K"], 0.101);
   assert.equal(g["gemini-3-pro-image"].byResolution["1K"], 0.134, "입력 이미지 값(0.0011)이 섞이면 안 됨");
   assert.equal(g["gemini-3-pro-image"].byResolution["4K"], 0.24);
-  assert.equal(g["gemini-nano-banana-3"].byResolution["4K"], 0.113);   // 12/9 — 8K 값은 읽지 않는다(앱은 4K 까지)
-  assert.equal(Object.keys(g["gemini-nano-banana-3"].byResolution).some((k) => /8k/i.test(k)), false);
+  assert.equal(g["gemini-nano-banana-3"].byResolution["4K"], 0.113);   // 12/9 — 앱 시작은 4K
+  assert.equal(g["gemini-nano-banana-3"].byResolution["8K"], 0.3402);   // 8K 는 사용자가 말할 때만 — 그때 카드에 값이 나오게
   assert.equal(g["gemini-omni-1.2-flash"].byResolution["1080p"], 0.104);
   assert.equal(oa["gpt-image-2.6-sunburst"].outputPerMTok, 30);
   assert.equal(oa["gpt-image-2.6-sunburst"].inputPerMTok, 8);
