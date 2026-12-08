@@ -19,7 +19,7 @@ Nano Banana 2.1 은 Nano Banana 2 의 후속 — 구글이 새 작업에 권장.
 
 **계열 SOTA(모델 추천은 이것부터 — 앱이 켜져 있으면 `read-local-apps` 표가 우선)**:
 <!-- AUTO:sota — sync/sync.mjs 가 매일 앱 코드(SOTA_MODELS 별표 · 모델 이름)에서 다시 쓴다. 손으로 고치지 말 것 -->
-Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · Seedance `dreamina-seedance-2-5-260628`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash`
+Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · Seedance `dreamina-seedance-2-5-260628`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`)
 <!-- /AUTO:sota -->
 
 <!-- AUTO:nanobanana-models — sync/sync.mjs 가 매일 나노바나나 앱 코드(static/app.js 의 MODEL_SPECS)에서 다시 쓴다. 손으로 고치지 말 것 -->
@@ -87,6 +87,8 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 <!-- AUTO:seedance-models — sync/sync.mjs 가 매일 시댄스 앱 코드(src/store.ts 의 MODELS, 고를 수 있는 모델만)에서 다시 쓴다. 손으로 고치지 말 것 -->
 | 모델 ID | 이름 | 길이 | 해상도 | 초안 | 레퍼런스 상한 (이미지/영상/오디오) | 공식 가이드 |
 |---|---|---|---|---|---|---|
+| `happywan` | HappyWan | 2~45초 | 480p / 720p / 1080p | — | 50 / 10 / 10 | — |
+| `happywan-prime` | HappyWan Prime | 2~45초 | 480p / 720p / 1080p | — | 50 / 10 / 10 | — |
 | `dreamina-seedance-2-5-260628` | Seedance 2.5 | 4~30초 | 480p / 720p / 1080p / 4k | 있음(480p → 본편) | 30 / 10 / 10 | `official:sd25-pe` |
 | `dreamina-seedance-2-5-flash-261115` | Seedance 2.5 Flash | 4~30초 | 480p / 720p | — | 10 / 5 / 5 | `official:sd25-pe` |
 | `dreamina-seedance-2-0-260128` | Seedance 2.0 | 4~15초 | 480p / 720p / 1080p / 4k | — | 9 / 3 / 3 | `official:sd2-pe` |
@@ -96,6 +98,8 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 
 앱이 모델마다 적어 둔 사용법(앱 코드 `notes` 그대로):
 
+- `happywan` — 알리바바 모델 — 팀에 HappyWan 키가 있을 때만 보인다. 길이 2~45초(또는 -1 자동), 480p · 720p · 1080p. 회사 전체에서 동시에 5개까지 돈다 — 넘치면 실패가 아니라 대기열(queued)이다. 6~15분 걸리는 게 보통이니 다시 보내지 말 것. 편집은 비율 adaptive · 길이 -1 로만, 연장은 영상만 받는다. 프롬프트에서 레퍼런스는 Image 1 · Video 1 · Audio 1 처럼 부른다. BytePlus 에셋(asset://) · 실사 얼굴 자동 인증은 없다 — 사진 · 영상은 원본 그대로 보낸다.
+- `happywan-prime` — HappyWan 의 빠른 판 — 기능은 같고 생성 값이 약 1.4배(넣은 영상 값은 더 싸다). 급할 때만. 팀에 HappyWan 키가 있을 때만 보인다. 회사 전체 동시 한도를 같이 쓴다(넘치면 대기열).
 - `dreamina-seedance-2-5-260628` — 초안(draft)이 기본 — 480p 로 먼저 보고, 고른 것만 앱 카드의 '본편' 으로 1080p(또는 4K)를 만든다(같은 시드·구도를 키운 것). 바로 최종이면 draft:false 와 해상도를 정한다. 4K 는 과금 프로젝트에 2.5 4K 권한(크레딧 시트 F열 '2.5 4K 허용', 기본 꺼짐)이 있을 때만 — 없으면 낮추지 않고 거절한다. 4K 는 같은 길이 1080p 의 약 1.6배 값이다. 1080p · 4K 는 HEVC 10-bit — mov(기본)는 4:4:4 라 일부 편집기·플레이어가 못 열고, mp4 는 4:2:0 이라 더 잘 열린다.
 - `dreamina-seedance-2-5-flash-261115` — 2.5 와 같은 기능(30초 · 편집 · 연장 · 오디오만 레퍼런스)을 더 싸게 — 같은 해상도면 2.5 단가의 약 65%. 해상도는 480p · 720p 뿐(1080p 없음). 초안(draft)이 없다 — 바로 최종이다. 레퍼런스는 이미지 10 · 영상 5 · 오디오 5 까지(2.5 는 30 · 10 · 10). 2.5 보다 약 2배 빠르다(720p 5초 실측 68초 vs 142초). 카메라 연출 · 장면 짜임은 2.5 가 낫다 — 시안 · 많이 뽑기는 Flash, 1080p 최종은 2.5 초안 → 본편.
 - `dreamina-seedance-2-0-260128` — 4K 는 누구나 쓸 수 있다(26.11.1801~ 권한 없음). 4K 는 HEVC 10-bit 라 코덱이 없는 PC 에서는 미리보기가 안 될 수 있다.
@@ -107,7 +111,11 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 
 꼭 지킬 것:
 
-- **오디오 생성과 마지막 프레임 받기는 같이 못 켠다.** 마지막 프레임을 켜면 오디오가 꺼진다.
+- **오디오 생성과 마지막 프레임 받기는 같이 못 켠다**(시댄스). 마지막 프레임을 켜면 오디오가 꺼진다 — HappyWan 은 둘 다 켜진다.
+- **HappyWan 계열(알리바바, 앱 26.12.801~ · 팀에 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(시댄스로 안 되는 것에: 31~45초 한 호흡 · 시댄스 상한을 넘는 레퍼런스 이미지(50장까지) ·
+  30초 넘는 레퍼런스 영상 · 오디오 · 화이트박스 → 완성 · 녹음 립싱크 · 클립 사이 채우기). 초안 · 4K 없음(1080p 까지 바로 최종 — 480p 로 본 것을 1080p 로 다시 보내면 다른 결과),
+  회사 전체 동시 5개(넘치면 대기열 queued · 보통 6~15분 — 다시 보내지 않는다), 생성 중 앱을 24시간 넘게 끄면 결과를 잃음, BytePlus 에셋 ID 안 됨(파일 경로로 — 실사 얼굴 인증 없이 원본 그대로),
+  편집은 비율 adaptive · 길이 자동, 연장은 영상만(10개). 프롬프트는 `seedance-prompting.md` 13절(공식 `official:happywan-pe-en`).
 - **Seedance 2.5 는 앱 기본이 초안(Draft) 모드**다 — 초안은 **480p** 로 나간다(저장된 해상도는 그대로 둔다).
   마음에 드는 초안은 앱 카드의 '본편' 으로 1080p 를 만든다(같은 시드·구도를 키운 것). 바로 최종본이면
   `draft:false` 와 해상도를 물어서 보낸다. 초안은 2.5 만 있다(2.5 Flash 는 없음 — 바로 최종).
@@ -162,6 +170,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 파일 한도 — 이미지 30MB · 한 변 300~6000px / 영상 200MB · 2~15.2초(2.5 는 30.2초, 2.5 편집 원본은 4초 이상) · 크기 2.5 · 2.5 Flash 4096x2160 ·
 2.0 3840x2160 까지(작은 쪽까지 정확한 범위는 설명서 모델 항목의 '레퍼런스 영상 크기', 26.11.2601~) ·
 한 변 300~6000px · 가로÷세로 0.4~2.5, 합계 길이도 같은 상한 / 오디오 15MB · 2~15.2초(2.5 는 30.2초) · wav·mp3.
+HappyWan 은 따로 — 이미지 한 변 240~8000px · 영상 한 변 240~4096px · 둘 다 긴 변이 짧은 변의 8배 이하 · 영상 · 오디오 각각 합계 45초까지 · 오디오만으로는 못 만든다.
 
 앱이 보내지 않는 때: 열린 프로젝트·과금 프로젝트가 jobs.json 의 `project`·`billing` 과 다름 · 앱에 없는 값 · 레퍼런스를
 하나라도 못 붙임 · 앱이 경고로 멈춤(권한 없음 등 — 그 문구가 그대로 실패 이유). 비율은 앱이 따로 안 보고 BytePlus 가

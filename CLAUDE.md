@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -91,6 +91,10 @@
 - 생성 프롬프트의 `@{이름}` = 프로젝트에 연결된 컬렉션의 엘리먼트(앱이 이미지를 레퍼런스로 붙임). 못 찾으면 앱이 안 보낸다.
 - 작업함 API 는 시댄스 저장소 `server.ts`·`src/lib/agent-inbox.ts` 와 `HANDOFF.md` §6·§7(24~32)에 있다. 경로·필드·상태값이
   바뀌면 이 스크립트도 같이. Windows PowerShell 5.1 은 거절 응답 본문을 `ErrorDetails.Message` 에 담는다(노드 없는 절차).
+- **HappyWan(알리바바, 앱 26.12.801~ — 설명서의 `provider: "alibaba"`)** 도 이 작업함으로 같은 mode · 같은 `[Image N]` 표기로 나간다. 시댄스 전용 점검
+  (소수 초 · `{ }` 표기 · 【】 틀 · 블록 · 끝 상태)은 모델 ID 에 `seedance` 가 들어갈 때만, 해피완 점검(에셋 ID · 편집 원본 · 연장 방향 · 대사 밀도)은 `happywan` 일 때만 —
+  섞지 않는다. 소리 + 마지막 프레임은 해피완만 같이 된다(카드에 '무음'으로 바꾸지 않음). 시댄스 한도를 넘으면 그 과금 코드에 해피완이 있을 때 안내를 붙인다.
+  쓰는 법은 `seedance-prompting.md` 13절 + 공식 `official:happywan-pe-en`(sync 가 `https://www.happywan.cn` well-known 에서 매일). 시험 `node tools/happywan-test.mjs`(가짜 시댄스 앱).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 

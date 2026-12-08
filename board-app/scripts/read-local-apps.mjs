@@ -405,9 +405,11 @@ function asarVersion(file) {
 
 // 계열 SOTA — 그 계열에서 가장 좋은 모델을 추천한다(사용자 11/5 "계열 최신이 아니라 계열 SOTA"). 모델이 늘어도 문서를 안 고치게 이름으로 고른다:
 // 등급이 먼저, 같은 등급이면 높은 버전. 날짜로 고르면 안 된다 — Seedream 은 9월에 나온 Flash 가 6월에 나온 Pro 보다 새것이다.
-const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+// 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안")
+const LATER = new Set(["HappyWan"]);
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
-const tierOf = (id) => (/(^|-)(lite|mini)(-|$)/.test(id) ? 0 : /(^|-)(flare|flash|fast|turbo)(-|$)/.test(id) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(id) ? 3 : 2);
+const tierOf = (id) => (/(^|-)(lite|mini)(-|$)/.test(id) ? 0 : /(^|-)(flare|flash|fast|turbo|prime)(-|$)/.test(id) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(id) ? 3 : 2);
 const versionOf = (id) => { const m = id.match(/(?<!\d)(\d{1,2})(?:[.-](\d{1,2})(?!\d))?(?!\d)/); return m ? Number(m[1]) + Number(m[2] || 0) / 100 : 0; };
 // 단, 등급 표시가 없거나 Pro 급인 모델끼리는 버전이 먼저 — 새 세대가 옛 세대 Pro 를 이긴다(사용자 11/10 "시드림 5.5 가 시드림의 새 SOTA",
 // 이름에 Pro 가 안 붙어 나와도). 빠른 것 · 가벼운 것은 그대로 등급이 먼저.
@@ -416,7 +418,7 @@ const bestOf = (ids) => [...ids].sort((a, b) => { const x = rankOf(a), y = rankO
 function sotaLines(ids, pinned = []) {
   const fams = new Map();
   for (const id of ids) fams.set(familyOf(id), [...(fams.get(familyOf(id)) || []), id]);
-  return [...fams].map(([name, list]) => {
+  return [...fams].sort(([a], [b]) => LATER.has(a) - LATER.has(b)).map(([name, list]) => {
     const top = list.find((x) => pinned.includes(x)) || bestOf(list);
     const fast = tierOf(top) > 1 ? list.filter((x) => tierOf(x) === 1) : [], light = list.filter((x) => tierOf(x) === 0 && x !== top);
     return `${name}: \`${top}\`${fast.length ? ` · 빠른 것 \`${bestOf(fast)}\`` : ""}${light.length ? ` · 가장 가벼운 것 \`${bestOf(light)}\`` : ""}`;

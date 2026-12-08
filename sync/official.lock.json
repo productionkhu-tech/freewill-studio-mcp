@@ -592,6 +592,41 @@
         "references/sound-writing-guide.md",
         "references/troubleshooting.md"
       ]
+    },
+    "happywan-pe-en": {
+      "kind": "skill",
+      "vendor": "HappyWan(알리바바)",
+      "source": "https://www.happywan.cn",
+      "mode": "auto",
+      "models": [
+        "happywan",
+        "happywan-prime"
+      ],
+      "families": [
+        "happywan"
+      ],
+      "version": null,
+      "hash": "9ccea54ff133f3824e40b6c625c2b64e409f389feac86a8ee0e454b44b3c0646",
+      "digest": "sha256:9ccea54ff133f3824e40b6c625c2b64e409f389feac86a8ee0e454b44b3c0646",
+      "appliedAt": "2026-12-08",
+      "files": [
+        "SKILL.md"
+      ]
+    },
+    "happywan-clay-render-en": {
+      "kind": "skill",
+      "vendor": "HappyWan(알리바바)",
+      "source": "https://www.happywan.cn",
+      "mode": "auto",
+      "models": [],
+      "families": [],
+      "version": "0.7.1",
+      "hash": "bf5315d1ec12cce6fbb70408ff6161e0ef0e4e1485bc48dcbba0d7f54b53162c",
+      "digest": "sha256:bf5315d1ec12cce6fbb70408ff6161e0ef0e4e1485bc48dcbba0d7f54b53162c",
+      "appliedAt": "2026-12-08",
+      "files": [
+        "SKILL.md"
+      ]
     }
   },
   "held": {},
@@ -735,5 +770,5 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingMissing": "dreamina-seedance-2-5-260628,dreamina-seedance-2-5-flash-261115,dreamina-seedance-2-0-260128,dreamina-seedance-2-0-fast-260128,dreamina-seedance-2-0-mini-260615"
+  "pricingMissing": "happywan,happywan-prime,dreamina-seedance-2-5-260628,dreamina-seedance-2-5-flash-261115,dreamina-seedance-2-0-260128,dreamina-seedance-2-0-fast-260128,dreamina-seedance-2-0-mini-260615"
 }

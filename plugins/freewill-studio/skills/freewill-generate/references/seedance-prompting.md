@@ -3,7 +3,7 @@
 시댄스(2.0 · 2.5) 영상 프롬프트의 **사내 기본 형식** — 사용자가 따로 말하지 않았을 때 쓴다. 공식 템플릿만 따라 쓴 프롬프트는 카메라·렌즈·빛이 비어 화면이
 덤덤했고, 레퍼런스 그림을 카메라 구도로 착각했다(사용자 지적 10/14 — "멀티모달 이해가 딸린다, 외주 프롬프트와 품질 차이가 너무 크다").
 그래서 시댄스는 이 형식으로 **자세하고 정성스럽게** 쓴다. 5초 한 컷도 블록을 채우면 보통 2,500~6,000자다 — 짧게 줄이지 않는다.
-Omni(구글)는 해당 없다 — 그 공식 가이드대로.
+Omni(구글)는 해당 없다 — 그 공식 가이드대로. **해피완(HappyWan · 알리바바)은 13절**이 먼저다 — 틀은 공식 4단, 영어 본문 · 감독의 연출 · 레퍼런스 따지기는 이 문서 그대로.
 
 ## 0. 무엇이 먼저인가
 
@@ -201,7 +201,8 @@ POSITIVE LOCKS
     컷마다 실제 동작 시간을 더하고 반응은 짧게 둬서 장면 길이를 잡는다. 늘려 잡으면 남는 초를 모델이 슬로 · 멈춤으로 채운다.
   - 확인 카드에 길이의 근거를 한 줄로 쓴다(예: "17초 = 입장 6 + 토스 1 + 스파이크 2 + 반응 3 + 세리머니 5"). 콘티 · 대본에 초가 있으면 그 초를 따른다.
   - 장면 길이를 가늠할 근거(콘티 초 · 대사 · 음악 구간)가 없으면 묻는다.
-  - 나누는 건 장소가 바뀔 때, 장면이 30초를 넘을 때, 사용자가 컷별로 따로 고치겠다고 할 때만.
+  - 나누는 건 장소가 바뀔 때, 장면이 30초를 넘을 때, 사용자가 컷별로 따로 고치겠다고 할 때만. 31~45초를 꼭 한 호흡으로 뽑아야 하면
+    HappyWan 계열이 된다(13절 — 그 과금 코드에 있을 때, 사용자에게 물어서).
 
 - 한 컷은 보통 2초 이상 — 박자에 맞춘 뮤직비디오식 편집만 예외(그때는 박자를 적는다).
 - 타임코드는 **정수 초**, 0초부터 길이까지 빈틈·겹침 없이: `0–2s … 2–4s … 4–5s`. 컷 경계가 곧 HARD CUT 이다.
@@ -399,3 +400,81 @@ Character acting as MINJA. Late 50s, a retired school principal, narrow-shoulder
    금지문을 긍정형으로 바꿨는지(정해진 문구 셋 말고), 둥근 괄호가 AUDIO 의 음악 줄에만 있는지도 본다.
 3. 보내기 스크립트 dry-run 이 짚는 "확인할 것"을 하나씩 보고 고치거나, 맞는 경우면 그대로 둔다.
 4. 확인 카드는 할지 말지만 묻는다 — 영어 프롬프트는 사용자가 보자고 할 때만 보여 준다.
+
+## 13. 해피완(HappyWan · 알리바바)일 때 — 틀은 공식 4단, 연출은 사내
+
+모델 ID 에 `happywan` 이 들어가면(HappyWan · HappyWan Prime) **이 절이 3절 형식보다 먼저**다. 공식 가이드 `official:happywan-pe-en` 을
+끝까지(part 이어서) 읽고 그 방식대로 쓴다 — 이 절은 그것을 사내 규칙 · 앱과 잇는 법만 적는다(사용자 12/8 "프롬프트 방식도 다르고 로직도 시댄스랑 다르다").
+
+**언제 해피완인가** — 기본은 그대로 시댄스(2.5 초안 → 본편). 사용자가 해피완을 말했을 때 말고는 **시댄스로 안 되는 것**에만 권하고,
+권할 때 이유 한 줄 + 아래 '보내기 · 기다리기'의 다른 점을 알린다. 그 과금 코드의 쓸 수 있는 모델(allowedModels)에 없으면 권하지 않는다.
+
+| 필요 | 시댄스 | 해피완 |
+|---|---|---|
+| 한 호흡(한 번 생성) 길이 | 2.5 · 2.5 Flash 4~30초 · 2.0 4~15초 | 2~45초 |
+| 레퍼런스 이미지(레퍼런스→영상 · 편집) | 2.5 30장 · 2.5 Flash 10장 · 2.0 9장 | 50장 |
+| 레퍼런스 영상 · 오디오 길이(각각 합계) | 2.5 30.2초 · 2.0 15.2초 | 45초 |
+| 소리 + 마지막 프레임 | 같이 못 켬 | 같이 됨 |
+| 공식 가이드가 작업 종류로 다루는 것 | — | 화이트박스 → 완성 · 녹음 그대로 틀고 입 맞추기 · 클립 사이 채우기(10개까지) · 양쪽 연장 · 여러 키프레임 · 격자 |
+| 초안 → 같은 구도 본편 · 4K | 2.5 있음 · 4K 됨 | 없음(1080p 까지 바로 최종) |
+
+**틀 — 공식 4단.** 단순한 한 컷은 주체 · 장소 · 동작을 몇 문장으로 짧게 쓰고, 인물 · 컷 · 레퍼런스 · 싱크가 여럿이면 넷으로 나눈다.
+
+```
+[Overview]
+One sentence: the kind of video, the main event and the mood — and the ending if it is set.
+
+[Reference assets]
+One line per asset — [Image N] / [Video N] / [Audio N] or @{name}: what it supplies, to whom or what, in which shots or time ranges.
+
+[Overall direction]
+Setting (place, time, weather, layout, landmarks), subjects (identity, wardrobe, props, voices that carry across shots),
+visual style, and the rules for the whole video (sound, score, camera approach, what must stay consistent).
+
+[Shot plan]
+Shot 1 (0–6 s). Who is where and facing where; the action with its trigger and visible result; camera (shot size, placement, move); sound.
+Shot 2 (6–14 s). Open with the incoming cut or transition, then what changes and how it picks up from shot 1.
+```
+
+- **사내에서 그대로 가져오는 것** — 영어 본문(대사 · 화면 글자만 원어로 따옴표 안), 감독으로서 카메라 · 렌즈 · 빛 · 색 · 연기를 정해 쓰기
+  (공식도 사용자가 맡긴 곳은 채우라고 한다), 블로킹 수치(화면 x/y %, m), 연기는 감정 이름 대신 행동(1 · 6절 · 11절 연기 프로필), 컷 잇기(180° · 시선 ·
+  쥔 손 — `seedance-quality.md` 7절), 레퍼런스는 넣을 때마다 따지기(why), 확정 에셋 · 엘리먼트 `@{이름}`, `prompt-logic.md` 논리 점검.
+- **시댄스에만 쓰는 것 — 해피완엔 쓰지 않는다** — 3절 블록 이름(SCENE CONTEXT … POSITIVE LOCKS) · DECISIVE RULES · sd25 의 【】 틀,
+  대사 `{ }` · 효과음 `< >` · 음악 `( )` 표기(해피완은 `She looks up and says, "We're open."` 처럼 말하는 사람 옆에 따옴표, 소리는 문장으로),
+  "소수 초 금지"(해피완은 컷 · 접촉 · 싱크 신호에 0.1초 단위를 써도 된다 — 전체 길이는 설정의 정수 초), 5초에 2,500~6,000자 밀도
+  (복잡한 곳만 샷마다 자세히 — 공식 "Keep simple requests concise". 글자 한도 25,000자).
+
+**레퍼런스** — 앱 표기 `[Image N]` · `[Video N]` · `[Audio N]` 그대로 쓴다(앱이 알리바바 표기로 바꿔 보낸다 — 공식의 `@Image1` 은 쓰지 않는다).
+번호는 refs 순서대로 종류별로 센다. 한 줄에 ID · 대상 · 속성 · 범위(샷 · 시간). 같은 인물의 앞 · 옆 · 뒤 시트는 같은 사람으로 묶는다(옆모습은 그 인물의
+왼 · 오른). 오디오는 셋 중 하나로 분명히 — 목소리 참고(새 대사를 그 목소리로) · 같은 말을 다시 생성 · 녹음 그대로 틀기(원본 구간과 결과에서 들어갈 자리).
+오디오만으로는 못 만든다 — 그림이나 영상을 같이 넣는다.
+
+**모드별**
+
+- 글→영상 · 첫 프레임 · 첫·끝 프레임 — 시댄스와 같다(첫·끝은 refs 의 role, 본문에 `[Image N]` 을 쓰지 않는다).
+- 여러 키프레임 · 격자 · 콘티 — 레퍼런스→영상(`multimodal_reference`)으로: `Start on [Image 1], pass through the state in [Image 2], and finish on [Image 3].`
+  · `Use the four panels of [Image 1] as consecutive keyframes.`(순서를 안 정하면 왼→오, 위→아래). 비율은 `adaptive` 가 낫다.
+- 화이트박스(블록아웃) → 완성 — `Render the whitebox in [Video 1] as finished footage. Keep the blocking and camera movement. Use [Image 1] for the character's appearance.`
+  자리표 도형마다 무엇인지 잇고, 화이트박스의 소리는 쓰라고 할 때만. 길이는 `-1`(자동)이 기본. 화이트박스를 새로 만들 때 규칙은
+  `official:happywan-clay-render-en`(인물은 색이 다른 구 머리 + 원통 몸 · 팔다리 · 얼굴 없음 — 우리 팀은 FL 블록아웃 스튜디오로 만든다).
+- 녹음으로 움직이기 · 립싱크 — `Play [Audio 1] from 0–8 s and lip-sync the clerk to it.` 길이는 `-1`(자동)이 기본.
+- 편집(`edit_video`) — 비율 adaptive · 길이 자동(앱이 고정). 첫 문장에서 고칠 원본 `[Video N]` 하나를 지목하고, 자리는 시간 · 샷 번호 · 사건으로
+  (`In seconds 4–8 of [Video 1], replace only the cup the clerk sets on the counter …`), 바꿀 것은 원본 순서대로 하나씩, 지킬 것은 한 번에
+  (`Keep the rest of the source footage.`). 소리 편집은 대사 · 음악 · 효과음을 나눠 말하고, 대사를 바꾸면 새 대사 전체 + 립싱크.
+- 연장(`extend_video` — 영상만, 10개까지) — 끝 뒤 `Continue the action after the end of [Video 1].` · 시작 앞 `Lead into the first frame of [Video 1].` ·
+  양쪽이면 앞뒤 사건을 둘 다(결과 = 원본 + 앞뒤). 클립 사이 채우기 `Add a connecting shot between the end of [Video 1] and the start of [Video 2].`
+  이음매마다 위치 · 방향 · 쥔 것 · 화면 크기 · 소리를 맞춘다.
+
+**시간 · 대사** — 길이 · 비율은 설정으로(본문에 쓰지 않는다), 샷 구간 · 대사 신호는 본문에(`Shot 5 (12–15 s)`). 대사는 말하는 동안 초당 영어 5단어
+(중국어 10자)를 넘지 않게 — 보통 속도로 읽는 시간에 숨 · 멈춤 · 그 전에 끝나야 할 동작을 먼저 잡고 나서 컷을 둔다. 음악을 끝까지 깔면 길이를 그 음악에
+맞춘다. 원본 시각(`the action at 3–5 s in [Video 1]`)과 결과 시각은 따로 적는다.
+
+**보내기 · 기다리기(시댄스와 다른 점)** — 초안이 없다: 1080p 까지 바로 최종이고, 480p 로 본 것을 1080p 로 다시 보내면 **다른 결과**가 나온다
+(같은 구도로 키우는 본편이 없다) — 연출이 정해지면 최종 해상도로 보낸다. 4K 없음. 회사 전체에서 동시에 5개 — 넘치면 실패가 아니라 대기열(queued)이고
+보통 6~15분 걸린다, 같은 것을 다시 보내지 않는다. 생성 중 앱을 24시간 넘게 끄면 결과를 잃는다. BytePlus 에셋 ID 는 못 쓴다(그 파일을 경로로 —
+실사 얼굴 인증 없이 원본 그대로 나간다. 실존 인물 · 유명인을 쓰지 않는 규칙은 같다). 소리와 마지막 프레임을 같이 받을 수 있다. 출력 형식은 mp4(기본) / mov.
+Prime 은 같은 기능에 값이 약 1.4배 — 급할 때만.
+
+**점검** — 보내기 스크립트는 해피완에 시댄스 전용 점검(소수 초 · `{ }` 표기 · 【】 틀 · 블록)을 걸지 않고, 에셋 ID · 편집 원본 지목 · 연장 방향 ·
+대사 밀도를 본다. 시댄스로 보내려던 작업이 길이 · 레퍼런스 수를 넘으면 "HappyWan 계열이면 된다"고 같이 알려 준다(그 과금 코드에 있을 때만) —
+모델을 바꿀지는 사용자에게 묻는다.

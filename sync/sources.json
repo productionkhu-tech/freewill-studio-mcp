@@ -105,6 +105,31 @@
       "skip": "SDK·스크립트·업로드·의존성"
     },
     {
+      "skill": "happywan-pe-en",
+      "vendor": "HappyWan(알리바바)",
+      "source": "https://www.happywan.cn",
+      "mode": "auto",
+      "families": [
+        "happywan"
+      ],
+      "models": [
+        "happywan",
+        "happywan-prime"
+      ],
+      "use": "전체 — 4단 틀(Overview · Reference assets · Overall direction · Shot plan), 레퍼런스마다 대상 · 속성 · 범위(샷 · 시간), 편집(시간 · 샷 번호 · 사건으로 자리 잡기) · 연장(앞 · 뒤 · 양쪽) · 사이 채우기 · 리믹스, 여러 키프레임 · 격자 · 콘티, 화이트박스 → 완성, 오디오로 립싱크, 대사 시간(초당 영어 5단어 이하), 설정표 · 레퍼런스 한도. 사내 연결은 seedance-prompting 13절",
+      "skip": "\"Check for updates before first use\"(npx — 동기화가 대신), 본문 언어 \"사용자 언어로\"(사내는 영어 본문 — 대사 · 화면 글자만 원어), 레퍼런스 표기 @Image1(앱은 [Image 1] — 앱이 알리바바 표기로 바꿔 보냄), 길이 · 비율 · 해상도 · 소리 켜기는 앱 설정으로"
+    },
+    {
+      "skill": "happywan-clay-render-en",
+      "vendor": "HappyWan(알리바바)",
+      "source": "https://www.happywan.cn",
+      "mode": "auto",
+      "families": [],
+      "models": [],
+      "use": "화이트박스(블록아웃) 예비 영상을 만들 때 — 색으로 나눈 단순 도형(인물은 구 머리 + 원통 몸, 팔다리 · 얼굴 없음) · 동선 · 카메라 · 한 번에 보이는 사건. 만든 영상은 해피완 \"화이트박스 → 완성\"의 [Video N] 으로(seedance-prompting 13절)",
+      "skip": "\"Check for updates before first use\"(npx — 동기화가 대신), 3D 제작 환경 고르기(우리는 FL 블록아웃 스튜디오)"
+    },
+    {
       "skill": "imagegen",
       "vendor": "OpenAI",
       "source": "openai/skills",
@@ -549,6 +574,12 @@
       "source": "higgsfield-ai/skills",
       "type": "github",
       "filter": "generate|image|video|prompt"
+    },
+    {
+      "source": "https://www.happywan.cn",
+      "type": "well-known",
+      "filter": "-en\\b",
+      "adopt": true
     }
   ],
   "pricing": [

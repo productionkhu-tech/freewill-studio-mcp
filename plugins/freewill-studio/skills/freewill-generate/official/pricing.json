@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-05T07:44:16Z",
+  "updated": "2026-12-08T10:14:07Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -208,6 +208,8 @@
     }
   },
   "missing": [
+    "happywan",
+    "happywan-prime",
     "dreamina-seedance-2-5-260628",
     "dreamina-seedance-2-5-flash-261115",
     "dreamina-seedance-2-0-260128",

@@ -452,8 +452,19 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       if (/seedance-2-5/.test(model || "") && !SINGLE_INSTANCE.test(bare)) house.push("연장인데 '같은 대상 하나' 문장이 없다 — 공식 가이드(sd25-pe)는 꼭 넣는다: 'The same subject must remain the same continuous object throughout, without duplication or splitting.' (인물 · 물건이 둘로 갈라지는 것 막기)");
     }
   }
+  // HappyWan — 공식 happywan-pe-en 3 · 4절. 시댄스 전용 점검(소수 초 · { } 대사 표기 · 【】 틀)은 걸지 않는다(소수 초는 싱크 신호에 쓴다)
+  if (/happywan/.test(model || "") && EDIT_LIKE(mode, omniTask) && lang !== "ko") {
+    const vids = j.refs.filter((r) => refKind(r) === "Video").length;
+    if (mode === "edit_video") {
+      if (!EDIT_VERB.test(bare)) house.push("편집인데 무엇을 바꾸는지가 없다 — 고칠 원본 [Video N] · 자리(시간 · 샷 번호 · 사건) · 바꿀 것을 편집 동사(edit · replace · change · remove · add)로 쓰고 그대로 둘 것을 적는다(공식 happywan-pe-en 'Edit picture and sound')");
+      if (vids > 1 && !/\[Video \d+\]/.test(bare.split(/(?<=[.!?])\s|\n/)[0] || "")) house.push(`편집 영상이 ${vids}개다 — 첫 문장에서 고칠 원본 하나를 [Video N] 으로 지목한다(결과 비율 · 길이는 그 영상을 따른다). 나머지는 가져올 것만 한 줄씩`);
+    } else if (!HW_EXTEND_DIR.test(bare)) {
+      house.push("연장인데 방향이 없다 — 끝 뒤면 'Continue the action after the end of [Video 1].', 시작 앞이면 'Lead into the first frame of [Video 1].', 양쪽이면 앞뒤 사건을 둘 다, 클립 사이면 'Add a connecting shot between the end of [Video 1] and the start of [Video 2].'(공식 happywan-pe-en — 양쪽 연장은 원본까지 합친 길이가 결과)");
+    }
+  }
   return { hard: [...new Set(out)], house: [...new Set(house)] };
 }
+const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first frame)|lead(?:s|ing)? into|pick(?:s|ing)? up from|continu(?:e|es|ing)\b[^.\n]{0,40}\bafter|both (?:ends|directions|sides)|between the end of|extend(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:forwards?|backwards?))\b/i;
 const EDIT_LIKE = (mode, omniTask) => mode === "edit_video" || mode === "extend_video" || omniTask === "edit" || omniTask === "extend";
 const EDIT_VERB = /\b(?:edit(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|recolou?r(?:s|ed|ing)?|eras(?:e|es|ed|ing)|insert(?:s|ed|ing)?|turn(?:s|ed|ing)?\b[^.\n]{0,40}\binto)\b/i;
 const SCOPE_CLOSE = /\bremain(?:s)?\s+(?:unchanged|as in|the same|untouched|intact)|\bstay(?:s)?\s+(?:unchanged|the same|as in|untouched)|\b(?:everything|all) else\b|\ball other\b[^.\n]{0,120}\b(?:unchanged|remain|as in|untouched)|\bremove all other\b|\bdo not (?:modify|change|alter|touch)\b|\bkeep(?:s|ing)?\b[^.\n]{0,80}\b(?:unchanged|as (?:is|in)|the same|untouched|intact)\b/i;
@@ -463,6 +474,14 @@ const SINGLE_INSTANCE = /\bsame continuous (?:object|subject|instance)|\bwithout
 // 논리 점검(references/prompt-logic.md) 중 글로 짚을 수 있는 것 — 막지 않고 "확인할 것"으로 보여 준다
 // (발에서 얼굴로 틸트업하는 컷, 박자 맞춘 빠른 편집처럼 맞는 경우가 있다).
 function logicNotes(j, { model, duration, ratio }) {
+  // HappyWan — 대사 밀도만(공식 happywan-pe-en: 말하는 초당 영어 5단어 · 중국어 10자 이하). 따옴표 안이 화면 글자일 수도 있어 막지 않는다
+  if (/happywan/.test(model || "")) {
+    const quoted = [...String(j.prompt).matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map((m) => m[1] || m[2]).join(" ");
+    const words = quoted.split(/\s+/).filter((w) => /[A-Za-z]/.test(w)).length;
+    return duration > 0 && words > duration * 5
+      ? [`따옴표 안 영어가 ${words}단어 — ${duration}초에 초당 5단어(공식 상한)를 넘는다. 대사면 줄이거나 길이를 늘린다(숨 · 멈춤 · 동작 시간도 따로 둔다). 화면 글자면 그대로`]
+      : [];
+  }
   if (!/seedance/.test(model || "")) return [];
   const p = String(j.prompt).replace(/"[^"\n]*"/g, "");
   const notes = [];
@@ -1396,7 +1415,9 @@ async function main() {
     if (st.draft === true && (m?.draft?.finals?.length > 1 || finalRes(j))) shown["본편"] = finalRes(j) === "4k" ? "4K" : finalRes(j) || m?.draft?.final || "1080p";
     if (mo?.ratioLocked) shown.ratio = "adaptive(입력 기준)";
     if (mo?.durationLocked) shown.duration = "자동(입력 기준)";
-    if (st.return_last_frame === true && st.generate_audio !== false) shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
+    // 시댄스만 — HappyWan(알리바바)은 소리와 마지막 프레임을 같이 받는다(앱 설명서 26.12.801)
+    if (st.return_last_frame === true && st.generate_audio !== false && m?.provider !== "alibaba") shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
+    if (m?.provider === "alibaba") shown["초안"] = "없음(바로 최종)";
     if (m?.provider === "gemini") {
       delete shown.mode;   // Omni 는 mode 를 쓰지 않는다
       if (["edit", "extend"].includes(st.omniTask)) shown.ratio = "원본 기준";
@@ -1421,9 +1442,23 @@ async function main() {
     if (!modelsTable.length) return out;
     const m = modelOf(j);
     if (!m) { out.push(`앱에 없는 모델 ${st.model} — 있는 모델: ${modelsTable.map((x) => x.id).join(", ")}`); return out; }
-    const omni = m.provider === "gemini";
+    const omni = m.provider === "gemini", hwModel = m.provider === "alibaba";
     const mo = modeInfo(j);
     if (omni && j.refs.some(isAsset)) out.push("Gemini Omni 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
+    if (hwModel && j.refs.some(isAsset)) out.push("HappyWan 은 BytePlus 에셋 ID 레퍼런스를 받지 않는다(앱도 거절) — 그 그림 · 영상 파일을 경로로(실사 얼굴 인증 없이 원본 그대로 나간다)");
+    // 시댄스 한도(길이 · 레퍼런스 수)를 넘는 작업 — 이 과금 코드에 HappyWan 계열이 있고 그쪽 한도 안이면 그걸로 된다고 같이 알린다
+    // (사용자 12/8 "기본은 시댄스 초안 · 30초 넘는 영상처럼 해피완 장점이 부각될 곳에"). 모델을 바꾸는 건 사용자에게 물은 뒤.
+    // 기본은 시댄스 — 같은 계열의 다른 모델(예: 2.0 → 2.5)로 되면 그것을 먼저 말하고, 시댄스로 안 될 때만 HappyWan.
+    // 4K · BytePlus 에셋 ID 가 든 작업은 HappyWan 으로도 안 되므로 권하지 않는다(검토 12/8).
+    const hwAlt = (fits) => {
+      if (hwModel || omni) return "";
+      const can = (x) => (!Array.isArray(allowedModels) || !allowedModels.length || allowedModels.includes(x.id)) && fits(x);
+      const sd = modelsTable.find((x) => x.provider === "byteplus" && x.id !== m.id && can(x));
+      if (sd) return ` — 시댄스 ${sd.name || sd.id}(${sd.id})면 된다(이 과금 코드에 있음 — 바꿀지 사용자에게 묻는다)`;
+      if (j.refs.some(isAsset) || wants4k(j)) return "";
+      const hw = modelsTable.find((x) => x.provider === "alibaba" && can(x));
+      return hw ? ` — HappyWan 계열(${hw.id})이면 된다(이 과금 코드에 있음 · 초안 · 4K 없음 · 기다림이 길다 — 바꿀지 사용자에게 묻는다)` : "";
+    };
     if (omni) { need("omniTask"); allowed("omniTask", (m.tasks || []).map((t) => t.id)); }
     else { need("mode"); allowed("mode", (m.modes || []).map((x) => x.id)); }
     if (m.draft) need("draft", "초안이면 true, 본편이면 false");
@@ -1445,11 +1480,12 @@ async function main() {
     if (!mo?.durationLocked && !(omni && st.omniTask === "edit")) need("duration");
     if (st.duration !== undefined && st.duration !== "") {
       const d = Number(st.duration), r = m.duration || {};
-      if (!(d === -1 && r.auto) && !(Number.isInteger(d) && d >= r.min && d <= r.max)) out.push(`${st.model} 길이는 ${r.min}~${r.max}초${r.auto ? " 또는 -1(자동)" : ""}이다(지금 ${st.duration})`);
+      if (!(d === -1 && r.auto) && !(Number.isInteger(d) && d >= r.min && d <= r.max)) out.push(`${st.model} 길이는 ${r.min}~${r.max}초${r.auto ? " 또는 -1(자동)" : ""}이다(지금 ${st.duration})` +
+        (Number.isInteger(d) && d > r.max ? hwAlt((x) => d >= (x.duration?.min ?? Infinity) && d <= (x.duration?.max ?? 0)) : ""));
     }
     const oc = manual.manual?.outputCount || { min: 1, max: PER_REQUEST };
     if (!blank("output_count") && !(Number.isInteger(Number(st.output_count)) && Number(st.output_count) >= oc.min && Number(st.output_count) <= oc.max)) out.push(`개수는 ${oc.min}~${oc.max} 이다(지금 ${st.output_count})`);
-    if (!omni && st.return_last_frame !== true) need("generate_audio", "소리를 낼지 true / false 로");
+    if (!omni && (st.return_last_frame !== true || hwModel)) need("generate_audio", "소리를 낼지 true / false 로");
     if (!omni && !blank("generate_audio") && st.generate_audio !== undefined && typeof st.generate_audio !== "boolean") out.push("generate_audio 는 true / false 다(따옴표 없이)");
     if (st.draft !== undefined && typeof st.draft !== "boolean") out.push("draft 는 true / false 다(따옴표 없이)");
     if (st.return_last_frame === true && (omni || !mo?.returnLastFrame)) out.push("이 모드에서는 마지막 프레임을 따로 받을 수 없다 — return_last_frame 을 뺄 것");
@@ -1468,7 +1504,8 @@ async function main() {
     // 레퍼런스 수 — 엘리먼트 @{이름} 도 그림을 붙이므로 그림 수는 넘을 때만 본다
     const caps = omni ? (m.tasks || []).find((t) => t.id === st.omniTask)?.refs : mo?.refs;
     if (caps) for (const [kind, key] of [["Image", "image"], ["Video", "video"], ["Audio", "audio"]]) {
-      if (KINDS_OF(j, kind) > (caps[key] ?? 0)) out.push(`이 ${omni ? "작업" : "모드"}는 ${kind} 레퍼런스 ${caps[key] ?? 0}개까지다(지금 ${KINDS_OF(j, kind)}개)`);
+      if (KINDS_OF(j, kind) > (caps[key] ?? 0)) out.push(`이 ${omni ? "작업" : "모드"}는 ${kind} 레퍼런스 ${caps[key] ?? 0}개까지다(지금 ${KINDS_OF(j, kind)}개)` +
+        hwAlt((x) => KINDS_OF(j, kind) <= ((x.modes || []).find((o) => o.id === st.mode)?.refs?.[key] ?? 0)));
     }
     // 꼭 있어야 하는 레퍼런스 — 앱이 그 작업에서 거절해, 뒤쪽 작업이면 앞 작업은 이미 나간 뒤다
     const least = { image_to_video_first: ["Image", 1], image_to_video_first_last: ["Image", 2], edit_video: ["Video", 1], extend_video: ["Video", 1], edit: ["Video", 1], extend: ["Video", 1] }[omni ? st.omniTask : st.mode];
@@ -1511,7 +1548,8 @@ async function main() {
   const elementMode = (j) => ["multimodal_reference", "edit_video"].includes(modeOf(j)) || (modeOf(j) === "extend_video" && (modeInfo(j)?.refs?.image ?? 0) > 0);
   const elementKey = (n) => String(n).toLowerCase().replace(/\s+/g, "");
   const mentions = (j) => [...new Set([...String(j.prompt).matchAll(/@\{([^}\n]+)\}/g)].map((m) => m[1].trim()))];
-  const seedanceJob = (j) => /seedance/.test(j.model ?? defaults.model ?? "");
+  // 엘리먼트(@{이름})는 앱 기능이라 모드로 갈린다 — 시댄스와 같은 모드를 쓰는 HappyWan 도 같이 본다(Omni 만 따로)
+  const seedanceJob = (j) => /seedance|happywan/.test(j.model ?? defaults.model ?? "");
   let library = null;
   if (jobs.some((j) => seedanceJob(j) && (elementMode(j) || mentions(j).length))) {
     try {

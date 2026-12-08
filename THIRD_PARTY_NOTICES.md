@@ -9,6 +9,7 @@ from the sources below by `sync/sync.mjs`. How they are used is defined in our o
 | Folder | Source | License |
 |---|---|---|
 | `sd25-pe`, `sd2-pe` | BytePlus ModelArk — https://arkdocs-en.tos-ap-southeast-1.volces.com/skills/ (published by BytePlus for agent installation; its prompt guide recommends installing it) | No license stated by the publisher. Included unmodified with attribution for our team's use; will be removed on the publisher's request. |
+| `happywan-pe-en`, `happywan-clay-render-en` | HappyWan (Alibaba) — https://www.happywan.cn/.well-known/agent-skills/index.json (published by HappyWan for agent installation; the English editions of its prompt and clay-render skills) | No license stated by the publisher. Included unmodified with attribution for our team's use; will be removed on the publisher's request. |
 | `gemini-omni-flash-api` | Google — https://github.com/google-gemini/gemini-skills | Apache License 2.0 |
 | `imagegen` | OpenAI — https://github.com/openai/skills | Apache License 2.0 |
 | `higgsfield-generate` | Higgsfield — https://github.com/higgsfield-ai/skills | MIT License |

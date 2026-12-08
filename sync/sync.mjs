@@ -237,6 +237,8 @@ function inferFamilies(s) {
   if (/gpt.?image|imagegen/i.test(t)) out.add("gpt-image");
   if (/\bsora\b/i.test(t)) out.add("sora");
   if (/\bkling\b/i.test(t)) out.add("kling");
+  // 해피완(알리바바) — 프롬프트 스킬만 모델에 붙인다. 화이트박스 같은 작업 스킬은 계열 없이(표 아래 목록으로)
+  if (/happy.?wan/i.test(t) && /-pe\b|\bprompts?\b/i.test(t)) out.add("happywan");
   return [...out];
 }
 function vendorOf(source) {
@@ -244,6 +246,7 @@ function vendorOf(source) {
   if (/google/i.test(source)) return "Google";
   if (/openai/i.test(source)) return "OpenAI";
   if (/higgsfield/i.test(source)) return "Higgsfield";
+  if (/happywan/i.test(source)) return "HappyWan(알리바바)";
   return source;
 }
 
@@ -622,7 +625,7 @@ function writeVersions() {
   const body = [
     "# 앱 모델 → 공식 프롬프트 가이드",
     "",
-    "자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI 스킬 목록과 문서)과 비교해 새로 쓴다.",
+    "자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI·HappyWan 스킬 목록과 문서)과 비교해 새로 쓴다.",
     "손으로 고치지 말 것(바꿀 것은 `sync/sources.json`). 공식 원본에 새 가이드가 올라오면 다음 동기화 때 이 표에 저절로 붙는다.",
     "",
     "앱 모델 ID 에 왼쪽 글자(정규식)가 들어가면 그 줄의 가이드를 `freewill_guide(\"<topic>\")` 로 받아 **끝까지(part 이어서)** 읽고",
@@ -633,9 +636,9 @@ function writeVersions() {
     ...rows,
     "",
     ...(unknown.length ? [
-      "모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 모델이면 쓴다:",
+      "모델 하나에 매이지 않은 공식 가이드(작업 종류용) · 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 작업 · 모델이면 쓴다:",
       "",
-      ...unknown.map((x) => `- \`official:${x.name}\` (${x.vendor}) — ${ver(x.name)}`),
+      ...unknown.map((x) => `- \`official:${x.name}\` (${x.vendor})${x.use && x.use !== "전체" ? ` — ${cell(x.use)}` : ""} — ${ver(x.name)}`),
       "",
     ] : []),
     ...(community.length ? [

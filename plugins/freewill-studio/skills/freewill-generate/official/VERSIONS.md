@@ -1,6 +1,6 @@
 # 앱 모델 → 공식 프롬프트 가이드
 
-자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI 스킬 목록과 문서)과 비교해 새로 쓴다.
+자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI·HappyWan 스킬 목록과 문서)과 비교해 새로 쓴다.
 손으로 고치지 말 것(바꿀 것은 `sync/sources.json`). 공식 원본에 새 가이드가 올라오면 다음 동기화 때 이 표에 저절로 붙는다.
 
 앱 모델 ID 에 왼쪽 글자(정규식)가 들어가면 그 줄의 가이드를 `freewill_guide("<topic>")` 로 받아 **끝까지(part 이어서)** 읽고
@@ -11,14 +11,16 @@
 | `seedance-2-5` | `official:sd25-pe/<앱 mode>` — `text_to_video` · `image_to_video_first` · `image_to_video_first_last` · `multimodal_reference` · `edit_video` · `extend_video` (그 모드에 필요한 절만) · 전체 `official:sd25-pe` | BytePlus 공식 스킬 | 모드별 topic(공통 원칙 + 그 모드 템플릿만). 모드가 정해지지 않았으면 전체 | "Self-update before triggering" | 0.1.1 · 2026-10-02 |
 | `seedance-2-0` | `official:sd2-pe` | BytePlus 공식 스킬 | 전체 | — | #301a03be · 2026-10-02 |
 | `gemini-omni` | `official:gemini-omni-flash-api` | Google 공식 스킬 | "Prompting Gemini Omni Flash" 이하 | SDK·스크립트·업로드·의존성 | #a63f49aa · 2026-12-07 |
+| `happywan` | `official:happywan-pe-en` | HappyWan(알리바바) 공식 스킬 | 전체 — 4단 틀(Overview · Reference assets · Overall direction · Shot plan), 레퍼런스마다 대상 · 속성 · 범위(샷 · 시간), 편집(시간 · 샷 번호 · 사건으로 자리 잡기) · 연장(앞 · 뒤 · 양쪽) · 사이 채우기 · 리믹스, 여러 키프레임 · 격자 · 콘티, 화이트박스 → 완성, 오디오로 립싱크, 대사 시간(초당 영어 5단어 이하), 설정표 · 레퍼런스 한도. 사내 연결은 seedance-prompting 13절 | "Check for updates before first use"(npx — 동기화가 대신), 본문 언어 "사용자 언어로"(사내는 영어 본문 — 대사 · 화면 글자만 원어), 레퍼런스 표기 @Image1(앱은 [Image 1] — 앱이 알리바바 표기로 바꿔 보냄), 길이 · 비율 · 해상도 · 소리 켜기는 앱 설정으로 | #9ccea54f · 2026-12-08 |
 | `gpt-image` | `official:gpt-image` | OpenAI 공식 문서(원문에서 바로) | 맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만 | 코드 예시(SDK) | #40075132 · 2026-12-01 |
 | `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도) | — | #1f7706d5 · 2026-12-05 |
 | `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #632c5e4f · 2026-12-05 |
 | `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 전체 — 만들기·편집 템플릿과 예시 프롬프트, Best practices, Limitations | — | #0303b6d3 · 2026-12-03 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #c0cca84a · 2026-12-03 |
 
-모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 모델이면 쓴다:
+모델 하나에 매이지 않은 공식 가이드(작업 종류용) · 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 작업 · 모델이면 쓴다:
 
+- `official:happywan-clay-render-en` (HappyWan(알리바바)) — 화이트박스(블록아웃) 예비 영상을 만들 때 — 색으로 나눈 단순 도형(인물은 구 머리 + 원통 몸, 팔다리 · 얼굴 없음) · 동선 · 카메라 · 한 번에 보이는 사건. 만든 영상은 해피완 "화이트박스 → 완성"의 [Video N] 으로(seedance-prompting 13절) — 0.7.1 · 2026-12-08
 - `official:ark-docs-reader` (BytePlus) — #e0b68cef · 2026-12-05
 - `official:seed-audio-1-5-pe` (BytePlus) — 0.0.1 · 2026-11-18
 
