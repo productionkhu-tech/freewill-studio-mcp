@@ -399,4 +399,11 @@ strategies into your workflow.
 
 * `gemini-nano-banana-2.1` and `gemini-3.1-flash-image` Grounding with Google Search do not support using real-world images of people from web search at this time.
 
+* Image generation models do not support `max_output_tokens`, so omit it from
+  image generation requests. This parameter does not cap image tokens or billed
+  output, and setting it can cause incomplete or failed requests. On supported
+  models, adjust [`thinking_level`](/docs/image-generation#thinking-levels) and
+  [`image_size`](/docs/image-generation#aspect-ratios-and-image-size) to control
+  latency and output tokens.
+
 * All generated images include a [SynthID watermark](https://deepmind.google/technologies/synthid/).

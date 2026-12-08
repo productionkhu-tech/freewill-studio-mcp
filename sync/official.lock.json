@@ -122,9 +122,9 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "0303b6d3c3e43fcd5fde85d5b19937797e8c6960377c49adaf451a6f37039483",
+      "hash": "044163589afb47cecee3a560b8f393569315ea37ed6ab5fd3a6d07e0f6e47624",
       "digest": null,
-      "appliedAt": "2026-12-03",
+      "appliedAt": "2026-12-08",
       "files": [
         "GUIDE.md"
       ],
@@ -159,10 +159,10 @@
         "seedream"
       ],
       "version": null,
-      "hash": "1f7706d59771939f3f8461ccc1b28937ddd60b0b22fd693fa54dad4d37b0469e",
+      "hash": "d07fd93d02fefdcc3905797f22fd7268c3e82dbaf393b65d8517631aa168cd67",
       "digest": null,
-      "appliedAt": "2026-12-05",
-      "chars": 12850,
+      "appliedAt": "2026-12-08",
+      "chars": 12560,
       "files": []
     },
     "gpt-image": {
@@ -569,10 +569,10 @@
         "seedream-5-5"
       ],
       "version": null,
-      "hash": "632c5e4f9052830d0999c9dea908eba95a1024616bcb097a558f1889847c6e4a",
+      "hash": "f48bcb08a178979660085510389eead2fc15da7fe24b486c6f49840e9b678d09",
       "digest": null,
-      "appliedAt": "2026-12-05",
-      "chars": 11592,
+      "appliedAt": "2026-12-08",
+      "chars": 11455,
       "files": []
     },
     "seed-audio-1-5-pe": {
@@ -699,6 +699,12 @@
       "higgsfield-video-explainer",
       "higgsfield-websites",
       "higgsfield-youtube-thumbnail"
+    ],
+    "https://www.happywan.cn": [
+      "happywan-clay-render",
+      "happywan-clay-render-en",
+      "happywan-pe",
+      "happywan-pe-en"
     ]
   },
   "failing": {},

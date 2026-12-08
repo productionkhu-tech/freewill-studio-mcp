@@ -8,6 +8,9 @@
 - **happywan-clay-render-en** (HappyWan(알리바바)) 처음 반영 0.7.1 · 파일 1개, +149 −0줄
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 - **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 15개, 못 찾음 7)
+- **seedream** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #1f7706d5 → #d07fd93d · 12560자
+- **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #632c5e4f → #f48bcb08 · 11455자
+- **nano-banana** (Google) #0303b6d3 → #04416358 · 파일 1개, +7 −0줄
 
 ## 2026-12-07
 
