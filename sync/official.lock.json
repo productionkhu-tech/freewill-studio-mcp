@@ -707,13 +707,18 @@
       "happywan-pe-en"
     ]
   },
-  "failing": {},
+  "failing": {
+    "sd25-pe": "**sd25-pe** 받기 실패 — └  \u001b[31mInstallation failed\u001b[39m / \u001b[1G\u001b[J■  Canceled / \u001b[?25h",
+    "sd2-pe": "**sd2-pe** 받기 실패 — │    - sd25-pe / │ / │    - seed-audio-1-5-pe",
+    "higgsfield-seedance-2-5": "**higgsfield-seedance-2-5** fetch failed"
+  },
   "apps": {
     "nanobanana": {
       "models": [
         "gemini-2.5-flash-image",
         "gemini-3-pro-image",
         "gemini-3.1-flash-image",
+        "gemini-nano-banana-3",
         "gemini-nano-banana-2.1",
         "gemini-3.1-flash-lite-image",
         "seedream-5-5-261028",
@@ -741,7 +746,8 @@
         "refLimit",
         "resolutions",
         "showBackground",
-        "showQuality"
+        "showQuality",
+        "startResolution"
       ]
     },
     "seedance": {

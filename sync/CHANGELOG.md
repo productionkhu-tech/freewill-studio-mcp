@@ -13,6 +13,7 @@
 - **nano-banana** (Google) #0303b6d3 → #04416358 · 파일 1개, +7 −0줄
 - **nano-banana** (Google) #04416358 → #2825cc17 · 파일 1개, +55 −20줄
 - **veo** (Google) #c0cca84a → #c759b2aa · 파일 1개, +1 −1줄
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 
 ## 2026-12-07
 

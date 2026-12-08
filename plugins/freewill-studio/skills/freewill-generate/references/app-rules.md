@@ -30,6 +30,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 | `gemini-2.5-flash-image` | 1K (1K) | — | 최대 3장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3-pro-image` ★ | 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3.1-flash-image` | 512px / 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-nano-banana-3` | 1K / 2K / 4K / 8K (4K) | — | 최대 14장 | 배경(투명) | Nano Banana 3 — thinking high, up to 8K (8K can take minutes). 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-nano-banana-2.1` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | Nano Banana 2.1 — thinking high. 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite: ultra-fast & low-cost. 1K only (2K/4K unsupported). |
 | `seedream-5-5-261028` ★ | 1K / 1.5K / 2K / 4K (4K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K/4K (4K = 3840x2160 at 16:9), png. Can return a transparent background. |
@@ -45,7 +46,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 비율:
 
 - `gemini-2.5-flash-image` · `gemini-3-pro-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
-- `gemini-3.1-flash-image` · `gemini-nano-banana-2.1` · `gemini-3.1-flash-lite-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1
+- `gemini-3.1-flash-image` · `gemini-nano-banana-3` · `gemini-nano-banana-2.1` · `gemini-3.1-flash-lite-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1
 - `seedream-5-5-261028` · `seedream-5-0-pro-260628` · `seedream-5-0-flash-260915` · `seedream-4-5-251128`: auto, 1:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, custom
 - `gpt-image-2` · `gpt-image-2.5-flare` · `gpt-image-2.5-sunburst` · `gpt-image-2.6-flare` · `gpt-image-2.6-sunburst`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9, 9:21, 3:1, 1:3, custom
 <!-- /AUTO:nanobanana-models -->
