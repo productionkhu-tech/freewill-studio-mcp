@@ -597,6 +597,20 @@
       "name": "OpenAI API 값표",
       "vendor": "OpenAI",
       "url": "https://developers.openai.com/api/docs/pricing.md"
+    },
+    {
+      "name": "알리바바 모델 스튜디오 happywan 값표",
+      "vendor": "Alibaba",
+      "model": "happywan",
+      "region": "Singapore",
+      "url": "https://www.alibabacloud.com/help/en/model-studio/happywan"
+    },
+    {
+      "name": "알리바바 모델 스튜디오 happywan-prime 값표",
+      "vendor": "Alibaba",
+      "model": "happywan-prime",
+      "region": "Singapore",
+      "url": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime"
     }
   ]
 }

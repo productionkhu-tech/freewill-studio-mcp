@@ -1,6 +1,7 @@
 // 공식 값(달러) 문서를 읽어 official/pricing.json 을 만든다 — 에이전트가 생성 전에 비용을 어림할 때 쓴다(모양은 catalog-schema.md).
-// 출처는 세 곳의 마크다운 문서(sources.json 의 "pricing"): BytePlus 모델 값표 · Google AI Studio 값표 · OpenAI 값표.
-// 파서는 글만 읽는 순수 함수(네트워크 없음) — 문서 모양이 바뀌어 못 읽으면 빈 결과를 돌려주고, 부르는 쪽이 알림으로 돌린다.
+// 출처는 sources.json 의 "pricing": BytePlus 모델 값표 · Google AI Studio 값표 · OpenAI 값표(마크다운) · 알리바바 모델 스튜디오 모델 페이지(HTML).
+// 파서는 글만 읽는 순수 함수(네트워크 없음). 문서 모양이 바뀌어도 따라가게(12/8): 이름은 대응표 없이 modelKey 로 잇고, BytePlus 영상은 예시 값표 · 토큰 값표
+// 두 길로 읽어 검산하고, 오늘 못 읽은 모델은 지난 값을 두고(stale) 알림(pricingAlerts — 문서의 비슷한 이름까지)으로 돌린다. 시험 tools/price-follow-test.mjs.
 //
 //   node sync/pricing.mjs --print              공식 문서를 받아 결과 JSON 과 못 찾은 모델을 출력
 //   node sync/pricing.mjs --write              official/pricing.json 을 씀(내용이 바뀐 때만 — 같으면 updated 도 그대로)
@@ -18,61 +19,117 @@ const APP_URLS = {
   seedance: "https://raw.githubusercontent.com/productionkhu-tech/freewill-seedance/main/src/store.ts",
 };
 
-// ---------------------------------------------------------------- 문서 이름 → 앱 모델 ID 대응표
-// BytePlus 영상 값표는 표시 이름("Dreamina Seedance 2.5")으로 적혀 있어 앱 모델 ID 로 직접 이어 준다. 새 모델은 여기에 한 줄 더한다.
-const BYTEPLUS_VIDEO_NAMES = {
-  "dreamina seedance 2.5": "dreamina-seedance-2-5-260628",
-  "dreamina seedance 2.5 flash": "dreamina-seedance-2-5-flash-261115",
-  "dreamina seedance 2.0": "dreamina-seedance-2-0-260128",
-  "dreamina seedance 2.0 fast": "dreamina-seedance-2-0-fast-260128",
-  "dreamina seedance 2.0 mini": "dreamina-seedance-2-0-mini-260615",
-};
-// BytePlus 이미지 값표의 모델 ID → 앱 모델 ID (시드림은 문서에 `dola-` 가 붙고 앱에는 없다)
-const BYTEPLUS_IMAGE_IDS = {
-  "dola-seedream-5-5-261028": "seedream-5-5-261028",
-  "dola-seedream-5-0-pro-260628": "seedream-5-0-pro-260628",
-  "dola-seedream-5-0-flash-260915": "seedream-5-0-flash-260915",
-  "seedream-4-5-251128": "seedream-4-5-251128",
-};
-// Google 은 문서 절의 id 가 앱 모델 ID 와 같고, OpenAI 는 모델 이름이 같다 — 따로 대응표가 없다.
+// 문서 이름 → 앱 모델 ID 는 대응표 없이 modelKey 로 잇는다(아래) — 새 모델이 생겨도, 문서 표기가 바뀌어도 손댈 게 없게(12/8).
 
 const num = (s) => Number(String(s).replace(/,/g, ""));
 const cells = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
-const unescape = (s) => String(s).replace(/\\([-_>*()])/g, "$1");
+const unescape = (s) => String(s ?? "").replace(/\\(.)/g, "$1");   // 마크다운 탈출(\- \. \>) 풀기
 const resKey = (s) => String(s).trim().toLowerCase();   // 앱 표기: 480p · 1080p · 4k
+const clean = (s) => unescape(s).replace(/<br\s*\/?>/gi, " ").replace(/`/g, "").replace(/\s+/g, " ").trim();
+const resList = (s) => [...clean(s).toLowerCase().matchAll(/\b(\d{3,4}p|[248]k)\b/g)].map((m) => m[1]);   // "480p and 720p" → 480p · 720p
+const round4 = (x) => Math.round(x * 1e4) / 1e4;
+
+// ---------------------------------------------------------------- 모델 이름 맞추기
+// 문서 표기가 바뀌어도 같은 열쇠가 되게(12/8 — 12/5 BytePlus 가 「Dreamina Seedance 2.5」를 「Dreamina\-Seedance\-2.5」로 바꿔 시댄스 값이 다 빠졌다):
+// 대소문자 · 마크다운 탈출 · 날짜 꼬리(-260628) · 문서에만 붙는 앞머리(dola-) · 구분 기호(공백 · - · . · _)를 지운다.
+//   「Dreamina Seedance 2.5」 · 「Dreamina\-Seedance\-2.5」 · 「dreamina-seedance-2-5-260628」 → "dreamina seedance 2 5"
+export const modelKey = (s) => clean(s).toLowerCase().replace(/[-_ ]\d{6}$/, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^dola /, "");
+
+// 마크다운 표 묶음 — 표마다 그 표가 든 절(## 제목)과 바로 앞의 '입력 영상 있음/없음' 글을 같이 둔다
+function mdTables(md) {
+  const out = [];
+  let h2 = "", note = "", cur = null;
+  for (const raw of String(md).split(/\r?\n/)) {
+    const t = raw.trim();
+    if (t.startsWith("|")) {
+      if (!cur) out.push((cur = { h2, note, rows: [] }));
+      if (!/^\|[\s|:-]+$/.test(t)) cur.rows.push(cells(t));   // 구분 줄(|---|) 빼고
+      continue;
+    }
+    if (t) cur = null;
+    const videoNote = /input\s+(with|without)\s+video|(with|without)\s+(video\s+input|input\s+video)/i.test(t) && clean(t).length < 60;
+    if (/^#{1,6}\s/.test(t)) {
+      if (/^##\s/.test(t)) h2 = clean(t.replace(/^#+\s*/, ""));
+      note = videoNote ? clean(t.replace(/^#+\s*/, "")) : "";
+    } else if (videoNote) note = clean(t.replace(/^[*>\s]+|\*+$/g, ""));
+  }
+  return out;
+}
+
+// 토큰 값표 → 초당 값. 문서 공식 「(입력 영상 + 출력 영상 길이) × 폭 × 높이 × 프레임 / 1024」 토큰 × 100만 토큰당 값 —
+// 16:9 · 24fps 로 어림한다(480p 는 모델마다 854×480 · 864×496 이라 몇 % 다르다). 예시 값표를 못 읽은 날의 둘째 길 + 검산용.
+const TOKENS_PER_SECOND = { "480p": (854 * 480 * 24) / 1024, "720p": (1280 * 720 * 24) / 1024, "1080p": (1920 * 1080 * 24) / 1024, "4k": (3840 * 2160 * 24) / 1024 };
+const CHECK_TOLERANCE = 0.15;   // 예시 값 ↔ 토큰 계산이 이만큼 넘게 다르면 알림(열 · 단위가 바뀐 것을 잡으려는 것 — 반올림 차이는 안 넘는다)
 
 // ---------------------------------------------------------------- BytePlus
+// 표 머리 글 · 모델 이름 표기에 기대지 않는다: 해상도 열(480p · 720p … 「480p and 720p」 묶음도)을 찾고, 칸 모양으로 표를 가른다.
+//  - 예시 값표(Billing examples): 「$0.514 per video · $0.103 per second」 — 한 편 값 ÷ 길이 줄(Output video duration)이 있으면 그것, 없으면 초당 값.
+//  - 토큰 값표(Pricing): 「$10.70」 = 100만 토큰당(문서 머리 'USD per million tokens') — 위 공식으로 초당 값을 계산(어림).
+//  - 입력 영상이 있는 표(Input with video)는 건너뛴다(값이 다르다).
+// 둘 다 있으면 예시 값을 쓰고 토큰 계산과 검산한다. 예시 표를 못 읽으면 토큰 계산 값(approx)을 쓰고 알린다(_warn — buildPricing 이 앱 모델 것만 모아 알림으로).
 export function parseBytePlus(md) {
   const models = {};
-  const lines = md.split(/\r?\n/);
-
-  // 영상 — "Input without video" 표만(16:9 · 5초 · 입력 영상 없음). 머리 줄(|Resolution |480p |…)로 열을 맞춘다.
-  let cols = null, withoutVideo = false;
-  for (const line of lines) {
-    if (/^\*\*Input without video\*\*/i.test(line.trim())) { withoutVideo = true; cols = null; continue; }
-    if (/^\*\*Input with video\*\*/i.test(line.trim()) || /^#{1,6}\s/.test(line)) { withoutVideo = false; cols = null; continue; }
-    if (!withoutVideo || !line.startsWith("|")) continue;
-    const c = cells(line);
-    if (/^resolution$/i.test(c[0])) { cols = c.slice(1).map(resKey); continue; }
-    const id = BYTEPLUS_VIDEO_NAMES[c[0]?.toLowerCase()];
-    if (!id || !cols) continue;
-    const byResolution = {};
-    c.slice(1).forEach((cell, i) => {
-      const m = /\$([\d.]+)\s+per second/.exec(cell);   // "Not supported" 는 건너뜀 = 그 해상도 없음
-      if (m && cols[i]) byResolution[cols[i]] = Number(m[1]);
-    });
-    if (Object.keys(byResolution).length) {
-      models[id] = { vendor: "BytePlus", kind: "video", unit: "per_second", currency: "USD", byResolution, basis: "16:9 · 5초 · 입력 영상 없음 기준", source: "byteplus" };
+  const tables = mdTables(md);
+  const ex = {}, tok = {}, idOf = {};
+  for (const t of tables) {
+    if (t.h2 && !/video/i.test(t.h2)) continue;
+    if (t.note && !/without/i.test(t.note)) continue;   // 입력 영상이 있는 표
+    const head = t.rows.slice(0, 3).find((r) => r.slice(1).some((c) => resList(c).length));
+    if (!head) continue;
+    // 맨 윗줄의 묶음 머리(「Online inference ||| Offline inference」) 아래 열은 그 묶음 — 오프라인(배치) 열은 값이 달라 뺀다
+    const group = [];
+    t.rows[0].forEach((c, i) => { group[i] = clean(c) || (i ? group[i - 1] : "") || ""; });
+    const cols = head.map((c, i) => (i && !/offline|batch/i.test(group[i]) ? resList(c) : []));
+    const durRow = t.rows.find((r) => /output/i.test(clean(r[0])) && /duration/i.test(clean(r[0])));
+    for (const r of t.rows) {
+      const name = clean(r[0]);
+      if (r === head || !/[a-z]/i.test(name) || !r.slice(1).some((c) => /\$/.test(c))) continue;
+      const key = modelKey(name);
+      if (/-\d{6}$/.test(name)) idOf[key] = name;   // 문서의 모델 ID(날짜 꼬리까지)가 있으면 그것을 이름으로
+      idOf[key] ??= name;
+      const isExample = r.slice(1).some((c) => /per\s+(second|video)/i.test(c));
+      r.slice(1).forEach((cell, j) => {
+        const i = j + 1, c = clean(cell);
+        for (const res of cols[i] || []) {
+          if (isExample) {
+            const perVid = /\$([\d.]+)\s*per\s+video/i.exec(c), perSec = /\$([\d.]+)\s*per\s+second/i.exec(c), dur = Number(clean(durRow?.[i]));
+            const v = perVid && dur > 0 ? round4(Number(perVid[1]) / dur) : perSec ? Number(perSec[1]) : undefined;
+            if (v >= 0) (ex[key] ??= {})[res] = v;   // "Not supported" 는 건너뜀 = 그 해상도 없음
+          } else if (/without/i.test(t.note) && TOKENS_PER_SECOND[res]) {
+            const m = /^\$([\d.]+)$/.exec(c);
+            if (m) (tok[key] ??= {})[res] = round4((Number(m[1]) * TOKENS_PER_SECOND[res]) / 1e6);
+          }
+        }
+      });
+    }
+  }
+  for (const key of new Set([...Object.keys(ex), ...Object.keys(tok)])) {
+    const id = idOf[key], e = ex[key], k = tok[key];
+    const base = { vendor: "BytePlus", kind: "video", unit: "per_second", currency: "USD", source: "byteplus" };
+    if (e && Object.keys(e).length) {
+      const off = Object.keys(e).filter((res) => k?.[res] > 0 && Math.abs(k[res] - e[res]) / e[res] > CHECK_TOLERANCE)
+        .map((res) => `${res} 예시 값 $${e[res]}/초 ↔ 토큰 값 계산 $${k[res]}/초`);
+      // 예시 값표에 없는 해상도(토큰 값표에만 있는 것)는 토큰 계산 어림으로 채운다 — 값 기준에 적어 둔다
+      const fill = Object.keys(k || {}).filter((res) => e[res] === undefined);
+      models[id] = { ...base, byResolution: { ...e, ...Object.fromEntries(fill.map((res) => [res, k[res]])) },
+        basis: `16:9 · 5초 · 입력 영상 없음 기준${fill.length ? ` · ${fill.join(" · ")} 는 100만 토큰당 값으로 계산한 어림` : ""}`,
+        ...(off.length ? { _warn: [`BytePlus ${id} — ${off.join(" · ")} — ${CHECK_TOLERANCE * 100}% 넘게 다름(표의 열 · 단위가 바뀌었는지)`] } : {}) };
+    } else if (k && Object.keys(k).length) {
+      models[id] = { ...base, byResolution: k, approx: true, basis: "100만 토큰당 값 × 문서 공식(16:9 · 24fps)으로 계산한 어림 — 예시 값표를 못 읽음",
+        _warn: [`BytePlus ${id} — 예시 값표(Billing examples)에서 못 읽어 토큰 값표로 계산한 어림 값을 씀`] };
     }
   }
 
-  // 이미지 — |모델 ID |입력 이미지 |출력 이미지| 표. 출력은 장당 값(단일 값 또는 출력 총 픽셀 구간별).
-  for (const line of lines) {
-    if (!line.startsWith("|")) continue;
-    const c = cells(line);
-    const id = BYTEPLUS_IMAGE_IDS[unescape(c[0] || "").replace(/`/g, "")];
-    if (!id || c.length < 3) continue;
-    models[id] = { vendor: "BytePlus", kind: "image", unit: "per_image", currency: "USD", ...imageOutput(c[2]), ...imageInput(c[1]), basis: "출력 이미지 장당 · 단일 이미지 생성 기준", source: "byteplus" };
+  // 이미지 — |모델 ID |입력 이미지 |출력 이미지| 표(이미지 절). 출력은 장당 값(단일 값 또는 출력 총 픽셀 구간별). 앱 ID 와는 modelKey 로 잇는다(dola- · 날짜는 지움).
+  for (const t of tables) {
+    for (const c of t.rows) {
+      const id = clean(c[0]);
+      if (!/^[a-z][\w.-]*-\d{6}$/i.test(id) || c.length < 3 || !/\$/.test(c[2] || "")) continue;
+      if (t.h2 ? !/image/i.test(t.h2) : !/seedream|image/i.test(id)) continue;
+      const out = imageOutput(c[2]);
+      if (!Object.keys(out).length) continue;
+      models[id] = { vendor: "BytePlus", kind: "image", unit: "per_image", currency: "USD", ...out, ...imageInput(c[1]), basis: "출력 이미지 장당 · 단일 이미지 생성 기준", source: "byteplus" };
+    }
   }
   return models;
 }
@@ -164,27 +221,109 @@ export function parseOpenAI(md) {
 }
 
 // ---------------------------------------------------------------- 합치기
-const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI };
+// ---------------------------------------------------------------- 알리바바 모델 스튜디오(HappyWan, 12/8)
+// 모델마다 문서 한 장(https://www.alibabacloud.com/help/en/model-studio/<모델 ID>) — 지역별 표 "Video Input/Generation (Output Resolution 480P) | 값 | Per second".
+// 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 같은 해상도 줄의 값으로 초당 과금된다. 지역은 sources.json 의 region(우리 앱 키가 쓰는 곳 — 기본 Singapore 국제).
+export const ALIBABA_REGIONS = ["China (Beijing)", "Singapore", "Japan (Tokyo)", "Germany (Frankfurt)", "United States (Virginia)", "Hong Kong (China)"];
+export function parseAlibaba(html, id, region = "Singapore") {
+  const flat = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, "|").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").replace(/(\s*\|\s*)+/g, "|");
+  const at = flat.indexOf(`|${region}|`);
+  if (at < 0) return {};
+  const after = flat.slice(at + region.length + 2);
+  const next = Math.min(...ALIBABA_REGIONS.filter((r) => r !== region).map((r) => after.indexOf(`|${r}|`)).filter((i) => i >= 0), after.length);
+  const part = after.slice(0, next);
+  const gen = {}, input = {};
+  for (const m of part.matchAll(/Video (Input|Generation) \(Output Resolution (\d+P)\)\|([\d.]+)\|Per second/gi)) (m[1].toLowerCase() === "input" ? input : gen)[resKey(m[2])] = num(m[3]);
+  if (!Object.keys(gen).length) return {};
+  return { [id]: { vendor: "Alibaba", kind: "video", unit: "per_second", currency: "USD", byResolution: gen, ...(Object.keys(input).length ? { inputVideoByResolution: input } : {}),
+    basis: `${region} 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금`, source: `alibaba-${id}` } };
+}
 
-// docs = { byteplus, google, openai } 마크다운 글(못 받았으면 null). appModelIds = 앱이 쓰는 모델 ID 목록.
-// prev = 지금 pricing.json(있으면) — 못 받은/못 읽은 출처의 모델은 어제 값을 그대로 둔다.
-// 돌려주는 것: { sources, models, missing, failed: [출처 이름] } (updated 는 쓰는 쪽에서)
-export function buildPricing(docs, appModelIds, urls = {}, prev = null) {
+const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI };
+// 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
+const parserFor = (name, sources = []) => PARSERS[name] || (() => {
+  const s = sources.find((x) => x.vendor === "Alibaba" && `alibaba-${x.model}` === name);
+  return s ? (doc) => parseAlibaba(doc, s.model, s.region) : null;
+})();
+
+// docs = { byteplus, google, openai, alibaba-… } 문서 글(못 받았으면 null). appModelIds = 앱이 쓰는 모델 ID 목록.
+// 문서 이름과 앱 ID 는 그대로 같거나 modelKey 가 같으면 잇는다(대응표 없음).
+// prev = 지금 pricing.json(있으면) — 오늘 못 읽은 모델은 지우지 않고 어제 값을 둔다(stale: 처음 못 읽은 날). 12/5 엔 문서 한 장에서 이미지는 읽히고
+// 영상만 못 읽어 '출처 실패'로 안 잡혔고, 그래서 시댄스 값이 통째로 빠졌다 — 이제 모델마다 본다.
+// 돌려주는 것: { sources, models, missing, stale, failed: [출처 이름], warnings: [검산 · 어림], hints: { 모델 ID: [문서의 비슷한 이름] } } (updated 는 쓰는 쪽에서)
+export function buildPricing(docs, appModelIds, urls = {}, prev = null, sources = [], { today = new Date().toISOString().slice(0, 10) } = {}) {
   const found = {}, failed = [];
-  for (const [name, parse] of Object.entries(PARSERS)) {
+  for (const name of [...new Set([...Object.keys(PARSERS), ...Object.keys(docs)])]) {
+    const parse = parserFor(name, sources);
+    if (!parse) continue;
     let got = {};
     try { got = docs[name] ? parse(docs[name]) : {}; } catch { got = {}; }
     if (!Object.keys(got).length) { failed.push(name); continue; }
     Object.assign(found, got);
   }
-  const models = {}, missing = [];
-  for (const id of appModelIds) {
-    const old = prev?.models?.[id];
-    if (found[id]) models[id] = found[id];
-    else if (old && failed.includes(old.source)) models[id] = old;   // 출처를 못 읽은 날은 어제 값 유지
-    else missing.push(id);
+  // 이름 열쇠가 같은 문서 항목이 여럿(같은 모델의 날짜 다른 판)이면 앱 ID 와 날짜가 같은 것, 없으면 날짜가 늦은 것
+  const byKey = new Map(), dateOf = (k) => Number((/(\d{6})$/.exec(clean(k)) || [])[1] || 0);
+  for (const [k, v] of Object.entries(found)) {
+    const mk = modelKey(k);
+    if (!byKey.has(mk)) byKey.set(mk, []);
+    byKey.get(mk).push({ v, date: dateOf(k) });
   }
-  return { sources: urls, models, missing, failed };
+  const pick = (id) => {
+    const list = byKey.get(modelKey(id)) || [];
+    return (list.find((x) => x.date && x.date === dateOf(id)) || [...list].sort((a, b) => b.date - a.date)[0])?.v;
+  };
+  const models = {}, missing = [], stale = [], longStale = [], warnings = [], hints = {};
+  for (const id of appModelIds) {
+    const hit = found[id] || pick(id), old = prev?.models?.[id];
+    if (hit) {
+      const { _warn, ...m } = hit;
+      models[id] = m;
+      if (_warn) warnings.push(..._warn);
+    } else if (old && docs[old.source] == null && failed.includes(old.source)) {
+      models[id] = old;   // 문서를 못 받은 날(네트워크) — 어제 값을 표시 없이 그대로(받기 실패 알림은 따로). 하루 끊김에 '지난 값' 알림이 오가지 않게
+    } else {
+      // 지난 값 유지 — 보내기 · 앱 읽기 스크립트가 늘 찍는 '값 기준' 줄(basis)에 붙여 카드에 '지난 값'으로 보이게(스크립트는 손대지 않음)
+      if (old) {
+        models[id] = old.stale ? old : { ...old, stale: today, basis: `${old.basis ? `${old.basis} · ` : ""}지난 값(${today}부터 공식 문서에서 못 읽음)` };
+        stale.push(id);
+        if ((Date.parse(today) - Date.parse(models[id].stale)) / 864e5 >= LONG_STALE_DAYS) longStale.push(id);
+      } else missing.push(id);
+      hints[id] = nearNames(id, Object.keys(found));
+    }
+  }
+  return { sources: urls, models, missing, stale, longStale, failed, warnings, hints };
+}
+const LONG_STALE_DAYS = 14;   // 지난 값이 이만큼 오래되면 한 번 더 세게 알린다(문서에서 영영 빠진 모델일 수 있음)
+
+// 못 찾은 앱 모델과 낱말이 많이 겹치는 문서 이름(알림에 — 표기가 바뀐 건지, 아직 값이 안 올라온 새 모델인지 사람이 바로 보게)
+function nearNames(id, names) {
+  const a = new Set(modelKey(id).split(" "));
+  return names.map((n) => {
+    const b = new Set(modelKey(n).split(" "));
+    return [n, [...a].filter((x) => b.has(x)).length / new Set([...a, ...b]).size];
+  }).filter(([, s]) => s >= 0.4).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([n]) => n);
+}
+
+// 동기화 알림(이슈) 글 — 값을 못 찾음 · 지난 값을 씀 · 검산이 안 맞음. 무엇을 보면 되는지까지 적는다(12/5 알림은 '대응표에 한 줄'이라 틀린 길로 보냈다).
+export function pricingAlerts(result) {
+  const out = [];
+  const near = (id) => (result.hints?.[id]?.length ? ` — 문서에 비슷한 이름: ${result.hints[id].join(", ")}` : " — 문서에 비슷한 이름도 없음");
+  if (result.stale?.length) {
+    out.push(`- ⚠️ **값(달러)** 오늘 공식 값 문서에서 못 읽어 **지난 값**을 그대로 쓰는 앱 모델 ${result.stale.length}개(확인 카드의 '값 기준' 줄에 '지난 값'으로 나옴):\n` +
+      result.stale.map((id) => `  - \`${id}\` (${result.models[id]?.stale || "?"}부터)${near(id)}`).join("\n") +
+      `\n  → 비슷한 이름이 있으면 문서 표기 · 표 모양이 바뀐 것: \`sync/pricing.mjs\` 를 고치고 \`node tools/price-follow-test.mjs\` · \`node sync/pricing-test.mjs\`. 없으면 값표에서 빠진 모델인지 문서 확인`);
+  }
+  if (result.longStale?.length) {
+    out.push(`- 🔴 **값(달러)** 지난 값이 ${LONG_STALE_DAYS}일 넘게 그대로인 앱 모델 ${result.longStale.length}개: ${result.longStale.map((id) => `\`${id}\``).join(", ")}\n` +
+      "  → 문서에서 영영 빠졌거나(앱에서도 내릴 모델인지) 표 읽기가 계속 깨진 것 — 이대로 두면 카드의 예상 값이 틀릴 수 있다");
+  }
+  if (result.missing?.length) {
+    out.push(`- ⚠️ **값(달러)** 공식 값 문서에서 못 찾은 앱 모델 ${result.missing.length}개(확인 카드에 '값 정보 없음'):\n` +
+      result.missing.map((id) => `  - \`${id}\`${near(id)}`).join("\n") +
+      `\n  → 비슷한 이름이 있으면 표기가 바뀐 것(\`sync/pricing.mjs\` 의 modelKey · 표 읽기). 없으면 값이 아직 안 올라온 새 모델 — 값 문서를 \`sync/sources.json\` 의 pricing 에 더하거나 기다림`);
+  }
+  if (result.warnings?.length) out.push(`- ⚠️ **값(달러) 검산**:\n${result.warnings.map((w) => `  - ${w}`).join("\n")}\n  → \`sync/pricing.mjs\` 의 BytePlus 표 읽기 확인`);
+  return out;
 }
 
 // 앱 코드(글) → 앱 모델 ID 목록
@@ -204,7 +343,8 @@ export async function fetchDocs(sources, offlineDir) {
   const docs = {}, urls = {}, errors = {};
   const files = { byteplus: "bp.md", google: "g.md", openai: "oa.md" };
   for (const s of sources) {
-    const key = s.vendor.toLowerCase();
+    const key = s.vendor === "Alibaba" ? `alibaba-${s.model}` : s.vendor.toLowerCase();
+    files[key] ??= `${key}.html`;
     urls[key] = s.url;
     try {
       docs[key] = offlineDir ? fs.readFileSync(path.join(offlineDir, files[key]), "utf8") : await get(s.url);
@@ -219,8 +359,8 @@ export function readPricingFile(p = PRICING_PATH) {
 
 // 내용이 바뀐 때만 쓴다(updated 는 바뀐 때만 새로). 돌려주는 값: 바뀌었는지.
 export function writePricing(result, { prev = readPricingFile(), now = new Date(), file = PRICING_PATH, dry = false } = {}) {
-  const body = { sources: result.sources, models: result.models, missing: result.missing };
-  const same = prev && JSON.stringify({ sources: prev.sources, models: prev.models, missing: prev.missing }) === JSON.stringify(body);
+  const body = { sources: result.sources, models: result.models, missing: result.missing, ...(result.stale?.length ? { stale: result.stale } : {}) };
+  const same = prev && JSON.stringify({ sources: prev.sources, models: prev.models, missing: prev.missing, ...(prev.stale?.length ? { stale: prev.stale } : {}) }) === JSON.stringify(body);
   if (same) return false;
   if (!dry) {
     fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -245,7 +385,7 @@ async function cli() {
   const sources = JSON.parse(fs.readFileSync(path.join(SYNC_DIR, "sources.json"), "utf8").replace(/^﻿/, "")).pricing || [];
   const { docs, urls, errors } = await fetchDocs(sources, offlineDir);
   const ids = appModelIds(await appCode(offlineDir));
-  const result = buildPricing(docs, ids, urls, readPricingFile());
+  const result = buildPricing(docs, ids, urls, readPricingFile(), sources);
   if (args.includes("--write")) {
     const changed = writePricing(result);
     console.log(changed ? `pricing.json 씀 — 모델 ${Object.keys(result.models).length}개` : "pricing.json 같음 — 안 씀");
@@ -254,6 +394,7 @@ async function cli() {
   }
   if (Object.keys(errors).length) console.log("받기 실패:", errors);
   console.log(`못 찾은 모델 ${result.missing.length}개${result.missing.length ? ": " + result.missing.join(", ") : ""}${result.failed.length ? ` · 못 읽은 출처: ${result.failed.join(", ")}` : ""}`);
+  for (const line of pricingAlerts(result)) console.log(line);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) cli().catch((e) => { console.error(e); process.exit(1); });

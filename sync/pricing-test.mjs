@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseBytePlus, parseGoogle, parseOpenAI, buildPricing, fetchDocs } from "./pricing.mjs";
+import { parseGoogle, parseOpenAI, buildPricing, fetchDocs } from "./pricing.mjs";
 
 const SYNC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const sources = JSON.parse(fs.readFileSync(path.join(SYNC_DIR, "sources.json"), "utf8").replace(/^\ufeff/, "")).pricing;
@@ -17,16 +17,17 @@ const APP_IDS = [
   "seedream-5-5-261028", "seedream-5-0-pro-260628", "seedream-5-0-flash-260915", "seedream-4-5-251128",
   "gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst",
   "dreamina-seedance-2-5-260628", "dreamina-seedance-2-5-flash-261115", "dreamina-seedance-2-0-260128",
-  "dreamina-seedance-2-0-fast-260128", "dreamina-seedance-2-0-mini-260615", "gemini-omni-1.2-flash",
+  "dreamina-seedance-2-0-fast-260128", "dreamina-seedance-2-0-mini-260615", "gemini-omni-1.2-flash", "happywan", "happywan-prime",
 ];
 
 const { docs, urls, errors } = await fetchDocs(sources, dir);
 assert.deepEqual(errors, {}, "문서를 못 받음");
-const bp = parseBytePlus(docs.byteplus), g = parseGoogle(docs.google), oa = parseOpenAI(docs.openai);
-const r = buildPricing(docs, APP_IDS, urls);
+const g = parseGoogle(docs.google), oa = parseOpenAI(docs.openai);
+const r = buildPricing(docs, APP_IDS, urls, null, sources);
 
 // 모양(항상)
 assert.deepEqual(r.failed, [], "못 읽은 출처");
+assert.deepEqual([...r.missing, ...r.stale], [], "값을 못 찾은 앱 모델(지난 값 포함)");
 for (const [id, m] of Object.entries(r.models)) {
   assert.ok(APP_IDS.includes(id), `앱 모델 ID 가 아님: ${id}`);
   assert.ok(["per_second", "per_image", "per_mtok"].includes(m.unit), `${id} unit`);
@@ -36,12 +37,14 @@ for (const [id, m] of Object.entries(r.models)) {
 assert.ok(Object.keys(r.models).length + r.missing.length === APP_IDS.length);
 
 if (dir) {
-  // 알려진 값(12/3 문서)
-  assert.equal(bp["dreamina-seedance-2-5-260628"].byResolution["480p"], 0.103);
-  assert.equal(bp["dreamina-seedance-2-5-260628"].byResolution["1080p"], 0.569);
-  assert.equal(bp["dreamina-seedance-2-5-260628"].byResolution["4k"], 0.914);
-  assert.equal(bp["dreamina-seedance-2-0-mini-260615"].byResolution["480p"], 0.04);
-  assert.equal(bp["dreamina-seedance-2-0-mini-260615"].byResolution["1080p"], undefined, "Not supported 는 없어야 함");
+  // 알려진 값(12/3 · 12/8 문서 — 영상은 '한 편 값 ÷ 5초'라 문서의 반올림된 초당 값보다 정밀: 0.514/5 = 0.1028)
+  const v = (id) => r.models[id].byResolution;
+  assert.equal(v("dreamina-seedance-2-5-260628")["480p"], 0.1028);
+  assert.equal(v("dreamina-seedance-2-5-260628")["1080p"], 0.5686);
+  assert.equal(v("dreamina-seedance-2-5-260628")["4k"], 0.9136);
+  assert.equal(v("dreamina-seedance-2-0-mini-260615")["480p"], 0.036);
+  assert.equal(v("dreamina-seedance-2-0-mini-260615")["1080p"], undefined, "Not supported 는 없어야 함");
+  assert.deepEqual(r.warnings, [], "예시 값 ↔ 토큰 값 검산");
   assert.equal(g["gemini-3.1-flash-image"].byResolution["1K"], 0.067);
   assert.equal(g["gemini-3.1-flash-image"].byResolution["2K"], 0.101);
   assert.equal(g["gemini-3-pro-image"].byResolution["1K"], 0.134, "입력 이미지 값(0.0011)이 섞이면 안 됨");
@@ -50,9 +53,9 @@ if (dir) {
   assert.equal(oa["gpt-image-2.6-sunburst"].outputPerMTok, 30);
   assert.equal(oa["gpt-image-2.6-sunburst"].inputPerMTok, 8);
   assert.equal(oa["gpt-image-2.6-sunburst"].approx, true);
-  assert.equal(bp["seedream-5-5-261028"].refImageUsd, 0.008);
-  assert.deepEqual(bp["seedream-5-5-261028"].pixelTiers.map((t) => t.usd), [0.02, 0.035, 0.079]);
-  assert.equal(bp["seedream-5-0-pro-260628"].pixelTiers.at(-1).maxPixels, null);
+  assert.equal(r.models["seedream-5-5-261028"].refImageUsd, 0.008);   // 문서 ID 는 dola-seedream-… — modelKey 로 이어짐
+  assert.deepEqual(r.models["seedream-5-5-261028"].pixelTiers.map((t) => t.usd), [0.02, 0.035, 0.079]);
+  assert.equal(r.models["seedream-5-0-pro-260628"].pixelTiers.at(-1).maxPixels, null);
   assert.deepEqual(r.missing, [], "값을 못 찾은 앱 모델");
 }
 console.log(`통과 — 모델 ${Object.keys(r.models).length}개${dir ? " (알려진 값 확인 포함)" : " (모양만)"}`);

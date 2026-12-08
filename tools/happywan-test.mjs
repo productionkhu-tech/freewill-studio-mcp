@@ -88,12 +88,12 @@ const SD = `http://127.0.0.1:${server.address().port}`;
 const HOME = path.join(TMP, "home"); fs.mkdirSync(HOME, { recursive: true });
 const FAKE_TEMP = path.join(TMP, "temp"); fs.mkdirSync(FAKE_TEMP, { recursive: true });
 let n = 0;
-const dry = (jobs, defaults = {}) => new Promise((done) => {
+const dry = (jobs, defaults = {}, env = {}) => new Promise((done) => {
   const f = path.join(TMP, `jobs_${++n}.json`);
   fs.writeFileSync(f, JSON.stringify({ manual: VERSION, project: "시험", billing: "시험 코드", defaults, jobs }, null, 2));
   const p = spawn(process.execPath, [path.join(REPO, "plugins", "freewill-studio", "scripts", "send-to-seedance.mjs"), f, "--dry-run"], {
     env: { ...process.env, FREEWILL_SD_URL: SD, USERPROFILE: HOME, HOME, APPDATA: path.join(HOME, "AppData"), TEMP: FAKE_TEMP, TMP: FAKE_TEMP, TMPDIR: FAKE_TEMP,
-      FREEWILL_FROM_BOARD: "", FREEWILL_STATUS_FILE: "", FREEWILL_CATALOG_FILE: "" },   // 도구 서버 표시 없이 — 표(사용 기록) 받기로 커넥터에 닿지 않게(R16)
+      FREEWILL_FROM_BOARD: "", FREEWILL_STATUS_FILE: "", FREEWILL_CATALOG_FILE: "", ...env },   // 도구 서버 표시 없이 — 표(사용 기록) 받기로 커넥터에 닿지 않게(R16)
   });
   let o = ""; p.stdout.on("data", (c) => (o += c)); p.stderr.on("data", (c) => (o += c));
   const t = setTimeout(() => p.kill(), 90000); p.on("close", () => { clearTimeout(t); done(o); });
@@ -147,6 +147,20 @@ ok(/연장인데 방향이 없다 — 끝 뒤면 'Continue/.test(tNoDir) && !/�
 // 해피완 + BytePlus 에셋 ID — 보내기 전에 멈춤
 t = await dry([hwJob({ mode: "multimodal_reference", refs: [{ asset: "asset-20260410114236-8cdfz", type: "image", why: "her face only" }], prompt: "[Reference assets]\n[Image 1] supplies the florist's face throughout.\n\n[Shot plan]\nShe sets the sign outside." })]);
 ok(/HappyWan 은 BytePlus 에셋 ID 레퍼런스를 받지 않는다/.test(t), "점검: 해피완에 BytePlus 에셋 ID → 보내기 전 멈춤", t);
+
+// 공식 달러 값 — 알리바바 모델 스튜디오 문서(지역 표)에서 읽고, 확인 카드에 예상 값이 나온다
+const { parseAlibaba } = await import(new URL(`file:///${path.join(REPO, "sync", "pricing.mjs").replace(/\\/g, "/")}`).href);
+const row = (k, r, v) => `<tr><td>Video ${k} (Output Resolution ${r})</td><td>${v}</td><td>Per second</td></tr>`;
+const page = `<h3>Singapore</h3><p>Deployment scope: International</p><table>${row("Input", "720P", "0.084")}${row("Generation", "720P", "0.14")}</table>` +
+  `<h3>Japan (Tokyo)</h3><table>${row("Generation", "720P", "0.127199")}</table>`;
+const parsed = parseAlibaba(page, "happywan-prime", "Singapore")["happywan-prime"];
+const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
+const catalog = path.join(TMP, "catalog.json");
+fs.writeFileSync(catalog, JSON.stringify({ rules: models.rules, recommend: models.models, pricing: pricing.models }));
+t = await dry([hwJob()], {}, { FREEWILL_CATALOG_FILE: catalog });
+ok(parsed?.byResolution?.["720p"] === 0.14 && parsed?.inputVideoByResolution?.["720p"] === 0.084 && pricing.models.happywan?.source === "alibaba-happywan" &&
+  pricing.models.happywan?.byResolution?.["1080p"] > 0 && pricing.models["happywan-prime"]?.byResolution?.["1080p"] > pricing.models.happywan.byResolution["1080p"] &&
+  /예상 값\(공식 달러\): 약 \$\d+\.\d\d \(720p 40초 × 1편\)/.test(t), "값: 해피완 공식 달러 값(모델 스튜디오) · 확인 카드에 예상 값", t);
 
 // 해피완 대사 밀도 — 4초에 영어 30단어면 '확인할 것'
 t = await dry([hwJob({ duration: 4, prompt: "[Shot plan]\nShot 1. In a medium close-up she looks up and says, \"We are open for the day, come in out of the rain and take a look at the roses and the tulips we brought in fresh from the market this morning.\"" })]);

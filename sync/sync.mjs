@@ -32,7 +32,7 @@ import { pickSections } from "../connector/sections.js";
 import { extractDoc } from "../connector/docs.js";
 import { renderAppRules } from "./app-tables.js";
 import { startGuideLength } from "./start-len.mjs";
-import { appModelIds, buildPricing, fetchDocs, readPricingFile, writePricing } from "./pricing.mjs";
+import { appModelIds, buildPricing, fetchDocs, pricingAlerts, readPricingFile, writePricing } from "./pricing.mjs";
 
 const SYNC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SYNC_DIR, "..");
@@ -391,7 +391,7 @@ function writeAppRules() {
 }
 
 // 공식 값(달러) 문서 → official/pricing.json (sync/pricing.mjs). 앱 모델 ID 는 watchApps 가 받은 앱 코드에서 읽는다.
-// 못 찾은 앱 모델 · 못 읽은 출처는 알림(이슈)으로 — 목록이 달라진 날만 알려 매일 같은 알림이 쌓이지 않게 한다(lock.pricingMissing).
+// 못 찾은 앱 모델 · 지난 값을 쓰는 모델 · 검산 · 못 읽은 출처는 알림(이슈)으로 — 내용이 달라진 날만 알려 매일 같은 알림이 쌓이지 않게 한다(lock.pricingAlert).
 async function syncPricing() {
   if (!appSource.nanobanana || !appSource.seedance) { log("  값     앱 코드를 못 받아 건너뜀"); return; }
   try {
@@ -401,21 +401,23 @@ async function syncPricing() {
       else clearFailure(`값:${k}`);
     }
     const prev = readPricingFile();
-    const result = buildPricing(docs, appModelIds(appSource), urls, prev);
+    const result = buildPricing(docs, appModelIds(appSource), urls, prev, sources.pricing || []);
     for (const k of Object.keys(docs)) {
       if (!errors[k] && result.failed.includes(k)) noteFailure(`값읽기:${k}`, `**값 문서(${k})** 를 받았지만 표를 못 읽음 — 문서 모양이 바뀌었는지 확인(\`sync/pricing.mjs\` 파서)`);
       else clearFailure(`값읽기:${k}`);
     }
-    const key = result.missing.join(",");
-    if (key !== (lock.pricingMissing || "")) {
-      if (result.missing.length) attention.push(`- ⚠️ **값(달러)** 공식 문서에서 못 찾은 앱 모델 ${result.missing.length}개: ${result.missing.join(", ")}\n  → 새 모델이면 \`sync/pricing.mjs\` 의 이름 대응표에 한 줄 추가`);
-      lock.pricingMissing = key;
+    // 못 찾음 · 지난 값 · 검산 · 오래된 지난 값(14일) — 내용이 달라진 날만 알린다(같은 이슈가 매일 쌓이지 않게). 고칠 곳 · 문서의 비슷한 이름까지(pricingAlerts)
+    const key = JSON.stringify([result.missing, result.stale, result.warnings, result.longStale]);
+    if (key !== (lock.pricingAlert || JSON.stringify([[], [], [], []]))) {
+      attention.push(...pricingAlerts(result));
+      lock.pricingAlert = key;
     }
+    delete lock.pricingMissing;   // 12/8 전 이름
     const n = Object.keys(result.models).length;
     if (writePricing(result, { prev, dry: DRY })) {
-      changelog.push(`- **값** — \`official/pricing.json\` 을 공식 값 문서에서 다시 씀 (모델 ${n}개${result.missing.length ? `, 못 찾음 ${result.missing.length}` : ""})`);
-      log(`  값     ${DRY ? "바뀜 — dry-run 이라 안 씀" : "다시 씀"} (모델 ${n}개 · 못 찾음 ${result.missing.length}개)`);
-    } else log(`  값     같음 (모델 ${n}개 · 못 찾음 ${result.missing.length}개)`);
+      changelog.push(`- **값** — \`official/pricing.json\` 을 공식 값 문서에서 다시 씀 (모델 ${n}개${result.missing.length ? `, 못 찾음 ${result.missing.length}` : ""}${result.stale.length ? `, 지난 값 ${result.stale.length}` : ""})`);
+      log(`  값     ${DRY ? "바뀜 — dry-run 이라 안 씀" : "다시 씀"} (모델 ${n}개 · 못 찾음 ${result.missing.length}개 · 지난 값 ${result.stale.length}개)`);
+    } else log(`  값     같음 (모델 ${n}개 · 못 찾음 ${result.missing.length}개 · 지난 값 ${result.stale.length}개)`);
   } catch (e) {
     noteFailure("값", `**값(달러) 동기화**가 실패: ${e.message}`);
   }

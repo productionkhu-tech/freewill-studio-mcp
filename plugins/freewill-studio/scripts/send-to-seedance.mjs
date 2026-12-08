@@ -1734,8 +1734,10 @@ async function main() {
     const rate = rateOf(p.byResolution, res);
     if (!(rate >= 0)) return { text: `값 정보 없음 (${res || "해상도 없음"} 값이 표에 없다)` };
     const n = videosOf(j), dur = Number(st.duration);
+    // 넣은 영상 값 — HappyWan(알리바바)은 넣은 영상도 해상도 표의 초당 값으로(inputVideoByResolution), 시댄스는 최소 소비량 규칙
+    const inRate = rateOf(p.inputVideoByResolution, res);
     const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
-      ...(KINDS_OF(j, "Video") ? ["레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : [])].map((t) => ` · ${t}`).join("");
+      ...(KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : [])].map((t) => ` · ${t}`).join("");
     if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
       return { text: `초당 ${usd(rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
     }

@@ -1,9 +1,11 @@
 {
-  "updated": "2026-12-08T10:14:07Z",
+  "updated": "2026-12-08T13:04:54Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
-    "openai": "https://developers.openai.com/api/docs/pricing.md"
+    "openai": "https://developers.openai.com/api/docs/pricing.md",
+    "alibaba-happywan": "https://www.alibabacloud.com/help/en/model-studio/happywan",
+    "alibaba-happywan-prime": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime"
   },
   "models": {
     "gemini-2.5-flash-image": {
@@ -191,6 +193,106 @@
       "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
       "source": "openai"
     },
+    "happywan": {
+      "vendor": "Alibaba",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.05,
+        "720p": 0.1,
+        "1080p": 0.2
+      },
+      "inputVideoByResolution": {
+        "480p": 0.05,
+        "720p": 0.1,
+        "1080p": 0.2
+      },
+      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
+      "source": "alibaba-happywan"
+    },
+    "happywan-prime": {
+      "vendor": "Alibaba",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.068,
+        "720p": 0.14,
+        "1080p": 0.28
+      },
+      "inputVideoByResolution": {
+        "480p": 0.0408,
+        "720p": 0.084,
+        "1080p": 0.168
+      },
+      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
+      "source": "alibaba-happywan-prime"
+    },
+    "dreamina-seedance-2-5-260628": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "480p": 0.1028,
+        "720p": 0.2312,
+        "1080p": 0.5686,
+        "4k": 0.9136
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
+    "dreamina-seedance-2-5-flash-261115": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "480p": 0.068,
+        "720p": 0.152
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
+    "dreamina-seedance-2-0-260128": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "480p": 0.07,
+        "720p": 0.152,
+        "1080p": 0.374,
+        "4k": 0.778
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
+    "dreamina-seedance-2-0-fast-260128": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "480p": 0.056,
+        "720p": 0.12
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
+    "dreamina-seedance-2-0-mini-260615": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "480p": 0.036,
+        "720p": 0.076
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
     "gemini-omni-1.2-flash": {
       "vendor": "Google",
       "kind": "video",
@@ -207,13 +309,5 @@
       "source": "google"
     }
   },
-  "missing": [
-    "happywan",
-    "happywan-prime",
-    "dreamina-seedance-2-5-260628",
-    "dreamina-seedance-2-5-flash-261115",
-    "dreamina-seedance-2-0-260128",
-    "dreamina-seedance-2-0-fast-260128",
-    "dreamina-seedance-2-0-mini-260615"
-  ]
+  "missing": []
 }
