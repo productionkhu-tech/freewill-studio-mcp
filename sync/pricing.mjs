@@ -331,6 +331,14 @@ export function appModelIds({ nanobanana, seedance }) {
   return [...readNanobanana(nanobanana).models.map((m) => m.id), ...readSeedance(seedance).map((m) => m.id)];
 }
 
+// 앱 모델 + 추천표(models.json)에 미리 적은 모델 — 앱에 들어오기 전에 값을 받아 둔다(12/9 나노바나나 3: 앱 추가 예정, 값은 지금부터)
+const MODELS_PATH = path.join(SYNC_DIR, "..", "plugins", "freewill-studio", "skills", "freewill-generate", "models.json");
+export function withCatalogIds(appIds, file = MODELS_PATH) {
+  let extra = [];
+  try { extra = Object.keys(JSON.parse(fs.readFileSync(file, "utf8").replace(/^﻿/, "")).models || {}); } catch { /* 추천표가 없으면 앱 모델만 */ }
+  return [...new Set([...appIds, ...extra])];
+}
+
 // ---------------------------------------------------------------- 받기 · 쓰기
 async function get(url) {
   const r = await fetch(url, { redirect: "follow", signal: AbortSignal.timeout(30000) });
@@ -384,7 +392,7 @@ async function cli() {
   const offlineDir = at >= 0 ? args[at + 1] : null;
   const sources = JSON.parse(fs.readFileSync(path.join(SYNC_DIR, "sources.json"), "utf8").replace(/^﻿/, "")).pricing || [];
   const { docs, urls, errors } = await fetchDocs(sources, offlineDir);
-  const ids = appModelIds(await appCode(offlineDir));
+  const ids = withCatalogIds(appModelIds(await appCode(offlineDir)));
   const result = buildPricing(docs, ids, urls, readPricingFile(), sources);
   if (args.includes("--write")) {
     const changed = writePricing(result);

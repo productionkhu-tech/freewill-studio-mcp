@@ -1,4 +1,4 @@
-<!-- 원본: https://ai.google.dev/gemini-api/docs/veo.md.txt · Google · CC BY 4.0 (Google for Developers 문서) — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
+<!-- 원본: https://aistudio.google.com/docs/veo.md · Google · CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy) — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
 
 ## Limitations
 

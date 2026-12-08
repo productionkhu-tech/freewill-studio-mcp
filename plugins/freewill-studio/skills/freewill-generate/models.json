@@ -36,11 +36,19 @@
       "useFor": ["최고 품질", "레퍼런스", "인물", "4K"],
       "summary": "Nano Banana 계열 SOTA(Pro). 얼굴 맞추기 · 작은 수정 · 공간 플레이트에 좋다, 분당 10회 제한이라 많이 뽑으면 느리다."
     },
-    "gpt-image-2.6-flare": {
+    "gemini-nano-banana-3": {
       "app": "nanobanana",
       "kind": "image",
       "tier": "recommended",
       "rank": 4,
+      "useFor": ["레퍼런스", "편집", "4K", "가성비"],
+      "summary": "Nano Banana 계열 새 세대(Nano Banana 3, 12월). 새 작업은 NB2 · 2.1 대신 이것 — 4K 가 Pro 보다 싸다, 복잡한 지시 · 글자 · 브랜드 맞추기는 Pro. 앱은 4K 까지(8K 안 씀) · 검색 그라운딩 없음. 앱 추가 예정 — 이 PC 앱 모델 목록에 없으면 권하지 않는다."
+    },
+    "gpt-image-2.6-flare": {
+      "app": "nanobanana",
+      "kind": "image",
+      "tier": "recommended",
+      "rank": 5,
       "useFor": ["빠른 시안", "글자", "투명 배경", "많이 뽑기"],
       "summary": "GPT 계열의 빠른 것(Fast). 글자 있는 그림을 빨리 돌려 볼 때, 마지막 품질이 중요하면 sunburst."
     },
@@ -48,7 +56,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "recommended",
-      "rank": 5,
+      "rank": 6,
       "useFor": ["가성비", "빠른 시안", "많이 뽑기", "인물"],
       "summary": "Seedream 계열의 빠른 것. Pro 보다 빠르고 싸다 — 최대 2K, 4K 가 필요하면 5.5."
     },
@@ -56,7 +64,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "recommended",
-      "rank": 6,
+      "rank": 7,
       "useFor": ["빠른 시안", "가성비", "레퍼런스", "4K"],
       "summary": "Nano Banana 계열의 빠른 것(NB2). 빠르게 여러 안을 볼 때, 최고 품질이 필요하면 Pro."
     },
@@ -64,7 +72,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "recommended",
-      "rank": 7,
+      "rank": 8,
       "useFor": ["레퍼런스", "4K", "빠른 시안"],
       "summary": "Nano Banana 2 의 후속(생각 단계 high 고정). NB2 대신 써 볼 때, 512px 는 없다."
     },
@@ -72,7 +80,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "recommended",
-      "rank": 8,
+      "rank": 9,
       "useFor": ["빠른 시안", "가성비", "많이 뽑기"],
       "summary": "가장 가벼운 것. 룩 · 구도 확인용 — 1K 만 되니 최종본엔 쓰지 않는다."
     },
@@ -80,7 +88,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 9,
+      "rank": 10,
       "useFor": ["인물", "레퍼런스"],
       "summary": "Seedream 5.0 Pro. 최대 2K, 보통은 5.5 를 쓰고 이전 결과와 맞출 때만."
     },
@@ -88,7 +96,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 10,
+      "rank": 11,
       "useFor": ["글자", "편집", "투명 배경"],
       "summary": "GPT 2.5 Heavy. 2.6 이 있으니 이전 결과와 맞출 때만(2.6 의 complexity · GIF · SVG 는 없다)."
     },
@@ -96,7 +104,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 11,
+      "rank": 12,
       "useFor": ["빠른 시안", "글자", "투명 배경"],
       "summary": "GPT 2.5 Fast. 2.6 flare 가 있으니 이전 결과와 맞출 때만."
     },
@@ -104,7 +112,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 12,
+      "rank": 13,
       "useFor": ["4K", "레퍼런스"],
       "summary": "Seedream 4.5(jpeg, 2K · 4K). 옛 모델 — 이전 결과와 맞출 때만."
     },
@@ -112,7 +120,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 13,
+      "rank": 14,
       "useFor": ["빠른 시안"],
       "summary": "첫 세대 Nano Banana(1K, 레퍼런스 3장). 옛 모델 — 특별한 이유 없으면 고르지 않는다."
     },
@@ -120,7 +128,7 @@
       "app": "nanobanana",
       "kind": "image",
       "tier": "other",
-      "rank": 14,
+      "rank": 15,
       "useFor": ["글자"],
       "summary": "GPT Image 2(품질 high 까지). 옛 모델 — max 가 필요하면 2.5 이상."
     },

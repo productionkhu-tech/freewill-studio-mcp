@@ -502,32 +502,33 @@
     {
       "name": "nano-banana",
       "vendor": "Google",
-      "url": "https://ai.google.dev/gemini-api/docs/image-generation.md.txt",
+      "url": "https://aistudio.google.com/docs/image-generation.md",
       "sections": [
+        "Model selection",
         "Prompting guide and strategies",
         "Limitations"
       ],
-      "drop": "Python|JavaScript|Java|Go|REST|CLI",
-      "license": "CC BY 4.0 (Google for Developers 문서)",
+      "drop": "Python|JavaScript|Java|Go|REST|CLI|7\\. Grounding with Google Search",
+      "license": "CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy)",
       "mode": "auto",
       "families": [
         "gemini-.*image",
         "nano-banana"
       ],
-      "use": "전체 — 만들기·편집 템플릿과 예시 프롬프트, Best practices, Limitations",
-      "skip": "—",
+      "use": "모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations",
+      "skip": "검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 안 씀(앱은 4K 까지)",
       "imageLines": "drop"
     },
     {
       "name": "veo",
       "vendor": "Google",
-      "url": "https://ai.google.dev/gemini-api/docs/veo.md.txt",
+      "url": "https://aistudio.google.com/docs/veo.md",
       "sections": [
         "Veo prompt guide",
         "Limitations"
       ],
       "drop": "Python|JavaScript|Java|Go|REST",
-      "license": "CC BY 4.0 (Google for Developers 문서)",
+      "license": "CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy)",
       "mode": "auto",
       "families": [
         "veo"

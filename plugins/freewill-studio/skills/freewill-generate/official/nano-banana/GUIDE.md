@@ -1,4 +1,45 @@
-<!-- 원본: https://ai.google.dev/gemini-api/docs/image-generation.md.txt · Google · CC BY 4.0 (Google for Developers 문서) — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
+<!-- 원본: https://aistudio.google.com/docs/image-generation.md · Google · CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy) — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
+
+## Model selection
+
+Nano Banana refers to the following models available in the Gemini API:
+
+* **Nano Banana 3**: The [Gemini Nano Banana 3](/docs/models/gemini-nano-banana-3)
+  model (`gemini-nano-banana-3`). The latest high-efficiency image generation
+  and editing model. It adds native alpha transparency, layer decomposition,
+  object segmentation, and promptable dense visual perception alongside
+  configurable visual thinking and Google Search grounding across 1K, 2K, 4K,
+  and 8K resolutions.
+
+* **Nano Banana 2.1**: The [Gemini Nano Banana 2.1](/docs/models/gemini-nano-banana-2.1)
+  model (`gemini-nano-banana-2.1`). An update to Nano Banana 2 for
+  high-efficiency image generation and conversational editing. It remains
+  available with Flash-level speed and cost efficiency, strong visual quality,
+  text rendering, multi-turn consistency, and Google Search grounding across
+  1K, 2K, and 4K resolutions.
+
+* **Nano Banana 2 Lite**: The [Gemini 3.1 Flash Lite Image](/docs/models/gemini-3.1-flash-lite-image)
+  model (`gemini-3.1-flash-lite-image`). The fastest and cheapest Gemini image
+  model, engineered for velocity and scale where speed and cost are primary
+  constraints. Not optimized for multiple reference inputs or multi-turn
+  sequential editing.
+
+* **Nano Banana 2**: The [Gemini 3.1 Flash Image](/docs/models/gemini-3.1-flash-image)
+  model (`gemini-3.1-flash-image`). The previous-generation high-efficiency
+  workhorse model, optimized for speed, 4K generation, and multiple reference
+  image consistency. Use Nano Banana 3 for new projects.
+
+* **Nano Banana Pro**: The [Gemini 3 Pro Image](/docs/models/gemini-3-pro-image) model
+  (`gemini-3-pro-image`). The premium choice for complex visual tasks,
+  utilizing advanced reasoning ("Thinking") to follow complex instructions,
+  maintain brand consistency, and render high-fidelity text.
+
+* **Nano Banana**: The [Gemini 2.5 Flash Image](/docs/models/gemini-2.5-flash-image) model
+  (`gemini-2.5-flash-image`). The legacy model of the Nano Banana series. Recommended
+  migration path is Nano Banana 2 Lite for higher quality, faster speeds,
+  and lower pricing.
+
+All generated images include a [SynthID watermark](https://deepmind.google/technologies/synthid/).
 
 ## Prompting guide and strategies
 
@@ -31,7 +72,10 @@ have over the results.
 #### 2. Stylized illustrations & stickers
 
 Describe the artistic style, subject, and medium. Be specific about the visual
-detail (bold lines, colors, etc.) for consistent results.
+detail (bold lines, colors, etc.) for consistent results. To generate stickers
+with a transparent background instead of a white background, set
+`response_format.background` to `"transparent"` on `gemini-nano-banana-3` (see
+[Native alpha transparency](/docs/image-generation#native-alpha-transparency)).
 
 **Template**
   ```none
@@ -135,16 +179,6 @@ prompts work best with Gemini 3 Pro and Gemini 3.1 Flash Image.
 
     Input image
     Make a 3 panel comic in a gritty, noir art style...
-
-#### 7. Grounding with Google Search
-
-Use Google Search to generate images based on recent or real-time information.
-This is useful for news, weather, and other time-sensitive topics.
-
-**Prompt**
-  ```none
-  Make a simple but stylish graphic of last night's Arsenal game in the Champion's League
-  ```
 
 ### Prompts for editing images
 
@@ -383,27 +417,28 @@ strategies into your workflow.
 * For best performance, use the following languages: EN, ar-EG, de-DE, es-MX,
   fr-FR, hi-IN, id-ID, it-IT, ja-JP, ko-KR, pt-BR, ru-RU, ua-UA, vi-VN, zh-CN.
 
-* Image generation does not support audio inputs. Video inputs are only supported for Gemini Nano Banana 2.1, Gemini 3.1 Flash Image, and Gemini 3.1 Flash Lite Image.
+* Image generation doesn't support audio inputs. Only Gemini Nano Banana 3, Gemini Nano Banana 2.1, Gemini 3.1 Flash Image, and Gemini 3.1 Flash Lite Image support video inputs.
 
 * The model won't always follow the exact number of image outputs that the
   user explicitly asks for.
 
 * `gemini-2.5-flash-image` works best with up to 3 images as input, while
   `gemini-3-pro-image` supports 5 images with high fidelity, and up to
-  14 images in total. `gemini-nano-banana-2.1` and `gemini-3.1-flash-image` support character
-  resemblance of up to 4 characters and the fidelity of up to 10 objects in a
-  single workflow.
+  14 images in total. `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, and
+  `gemini-3.1-flash-image` support character resemblance of up to 4
+  characters and the fidelity of up to 10 objects in a single workflow.
 
 * When generating text for an image, Gemini works best if you first generate
   the text and then ask for an image with the text.
 
-* `gemini-nano-banana-2.1` and `gemini-3.1-flash-image` Grounding with Google Search do not support using real-world images of people from web search at this time.
+* Grounding with Google Search on `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, and `gemini-3.1-flash-image` doesn't support using real-world images of people from web search.
 
-* Image generation models do not support `max_output_tokens`, so omit it from
-  image generation requests. This parameter does not cap image tokens or billed
-  output, and setting it can cause incomplete or failed requests. On supported
-  models, adjust [`thinking_level`](/docs/image-generation#thinking-levels) and
-  [`image_size`](/docs/image-generation#aspect-ratios-and-image-size) to control
-  latency and output tokens.
+* On `gemini-nano-banana-3`, transparent background outputs require PNG format. Combining `response_format.background: "transparent"` with `response_format.mime_type: "image/jpeg"` returns a `400 INVALID_ARGUMENT` error.
+
+* On `gemini-nano-banana-3`, `generation_config.temperature` and `generation_config.top_p` are deprecated in the Interactions API and apply only to the text model rather than image diffusion sampling. To tune quality and latency, use `generation_config.thinking_level`.
+
+* Nano Banana image generation models don't support `generation_config.max_output_tokens`, so omit it from image generation requests. This parameter doesn't cap image tokens or billed output, and setting it can cause incomplete or failed requests. On supported models, adjust [`thinking_level`](/docs/image-generation#thinking-levels) and [`image_size`](/docs/image-generation#aspect-ratios-and-image-size) to control latency and output tokens.
+
+* Complex multi-layer decompositions, as well as `4K` and `8K` outputs at the `high` thinking level, can take several minutes. Configure a client timeout of 300 seconds or higher.
 
 * All generated images include a [SynthID watermark](https://deepmind.google/technologies/synthid/).

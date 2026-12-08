@@ -15,7 +15,7 @@ from the sources below by `sync/sync.mjs`. How they are used is defined in our o
 | `higgsfield-generate` | Higgsfield — https://github.com/higgsfield-ai/skills | MIT License |
 | `gpt-image` | OpenAI developer docs — https://developers.openai.com/api/docs/guides/image-prompting | **Not copied into this repository.** The connector fetches the page when asked and serves only the prompting text (code samples and images removed), with the source URL. |
 | `seedream` | BytePlus ModelArk docs — https://docs.byteplus.com/en/docs/ModelArk/seedream-4-0-5-0-prompt-guide | **Not copied into this repository.** The connector fetches the page when asked and serves the guide's own Markdown (images and layout tags removed), with the source URL. |
-| `nano-banana`, `veo` | Google for Developers — https://ai.google.dev/gemini-api/docs/image-generation , https://ai.google.dev/gemini-api/docs/veo (the "Prompting guide and strategies" / "Veo prompt guide" and "Limitations" sections only; code-sample tabs and images removed) | Creative Commons Attribution 4.0 (CC BY 4.0). Text unmodified apart from the section extraction; source URL kept at the top of each `GUIDE.md`. |
+| `nano-banana`, `veo` | Google AI Studio documentation — https://aistudio.google.com/docs/image-generation , https://aistudio.google.com/docs/veo (formerly ai.google.dev; the "Model selection" / "Prompting guide and strategies" / "Veo prompt guide" and "Limitations" sections only; code-sample tabs, the Google Search grounding example and images removed) | Creative Commons Attribution 4.0 (CC BY 4.0) per https://aistudio.google.com/docs/documentation-policy . Text unmodified apart from the section extraction; source URL kept at the top of each `GUIDE.md`. |
 
 ## Apache License 2.0
 

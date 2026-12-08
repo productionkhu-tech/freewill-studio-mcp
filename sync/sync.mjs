@@ -32,7 +32,7 @@ import { pickSections } from "../connector/sections.js";
 import { extractDoc } from "../connector/docs.js";
 import { renderAppRules } from "./app-tables.js";
 import { startGuideLength } from "./start-len.mjs";
-import { appModelIds, buildPricing, fetchDocs, pricingAlerts, readPricingFile, writePricing } from "./pricing.mjs";
+import { appModelIds, buildPricing, fetchDocs, pricingAlerts, readPricingFile, withCatalogIds, writePricing } from "./pricing.mjs";
 
 const SYNC_DIR = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(SYNC_DIR, "..");
@@ -390,7 +390,7 @@ function writeAppRules() {
   log("  앱 표  다시 씀");
 }
 
-// 공식 값(달러) 문서 → official/pricing.json (sync/pricing.mjs). 앱 모델 ID 는 watchApps 가 받은 앱 코드에서 읽는다.
+// 공식 값(달러) 문서 → official/pricing.json (sync/pricing.mjs). 앱 모델 ID 는 watchApps 가 받은 앱 코드에서 읽고, 추천표에 미리 적은 모델(앱 추가 예정)도 더한다.
 // 못 찾은 앱 모델 · 지난 값을 쓰는 모델 · 검산 · 못 읽은 출처는 알림(이슈)으로 — 내용이 달라진 날만 알려 매일 같은 알림이 쌓이지 않게 한다(lock.pricingAlert).
 async function syncPricing() {
   if (!appSource.nanobanana || !appSource.seedance) { log("  값     앱 코드를 못 받아 건너뜀"); return; }
@@ -401,7 +401,7 @@ async function syncPricing() {
       else clearFailure(`값:${k}`);
     }
     const prev = readPricingFile();
-    const result = buildPricing(docs, appModelIds(appSource), urls, prev, sources.pricing || []);
+    const result = buildPricing(docs, withCatalogIds(appModelIds(appSource)), urls, prev, sources.pricing || []);
     for (const k of Object.keys(docs)) {
       if (!errors[k] && result.failed.includes(k)) noteFailure(`값읽기:${k}`, `**값 문서(${k})** 를 받았지만 표를 못 읽음 — 문서 모양이 바뀌었는지 확인(\`sync/pricing.mjs\` 파서)`);
       else clearFailure(`값읽기:${k}`);

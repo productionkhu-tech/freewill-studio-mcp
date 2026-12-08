@@ -11,6 +11,8 @@
 - **seedream** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #1f7706d5 → #d07fd93d · 12560자
 - **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #632c5e4f → #f48bcb08 · 11455자
 - **nano-banana** (Google) #0303b6d3 → #04416358 · 파일 1개, +7 −0줄
+- **nano-banana** (Google) #04416358 → #2825cc17 · 파일 1개, +55 −20줄
+- **veo** (Google) #c0cca84a → #c759b2aa · 파일 1개, +1 −1줄
 
 ## 2026-12-07
 

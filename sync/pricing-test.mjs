@@ -17,7 +17,7 @@ const APP_IDS = [
   "seedream-5-5-261028", "seedream-5-0-pro-260628", "seedream-5-0-flash-260915", "seedream-4-5-251128",
   "gpt-image-2", "gpt-image-2.5-flare", "gpt-image-2.5-sunburst", "gpt-image-2.6-flare", "gpt-image-2.6-sunburst",
   "dreamina-seedance-2-5-260628", "dreamina-seedance-2-5-flash-261115", "dreamina-seedance-2-0-260128",
-  "dreamina-seedance-2-0-fast-260128", "dreamina-seedance-2-0-mini-260615", "gemini-omni-1.2-flash", "happywan", "happywan-prime",
+  "dreamina-seedance-2-0-fast-260128", "dreamina-seedance-2-0-mini-260615", "gemini-omni-1.2-flash", "happywan", "happywan-prime", "gemini-nano-banana-3",
 ];
 
 const { docs, urls, errors } = await fetchDocs(sources, dir);
@@ -49,6 +49,8 @@ if (dir) {
   assert.equal(g["gemini-3.1-flash-image"].byResolution["2K"], 0.101);
   assert.equal(g["gemini-3-pro-image"].byResolution["1K"], 0.134, "입력 이미지 값(0.0011)이 섞이면 안 됨");
   assert.equal(g["gemini-3-pro-image"].byResolution["4K"], 0.24);
+  assert.equal(g["gemini-nano-banana-3"].byResolution["4K"], 0.113);   // 12/9 — 8K 값은 읽지 않는다(앱은 4K 까지)
+  assert.equal(Object.keys(g["gemini-nano-banana-3"].byResolution).some((k) => /8k/i.test(k)), false);
   assert.equal(g["gemini-omni-1.2-flash"].byResolution["1080p"], 0.104);
   assert.equal(oa["gpt-image-2.6-sunburst"].outputPerMTok, 30);
   assert.equal(oa["gpt-image-2.6-sunburst"].inputPerMTok, 8);

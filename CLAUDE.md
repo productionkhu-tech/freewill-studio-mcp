@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -171,6 +171,7 @@
 사용자 12/3 "대충 답해도 매뉴얼이 받쳐 줘야 · 앞으로 모델이 굉장히 많이 들어온다". Magnific · 힉스필드 방식 — 모델마다 추천 꼬리표 + 고르는 법 + 값. 모양은 `sync/catalog-schema.md`.
 - **앱 사양**은 앱이 낸다(나노바나나 `MODEL_SPECS` · 시댄스 설명서) — 새 모델은 앱 업데이트로 저절로.
 - **추천표** `plugins/freewill-studio/skills/freewill-generate/models.json` — 사람이 쓴다(등급 sota/recommended/other · 순위 · 용도 · 한 줄 요약 · rules). 안 적은 새 모델은 '추천 미정'.
+  앱에 들어오기 전 모델도 미리 적어 둘 수 있다(12/9 나노바나나 3 — 요약에 '앱 목록에 없으면 권하지 않는다'). 값은 추천표에 적은 모델도 sync 가 미리 받는다(`withCatalogIds`), 앱 사양은 앱이 낸다.
 - **값** `.../official/pricing.json` — `sync/pricing.mjs` 가 매일 공식 값 문서(BytePlus · 구글 · OpenAI 의 .md, 알리바바 모델 스튜디오 모델 페이지 — HappyWan · 싱가포르 국제 값)에서 뽑는다. 손으로 고치지 않는다. 앱 모델인데 값이 없으면 알림.
   **문서 모양이 바뀌어도 따라간다(12/8, 요구 R22)** — 이름은 대응표 없이 `modelKey` 로 잇고(새 모델도 손댈 것 없음), BytePlus 영상은 예시 값표 · 토큰 값표 두 길로 읽어 검산,
   못 읽은 날은 지난 값(`stale`)을 두고 알림에 문서의 비슷한 이름 · 고칠 곳을 적는다. 시험 `node tools/price-follow-test.mjs` · 공식 문서로 `node sync/pricing-test.mjs`.

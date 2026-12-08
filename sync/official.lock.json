@@ -114,7 +114,7 @@
     "nano-banana": {
       "kind": "doc",
       "vendor": "Google",
-      "source": "https://ai.google.dev/gemini-api/docs/image-generation.md.txt",
+      "source": "https://aistudio.google.com/docs/image-generation.md",
       "mode": "auto",
       "models": [],
       "families": [
@@ -122,7 +122,7 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "044163589afb47cecee3a560b8f393569315ea37ed6ab5fd3a6d07e0f6e47624",
+      "hash": "2825cc1774f67bc1e76d51d9b466fcba7d83b2829d72e25dc241ca43ad2b11c0",
       "digest": null,
       "appliedAt": "2026-12-08",
       "files": [
@@ -133,16 +133,16 @@
     "veo": {
       "kind": "doc",
       "vendor": "Google",
-      "source": "https://ai.google.dev/gemini-api/docs/veo.md.txt",
+      "source": "https://aistudio.google.com/docs/veo.md",
       "mode": "auto",
       "models": [],
       "families": [
         "veo"
       ],
       "version": null,
-      "hash": "c0cca84ac4c263b9e556306d65eb57f38bb7c804c25b58873cc83cb049c748e9",
+      "hash": "c759b2aa4b67685110c95c2a48cd7b01d295aed3654921eed9ef4ce73f5ec8b8",
       "digest": null,
-      "appliedAt": "2026-12-03",
+      "appliedAt": "2026-12-08",
       "files": [
         "GUIDE.md"
       ],
