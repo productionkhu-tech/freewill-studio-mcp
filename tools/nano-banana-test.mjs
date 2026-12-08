@@ -86,6 +86,11 @@ const rec = models.models[ID];
 ok(rec && rec.app === "nanobanana" && rec.kind === "image" && rec.tier !== "sota" && /4K 까지/.test(rec.summary) && /8K 안 씀/.test(rec.summary) &&
   /검색 그라운딩 없음/.test(rec.summary) && /앱 모델 목록에 없으면 권하지 않는다/.test(rec.summary) && !rec.useFor.some((u) => /8K|검색/.test(u)),
   "추천표: 나노바나나 3 미리 등록(SOTA 아님 · 4K 까지 · 검색 없음 · 앱에 없으면 안 권함)", JSON.stringify(rec));
+// 사용자 12/9 "수정용 · 누끼 · 레이어 편집 작업에만 3 이 좋겠네, 5.5 랑 · 유저가 3 쓰라고 하면 3" — 그 밖은 Pro(SOTA) 그대로
+ok(["편집", "누끼", "레이어"].every((u) => rec.useFor.includes(u)) && /Seedream 5.5/.test(rec.summary) && /Pro/.test(rec.summary) && /3 을 말하면 3/.test(rec.summary) &&
+  models.models["gemini-3-pro-image"]?.tier === "sota" && models.models["seedream-5-5-261028"]?.useFor.includes("레이어") &&
+  models.rules.some((r) => /누끼.*레이어 나누기.*Nano Banana 3 · Seedream 5.5/.test(r) && /앱에 그 기능이 있을 때만/.test(r)),
+  "추천표: 나노바나나 3 은 수정 · 누끼 · 레이어용(Seedream 5.5 와 같이), 그 밖은 Pro · 사용자가 말하면 3", JSON.stringify({ rec, rule: models.rules.find((r) => /누끼/.test(r)) }));
 const ranks = Object.values(models.models).filter((m) => m.kind === "image").map((m) => m.rank);
 ok(new Set(ranks).size === ranks.length, "추천표: 이미지 순위가 겹치지 않음", JSON.stringify(ranks));
 
