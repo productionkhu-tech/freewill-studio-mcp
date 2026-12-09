@@ -152,6 +152,8 @@
   같은 판의 스크립트 · 화면 틀을 그 대화 끝까지 — 그 대화가 쥔 도구 목록과 안 어긋나게. 새 판은 새 대화부터. 화면(app.js · app.css)은 서명된 install.json 해시와
   **둘 다 맞을 때만** 바꿔 끼운다(`pullUi` — 깃허브가 파일마다 따로 늦게 바뀌어 짝이 어긋나지 않게). 옛 대화가 없어진 도구를 부르면 "새 채팅에서 다시" 안내. 시험 `live-test`.
   껍데기 파일을 새로 더하기만 한 것은 SHELL 을 안 올려도 된다(옛 설치도 새 속을 계속 받음).
+- **서버 도구를 빼거나 이름을 바꾸면 `install-board.ps1` 자가 점검이 찾는 도구(지금 `freewill_send`)도 본다**(12/9 — 보드 도구를 빼고 점검은 그대로 둬 새 설치가 모두 실패, 요구 R24 · `live-test` 가 대조).
+  설치를 끝까지 보려면 가짜 홈 시험 모드: `install-board.ps1 -UserHome <임시> -For none -NoPath`(등록 · 시작프로그램 안 건드림) → 끝나면 그 홈으로 `daemon.mjs --stop`.
 - `board-app/scripts/*.mjs`(make-review · 보내기 둘 · read-local-apps)는 `plugins/freewill-studio/scripts/` 의 것과 **바이트까지 같아야** 한다(서명 도구가 확인) — 플러그인 것을 고치고 복사.
 - 새 기능은 개발판(`freewill-studio-mcp-dev`)에서 먼저 시험해도 된다. 화면(선택 카드) 흉내 호스트 · 자동 점검은 `board-app/board/dev/`(보드 화면 점검 항목은 보관 가지 몫).
   흉내 호스트 자동 점검은 `work=` 없이는 안 돈다(이 PC 의 마지막 작업 = 사용자의 실제 작업 폴더가 뜨므로).

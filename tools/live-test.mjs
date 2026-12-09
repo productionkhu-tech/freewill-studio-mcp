@@ -145,6 +145,13 @@ ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(lo
   put("board/app.css", C2); siteUi({ "board/app.js": J2, "board/app.css": C2 }, { tamper: (m) => { m.sig = crypto.sign(null, Buffer.from("다른 글"), privateKey).toString("base64"); } });
   let e3 = null; try { await LG.pullUi(); } catch (e) { e3 = e.message; }
   ok("화면 짝: 서명이 틀리면 안 바꿈", !!e3 && read("app.js") === J1, (e3 || "바뀜!").slice(0, 40));
+
+  // 19) 새 PC 설치(12/9, 요구 R24): install-board.ps1 의 자가 점검이 찾는 도구가 지금 서버 도구 목록에 있어야 한다 —
+  // 12/8 보드 도구(freewill_board)를 빼고 점검은 그대로 둬서 그 뒤 새 설치가 모두 "board server did not start" 로 실패했다(이미 깐 PC 는 설치를 다시 안 돌려 몰랐다)
+  const ps1 = fs.readFileSync(path.join(PLUG, "install", "install-board.ps1"), "utf8");
+  const need = [...ps1.matchAll(/t\.includes\("([\w-]+)"\)/g)].map((m) => m[1]);
+  const names = (LG.TOOLS || []).map((t) => t.name);
+  ok("새 PC 설치: 설치 자가 점검이 찾는 도구가 지금 서버 도구 목록에 있음", need.length > 0 && names.length > 0 && need.every((x) => names.includes(x)), `찾는 것 ${need.join(",")} · 서버 도구 ${names.length}개`);
 }
 
 srv.close(); fs.rmSync(TMP, { recursive: true, force: true });

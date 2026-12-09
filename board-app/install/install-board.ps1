@@ -184,13 +184,16 @@ $server = Join-Path $APP "board\server.mjs"
 Say "board: $APP (signed set $seq)"
 
 # ---- self test: start the board server once and ask for its tools ----
+# The tool it looks for must be one the server still has: 12/8 the in-chat board tool (freewill_board) was removed, and this test kept
+# asking for it, so every NEW install failed here (12/9 new user: "board server did not start"). freewill_send is the core send step.
+# tools/live-test.mjs checks that this name is in logic.mjs TOOLS.
 $probe = @'
 import { spawn } from "node:child_process";
 const [server] = process.argv.slice(2);
 const p = spawn(process.execPath, [server], { stdio: ["pipe", "pipe", "ignore"], windowsHide: true });
 let buf = ""; const done = (c, s) => { console.log(s); try { p.kill(); } catch {}; process.exit(c); };
 setTimeout(() => done(5, "TIMEOUT"), 20000);
-p.stdout.on("data", (d) => { buf += d; for (const line of buf.split("\n")) { try { const m = JSON.parse(line); if (m.id === 2) { const t = (m.result?.tools || []).map((x) => x.name); done(t.includes("freewill_board") ? 0 : 6, "TOOLS " + t.join(",")); } } catch {} } });
+p.stdout.on("data", (d) => { buf += d; for (const line of buf.split("\n")) { try { const m = JSON.parse(line); if (m.id === 2) { const t = (m.result?.tools || []).map((x) => x.name); done(t.includes("freewill_send") ? 0 : 6, "TOOLS " + t.join(",")); } } catch {} } });
 p.on("exit", (c) => done(7, "EXIT " + c));
 p.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "freewill-install-check", version: "1" } } }) + "\n");
 p.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} }) + "\n");
