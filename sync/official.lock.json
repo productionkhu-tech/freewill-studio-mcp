@@ -707,11 +707,7 @@
       "happywan-pe-en"
     ]
   },
-  "failing": {
-    "sd25-pe": "**sd25-pe** 받기 실패 — └  \u001b[31mInstallation failed\u001b[39m / \u001b[1G\u001b[J■  Canceled / \u001b[?25h",
-    "sd2-pe": "**sd2-pe** 받기 실패 — │    - sd25-pe / │ / │    - seed-audio-1-5-pe",
-    "higgsfield-seedance-2-5": "**higgsfield-seedance-2-5** fetch failed"
-  },
+  "failing": {},
   "apps": {
     "nanobanana": {
       "models": [
@@ -732,22 +728,49 @@
         "gpt-image-2.6-sunburst"
       ],
       "fields": [
+        "aspect",
         "aspects",
+        "auto",
+        "body",
         "complexities",
+        "complexity",
+        "count",
         "counts",
+        "custom_h",
+        "custom_w",
         "defaultAspect",
         "defaultComplexity",
         "defaultQuality",
         "defaultResolution",
+        "fixed_prompt",
         "formats",
+        "gallery_columns",
+        "gif_frame_ms",
+        "gif_frames",
+        "gif_size",
         "hint",
+        "method",
+        "model",
+        "naming_delimiter",
+        "naming_enabled",
+        "naming_index_prefix",
+        "naming_padding",
+        "naming_prefix",
+        "output_dir",
+        "output_format",
+        "pid",
+        "prompt_sections",
         "qualities",
+        "quality",
         "refHint",
         "refLimit",
+        "resolution",
         "resolutions",
+        "route_want",
         "showBackground",
         "showQuality",
-        "startResolution"
+        "startResolution",
+        "value"
       ]
     },
     "seedance": {
@@ -781,5 +804,6 @@
     "seedream-5-0-pro-editing-guide",
     "seedream-5-5",
     "use-seedance-plugin"
-  ]
+  ],
+  "pricingAlert": "[[\"aspect\",\"resolution\",\"count\",\"quality\",\"complexity\",\"output_format\",\"gif_size\",\"gif_frames\",\"gif_frame_ms\",\"magi-2\"],[],[],[]]"
 }

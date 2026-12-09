@@ -2,6 +2,11 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-09
+
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 23개, 못 찾음 10)
+
 ## 2026-12-08
 
 - **happywan-pe-en** (HappyWan(알리바바)) 처음 반영 #9ccea54f · 파일 1개, +410 −0줄
