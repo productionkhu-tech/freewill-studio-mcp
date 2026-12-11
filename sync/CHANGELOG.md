@@ -2,6 +2,11 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-11
+
+- **gpt-image** (OpenAI 공식 문서 · 커넥터가 원문에서 바로) #40075132 → #da2dacef · 89049자
+- **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #f48bcb08 → #18c6e0f0 · 11455자
+
 ## 2026-12-09
 
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
