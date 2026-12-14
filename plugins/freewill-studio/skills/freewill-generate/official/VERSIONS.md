@@ -18,7 +18,7 @@
 | `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #2825cc17 · 2026-12-14 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #c759b2aa · 2026-12-14 |
 | `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static]) | API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다 | #577474de · 2026-12-14 |
-| `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 공식 예시 프롬프트(브랜드 필름 · 숏폼 · 숏드라마 · 제품 · UI · 게임) — 'Image N: 역할' 목록 + 한 문단 연출 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
+| `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
 
 모델 하나에 매이지 않은 공식 가이드(작업 종류용) · 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 작업 · 모델이면 쓴다:
 

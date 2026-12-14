@@ -837,5 +837,11 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingAlert": "[[\"magi-2\"],[],[],[]]"
+  "pricingAlert": "[[\"magi-2\"],[],[],[]]",
+  "watchFiles": {
+    "h3-prompt-writing": {
+      "hash": "c26ee28ea07e9cfee43ca93f5c24821dadb7ff6772ca02cae39116aca1d86bc7",
+      "seen": "2026-12-14"
+    }
+  }
 }
