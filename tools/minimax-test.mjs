@@ -55,7 +55,7 @@ ok(sp.includes("**MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스�
   sec.includes("For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.") &&
   sec.includes("How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video;") &&
   /\[Shot 2\] At 00:04\.500, the camera cuts to/.test(sec) && /<d>\[English\]/.test(sec) && /\(S1\)/.test(sec) && /<Subject N>/.test(sec) && /fully_preserved/.test(sec) && /fully_copy/.test(sec) &&
-  /with small amplitude at slow speed/.test(sec) && /\[unclear\]/.test(sec) && /따로 센다/.test(sec) && /소리 내는 순서대로 한 번만/.test(sec) && /storyboard reference/.test(sec) && /claymation/.test(sec) && /768P 가 시댄스 720p 자리/.test(sec) && /실측 전/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec) && !/\[pan\]/.test(sec),
+  /with small amplitude at slow speed/.test(sec) && /\[unclear\]/.test(sec) && /따로 센다/.test(sec) && /소리 내는 순서대로 한 번만/.test(sec) && /storyboard reference/.test(sec) && /claymation/.test(sec) && /\(cut and pacing structure\): weak_reference/.test(sec) && /\[Shot 1\] first frame\): fully_preserved/.test(sec) && /attribute_transfer`\(그 특징을 \*\*다른\*\*/.test(sec) && /while his lips remain completely closed/.test(sec) && /off-screen` 을 붙인다/.test(sec) && /같은 종류를 두 번 쓰지 않는다/.test(sec) && /콕 집어 말했을 때만/.test(sec) && /FL2VA 는 정렬 문장처럼 꺾쇠 없이/.test(sec) && /768P 가 시댄스 720p 자리/.test(sec) && /실측 전/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec) && !/\[pan\]/.test(sec),
   "사내 쓰는 법: MiniMax 절 — 공식 스킬 구조(세 칸 · 여섯 칸 · 정렬 문장 · <Picture N> · <d> 대사 · 카메라 낱말)", sec.slice(0, 300));
 ok(/대한민국을 적용 지역에서 뺀다/.test(sec) && !fs.existsSync(path.join(GEN, "official", "h3-prompt-writing")) && !sources.tracked.some((t) => /MiniMax-H3/i.test(JSON.stringify(t))) &&
   !(sources.docs || []).some((d) => /MiniMax-H3|h3-prompt-writing/.test(d.url || "")),
@@ -186,11 +186,13 @@ t = await dry([
   mmJob({ name: "talk", prompt: PROMPT.replace("says: <d>[English] Doors open.</d>", 'says "Doors open."') }),
   mmJob({ name: "refimg", mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 1), prompt: REF_PROMPT(1).replace("in <Picture 1>", "in [Image 1]") }),
   mmJob({ name: "sum", mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 1), prompt: REF_PROMPT(1).replace("[reference generation] ", "") }),
+  mmJob({ name: "undef", mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 1), prompt: REF_PROMPT(1).replace("cuts to a close-up of <Subject 1>.", "cuts to a close-up of <Subject 2>.") }),
+  mmJob({ name: "late", duration: 5, prompt: PROMPT.replace("At 00:03.000", "At 00:06.000") }),
   mmJob({ name: "fl", mode: "image_to_video_first_last", ratio: "adaptive", duration: 8, refs: [{ ...files("img", 1)[0], role: "first_frame" }, { ...files("img", 2)[1], role: "last_frame" }],
     prompt: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.\n\n" + PROMPT }),
 ]);
 ok(/plain: MiniMax 는 공식 세 칸을 이 순서로/.test(t) && /i2v: 첫 프레임\(I2VA\)은 맨 첫 줄에 공식 정렬 문장/.test(t) && /cut: 두 번째 샷부터는 컷 시각으로 시작한다/.test(t) &&
-  /talk: 대사는 <d>\[English\] …<\/d> 안에/.test(t) && /refimg: MiniMax 는 공식 표기 <Picture N>/.test(t) && /sum: summary 는 \[작업 종류\] 로 시작한다/.test(t) && !/refimg: summary 는/.test(t) && /fl: 정렬 문장의 끝 프레임 시각 5\.00초가 길이 8초와 다르다 — 8\.00 로/.test(t),
+  /talk: 대사는 <d>\[English\] …<\/d> 안에/.test(t) && /refimg: MiniMax 는 공식 표기 <Picture N>/.test(t) && /sum: summary 는 \[작업 종류\] 로 시작한다/.test(t) && /undef: 정의 안 된 표기 <Subject 2>/.test(t) && /late: 컷 시각이 길이 5초 안에 있어야 한다/.test(t) && !/plain: 정의 안 된/.test(t) && !/refimg: summary 는/.test(t) && /fl: 정렬 문장의 끝 프레임 시각 5\.00초가 길이 8초와 다르다 — 8\.00 로/.test(t),
   "공식 구조: 칸 · 정렬 문장 · 컷 시각 · 대사 표기가 어긋나면 확인할 것(보내기 전 멈춤 — 사용자 형식이면 확인만)", t);
 
 // HappyWan 출력 형식(R26) — 사용자 12/13 "mp4 가 기본, mov 는 콕 집었을 때만"(앱 26.12.1301)

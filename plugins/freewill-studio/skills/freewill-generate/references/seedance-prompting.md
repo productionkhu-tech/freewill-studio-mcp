@@ -536,7 +536,7 @@ FL2VA 의 N 은 마지막 샷 번호, S.SS 는 영상 길이(소수 둘째 자�
   - I2VA — 첫 프레임의 화풍 · 인물 · 구도 · 장소를 먼저 붙잡고 → 동작이 시작되고 → 이어지는 변화 → 결과나 반응. 인물 · 옷 · 색 · 소품 · 자리 관계는 그림 그대로 이어 간다.
   - FL2VA — 두 그림을 다시 묘사하지 말고 **그 사이를 잇는 움직임**(몸 · 자세 · 소품 · 구도 · 빛이 어떻게 바뀌는지)을 쓴다. 한 샷이 기본(여러 샷은 사용자가 정했을 때만),
     마지막 샷 끝에 끝 그림의 자세 · 간격 · 구도에 닿는다.
-- `overall_soundscape` — 1~4문장 한 문단: 환경음 · 몸짓 소리 · 숨 · 웃음 같은 말 아닌 사람 소리. 대사 · 노래 · 화면 안 음악은 본문에 있으니 되풀이하지 않는다. 완전한 무음일 때만 `N/A`.
+- `overall_soundscape` — 1~4문장 한 문단: 환경음 · 몸짓 소리 · 숨 · 웃음 같은 말 아닌 사람 소리. 대사 · 노래 · 화면 안 음악은 본문에 있으니 되풀이하지 않는다. `N/A` 는 사용자가 영상 내내 완전한 무음을 콕 집어 말했을 때만.
 - `non_diegetic_music` — 1~3문장: 관객만 듣는 배경 음악의 악기 · 빠르기 · 리듬 · 세기 변화(분위기 낱말 · 감정 설명 말고). 없으면 `N/A`. 인물이 듣는 음악(라디오 · 연주)은 본문에.
 
 **카메라** — 종류 + (의미 있을 때만) 폭 + 빠르기를 문장 속 동사로(`The camera trucks left with small amplitude at slow speed as she crosses the hall.`), 끝에 꼬리표처럼 붙이지 않는다.
@@ -550,7 +550,7 @@ Tracking Shot / Static Shot / Shake Slightly · Strongly / POV / Roll Clockwise 
   번호는 영상 안에서 **소리 내는 순서대로 한 번만** 매긴다 — 레퍼런스 소리 정의(`<Audio N>`)는 그 번호를 다시 쓸 뿐 새로 매기지 않는다.
 - 처음 나올 때 누구인지 알 만큼 — 나이대 · 성별 · 화면 안/밖 · 목소리 높이 · 결 · 빠르기 · 억양. 이 설명 · 번호 · 동작은 `<d>` 밖에.
 - 대사는 `<d>[English] I'll lock up tonight.</d>` — 안에는 언어 꼬리표와 실제 대사만, 사용자가 준 말 그대로(번역 · 고쳐 쓰기 없이). 예: `The tall clerk with a low, even voice (S1) says: <d>[English] We close at nine.</d>`
-- 내레이션은 `says in an off-screen voiceover` 다음 `<d>…</d>`, 바로 뒤에 그 인물 입이 닫혀 있다고 쓴다.
+- 내레이션은 `says in an off-screen voiceover` 다음 `<d>…</d>`, 그 `<d>` 바로 뒤에 `while his lips remain completely closed`(그녀면 her) — 이 말 그대로.
 - 대사 · 가사가 컷을 넘으면 이어지는 두 곳에 `<scenetrans>` + `continues seamlessly across the cut` 같은 문장, 영상 끝에 잘리면 `<cutoff>`.
 - 화면에 보이는 글자(간판 · 자막 · 라벨)는 큰따옴표 안 원문 그대로.
 - 레퍼런스 소리의 대사 · 가사를 그대로 쓰거나 다시 부르게 하면 `<d>` 안에 원문 그대로(못 알아듣는 곳은 지어내지 말고 `[unclear]`). 문장 부호는 `,` `.` `?` `!` 만 —
@@ -568,15 +568,26 @@ Tracking Shot / Static Shot / Shake Slightly · Strongly / POV / Roll Clockwise 
   - `<Video N>` 은 영상 전체 구조(카메라 움직임 · 컷 · 리듬)를 따를 때. 그 영상 속 인물 · 동작을 다시 쓰면 그건 `<Subject N>`.
   - `<Video N>` 과 `<Audio N>` 은 **따로 센다** — 같은 영상 파일이 화면은 `<Video 1>`, 소리는 `<Audio 2>` 일 수 있다. 소리가 든 영상이라고 저절로 `<Audio N>` 이 생기지 않는다
     (그 소리를 쓰거나 참고할 때만). 앱이 영상 속 소리를 따로 넘기는지는 실측 전이라, 소리를 쓰려면 오디오 파일로 따로 넣는다.
-  - `<Audio N>` 은 복사하거나 참고할 소리 — 목소리 결 · 말투, 음악 스타일, 효과음 결, 박자. 목소리면 그 사람 번호를 같이(`<Audio 1> is the voice-timbre reference for <Subject 1> (S1).`).
-- `subject_definitions` — 따로 따라갈 것 한 줄씩: 표기가 무엇인지 · 맡는 역할 · 따를 특징(출처 그림 · 영상).
+  - `<Audio N>` 은 복사하거나 참고할 소리 — 목소리 결 · 말투, 음악 스타일, 효과음 결, 박자. 목소리면 그 사람 번호를 같이(`<Audio 1> is the voice-timbre reference for <Subject 1> (S1).`),
+    정의된 대상이 아닌 목소리면 목소리 설명 + `(Sx)`. 소리 하나가 여러 역할이면 한 문장으로 같이 적는다. 어느 영상에서 나온 소리인지는 헷갈릴 때만 적는다.
+- `subject_definitions` — 따로 따라갈 것 한 줄씩: 표기가 무엇인지 · 맡는 역할 · 따를 특징(출처 그림 · 영상). 뒤 칸에서 쓰는 `<Subject N>` 은 모두 여기서 정의한다 —
+  정의 안 된 표기를 남기지 않는다(보내기 점검이 본다). 컷 시각 · 정렬 시각은 설정한 길이와 맞춘다(길이를 넘는 컷 시각 없음 — 보내기 점검이 본다).
 - `summary` — 짧은 한 문단, 맨 앞에 `[작업 종류]`: `[reference generation]`(그림 · 영상 · 소리가 인물 · 장소 · 화풍 · 동작 · 카메라를 안내) · `[keyframe completion]`(그림이 구체 프레임) ·
-  `[audio reference]`(소리를 참고만) · `[audio reuse]`(같은 소리를 그대로). 여럿이면 ` + ` 로 잇는다. 앱 MiniMax 엔 편집 · 이어 찍기가 없으니 `video editing` · `video continuation` 은 쓰지 않는다.
+  `[audio reference]`(소리를 참고만) · `[audio reuse]`(같은 소리를 그대로). 여럿이면 ` + ` 로 잇고 같은 종류를 두 번 쓰지 않는다.
+  콘티(스토리보드) 그림은 구체 프레임이 아니라 `reference generation` — 그림이 실제 첫 · 끝 · 키프레임일 때만 `keyframe completion`. 앱 MiniMax 엔 편집 · 이어 찍기가 없으니 `video editing` · `video continuation` 은 쓰지 않는다.
   여기서 새 표기를 만들지 않는다.
-- `retention_analysis` — 표기마다 한 줄 `<Subject 1> (appears in [Shot 1], [Shot 3]): fully_preserved - …`. 보이는 것은 `fully_preserved` · `partially_preserved` · `attribute_transfer` · `weak_reference`,
-  소리는 `fully_copy` · `partially_copy` · `reference` · `weak_reference`. 정의에서 맡긴 역할 안에서만 고르고, 새로 넣은 동작 · 배경을 '덜 지킴'으로 치지 않는다. `(S1)` 은 여기 안 쓴다.
+- `retention_analysis` — 표기마다 한 줄, 모양은 종류마다:
+  `<Subject 1> (appears in [Shot 1], [Shot 3]): fully_preserved - …` · `<Picture 2> ([Shot 1] first frame): fully_preserved - …` · `<Video 1> (cut and pacing structure): weak_reference - …` · `<Audio 1>: reference - …`.
+  보이는 것(Subject · Picture · Video) — `fully_preserved`(맡긴 역할을 다 지킴) · `partially_preserved`(쓰지만 정한 특징 일부가 바뀌거나 일부만) ·
+  `attribute_transfer`(그 특징을 **다른** 알아볼 수 있는 대상에 옮김) · `weak_reference`(화풍 · 종류 · 구도 · 분위기가 대략 닮은 정도만).
+  소리(Audio) — `fully_copy`(원본 소리 전체가 결과의 소리 전체) · `partially_copy`(일부 구간 · 일부 층만 복사, 또는 복사한 뒤 소리를 더하거나 빼거나 바꿈) ·
+  `reference`(복사하지 않고 목소리 결 · 리듬 · 음악 스타일 · 대사 내용 · 소리 결만 참고) · `weak_reference`(종류 · 분위기가 대략 닮은 정도만).
+  정의에서 맡긴 역할 안에서만 고르고, 새로 넣은 동작 · 배경을 '덜 지킴'으로 치지 않는다. `(S1)` 은 여기 안 쓴다.
 - `detailed_description` — 본문: 화풍을 한두 문장으로 먼저, 그다음 `[Shot 1]` …(세 칸의 본문 규칙과 같음 — 컷 시각 · 카메라 · `(S1)` · `<d>`). 중요한 `<Subject N>` 은 처음 나올 때
-  특징 · 화면 위치 · 지금 동작과 함께, 뒤로는 표기만. 말하는 레퍼런스 인물은 `<Subject 2> (S1)`. 소리를 참고만 하면 원본 대사를 가져오지 않는다.
+  특징 · 화면 위치 · 지금 동작과 함께, 뒤로는 표기만. 말하는 레퍼런스 인물은 `<Subject 2> (S1)`, 같은 인물이 화면 밖에서 말하면 같은 꼴에 `off-screen` 을 붙인다.
+  정의된 대상이 아닌 목소리는 늘 같은 목소리 설명 + `(Sx)`(`a calm older male narrator (S2)`). 소리를 참고만 하면 원본 대사를 가져오지 않는다.
+  `<Audio N>` 은 그 소리가 실제로 쓰이는 샷 · 대목에서 부른다(`… replies in the clear voice referenced from <Audio 1>, <d>…</d>`) — 소리 칸에만 적고 끝내지 않는다.
+  레퍼런스가 **정확히 어디서** 나타나거나 작용하는지(어느 샷 · 어느 동작에서)를 쓴다.
   생성은 보통 영어 350~500단어 — 대사가 많으면 대사 시간을 다 담는 게 먼저, 한 샷이라고 짧게 쓰지 않는다.
 - `overall_soundscape` · `non_diegetic_music` — 세 칸과 같고, 레퍼런스 소리를 쓰면 그 소리 층의 칸에 복사인지 참고인지(`<Audio 2> is referenced for …`).
 
@@ -622,7 +633,7 @@ overall_soundscape: …
 non_diegetic_music: N/A
 ```
 
-**모드별** — 글→영상은 비율을 꼭 정한다(adaptive 거절). 첫 · 첫끝 프레임은 비율이 그림을 따르고(adaptive 고정) 그림은 refs 의 role — 본문에서 `<Picture 1>` · `Picture 2` 로 부른다.
+**모드별** — 글→영상은 비율을 꼭 정한다(adaptive 거절). 첫 · 첫끝 프레임은 비율이 그림을 따르고(adaptive 고정) 그림은 refs 의 role — 본문에서 I2VA 는 `<Picture 1>`(꺾쇠), FL2VA 는 정렬 문장처럼 꺾쇠 없이 `Picture 1` · `Picture 2` 로 부른다.
 레퍼런스는 이미지 · 영상 · 오디오를 섞어 쓰고 비율은 adaptive(기본) 또는 정해서. 편집 · 연장은 없다 — 고칠 영상 · 이어 붙일 영상이면 시댄스(2.5 · 2.0) · HappyWan 으로.
 
 **보내기 · 기다리기(시댄스와 다른 점)** — 초안이 없다: Highspeed(480P · 768P)로 본 것을 H3 768P · 2K 로 다시 보내면 **다른 결과**가 나온다(같은 구도로 키우는 본편이 없다) —

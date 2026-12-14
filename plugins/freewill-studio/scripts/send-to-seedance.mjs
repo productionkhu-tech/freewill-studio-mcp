@@ -409,6 +409,15 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       }
     }
     if (!/\[Shot 1\]/.test(p)) house.push("본문은 [Shot 1] 부터 — 첫 샷 머리에 화풍과 첫 구도(공식 형식)");
+    // 공식 SKILL.md 출력 규칙(대조 12/14): 정의 안 된 표기를 남기지 않는다 · 시각은 요청한 길이와 맞는다
+    if (mode === "multimodal_reference") {
+      const defs = /^subject_definitions:([\s\S]*?)^summary:/m.exec(p)?.[1] || "";
+      const undef = [...new Set([...p.matchAll(/<Subject (\d+)>/g)].map((m) => m[1]))].filter((n) => !new RegExp(`<Subject ${n}>`).test(defs));
+      if (undef.length) house.push(`정의 안 된 표기 ${undef.map((n) => `<Subject ${n}>`).join(", ")} — subject_definitions 에 한 줄씩 정의한다`);
+    }
+    const cuts = [...p.matchAll(/\bAt (\d{2}):(\d{2})\.(\d{3})\b/g)].map((m) => Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 1000);
+    if (cuts.some((c, i) => i && c <= cuts[i - 1])) house.push("컷 시각은 샷마다 늘어나야 한다(At 00:03.000 → At 00:06.500 …)");
+    if (duration > 0 && cuts.some((c) => c >= duration)) house.push(`컷 시각이 길이 ${duration}초 안에 있어야 한다(지금 ${cuts.filter((c) => c >= duration).map((c) => `${c}초`).join(", ")})`);
     const late = [...p.matchAll(/\[Shot (\d+)\](?!\s*At \d\d:\d\d\.\d{3})/g)].filter((m) => Number(m[1]) > 1).map((m) => m[0].trim());
     if (late.length) house.push(`두 번째 샷부터는 컷 시각으로 시작한다 — '[Shot 2] At 00:04.500, the camera cuts to …'(분:초.밀리초): ${[...new Set(late)].join(", ")}`);
     if (/\bsays?\b[^.\n]{0,60}"[^"\n]{3,}"/.test(p) && !/<d>\[[^\]]+\]/.test(p)) house.push("대사는 <d>[English] …</d> 안에(말하는 사람은 (S1) 같은 고정 번호) — 따옴표는 화면에 보이는 글자에만");
