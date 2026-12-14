@@ -168,19 +168,24 @@ function imageOutput(cell) {
 }
 
 // ---------------------------------------------------------------- Google
-// 문서는 모델마다 `## 이름  {% id="모델id" %}` 절이고 Markdoc 태그({% … %})가 섞여 있다. 표준(Standard) 탭의 "Output price" 칸만 읽는다.
+// 문서는 모델마다 `## 이름 <id 꼬리표>` 절. 표준(Standard) 탭의 "Output price" 칸만 읽는다. 모양이 두 번 바뀌어 둘 다 읽는다(12/14):
+//   옛 — 꼬리표 `{% id="모델id" %}`, Markdoc 표(`* Output price` · `---` · `{% /table %}`), 탭 `{% tab title="Batch" %}`
+//   새(12/14~) — 꼬리표 `{#모델id}`, HTML 표(<td>Output price</td>), 탭 이름이 맨 줄 `Standard` · `Batch`
+const GOOGLE_ROW_END = /Grounding with Google|Used to improve our products|Context caching price|Storage price|\n\s*---|\{%\s*\/table/i;
 export function parseGoogle(md) {
   const models = {};
-  const heads = [...md.matchAll(/^##\s.*\{%\s*id="([^"]+)"\s*%\}/gm)];
+  const heads = [...md.matchAll(/^##\s.*?(?:\{%\s*id="([^"]+)"\s*%\}|\{#([^}\s]+)\})\s*$/gm)];
   heads.forEach((h, i) => {
-    const id = h[1];
+    const id = h[1] || h[2];
     let body = md.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : md.length);
-    const batch = body.search(/\{%\s*tab\s+title="Batch"/);
+    const batch = body.search(/\{%\s*tab\s+title="Batch"|^[ \t]*Batch[ \t]*$/m);
     if (batch >= 0) body = body.slice(0, batch);
     if (id === "gemini-omni-1.2-flash") { const m = googleOmni(body); if (m) models[id] = m; return; }
-    const out = /\*\s*Output price[\s\S]*?(?=\n\s*---|\n\s*\{%\s*\/table)/i.exec(body)?.[0];
-    if (!out) return;
-    const text = out.replace(/\{%[^%]*%\}/g, "");
+    const plain = body.replace(/\{%(?![^%]*\/table)[^%]*%\}/g, " ").replace(/<[^>]+>/g, " ");   // 꼬리표 · HTML 태그를 빈칸으로(표 끝 꼬리표만 남겨 칸 끝으로 쓴다)
+    const at = plain.search(/Output price/i);
+    if (at < 0) return;
+    const rest = plain.slice(at + "Output price".length), end = rest.search(GOOGLE_ROW_END);
+    const text = (end < 0 ? rest : rest.slice(0, end)).replace(/\{%[^%]*%\}/g, " ");
     const byResolution = {};
     // 8K(12/9 나노바나나 3 — 앱 시작은 4K, 8K 는 사용자가 말할 때만이지만 그때 카드에 값이 나오게 읽어 둔다)
     for (const m of text.matchAll(/\$([\d.]+)\s+per\s+(?:(0\.5K|1K\/2K|1K|2K|4K|8K)\s+)?(?:resolution\s+)?image/g)) {
@@ -196,7 +201,7 @@ export function parseGoogle(md) {
 
 // Omni: 영상 출력 토큰 요금을 초당으로 환산해 둔 문장 — "approximately $0.07 per second … $0.023/s for 360p …, $0.104/s for 1080p …"
 function googleOmni(body) {
-  const text = body.replace(/\{%[^%]*%\}/g, "").replace(/\s+/g, " ");
+  const text = body.replace(/\{%[^%]*%\}/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
   const byResolution = {};
   const base = /approximately \$([\d.]+) per second/i.exec(text);
   if (base) byResolution["720p"] = Number(base[1]);
@@ -240,7 +245,39 @@ export function parseAlibaba(html, id, region = "Singapore") {
     basis: `${region} 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금`, source: `alibaba-${id}` } };
 }
 
-const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI };
+// ---------------------------------------------------------------- MiniMax(H3, 12/14)
+// 값표 한 장(https://platform.minimax.io/docs/pricing/overview.md) — HTML 표를 글로 펴면 "**MiniMax-H3** 설명|2K|$0.13|$0.13|$0.04|768P|$0.08|…".
+// 칸: 해상도 | 출력 영상 초당 | 넣은 영상 초당 | 무료 넘는 이미지 장당. 확장 모델 표는 해상도 뒤에 작업 종류 칸(All)이 하나 더 있다.
+// MiniMax-H3-RH(RunningHub)는 따로 부르는 이름이 없다 — MiniMax-H3 의 480P 로 부르면 그 값(문서). 이미지는 작업마다 앞의 몇 장(지금 5장) 무료, 오디오는 무료.
+export function parseMiniMax(html) {
+  const flat = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, "|").replace(/&nbsp;/g, " ")
+    .replace(/\\\$/g, "$").replace(/\\\n/g, " ").replace(/\s+/g, " ").replace(/(\s*\|\s*)+/g, "|");
+  const free = Number(/first\s+\**\s*(\d+)\s+images?\s*\**\s+per task are free/i.exec(flat)?.[1]);
+  const models = {};
+  const heads = [...flat.matchAll(/\*\*(MiniMax-H3[\w-]*)\*\*/g)];
+  heads.forEach((h, i) => {
+    // 대표 모델(H3 · Highspeed · Lite)과 H3 480P(RH)만 — 확장 모델 표(Max · MG …)는 칸 모양이 달라 잘못 읽힌다(12/14 확인). 앱에 넣으면 그때 읽기를 더한다
+    if (!/^MiniMax-H3(-Highspeed|-Lite|-RH)?$/.test(h[1])) return;
+    const part = flat.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : flat.length).split(/\|\*\s/)[0];   // 표 밑 글머리(* Image input …) 앞까지
+    const id = h[1] === "MiniMax-H3-RH" ? "MiniMax-H3" : h[1];
+    const m = (models[id] ??= { out: {}, input: {}, img: [] });
+    for (const r of part.matchAll(/\|(\d{3,4}P|[248]K)\|(?:[A-Za-z][\w ,/&-]*\|)?\$([\d.]+)\|\$([\d.]+)\|\$([\d.]+)/g)) {
+      const res = resKey(r[1]);
+      if (m.out[res] !== undefined) continue;   // 먼저 나온 표(대표 모델) 우선
+      m.out[res] = num(r[2]); m.input[res] = num(r[3]); m.img.push(num(r[4]));
+    }
+  });
+  const out = {};
+  for (const [id, m] of Object.entries(models)) {
+    if (!Object.keys(m.out).length) continue;
+    out[id] = { vendor: "MiniMax", kind: "video", unit: "per_second", currency: "USD", byResolution: m.out, inputVideoByResolution: m.input,
+      ...(m.img.length ? { refImageUsd: Math.max(...m.img), ...(free > 0 ? { freeImages: free, refNote: `이미지는 작업마다 ${free}장까지 무료 · 그 뒤 장당` } : {}) } : {}),
+      basis: "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료", source: "minimax" };
+  }
+  return out;
+}
+
+const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax };
 // 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
 const parserFor = (name, sources = []) => PARSERS[name] || (() => {
   const s = sources.find((x) => x.vendor === "Alibaba" && `alibaba-${x.model}` === name);

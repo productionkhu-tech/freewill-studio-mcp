@@ -9,6 +9,8 @@
 export function extractDoc(text, d) {
   let md = d.format === "byteplus-doc" ? byteplusMarkdown(text) : text.replace(/\r\n/g, "\n");
   if (md.includes("{%")) md = markdoc(md, d.drop);
+  // 제목 끝의 id 꼬리표 `{#prompt-guide}`(12/14 AI Studio 새 모양 — 옛 `{% id="…" %}` 대신)를 뗀다 — 절 이름 · drop 제목이 그대로 맞게
+  md = md.replace(/^(#{1,6} .*?)[ \t]*\{#[\w.-]+\}[ \t]*$/gm, "$1");
   if (d.dropFences) md = dropFences(md, d.dropFences);
   md = md
     .replace(/<header\b[\s\S]*?<\/header>/g, (blk) => { const t = blk.match(/\{"([^"]+)"\}/); return t ? `# ${t[1]}` : ""; })
@@ -56,12 +58,20 @@ function dropFences(md, langs) {
   let skipping = false, inFence = false;
   for (const line of md.split("\n")) {
     if (/^\s*```/.test(line)) {
-      if (!inFence) { inFence = true; skipping = re.test(line); if (skipping) continue; }
+      if (!inFence) { inFence = true; skipping = re.test(line); if (skipping) { dropTabLabel(out); continue; } }
       else { inFence = false; if (skipping) { skipping = false; continue; } }
     }
     if (!skipping) out.push(line);
   }
   return out.join("\n");
+}
+
+// 버리는 코드 블록 바로 위의 탭 이름 줄(Python · JavaScript · REST …)도 같이 버린다 — 12/14 AI Studio 문서가 탭 꼬리표({% tab label="Python" %})
+// 대신 맨 줄 하나로 바뀌었다. 남기는 블록(```none — Template · Prompt) 위의 이름은 그대로 둔다.
+function dropTabLabel(out) {
+  let i = out.length - 1;
+  while (i >= 0 && !out[i].trim()) i--;
+  if (i >= 0 && /^\s*[A-Z][A-Za-z]{1,12}\s*$/.test(out[i])) out.splice(i);
 }
 
 function extractSections(text, sections, drop, dropImageLines) {

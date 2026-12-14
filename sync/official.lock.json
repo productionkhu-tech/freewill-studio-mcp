@@ -122,9 +122,9 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "2825cc1774f67bc1e76d51d9b466fcba7d83b2829d72e25dc241ca43ad2b11c0",
+      "hash": "a2e58688b29b29116a892c2da989d09aa665b6892c5d3c9e2b0e07f840c9cb17",
       "digest": null,
-      "appliedAt": "2026-12-08",
+      "appliedAt": "2026-12-14",
       "files": [
         "GUIDE.md"
       ],
@@ -140,9 +140,9 @@
         "veo"
       ],
       "version": null,
-      "hash": "c759b2aa4b67685110c95c2a48cd7b01d295aed3654921eed9ef4ce73f5ec8b8",
+      "hash": "30e308502ab1dba5cdcc50e9fa513afc721b6ec8210374d595d86a9175625ee3",
       "digest": null,
-      "appliedAt": "2026-12-08",
+      "appliedAt": "2026-12-14",
       "files": [
         "GUIDE.md"
       ],
@@ -627,6 +627,40 @@
       "files": [
         "SKILL.md"
       ]
+    },
+    "minimax-video": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "MiniMax",
+      "source": "https://platform.minimax.io/docs/guides/video-generation.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "minimax"
+      ],
+      "version": null,
+      "hash": "577474de16d434c81f69e73430a6ad70a521f33a00913d4cca110b09feb20735",
+      "digest": null,
+      "appliedAt": "2026-12-14",
+      "chars": 3564,
+      "files": []
+    },
+    "minimax-video-prompts": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "MiniMax",
+      "source": "https://platform.minimax.io/docs/guides/video-prompt.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "minimax"
+      ],
+      "version": null,
+      "hash": "64426d1797f562a59225adbc8ddbef83b5d9fc28ee0d3fdc1dee56affe746b3d",
+      "digest": null,
+      "appliedAt": "2026-12-14",
+      "chars": 5791,
+      "files": []
     }
   },
   "held": {},
@@ -705,6 +739,31 @@
       "happywan-clay-render-en",
       "happywan-pe",
       "happywan-pe-en"
+    ],
+    "MiniMax-AI/skills": [
+      "android-native-dev",
+      "buddy-sings",
+      "color-font-skill",
+      "design-style-skill",
+      "flutter-dev",
+      "frontend-dev",
+      "fullstack-dev",
+      "gif-sticker-maker",
+      "ios-application-dev",
+      "minimax-docx",
+      "minimax-multimodal-toolkit",
+      "minimax-music-gen",
+      "minimax-music-playlist",
+      "minimax-pdf",
+      "minimax-xlsx",
+      "ppt-editing-skill",
+      "ppt-orchestra-skill",
+      "pptx-generator",
+      "pr-review",
+      "react-native-dev",
+      "shader-dev",
+      "slide-making-skill",
+      "vision-analysis"
     ]
   },
   "failing": {},
@@ -728,49 +787,22 @@
         "gpt-image-2.6-sunburst"
       ],
       "fields": [
-        "aspect",
         "aspects",
-        "auto",
-        "body",
         "complexities",
-        "complexity",
-        "count",
         "counts",
-        "custom_h",
-        "custom_w",
         "defaultAspect",
         "defaultComplexity",
         "defaultQuality",
         "defaultResolution",
-        "fixed_prompt",
         "formats",
-        "gallery_columns",
-        "gif_frame_ms",
-        "gif_frames",
-        "gif_size",
         "hint",
-        "method",
-        "model",
-        "naming_delimiter",
-        "naming_enabled",
-        "naming_index_prefix",
-        "naming_padding",
-        "naming_prefix",
-        "output_dir",
-        "output_format",
-        "pid",
-        "prompt_sections",
         "qualities",
-        "quality",
         "refHint",
         "refLimit",
-        "resolution",
         "resolutions",
-        "route_want",
         "showBackground",
         "showQuality",
-        "startResolution",
-        "value"
+        "startResolution"
       ]
     },
     "seedance": {
@@ -805,5 +837,5 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingAlert": "[[\"aspect\",\"resolution\",\"count\",\"quality\",\"complexity\",\"output_format\",\"gif_size\",\"gif_frames\",\"gif_frame_ms\",\"magi-2\"],[],[],[]]"
+  "pricingAlert": "[[\"magi-2\"],[],[],[]]"
 }

@@ -328,7 +328,7 @@ const APP_WATCH = [
   { key: "nanobanana", name: "나노바나나", url: "https://raw.githubusercontent.com/productionkhu-tech/freewill-nanobanana/main/static/app.js",
     known: ["refLimit"],   // 스크립트가 이미 쓰는 칸 — 앱 배포 때 알리지 않는다
     read: (s) => {
-      const at = s.indexOf("{", s.indexOf("MODEL_SPECS"));
+      const at = s.indexOf("{", s.search(/\bMODEL_SPECS\s*=\s*\{/));   // 정의 자리 — 글자만 찾으면 앞쪽의 쓰는 자리를 잡는다(앱 v2026-12-0901~, 12/9 알림이 옵션 칸을 엉뚱하게 냈다)
       const block = s.slice(at, s.indexOf("\n};", at));
       const bare = block.replace(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|\/\/[^\n]*/g, (x) => (x.startsWith("//") ? "" : '""'));
       return { models: [...new Set([...block.matchAll(/^\s*"([a-z0-9][\w.-]*)"\s*:\s*\{/gm)].map((m) => m[1]))], fields: [...new Set([...bare.matchAll(/([A-Za-z_]\w*)\s*:/g)].map((m) => m[1]))].sort() };

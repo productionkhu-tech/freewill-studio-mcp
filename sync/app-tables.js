@@ -82,10 +82,10 @@ const bool = (v) => v === "true";
 
 // ---------------------------------------------------------------- 계열 SOTA — read-local-apps.mjs 와 같은 규칙
 // 앱이 별표(SOTA_MODELS)를 단 모델이 먼저, 없으면 이름으로: 등급 표시 없는 것 · Pro 급끼리는 버전 먼저, 빠른 것 · 가벼운 것은 등급 먼저.
-const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["Nano Banana", /^gemini-.*image|nano-banana/]];
-const LATER = new Set(["HappyWan"]);   // 기본 추천이 아닌 계열(선택지)은 뒤에 — read-local-apps.mjs 와 같다(사용자 12/8)
+const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+const LATER = new Set(["HappyWan", "MiniMax"]);   // 기본 추천이 아닌 계열(선택지)은 뒤에 — read-local-apps.mjs 와 같다(사용자 12/8 · 12/14)
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
-const tierOf = (id) => (/(^|-)(lite|mini)(-|$)/.test(id) ? 0 : /(^|-)(flare|flash|fast|turbo|prime)(-|$)/.test(id) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(id) ? 3 : 2);
+const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };
 const verNum = (id) => { const m = id.match(/(?<!\d)(\d{1,2})(?:[.-](\d{1,2})(?!\d))?(?!\d)/); return m ? Number(m[1]) + Number(m[2] || 0) / 100 : 0; };
 const rankOf = (id) => (tierOf(id) >= 2 ? [1, verNum(id), tierOf(id)] : [0, tierOf(id), verNum(id)]);
 const bestOf = (ids) => [...ids].sort((a, b) => { const x = rankOf(a), y = rankOf(b); return y[0] - x[0] || y[1] - x[1] || y[2] - x[2]; })[0];
@@ -102,7 +102,7 @@ export function sotaParts(ids, pinned = []) {
 
 // ---------------------------------------------------------------- 나노바나나
 export function readNanobanana(js) {
-  const at = js.indexOf("{", js.indexOf("MODEL_SPECS"));
+  const at = js.indexOf("{", js.search(/\bMODEL_SPECS\s*=\s*\{/));   // 정의 자리 — 앱 v2026-12-0901~ 은 정의 앞에 MODEL_SPECS[…] 쓰는 자리가 있다(12/9 부터 모델 목록이 엉뚱했다)
   const end = matchClose(js, at);
   if (at < 0 || end < 0) throw new Error("MODEL_SPECS 를 못 찾음");
   const models = Object.entries(topFields(js.slice(at, end + 1)).fields).map(([id, body]) => ({ id, ...topFields(body).fields }));

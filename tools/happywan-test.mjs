@@ -25,7 +25,7 @@ ok(models.rules.some((r) => /HappyWan 계열/.test(r) && /기본 추천이 아�
 const { sotaParts } = await import(new URL(`file:///${path.join(REPO, "sync", "app-tables.js").replace(/\\/g, "/")}`).href);
 const fam = sotaParts(["happywan", "happywan-prime", "dreamina-seedance-2-5-260628", "dreamina-seedance-2-5-flash-261115", "gemini-omni-1.2-flash"]);
 const rla = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs"));
-ok(/^Seedance /.test(fam[0]) && /^HappyWan `happywan`\(빠른 것 `happywan-prime`\)$/.test(fam.at(-1)) && /const LATER = new Set\(\["HappyWan"\]\)/.test(rla) && /\.sort\(\(\[a\], \[b\]\) => LATER\.has\(a\) - LATER\.has\(b\)\)/.test(rla),
+ok(/^Seedance /.test(fam[0]) && /^HappyWan `happywan`\(빠른 것 `happywan-prime`\)$/.test(fam.at(-1)) && /const LATER = new Set\(\["HappyWan"[^\]]*\]\)/.test(rla) && /\.sort\(\(\[a\], \[b\]\) => LATER\.has\(a\) - LATER\.has\(b\)\)/.test(rla),
   "추천: 계열 SOTA 줄에서 해피완은 시댄스 뒤(빠른 것 = Prime)", fam.join(" · "));
 
 const sources = JSON.parse(read(path.join(REPO, "sync", "sources.json")));

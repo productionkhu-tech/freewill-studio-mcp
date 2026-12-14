@@ -2,6 +2,14 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-14
+
+- **nano-banana** (Google) #2825cc17 → #a2e58688 · 파일 1개, +429 −195줄
+- **veo** (Google) #c759b2aa → #30e30850 · 파일 1개, +2 −0줄
+- **minimax-video** (MiniMax 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #577474de · 3564자
+- **minimax-video-prompts** (MiniMax 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #64426d17 · 5791자
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+
 ## 2026-12-11
 
 - **gpt-image** (OpenAI 공식 문서 · 커넥터가 원문에서 바로) #40075132 → #da2dacef · 89049자

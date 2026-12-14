@@ -152,6 +152,14 @@ const m4 = buildPricing({ byteplus: NO_4K }, [S25]).models[S25];
 ok(m4.byResolution["1080p"] === 0.5686 && Math.abs(m4.byResolution["4k"] - 0.9137) < 0.001 && /4k 는 100만 토큰당 값으로 계산한 어림/.test(m4.basis),
   "채우기: 예시 표에 없는 해상도는 토큰 계산 어림으로(값 기준에 적음)", JSON.stringify(m4));
 
+// 구글 값 문서 새 모양(12/14) — 제목 꼬리표 {% id="…" %} → {#…}, Markdoc 표 → HTML 표, 탭 꼬리표 → 맨 줄 Standard · Batch. 옛 모양과 같은 값이어야
+const { parseGoogle } = await import(new URL(`file:///${path.join(REPO, "sync", "pricing.mjs").replace(/\\/g, "/")}`).href);
+const G_OLD = `## Gemini Nano Banana 3  {% id="gemini-nano-banana-3" %}\n\n{% tabs %}\n{% tab title="Standard" %}\n{% table %}\n* Feature\n* Paid\n\n---\n\n* Output price\n* $7.50 (text and thinking)\n  $30.00 (images)\n  Equivalent to $0.0336 per 1K image, $0.0504 per 2K image, $0.113 per 4K image, and $0.3402 per 8K image.\n\n---\n\n* Used to improve our products\n* No\n{% /table %}\n{% /tab %}\n{% tab title="Batch" %}\n* Output price\n* $0.0168 per 1K image\n{% /tab %}\n`;
+const G_NEW = `## Gemini Nano Banana 3 🍌 {#gemini-nano-banana-3}\n\nStandard\n\n<table>\n<tr>\n<td>\n\nOutput price\n\n</td>\n<td>\n\nNot available\n\n</td>\n<td>\n\n$7.50 (text and thinking)\n$30.00 (images)\nEquivalent to $0.0336 per 1K image, $0.0504 per 2K image, $0.113 per 4K image, and $0.3402 per 8K image.\n\n</td>\n</tr>\n<tr>\n<td>\n\nGrounding with Google Search\n\n</td>\n<td>\n\n$14 per 1,000 requests\n\n</td>\n</tr>\n</table>\n\nBatch\n\n<table><tr><td>Output price</td><td>$0.0168 per 1K image</td></tr></table>\n`;
+const gO = parseGoogle(G_OLD)["gemini-nano-banana-3"]?.byResolution, gN = parseGoogle(G_NEW)["gemini-nano-banana-3"]?.byResolution;
+ok(gN?.["1K"] === 0.0336 && gN["4K"] === 0.113 && gN["8K"] === 0.3402 && JSON.stringify(gO) === JSON.stringify(gN),
+  "구글 값 문서 새 모양: {#id} 제목 · HTML 표 · 맨 줄 Batch — 옛 모양과 같은 값(Batch 값 · 검색 값은 안 섞임)", JSON.stringify({ gO, gN }));
+
 // 5) 동기화가 이 알림을 쓴다 · 지금 값표에 시댄스가 다 있다
 const sync = fs.readFileSync(path.join(REPO, "sync", "sync.mjs"), "utf8");
 ok(/attention\.push\(\.\.\.pricingAlerts\(result\)\)/.test(sync) && /JSON\.stringify\(\[result\.missing, result\.stale, result\.warnings, result\.longStale\]\)/.test(sync),

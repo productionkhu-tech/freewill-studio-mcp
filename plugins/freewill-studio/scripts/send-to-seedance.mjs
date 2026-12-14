@@ -1417,7 +1417,7 @@ async function main() {
     if (mo?.durationLocked) shown.duration = "자동(입력 기준)";
     // 시댄스만 — HappyWan(알리바바)은 소리와 마지막 프레임을 같이 받는다(앱 설명서 26.12.801)
     if (st.return_last_frame === true && st.generate_audio !== false && m?.provider !== "alibaba") shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
-    if (m?.provider === "alibaba") shown["초안"] = "없음(바로 최종)";
+    if (m?.provider === "alibaba" || m?.provider === "minimax") shown["초안"] = "없음(바로 최종)";
     if (m?.provider === "gemini") {
       delete shown.mode;   // Omni 는 mode 를 쓰지 않는다
       if (["edit", "extend"].includes(st.omniTask)) shown.ratio = "원본 기준";
@@ -1446,6 +1446,12 @@ async function main() {
     const mo = modeInfo(j);
     if (omni && j.refs.some(isAsset)) out.push("Gemini Omni 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
     if (hwModel && j.refs.some(isAsset)) out.push("HappyWan 은 BytePlus 에셋 ID 레퍼런스를 받지 않는다(앱도 거절) — 그 그림 · 영상 파일을 경로로(실사 얼굴 인증 없이 원본 그대로 나간다)");
+    // MiniMax(H3 · 앱 MiniMax 판, 12/14) — 에셋 ID 없음 · 프롬프트 7000자(앱이 [Image N] 을 reference image N 으로 바꾼 뒤 길이)
+    if (m.provider === "minimax") {
+      if (j.refs.some(isAsset)) out.push("MiniMax 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다(앱도 거절) — 그 그림 · 영상 파일을 경로로(실사 얼굴 인증 없이 원본 그대로 나간다)");
+      const sent = String(j.prompt).replace(/\[(Image|Video|Audio) (\d+)\]/g, (_, k, n) => `reference ${k.toLowerCase()} ${n}`).replace(/\[Start Frame\]/g, "the first frame").replace(/\[End Frame\]/g, "the last frame");
+      if (sent.length > 7000) out.push(`MiniMax 프롬프트는 7,000자까지다(앱이 레퍼런스 표기를 바꾼 뒤 ${sent.length.toLocaleString()}자) — 줄일 것`);
+    }
     // 시댄스 한도(길이 · 레퍼런스 수)를 넘는 작업 — 이 과금 코드에 HappyWan 계열이 있고 그쪽 한도 안이면 그걸로 된다고 같이 알린다
     // (사용자 12/8 "기본은 시댄스 초안 · 30초 넘는 영상처럼 해피완 장점이 부각될 곳에"). 모델을 바꾸는 건 사용자에게 물은 뒤.
     // 기본은 시댄스 — 같은 계열의 다른 모델(예: 2.0 → 2.5)로 되면 그것을 먼저 말하고, 시댄스로 안 될 때만 HappyWan.
@@ -1477,6 +1483,8 @@ async function main() {
     // 비워도 되는 칸이어도 적은 값은 본다 — 앱은 작업 · 모드와 상관없이 검사해 거절한다
     if (!mo?.ratioLocked && !["edit", "extend"].includes(omni ? st.omniTask : "")) need("ratio");
     allowed("ratio", omni ? manual.manual?.ratios?.omni : manual.manual?.ratios?.seedance);
+    // 그 모드에서 adaptive 를 안 받는 모델(설명서 modes[].noAdaptive — MiniMax 글→영상, 앱 26.12.12~) — 앱이 거절한다
+    if (mo?.noAdaptive && String(st.ratio) === "adaptive") out.push(`${st.model} 의 ${st.mode} 는 비율 adaptive 를 받지 않는다 — 16:9 처럼 정할 것(앱도 거절)`);
     if (!mo?.durationLocked && !(omni && st.omniTask === "edit")) need("duration");
     if (st.duration !== undefined && st.duration !== "") {
       const d = Number(st.duration), r = m.duration || {};
@@ -1490,7 +1498,12 @@ async function main() {
     if (st.draft !== undefined && typeof st.draft !== "boolean") out.push("draft 는 true / false 다(따옴표 없이)");
     if (st.return_last_frame === true && (omni || !mo?.returnLastFrame)) out.push("이 모드에서는 마지막 프레임을 따로 받을 수 없다 — return_last_frame 을 뺄 것");
     const formats = (m.outputFormats || []).map((f) => f.id);
-    if (formats.length) { need("output_format", "mov(편집용)가 기본, 사용자가 mp4 라고 했을 때만 mp4 — 작업을 시작할 때 한 번 물어 defaults 에 적는다(지침 3단계)"); allowed("output_format", formats); }
+    // 기본 형식은 모델마다 — 시댄스는 mov(편집용, 사용자 10/20), HappyWan 은 mp4(mov 는 ProRes 4444 편집 원본이라 1080p 30초 약 1GB · 사용자 12/13 · 앱 26.12.1301)
+    if (formats.length) {
+      need("output_format", hwModel ? "HappyWan 은 mp4 가 기본 — mov(ProRes 4444 편집용 원본, 1080p 30초 약 1GB)는 사용자가 mov · 편집용 원본을 콕 집어 말했을 때만"
+        : "mov(편집용)가 기본, 사용자가 mp4 라고 했을 때만 mp4 — 작업을 시작할 때 한 번 물어 defaults 에 적는다(지침 3단계)");
+      allowed("output_format", formats);
+    }
     else if (st.output_format !== undefined) out.push(`${st.model} 은 출력 형식을 고를 수 없다 — output_format 을 뺄 것`);
     // 모드와 안 맞는 첫 · 끝 프레임 표시는 앱이 조용히 무시한다 — 일반 레퍼런스로 나가거나 첫 프레임이 되어 그대로 과금된다
     const roles = j.refs.filter((r) => r.role).map((r) => r.role);
@@ -1502,6 +1515,8 @@ async function main() {
     if (frameMode && !omni && st.mode === "image_to_video_first" && roles.includes("last_frame")) out.push("첫 프레임 모드에 last_frame 을 넣었다 — 앱은 그 그림을 첫 프레임으로 쓴다. image_to_video_first_last 로 바꾸거나 first_frame 으로");
     if (frameMode && !omni && st.mode === "image_to_video_first_last" && roles.length && !(roles.includes("first_frame") && roles.includes("last_frame"))) out.push("첫·끝 프레임 모드는 first_frame 과 last_frame 을 하나씩 적는다");
     // 레퍼런스 수 — 엘리먼트 @{이름} 도 그림을 붙이므로 그림 수는 넘을 때만 본다
+    // 모두 합친 한도(설명서 refTotalMax — MiniMax 12, 앱 26.12.12~) — 종류마다 한도 안이어도 합이 넘으면 앱이 거절한다
+    if (m.refTotalMax && j.refs.length > m.refTotalMax) out.push(`${st.model} 레퍼런스는 이미지 · 영상 · 오디오 합쳐 ${m.refTotalMax}개까지다(지금 ${j.refs.length}개)`);
     const caps = omni ? (m.tasks || []).find((t) => t.id === st.omniTask)?.refs : mo?.refs;
     if (caps) for (const [kind, key] of [["Image", "image"], ["Video", "video"], ["Audio", "audio"]]) {
       if (KINDS_OF(j, kind) > (caps[key] ?? 0)) out.push(`이 ${omni ? "작업" : "모드"}는 ${kind} 레퍼런스 ${caps[key] ?? 0}개까지다(지금 ${KINDS_OF(j, kind)}개)` +
@@ -1596,6 +1611,12 @@ async function main() {
   const notes = jobs.flatMap((j, i) => [
     ...logicNotes(j, { model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration), ratio: j.ratio ?? defaults.ratio }),
     ...(userFormat(j) ? lints[i].house.map((h) => `(사내 형식 기준) ${h}`) : []),
+    // HappyWan mov = ProRes 4444 편집 원본(1080p 30초 약 1GB, 앱 화면은 재생 사본이 생길 때까지 검게) — 사용자 12/13 'mp4 가 기본'
+    ...(/happywan/.test(j.model ?? defaults.model ?? "") && settingsOf(j).output_format === "mov"
+      ? ["HappyWan mov 는 ProRes 4444 편집용 원본이다(1080p 30초 약 1GB · 앱 화면에선 재생 사본이 생길 때까지 검게 보인다) — 사용자가 mov · 편집용 원본을 콕 집어 말한 게 아니면 mp4"] : []),
+    // MiniMax 는 아직 실측 전(12/14) — 같은 묶음의 첫 MiniMax 작업에 한 번만
+    ...(modelOf(j)?.provider === "minimax" && jobs.find((x) => modelOf(x)?.provider === "minimax") === j
+      ? ["MiniMax 는 아직 우리 작업으로 실측 전이다 — 처음엔 짧게(4~5초) 하나 보내 결과를 보고 이어 갈지 사용자와 정한다(seedance-prompting 14절)"] : []),
     ...(seedanceJob(j) && modeOf(j) === "multimodal_reference" && j.refs.some((r) => !r.role && KINDS.Image.test(r.path))
       ? [`그림 파일 ${j.refs.filter((r) => !r.role && KINDS.Image.test(r.path)).length}장을 [Image N] 으로 붙였다 — 다시 쓸 인물·장소·소품이면 어셋 라이브러리 엘리먼트로 등록해 @{이름} 으로 부른다(send-seedance 0단계)`]
       : []),
@@ -1736,12 +1757,16 @@ async function main() {
     const n = videosOf(j), dur = Number(st.duration);
     // 넣은 영상 값 — HappyWan(알리바바)은 넣은 영상도 해상도 표의 초당 값으로(inputVideoByResolution), 시댄스는 최소 소비량 규칙
     const inRate = rateOf(p.inputVideoByResolution, res);
+    // 레퍼런스 그림 값 — 작업마다 앞의 몇 장은 무료(MiniMax 5장, freeImages), 그 뒤 장당(refImageUsd). 무료 칸이 없는 표(시드림 등 이미지 모델)는 여기 안 온다
+    const extraImg = p.refImageUsd > 0 && p.freeImages >= 0 ? Math.max(0, KINDS_OF(j, "Image") - p.freeImages) : 0;
+    const imgUsd = extraImg ? extraImg * p.refImageUsd * n : 0;   // 그림 값이 없는 표(HappyWan 등)는 0 — undefined 를 곱해 NaN 이 되지 않게
     const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
-      ...(KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : [])].map((t) => ` · ${t}`).join("");
+      ...(KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
+      ...(extraImg ? [`그림 ${p.freeImages}장 넘는 ${extraImg}장 × ${usd(p.refImageUsd)}${n > 1 ? ` × ${n}편` : ""} 포함`] : [])].map((t) => ` · ${t}`).join("");
     if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
       return { text: `초당 ${usd(rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
     }
-    return { usd: rate * dur * n, text: `약 ${usd(rate * dur * n)} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis };
+    return { usd: rate * dur * n + imgUsd, text: `약 ${usd(rate * dur * n + imgUsd)} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis };
   };
   const costs = new Map();
   if (toSend.length) {

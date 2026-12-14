@@ -19,7 +19,7 @@ Nano Banana 2.1 은 Nano Banana 2 의 후속 — 구글이 새 작업에 권장.
 
 **계열 SOTA(모델 추천은 이것부터 — 앱이 켜져 있으면 `read-local-apps` 표가 우선)**:
 <!-- AUTO:sota — sync/sync.mjs 가 매일 앱 코드(SOTA_MODELS 별표 · 모델 이름)에서 다시 쓴다. 손으로 고치지 말 것 -->
-aspect `aspect` · resolution `resolution` · count `count` · quality `quality` · complexity `complexity` · output_format `output_format` · gif_size `gif_size` · gif_frames `gif_frames` · gif_frame_ms `gif_frame_ms` · magi `magi-2` · Seedance `dreamina-seedance-2-5-260628`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`)
+Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · magi `magi-2` · Seedance `dreamina-seedance-2-5-260628`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`)
 <!-- /AUTO:sota -->
 
 <!-- AUTO:nanobanana-models — sync/sync.mjs 가 매일 나노바나나 앱 코드(static/app.js 의 MODEL_SPECS)에서 다시 쓴다. 손으로 고치지 말 것 -->
@@ -27,18 +27,28 @@ aspect `aspect` · resolution `resolution` · count `count` · quality `quality`
 
 | 모델 ID | 해상도 (기본) | 품질 (기본) | 레퍼런스 | 그 밖 | 앱 설명 |
 |---|---|---|---|---|---|
-| `aspect` | — | — | — | — | — |
-| `resolution` | — | — | — | — | — |
-| `count` | — | — | — | — | — |
-| `quality` | — | — | — | — | — |
-| `complexity` | — | — | — | — | — |
-| `output_format` | — | — | — | — | — |
-| `gif_size` | — | — | — | — | — |
-| `gif_frames` | — | — | — | — | — |
-| `gif_frame_ms` | — | — | — | — | — |
+| `gemini-2.5-flash-image` | 1K (1K) | — | 최대 3장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-3-pro-image` ★ | 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-3.1-flash-image` | 512px / 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-nano-banana-3` | 1K / 2K / 4K / 8K (4K) | — | 최대 14장 | 배경(투명) | Nano Banana 3 — thinking high, up to 8K (8K can take minutes). 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-nano-banana-2.1` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | Nano Banana 2.1 — thinking high. 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite: ultra-fast & low-cost. 1K only (2K/4K unsupported). |
+| `seedream-5-5-261028` ★ | 1K / 1.5K / 2K / 4K (4K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K/4K (4K = 3840x2160 at 16:9), png. Can return a transparent background. |
+| `seedream-5-0-pro-260628` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Pro - high precision. 1K/1.5K/2K, png. 1.5K costs the same as 1K. |
+| `seedream-5-0-flash-260915` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Flash - faster and cheaper than Pro. 1K/1.5K/2K, png. |
+| `seedream-4-5-251128` | 2K / 4K (2K) | — | 최대 14장 | — | BytePlus Seedream 4.5 - jpeg. 2K/4K. |
+| `gpt-image-2` | 1K / 2K / 4K (1K) | low / medium / high / auto (high) | 최대 16장 | — | OpenAI Image API — generation may take up to ~2 min. |
+| `gpt-image-2.5-flare` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명) | GPT Image 2.5 Fast — quick everyday generation. Starts at max quality. |
+| `gpt-image-2.5-sunburst` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명) | GPT Image 2.5 Heavy — editing precision. Starts at max quality. |
+| `gpt-image-2.6-flare` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Fast — quick iteration. Starts at max quality. |
+| `gpt-image-2.6-sunburst` ★ | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Heavy — detailed visual work. Starts at max quality. |
 
 비율:
 
+- `gemini-2.5-flash-image` · `gemini-3-pro-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+- `gemini-3.1-flash-image` · `gemini-nano-banana-3` · `gemini-nano-banana-2.1` · `gemini-3.1-flash-lite-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1
+- `seedream-5-5-261028` · `seedream-5-0-pro-260628` · `seedream-5-0-flash-260915` · `seedream-4-5-251128`: auto, 1:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, custom
+- `gpt-image-2` · `gpt-image-2.5-flare` · `gpt-image-2.5-sunburst` · `gpt-image-2.6-flare` · `gpt-image-2.6-sunburst`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9, 9:21, 3:1, 1:3, custom
 <!-- /AUTO:nanobanana-models -->
 
 모델별 주의:
@@ -108,7 +118,11 @@ aspect `aspect` · resolution `resolution` · count `count` · quality `quality`
 - **HappyWan 계열(알리바바, 앱 26.12.801~ · 팀에 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(시댄스로 안 되는 것에: 31~45초 한 호흡 · 시댄스 상한을 넘는 레퍼런스 이미지(50장까지) ·
   30초 넘는 레퍼런스 영상 · 오디오 · 화이트박스 → 완성 · 녹음 립싱크 · 클립 사이 채우기). 초안 · 4K 없음(1080p 까지 바로 최종 — 480p 로 본 것을 1080p 로 다시 보내면 다른 결과),
   회사 전체 동시 5개(넘치면 대기열 queued · 보통 6~15분 — 다시 보내지 않는다), 생성 중 앱을 24시간 넘게 끄면 결과를 잃음, BytePlus 에셋 ID 안 됨(파일 경로로 — 실사 얼굴 인증 없이 원본 그대로),
-  편집은 비율 adaptive · 길이 자동, 연장은 영상만(10개). 프롬프트는 `seedance-prompting.md` 13절(공식 `official:happywan-pe-en`).
+  편집은 비율 adaptive · 길이 자동, 연장은 영상만(10개). 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 앱 26.12.1301). 프롬프트는 `seedance-prompting.md` 13절(공식 `official:happywan-pe-en`).
+- **MiniMax 계열(MiniMax-H3 · MiniMax-H3-Highspeed — 시댄스 앱 MiniMax 판 · 팀에 MiniMax 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(2K · 레퍼런스 오디오로 목소리 · 싸게 여러 안에).
+  모드는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐(편집 · 연장 · 초안 · 마지막 프레임 없음), 길이 4~15초 정수(자동 없음), 해상도 H3 480P · 768P · 2K / Highspeed 480P · 768P,
+  글→영상은 비율을 꼭(adaptive 거절) · 프레임 모드는 비율이 사진을 따름, 레퍼런스 이미지 9 · 영상 3 · 오디오 3(합쳐 12, 영상 · 오디오 합계 15초) · 프레임과 섞지 못함, 프롬프트 7,000자,
+  BytePlus 에셋 ID · 실사 얼굴 인증 없음, 생성 중엔 취소 못 함(대기 중만). 프롬프트는 `seedance-prompting.md` 14절(공식 `official:minimax-video` · `official:minimax-video-prompts`).
 - **Seedance 2.5 는 앱 기본이 초안(Draft) 모드**다 — 초안은 **480p** 로 나간다(저장된 해상도는 그대로 둔다).
   마음에 드는 초안은 앱 카드의 '본편' 으로 1080p 를 만든다(같은 시드·구도를 키운 것). 바로 최종본이면
   `draft:false` 와 해상도를 물어서 보낸다. 초안은 2.5 만 있다(2.5 Flash 는 없음 — 바로 최종).

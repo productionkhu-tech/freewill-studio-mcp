@@ -85,7 +85,7 @@ async function nanobanana() {
     }
     out.push("- 어느 탭에 둘지 · 안 골라진 탭의 과금은 `send-to-nanobanana --choices` 명단으로 사용자에게 묻는다. 과금은 짐작해 넣지 않는다.");
   }
-  const specs = js ? cutAfter(js, "MODEL_SPECS", "{", "}") : null;
+  const specs = js ? cutAfter(js, SPECS_DEF, "{", "}") : null;
   const parsed = specs ? parseSpecs(specs) : [];
   // 앱이 회사마다 정한 최고 모델(모델 메뉴의 별표, v2026-11-0502~) — 있으면 이것이 정답, 없는 계열 · 옛 앱은 이름으로 고른다
   const pinned = js?.match(/SOTA_MODELS\s*=\s*\[([^\]]*)\]/)?.[1].match(/[\w.-]+/g) || [];
@@ -299,7 +299,7 @@ function rulesBlock() {
 async function onlyModel(id) {
   const [js, manual] = await Promise.all([getText(`${NB}/static/app.js`, 4000), getJson(`${SD}/api/agent/manual`, 3000)]);
   const out = [`# 모델 ${id}`];
-  const specs = js ? cutAfter(js, "MODEL_SPECS", "{", "}") : null;
+  const specs = js ? cutAfter(js, SPECS_DEF, "{", "}") : null;
   const nb = specs ? parseSpecs(specs).find((m) => m.id === id) : null;
   const sd = manual?.ok && manual.text ? seedanceSplit(manual.text)?.models.find((m) => m.id === id) : null;
   if (nb) out.push("", "## 앱 사양 — 나노바나나 `MODEL_SPECS` 의 이 모델", "```js", `"${id}": ${nb.block}`, "```");
@@ -405,11 +405,12 @@ function asarVersion(file) {
 
 // 계열 SOTA — 그 계열에서 가장 좋은 모델을 추천한다(사용자 11/5 "계열 최신이 아니라 계열 SOTA"). 모델이 늘어도 문서를 안 고치게 이름으로 고른다:
 // 등급이 먼저, 같은 등급이면 높은 버전. 날짜로 고르면 안 된다 — Seedream 은 9월에 나온 Flash 가 6월에 나온 Pro 보다 새것이다.
-const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["Nano Banana", /^gemini-.*image|nano-banana/]];
-// 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안")
-const LATER = new Set(["HappyWan"]);
+const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+// 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안", 12/14 MiniMax 도)
+const LATER = new Set(["HappyWan", "MiniMax"]);
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
-const tierOf = (id) => (/(^|-)(lite|mini)(-|$)/.test(id) ? 0 : /(^|-)(flare|flash|fast|turbo|prime)(-|$)/.test(id) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(id) ? 3 : 2);
+// 등급 낱말은 대소문자를 안 가린다(MiniMax 는 'MiniMax-H3-Highspeed' 처럼 대문자 — Highspeed = 빠른 것)
+const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };
 const versionOf = (id) => { const m = id.match(/(?<!\d)(\d{1,2})(?:[.-](\d{1,2})(?!\d))?(?!\d)/); return m ? Number(m[1]) + Number(m[2] || 0) / 100 : 0; };
 // 단, 등급 표시가 없거나 Pro 급인 모델끼리는 버전이 먼저 — 새 세대가 옛 세대 Pro 를 이긴다(사용자 11/10 "시드림 5.5 가 시드림의 새 SOTA",
 // 이름에 Pro 가 안 붙어 나와도). 빠른 것 · 가벼운 것은 그대로 등급이 먼저.
@@ -512,8 +513,10 @@ async function getJson(url, ms, headers) {
   try { return t ? JSON.parse(t) : null; } catch { return null; }
 }
 
+const SPECS_DEF = /\bMODEL_SPECS\s*=\s*\{/;   // 나노바나나 화면 코드의 모델 표 '정의' 자리
+// marker 가 정규식이면 그 자리(정의)부터 — 'MODEL_SPECS' 글자만 찾으면 앞쪽의 쓰는 자리(MODEL_SPECS[…])를 잡는다(나노바나나 v2026-12-0901~, 12/14 발견)
 function cutAfter(src, marker, open, close) {
-  const at = src.indexOf(marker);
+  const at = marker instanceof RegExp ? src.search(marker) : src.indexOf(marker);
   if (at < 0) return null;
   const start = src.indexOf(open, at);
   return start < 0 ? null : cut(src, start, open, close);

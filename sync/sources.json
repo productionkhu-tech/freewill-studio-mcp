@@ -517,7 +517,8 @@
       ],
       "use": "모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations",
       "skip": "검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K)",
-      "imageLines": "drop"
+      "imageLines": "drop",
+      "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript"
     },
     {
       "name": "veo",
@@ -535,7 +536,50 @@
       ],
       "use": "전체",
       "skip": "—",
-      "imageLines": "drop"
+      "imageLines": "drop",
+      "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript"
+    },
+    {
+      "name": "minimax-video",
+      "vendor": "MiniMax",
+      "url": "https://platform.minimax.io/docs/guides/video-generation.md",
+      "sections": [
+        "Supported Generation Modes",
+        "Model Specs & Input Requirements",
+        "Control Video Audio",
+        "Video Generation Results"
+      ],
+      "dropFences": "python",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "minimax"
+      ],
+      "use": "모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static])",
+      "skip": "API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다"
+    },
+    {
+      "name": "minimax-video-prompts",
+      "vendor": "MiniMax",
+      "url": "https://platform.minimax.io/docs/guides/video-prompt.md",
+      "sections": [
+        "Brand Films",
+        "Visual Creative",
+        "AI Narrative",
+        "Product",
+        "Digital Experience",
+        "Animation"
+      ],
+      "imageLines": "drop",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "minimax"
+      ],
+      "use": "공식 예시 프롬프트(브랜드 필름 · 숏폼 · 숏드라마 · 제품 · UI · 게임) — 'Image N: 역할' 목록 + 한 문단 연출",
+      "skip": "결과 영상 · 체험 링크"
     }
   ],
   "routes": [
@@ -581,6 +625,12 @@
       "type": "well-known",
       "filter": "-en\\b",
       "adopt": true
+    },
+    {
+      "source": "MiniMax-AI/skills",
+      "type": "github",
+      "filter": "video|hailuo|h3|prompt",
+      "adopt": false
     }
   ],
   "pricing": [
@@ -612,6 +662,11 @@
       "model": "happywan-prime",
       "region": "Singapore",
       "url": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime"
+    },
+    {
+      "name": "MiniMax 값표",
+      "vendor": "MiniMax",
+      "url": "https://platform.minimax.io/docs/pricing/overview.md"
     }
   ]
 }

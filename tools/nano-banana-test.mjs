@@ -150,6 +150,38 @@ const rla = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "read-
 ok(/1K \/ 2K \/ 4K \/ 8K \(4K\)/.test(table) && /"startResolution"/.test(rla) && /비우면 \$\{start\}/.test(rla),
   "앱 표 · 앱 읽기: 나노바나나 3 해상도에 시작 값(4K) 표시 · 새 칸 startResolution 을 아는 칸으로", table);
 
+// 9) 모양이 바뀌어도 맞게 읽기(12/14, 요구 R27)
+// 9-1) 앱 코드가 MODEL_SPECS 를 '정의' 앞에서 먼저 쓴다(앱 v2026-12-0901~) — 글자만 찾으면 엉뚱한 묶음을 읽어 모델 목록이 비거나 설정 이름이 모델로 나왔다
+//      (12/9~12/14: 이 PC 앱 읽기에서 나노바나나 모델 0개 · 동기화 알림에 aspect · resolution … 이 '새 옵션 칸' · '값 없는 모델'로)
+const USE_FIRST = `function q(d) { const s = MODEL_SPECS[d.model] || { aspect: "auto", resolution: "1K", count: 1 }; return s; }\n` +
+  `const MODEL_SPECS = {\n  "${ID}": { resolutions: ["1K","2K","4K","8K"], startResolution: "4K", aspects: ["auto"], refLimit: 14 },\n  "gemini-3-pro-image": { resolutions: ["1K","2K","4K"], aspects: ["auto"], refLimit: 14 },\n};\nconst SOTA_MODELS = ["gemini-3-pro-image"];\n`;
+const readIds = readNanobanana(USE_FIRST).models.map((m) => m.id);
+const syncSrc = read(path.join(REPO, "sync", "sync.mjs"));
+{
+  const http = await import("node:http"), os = await import("node:os"), { execFile } = await import("node:child_process");
+  const srv = http.createServer((q, a) => {
+    if (q.url.startsWith("/static/app.js")) { a.writeHead(200); return a.end(USE_FIRST); }
+    if (q.url.startsWith("/api/version")) { a.writeHead(200, { "Content-Type": "application/json" }); return a.end(JSON.stringify({ version: "v2026-12-0901" })); }
+    a.writeHead(404); a.end("{}");
+  });
+  await new Promise((r) => srv.listen(0, "127.0.0.1", r));
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "fw-rla-"));
+  const o = await new Promise((done) => execFile(process.execPath, [path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs"), "--json"], { encoding: "utf8", timeout: 60000,
+    env: { ...process.env, USERPROFILE: tmp, HOME: tmp, APPDATA: tmp, LOCALAPPDATA: tmp, FREEWILL_NB_URL: `http://127.0.0.1:${srv.address().port}`, FREEWILL_SD_URL: "http://127.0.0.1:1", FREEWILL_CATALOG_FILE: "" } }, (e, so) => done(so)));
+  srv.close(); fs.rmSync(tmp, { recursive: true, force: true });
+  let ids = []; try { ids = (JSON.parse(o).models || []).filter((m) => m.app === "nanobanana").map((m) => m.id); } catch {}
+  ok(JSON.stringify(readIds) === JSON.stringify([ID, "gemini-3-pro-image"]) && JSON.stringify(ids.sort()) === JSON.stringify(["gemini-3-pro-image", ID].sort()) &&
+    /s\.search\(\/\\bMODEL_SPECS\\s\*=\\s\*\\\{\/\)/.test(syncSrc),
+    "앱 코드: MODEL_SPECS 를 정의보다 앞에서 써도 모델 목록을 맞게 읽음(앱 표 · 이 PC 앱 읽기 · 동기화 감시)", JSON.stringify({ readIds, ids, o: String(o).slice(0, 300) }));
+}
+// 9-2) AI Studio 문서 새 모양(12/14) — 제목 끝 {#id} 꼬리표, 코드 탭이 꼬리표 대신 맨 줄 이름(Python …) + 코드 블록
+const NEW_FMT = `## Prompting guide and strategies {#prompt-guide}\n\n#### 6. Sequential art {#6}\n\nTemplate\n\n\`\`\`none\nA comic panel of [subject].\n\`\`\`\n\nPython\n\n\`\`\`python\nfrom google import genai\n\`\`\`\n\nREST\n\n\`\`\`bash\ncurl -s x\n\`\`\`\n\n` +
+  `#### 7. Grounding with Google Search {#grounding-with-search}\n\nUse Google Search.\n\nPrompt\n\n\`\`\`none\nMake a graphic of last night's game\n\`\`\`\n\n### Prompts for editing images {#image-editing-prompts}\n\nEdit text.\n\n## Optional configurations {#optional}\n\nAspect ratios.\n`;
+const ext = extractDoc(NEW_FMT, nb);
+ok(/^## Prompting guide and strategies$/m.test(ext) && /A comic panel of \[subject\]/.test(ext) && /^Template$/m.test(ext) && !/from google import|curl -s/.test(ext) && !/^(Python|REST)$/m.test(ext) &&
+  !/last night's game/.test(ext) && /### Prompts for editing images/.test(ext) && !/Optional configurations/.test(ext),
+  "공식 문서 새 모양: {#id} 제목 · 맨 줄 탭 이름 — 템플릿은 남고 코드 · 탭 이름 · 검색 예시는 빠짐", ext);
+
 console.log(out.join("\n"));
 const pass = out.filter((x) => x.startsWith("✓")).length;
 console.log(`${pass} / ${out.length}`);

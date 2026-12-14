@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -95,6 +95,10 @@
   (소수 초 · `{ }` 표기 · 【】 틀 · 블록 · 끝 상태)은 모델 ID 에 `seedance` 가 들어갈 때만, 해피완 점검(에셋 ID · 편집 원본 · 연장 방향 · 대사 밀도)은 `happywan` 일 때만 —
   섞지 않는다. 소리 + 마지막 프레임은 해피완만 같이 된다(카드에 '무음'으로 바꾸지 않음). 시댄스 한도를 넘으면 그 과금 코드에 해피완이 있을 때 안내를 붙인다.
   쓰는 법은 `seedance-prompting.md` 13절 + 공식 `official:happywan-pe-en`(sync 가 `https://www.happywan.cn` well-known 에서 매일). 시험 `node tools/happywan-test.mjs`(가짜 시댄스 앱).
+  해피완 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 12/13 · 요구 R26). 보내기 스크립트의 형식 안내도 모델마다(시댄스 mov · 해피완 mp4).
+- **MiniMax(H3 · H3 Highspeed — 설명서의 `provider: "minimax"`, 시댄스 앱 MiniMax 판 · 12/14 배포 전)** — 같은 작업함 · 같은 `[Image N]` 표기(앱이 `reference image N` 으로 바꿔 보냄). 모드는 글→영상 · 첫 · 첫끝 · 레퍼런스뿐,
+  설명서의 새 칸 `modes[].noAdaptive`(글→영상 adaptive 거절) · `refTotalMax`(레퍼런스 합계 12)를 보내기 점검이 읽는다 — 모델 이름이 아니라 칸으로. MiniMax 전용은 에셋 ID · 프롬프트 7,000자 · 카드 '초안 없음'뿐.
+  쓰는 법은 `seedance-prompting.md` 14절 + 공식 `official:minimax-video` · `official:minimax-video-prompts`(원문에서 바로 — 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
@@ -166,6 +170,7 @@
   화면 코드에서 모델 목록과 그걸 읽는 함수들을 **내용으로** 찾아 잘라 온다. 압축된 변수 이름(`Rt`, `kA`)은 빌드마다
   바뀌므로 이름으로 찾지 말 것. 버전은 `app.asar` 머리말에서 `package.json` 만 읽는다.
 - 앱 구조가 바뀌어 못 찾으면 "못 찾음"이라고 출력하고 스냅샷으로 넘어간다 — 지어내지 않는다.
+- 나노바나나 모델 표는 **정의 자리 `MODEL_SPECS = {`** 에서 읽는다 — 앱 v2026-12-0901 부터 정의보다 앞에 `MODEL_SPECS[…]` 쓰는 자리가 있어, 글자만 찾으면 엉뚱한 묶음을 읽는다(12/9~12/14 모델 0개, 요구 R27).
 - 시험: `FREEWILL_NB_URL`·`FREEWILL_SD_URL` 로 주소를 바꿔 가짜 서버에 붙일 수 있다.
 
 ## 모델 목록(카탈로그) · 값 — 모델이 많아져도 지침을 안 고치게 (12/3)
