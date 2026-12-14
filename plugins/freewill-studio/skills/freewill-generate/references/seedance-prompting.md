@@ -529,7 +529,8 @@ FL2VA 의 N 은 마지막 샷 번호, S.SS 는 영상 길이(소수 둘째 자�
 **세 칸(T2VA · I2VA · FL2VA)**
 
 - `integrated_multimodal_description` — 본문. 보이고 들리는 것만 시간 순서로: 화풍 · 첫 구도 · 인물 모습과 자리 · 장소와 소품 · 동작과 반응 · 샷 바꿈 · 말과 노래 · 화면 안 소리.
-  `[Shot 1]` 로 시작하고 그 머리에 화풍과 첫 구도(`[Shot 1] Live-action, cinematic, a low medium shot …` — 화풍은 글→영상이면 요청에서, 프레임 모드면 그림에서).
+  `[Shot 1]` 로 시작하고 그 머리에 화풍과 첫 구도(`[Shot 1] Live-action, cinematic, a low medium shot …` — 화풍은 글→영상이면 요청에서, 프레임 모드면 그림에서.
+  흔한 화풍 낱말: `Cinematic` · `live-action` · `2D-animated` · `3D CG` · `claymation` · `watercolor` · `vintage film`).
   둘째 샷부터 컷 시각을 먼저 — `[Shot 2] At 00:04.500, the camera cuts to …`(분:초.밀리초, 늘어나기만 하고 길이 안). 컷은 대상 · 공간 · 상태 · 시점 · 시간에 새 정보가 있을 때만,
   거리 · 각도만 조금 바꿀 거면 카메라 움직임으로. 컷 말은 `the camera cuts to` 같은 보통 컷, 디졸브 · 페이드 · 와이프는 사용자가 말했을 때만.
   - I2VA — 첫 프레임의 화풍 · 인물 · 구도 · 장소를 먼저 붙잡고 → 동작이 시작되고 → 이어지는 변화 → 결과나 반응. 인물 · 옷 · 색 · 소품 · 자리 관계는 그림 그대로 이어 간다.
@@ -546,18 +547,27 @@ Tracking Shot / Static Shot / Shake Slightly · Strongly / POV / Roll Clockwise 
 **말하는 사람 · 대사 · 화면 글자**
 
 - 소리 내는 사람마다 고정 번호 `(S1)` · `(S2)`, 같이 말하면 `(S1,S2)`. 샷이 바뀌어도 같은 번호, 말 안 하는 인물은 번호 없음.
+  번호는 영상 안에서 **소리 내는 순서대로 한 번만** 매긴다 — 레퍼런스 소리 정의(`<Audio N>`)는 그 번호를 다시 쓸 뿐 새로 매기지 않는다.
 - 처음 나올 때 누구인지 알 만큼 — 나이대 · 성별 · 화면 안/밖 · 목소리 높이 · 결 · 빠르기 · 억양. 이 설명 · 번호 · 동작은 `<d>` 밖에.
 - 대사는 `<d>[English] I'll lock up tonight.</d>` — 안에는 언어 꼬리표와 실제 대사만, 사용자가 준 말 그대로(번역 · 고쳐 쓰기 없이). 예: `The tall clerk with a low, even voice (S1) says: <d>[English] We close at nine.</d>`
 - 내레이션은 `says in an off-screen voiceover` 다음 `<d>…</d>`, 바로 뒤에 그 인물 입이 닫혀 있다고 쓴다.
 - 대사 · 가사가 컷을 넘으면 이어지는 두 곳에 `<scenetrans>` + `continues seamlessly across the cut` 같은 문장, 영상 끝에 잘리면 `<cutoff>`.
 - 화면에 보이는 글자(간판 · 자막 · 라벨)는 큰따옴표 안 원문 그대로.
+- 레퍼런스 소리의 대사 · 가사를 그대로 쓰거나 다시 부르게 하면 `<d>` 안에 원문 그대로(못 알아듣는 곳은 지어내지 말고 `[unclear]`). 문장 부호는 `,` `.` `?` `!` 만 —
+  물결표 · 이모지 · 글머리 · 겹친 부호는 빼고, 끝맺는 문장은 `.` `?` `!` 로 닫는다. 목소리 결 · 말투만 참고하면 원본 대사는 가져오지 않는다.
+- 그대로 쓰는 배경 음악 · 사운드트랙 **안에** 든 가사 · 말(사람이 화면에서 내는 소리가 아님)은 사람 번호를 새로 만들지 않고 `<Audio N>` 을 소리의 출처로 쓴다.
 
 **여섯 칸(레퍼런스 — Ref2VA)**
 
 - **표기** — 종류마다 refs 순서대로 센다(그림 → `<Picture N>`, 영상 → `<Video N>`, 소리 → `<Audio N>`). 그 밖에 레퍼런스에서 뽑아 **다시 쓰는 것**(인물 · 동물 · 물건 · 장소 · 옷 · 소품 · 화풍 ·
   동작)은 `<Subject N>`. 한 번 정한 표기는 여섯 칸 내내 같은 뜻. 앱 표기 `[Image N]` 은 쓰지 않는다(앱이 `reference image N` 으로 바꿔 공식 표기와 어긋난다).
   - `<Picture N>` 은 그림 **자체가** 프레임 · 키프레임 · 구도 기준일 때만 따로 정의. 인물 · 장소 · 옷만 가져오면 `<Subject N>` 정의 안에서 출처로 부른다(`<Subject 1> is the florist in <Picture 1>, …`).
+  - 한 대상을 여러 파일에서 가져오면 각 파일이 주는 것을 같이 적는다(`<Subject 1> is the florist whose face comes from <Picture 1> and whose walk comes from <Video 1>.`).
+  - 그림이 콘티면 어느 샷에 무엇을 정하는지 정의하고(`<Picture 3> is a storyboard reference for [Shot 1] and [Shot 2], defining …`), 본문에선 `the shot begins from <Picture 1>` ·
+    `the shot's keyframe corresponds to <Picture 2>` · `the shot ends on <Picture 3>` 처럼 부른다.
   - `<Video N>` 은 영상 전체 구조(카메라 움직임 · 컷 · 리듬)를 따를 때. 그 영상 속 인물 · 동작을 다시 쓰면 그건 `<Subject N>`.
+  - `<Video N>` 과 `<Audio N>` 은 **따로 센다** — 같은 영상 파일이 화면은 `<Video 1>`, 소리는 `<Audio 2>` 일 수 있다. 소리가 든 영상이라고 저절로 `<Audio N>` 이 생기지 않는다
+    (그 소리를 쓰거나 참고할 때만). 앱이 영상 속 소리를 따로 넘기는지는 실측 전이라, 소리를 쓰려면 오디오 파일로 따로 넣는다.
   - `<Audio N>` 은 복사하거나 참고할 소리 — 목소리 결 · 말투, 음악 스타일, 효과음 결, 박자. 목소리면 그 사람 번호를 같이(`<Audio 1> is the voice-timbre reference for <Subject 1> (S1).`).
 - `subject_definitions` — 따로 따라갈 것 한 줄씩: 표기가 무엇인지 · 맡는 역할 · 따를 특징(출처 그림 · 영상).
 - `summary` — 짧은 한 문단, 맨 앞에 `[작업 종류]`: `[reference generation]`(그림 · 영상 · 소리가 인물 · 장소 · 화풍 · 동작 · 카메라를 안내) · `[keyframe completion]`(그림이 구체 프레임) ·

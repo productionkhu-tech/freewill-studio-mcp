@@ -55,7 +55,7 @@ ok(sp.includes("**MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스�
   sec.includes("For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.") &&
   sec.includes("How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video;") &&
   /\[Shot 2\] At 00:04\.500, the camera cuts to/.test(sec) && /<d>\[English\]/.test(sec) && /\(S1\)/.test(sec) && /<Subject N>/.test(sec) && /fully_preserved/.test(sec) && /fully_copy/.test(sec) &&
-  /with small amplitude at slow speed/.test(sec) && /768P 가 시댄스 720p 자리/.test(sec) && /실측 전/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec) && !/\[pan\]/.test(sec),
+  /with small amplitude at slow speed/.test(sec) && /\[unclear\]/.test(sec) && /따로 센다/.test(sec) && /소리 내는 순서대로 한 번만/.test(sec) && /storyboard reference/.test(sec) && /claymation/.test(sec) && /768P 가 시댄스 720p 자리/.test(sec) && /실측 전/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec) && !/\[pan\]/.test(sec),
   "사내 쓰는 법: MiniMax 절 — 공식 스킬 구조(세 칸 · 여섯 칸 · 정렬 문장 · <Picture N> · <d> 대사 · 카메라 낱말)", sec.slice(0, 300));
 ok(/대한민국을 적용 지역에서 뺀다/.test(sec) && !fs.existsSync(path.join(GEN, "official", "h3-prompt-writing")) && !sources.tracked.some((t) => /MiniMax-H3/i.test(JSON.stringify(t))) &&
   !(sources.docs || []).some((d) => /MiniMax-H3|h3-prompt-writing/.test(d.url || "")),
