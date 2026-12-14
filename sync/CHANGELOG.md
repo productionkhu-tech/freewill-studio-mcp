@@ -9,6 +9,8 @@
 - **minimax-video** (MiniMax 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #577474de · 3564자
 - **minimax-video-prompts** (MiniMax 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #64426d17 · 5791자
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **nano-banana** (Google) #a2e58688 → #2825cc17 · 파일 1개, +195 −429줄
+- **veo** (Google) #30e30850 → #c759b2aa · 파일 1개, +0 −2줄
 
 ## 2026-12-11
 
