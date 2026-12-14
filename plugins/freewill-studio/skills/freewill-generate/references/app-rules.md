@@ -120,7 +120,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
   회사 전체 동시 5개(넘치면 대기열 queued · 보통 6~15분 — 다시 보내지 않는다), 생성 중 앱을 24시간 넘게 끄면 결과를 잃음, BytePlus 에셋 ID 안 됨(파일 경로로 — 실사 얼굴 인증 없이 원본 그대로),
   편집은 비율 adaptive · 길이 자동, 연장은 영상만(10개). 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 앱 26.12.1301). 프롬프트는 `seedance-prompting.md` 13절(공식 `official:happywan-pe-en`).
 - **MiniMax 계열(MiniMax-H3 · MiniMax-H3-Highspeed — 시댄스 앱 MiniMax 판 · 팀에 MiniMax 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(2K · 레퍼런스 오디오로 목소리 · 싸게 여러 안에).
-  모드는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐(편집 · 연장 · 초안 · 마지막 프레임 없음), 길이 4~15초 정수(자동 없음), 해상도 H3 480P · 768P · 2K / Highspeed 480P · 768P,
+  모드는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐(편집 · 연장 · 초안 · 마지막 프레임 없음), 길이 4~15초 정수(자동 없음), 해상도 H3 768P · 2K(480P 는 뺌, 사용자 12/14) / Highspeed 480P · 768P,
   글→영상은 비율을 꼭(adaptive 거절) · 프레임 모드는 비율이 사진을 따름, 레퍼런스 이미지 9 · 영상 3 · 오디오 3(합쳐 12, 영상 · 오디오 합계 15초) · 프레임과 섞지 못함, 프롬프트 7,000자,
   BytePlus 에셋 ID · 실사 얼굴 인증 없음, 생성 중엔 취소 못 함(대기 중만). 프롬프트는 `seedance-prompting.md` 14절(공식 `official:minimax-video` · `official:minimax-video-prompts`).
 - **Seedance 2.5 는 앱 기본이 초안(Draft) 모드**다 — 초안은 **480p** 로 나간다(저장된 해상도는 그대로 둔다).

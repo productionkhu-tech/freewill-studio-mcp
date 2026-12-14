@@ -51,6 +51,9 @@ const sec = sp.slice(sp.indexOf("## 14. MiniMax"));
 ok(sp.includes("**MiniMax(H3 · H3 Highspeed)는 14절**") && sec.length > 2000 && /official:minimax-video-prompts/.test(sec) && /Core story:/.test(sec) && /Voice timbre follows \[Audio 1\]/.test(sec) &&
   /768P 가 시댄스 720p 자리/.test(sec) && /프롬프트 늘리기가 없다/.test(sec) && /실측 전/.test(sec) && /\[pan\]/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec),
   "사내 쓰는 법: MiniMax 절(공식 브리프 모양 · 레퍼런스 역할 · 다른 점 · 실측 전)", sec.slice(0, 300));
+ok(/\| 768P · \*\*2K\*\*\(480P 는 앱에서 뺌\) \| 480P · 768P\(2K 없음\) \|/.test(sec) && /H3 768P · 2K, Highspeed 480P · 768P/.test(rule) && /768P · 2K\(480P 없음/.test(models.models[H3].summary) &&
+  !/H3 480P · 768P · 2K/.test(read(path.join(GEN, "references", "app-rules.md"))),
+  "해상도: H3 는 768P · 2K(480P 뺌), Highspeed 는 480P · 768P — 사용자 12/14", JSON.stringify({ rule: rule.slice(0, 200) }));
 const guide = read(path.join(GEN, "GUIDE.md"));
 ok(/MiniMax\(H3 · H3 Highspeed\)는 같은 문서 14절/.test(guide) && /MiniMax 는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐/.test(guide) && /MiniMax 계열\(MiniMax-H3 · MiniMax-H3-Highspeed/.test(read(path.join(GEN, "references", "app-rules.md"))),
   "지침: 시작 지침 · 앱 규칙에 MiniMax 갈래(14절)");
@@ -64,9 +67,9 @@ const PAGE = `### H3 Series Flagship Models<table><tr><td rowSpan="2">**MiniMax-
   `### H3 Series Extended Models<table><tr><td>**MiniMax-H3-Max**\\\nFast.</td><td>768P</td><td>T2V</td><td>\\$0.08</td><td>\\$0.143</td><td>\\$0.074</td></tr>` +
   `<tr><td>**MiniMax-H3-RH**\\\nProvider: RunningHub</td><td>480P</td><td>All</td><td>\\$0.038</td><td>\\$0.038</td><td>\\$0.04\\\nfirst 5 free</td></tr></table>`;
 const mm = parseMiniMax(PAGE);
-ok(mm[H3]?.byResolution?.["2k"] === 0.13 && mm[H3].byResolution["768p"] === 0.08 && mm[H3].byResolution["480p"] === 0.038 && mm[H3].inputVideoByResolution["2k"] === 0.13 &&
+ok(mm[H3]?.byResolution?.["2k"] === 0.13 && mm[H3].byResolution["768p"] === 0.08 && mm[H3].byResolution["480p"] === undefined && mm[H3].inputVideoByResolution["2k"] === 0.13 &&
   mm[HS]?.byResolution?.["768p"] === 0.06 && mm[HS].byResolution["2k"] === undefined && mm[H3].freeImages === 5 && mm[H3].refImageUsd === 0.04 && !mm["MiniMax-H3-Max"],
-  "값: MiniMax 값표 — 해상도별 초당 · 넣은 영상 · 이미지 5장 무료, 확장 모델 표는 안 읽음(칸 모양이 달라 틀리게 읽힘)", JSON.stringify(mm));
+  "값: MiniMax 값표 — 해상도별 초당 · 넣은 영상 · 이미지 5장 무료, 확장 모델 표 · H3 480P(RH 줄)는 안 읽음", JSON.stringify(mm));
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
 ok(pricing.models[H3]?.source === "minimax" && pricing.models[H3].byResolution["2k"] > pricing.models[H3].byResolution["768p"] && pricing.models[HS]?.byResolution?.["768p"] < pricing.models[H3].byResolution["768p"] &&
   sources.pricing.some((p) => p.vendor === "MiniMax" && /pricing\/overview\.md$/.test(p.url)),
@@ -88,7 +91,7 @@ const hw = { ...sd25, id: "happywan", name: "HappyWan", provider: "alibaba", gui
 const FEATURES = ["send-any-project", "agent_model_defaults", "asset_refs", "wait_reason", "card_flags"];
 const manual = { app: "seedance", appVersion: "26.12.1401", version: VERSION, features: FEATURES, ratios: { seedance: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], omni: ["16:9", "9:16"] },
   outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format"].map((k) => [k, k])),
-  models: [sd25, hw, mmModel(H3, "MiniMax H3", ["480p", "768p", "2k"]), mmModel(HS, "MiniMax H3 Highspeed", ["480p", "768p"])] };
+  models: [sd25, hw, mmModel(H3, "MiniMax H3", ["768p", "2k"]), mmModel(HS, "MiniMax H3 Highspeed", ["480p", "768p"])] };
 const ALLOWED = [sd25.id, "happywan", H3, HS];
 const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: false, current: true, shown: true });
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -144,9 +147,9 @@ t = await dry([mmJob({ prompt: `${PROMPT} ${"Soft light falls across the counter
 ok(/MiniMax 프롬프트는 7,000자까지다/.test(t), "점검: MiniMax 프롬프트 7,000자(앱이 표기를 바꾼 뒤 길이)", t.slice(0, 600));
 t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: [{ asset: "asset://asset-20261214-abc", type: "image", why: "확정 인물 — 얼굴만, 다른 것은 가져오지 않는다" }], prompt: `${PROMPT} [Image 1]: the florist.` })]);
 ok(/MiniMax 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다/.test(t), "점검: MiniMax 에 BytePlus 에셋 ID → 보내기 전 멈춤", t);
-t = await dry([mmJob({ draft: true }), mmJob({ name: "mm2", duration: -1 }), mmJob({ name: "mm3", model: HS, resolution: "2k" })]);
-ok(/초안\(draft\)이 없다/.test(t) && /길이는 4~15초이다\(지금 -1\)/.test(t) && /MiniMax-H3-Highspeed 에 안 맞는 resolution 2k/.test(t),
-  "점검: MiniMax 초안 · 길이 -1 · Highspeed 2K → 보내기 전 멈춤", t);
+t = await dry([mmJob({ draft: true }), mmJob({ name: "mm2", duration: -1 }), mmJob({ name: "mm3", model: HS, resolution: "2k" }), mmJob({ name: "mm4", resolution: "480p" })]);
+ok(/초안\(draft\)이 없다/.test(t) && /길이는 4~15초이다\(지금 -1\)/.test(t) && /MiniMax-H3-Highspeed 에 안 맞는 resolution 2k/.test(t) && /MiniMax-H3 에 안 맞는 resolution 480p/.test(t),
+  "점검: MiniMax 초안 · 길이 -1 · Highspeed 2K · H3 480P → 보내기 전 멈춤", t);
 t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", resolution: "2k", refs: files("img", 7), prompt: `${PROMPT} [Image 1]: the florist's face.` })]);
 ok(/예상 값\(공식 달러\): 약 \$0\.73 \(2k 5초 × 1편\) · 그림 5장 넘는 2장 × \$0\.040 포함/.test(t), "값: 카드 예상 값에 그림 5장 넘는 장당 값", t);
 

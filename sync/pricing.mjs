@@ -248,7 +248,8 @@ export function parseAlibaba(html, id, region = "Singapore") {
 // ---------------------------------------------------------------- MiniMax(H3, 12/14)
 // 값표 한 장(https://platform.minimax.io/docs/pricing/overview.md) — HTML 표를 글로 펴면 "**MiniMax-H3** 설명|2K|$0.13|$0.13|$0.04|768P|$0.08|…".
 // 칸: 해상도 | 출력 영상 초당 | 넣은 영상 초당 | 무료 넘는 이미지 장당. 확장 모델 표는 해상도 뒤에 작업 종류 칸(All)이 하나 더 있다.
-// MiniMax-H3-RH(RunningHub)는 따로 부르는 이름이 없다 — MiniMax-H3 의 480P 로 부르면 그 값(문서). 이미지는 작업마다 앞의 몇 장(지금 5장) 무료, 오디오는 무료.
+// MiniMax-H3-RH(RunningHub — MiniMax-H3 를 480P 로 부르면 그 값)는 읽지 않는다: 우리는 H3 480P 를 쓰지 않는다(사용자 12/14 "H3 480p 는 뺄 거임"),
+// 값표에 있으면 카탈로그에 'H3 480p' 가 보여 고를 수 있는 것처럼 읽힌다. 이미지는 작업마다 앞의 몇 장(지금 5장) 무료, 오디오는 무료.
 export function parseMiniMax(html) {
   const flat = String(html).replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, "|").replace(/&nbsp;/g, " ")
     .replace(/\\\$/g, "$").replace(/\\\n/g, " ").replace(/\s+/g, " ").replace(/(\s*\|\s*)+/g, "|");
@@ -256,10 +257,10 @@ export function parseMiniMax(html) {
   const models = {};
   const heads = [...flat.matchAll(/\*\*(MiniMax-H3[\w-]*)\*\*/g)];
   heads.forEach((h, i) => {
-    // 대표 모델(H3 · Highspeed · Lite)과 H3 480P(RH)만 — 확장 모델 표(Max · MG …)는 칸 모양이 달라 잘못 읽힌다(12/14 확인). 앱에 넣으면 그때 읽기를 더한다
-    if (!/^MiniMax-H3(-Highspeed|-Lite|-RH)?$/.test(h[1])) return;
+    // 대표 모델(H3 · Highspeed · Lite)만 — 확장 모델 표(Max · MG · RH …)는 칸 모양이 달라 잘못 읽힌다(12/14 확인). 앱에 넣으면 그때 읽기를 더한다
+    if (!/^MiniMax-H3(-Highspeed|-Lite)?$/.test(h[1])) return;
     const part = flat.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : flat.length).split(/\|\*\s/)[0];   // 표 밑 글머리(* Image input …) 앞까지
-    const id = h[1] === "MiniMax-H3-RH" ? "MiniMax-H3" : h[1];
+    const id = h[1];
     const m = (models[id] ??= { out: {}, input: {}, img: [] });
     for (const r of part.matchAll(/\|(\d{3,4}P|[248]K)\|(?:[A-Za-z][\w ,/&-]*\|)?\$([\d.]+)\|\$([\d.]+)\|\$([\d.]+)/g)) {
       const res = resKey(r[1]);

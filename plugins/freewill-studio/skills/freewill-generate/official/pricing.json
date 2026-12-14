@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T05:59:11Z",
+  "updated": "2026-12-14T06:35:19Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -330,13 +330,11 @@
       "currency": "USD",
       "byResolution": {
         "2k": 0.13,
-        "768p": 0.08,
-        "480p": 0.038
+        "768p": 0.08
       },
       "inputVideoByResolution": {
         "2k": 0.13,
-        "768p": 0.08,
-        "480p": 0.038
+        "768p": 0.08
       },
       "refImageUsd": 0.04,
       "freeImages": 5,
