@@ -3,7 +3,7 @@
 시댄스(2.0 · 2.5) 영상 프롬프트의 **사내 기본 형식** — 사용자가 따로 말하지 않았을 때 쓴다. 공식 템플릿만 따라 쓴 프롬프트는 카메라·렌즈·빛이 비어 화면이
 덤덤했고, 레퍼런스 그림을 카메라 구도로 착각했다(사용자 지적 10/14 — "멀티모달 이해가 딸린다, 외주 프롬프트와 품질 차이가 너무 크다").
 그래서 시댄스는 이 형식으로 **자세하고 정성스럽게** 쓴다. 5초 한 컷도 블록을 채우면 보통 2,500~6,000자다 — 짧게 줄이지 않는다.
-Omni(구글)는 해당 없다 — 그 공식 가이드대로. **해피완(HappyWan · 알리바바)은 13절**이 먼저다 — 틀은 공식 4단, 영어 본문 · 감독의 연출 · 레퍼런스 따지기는 이 문서 그대로. **MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 예시의 짧은 연출 브리프, 연출은 이 문서 그대로.
+Omni(구글)는 해당 없다 — 그 공식 가이드대로. **해피완(HappyWan · 알리바바)은 13절**이 먼저다 — 틀은 공식 4단, 영어 본문 · 감독의 연출 · 레퍼런스 따지기는 이 문서 그대로. **MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스킬 구조(세 칸 · 레퍼런스 여섯 칸), 연출은 이 문서 그대로.
 
 ## 0. 무엇이 먼저인가
 
@@ -479,12 +479,15 @@ Prime 은 같은 기능에 값이 약 1.4배 — 급할 때만.
 대사 밀도를 본다. 시댄스로 보내려던 작업이 길이 · 레퍼런스 수를 넘으면 "HappyWan 계열이면 된다"고 같이 알려 준다(그 과금 코드에 있을 때만) —
 모델을 바꿀지는 사용자에게 묻는다.
 
-## 14. MiniMax(H3 · H3 Highspeed)일 때 — 공식은 짧은 연출 브리프, 연출은 사내
+## 14. MiniMax(H3 · H3 Highspeed)일 때 — 틀은 공식 스킬 구조(세 칸 · 레퍼런스는 여섯 칸), 연출은 사내
 
-모델 ID 가 `MiniMax-H3` 로 시작하면(MiniMax H3 · H3 Highspeed — 시댄스 앱 MiniMax 판) **이 절이 3절 형식보다 먼저**다. 공식 `official:minimax-video`(모드 · 입력 한도 ·
-카메라 표시)와 `official:minimax-video-prompts`(공식 예시 프롬프트)를 읽고 그 모양대로 쓴다 — 이 절은 그것을 사내 규칙 · 앱과 잇는 법만 적는다(사용자 12/14
-"프롬프트 규칙 · 모델 쓰는 규칙 정리 · 화질도 다르고 모델도 2개"). MiniMax 는 받은 프롬프트를 늘리지 않고 그대로 쓴다(H3 · Highspeed 에는 프롬프트 늘리기가 없다 —
-따로 부르는 Context-IR 은 앱이 쓰지 않는다). 그래서 빠진 연출은 아무도 채워 주지 않는다 — 감독으로서 정해 쓴다.
+모델 ID 가 `MiniMax-H3` 로 시작하면(MiniMax H3 · H3 Highspeed — 시댄스 앱 MiniMax 판) **이 절이 3절 형식보다 먼저**다.
+
+- **공식 프롬프트 스킬** — MiniMax H3 저장소의 `h3-prompt-writing`(12/14 기준, 사용자 12/14 알려 줌). 그 저장소 라이선스(MiniMax H3 Community License)는
+  **대한민국을 적용 지역에서 뺀다** — 그래서 저장소에 복사하거나 커넥터로 나눠 주지 않고, 이 절이 그 구조를 우리 말로 옮긴 것이다(칸 이름 · 순서 · 정렬 문장은 그대로).
+- **왜 그 구조로 직접 쓰나** — MiniMax 공식 흐름은 짧은 요청 → Context-IR(요청을 이 구조로 늘림) → 생성이다. 앱은 Context-IR 을 부르지 않고 받은 글을 그대로 보낸다
+  (H3 · Highspeed 엔 프롬프트 늘리기도 없다). 그러니 **우리가 Context-IR 자리에서 이 구조로 완성해 보낸다** — 공식 문서의 짧은 예시(`official:minimax-video-prompts`)는
+  무엇을 만들 수 있는지 보는 용도이고, 그 모양대로 짧게 보내지 않는다. 모드 · 입력 한도는 `official:minimax-video`.
 
 **언제 MiniMax 인가** — 기본은 그대로 시댄스(2.5 초안 → 본편). 사용자가 MiniMax 를 말했을 때 말고는 **장점이 필요할 때만** 권한다 — 2K(H3 만) ·
 레퍼런스 오디오로 목소리 맞추기 · 싸게 여러 안 보기(Highspeed). 권할 때 이유 한 줄 + 아래 '보내기'의 다른 점을 알린다. **아직 우리 작업으로 실측 전**이라
@@ -499,44 +502,125 @@ Prime 은 같은 기능에 값이 약 1.4배 — 급할 때만.
 | 편집 · 연장 · 마지막 프레임 받기 | 있음 | 없음 | 없음 |
 | 레퍼런스(이미지 · 영상 · 오디오) | 2.5 30 · 10 · 10 / 2.0 9 · 3 · 3 | 9 · 3 · 3, **합쳐 12개** · 영상 · 오디오는 각 2~15초 · 합계 15초 | 같음 |
 | 프레임과 레퍼런스 섞기 | 모드마다 | 못 섞는다(첫 · 끝 프레임 모드에 레퍼런스 없음) | 같음 |
-| 프롬프트 길이 | 길게(5초에 2,500~6,000자) | 7,000자까지 | 같음 |
+| 프롬프트 | 블록 형식, 5초에 2,500~6,000자 | 공식 구조, 7,000자까지 | 같음 |
 
 해상도 이름이 다르다 — 768P 가 시댄스 720p 자리, 2K 는 1080p 보다 크다(4K 는 없음). 사용자가 "1080p" 라고 하면 H3 의 2K 또는 768P 중 무엇을 말한 건지 묻는다.
 
-**틀 — 공식 예시 모양(연출 브리프 한 문단 + 레퍼런스 역할 목록).** 블록 이름을 쓰지 않는다. 짧은 한 컷은 3~5문장, 컷이 여럿이면 줄을 나눈다.
+**모드 → 공식 이름 · 틀**
+
+| 앱 mode | 공식 | 맨 첫 줄 | 칸 |
+|---|---|---|---|
+| `text_to_video` | T2VA | 없음 | `integrated_multimodal_description` · `overall_soundscape` · `non_diegetic_music` |
+| `image_to_video_first` | I2VA | 첫 프레임 정렬 문장 | 같은 세 칸 |
+| `image_to_video_first_last` | FL2VA | 첫 · 끝 프레임 정렬 문장 | 같은 세 칸 |
+| `multimodal_reference` | Ref2VA | 없음 | `subject_definitions` · `summary` · `retention_analysis` · `detailed_description` · `overall_soundscape` · `non_diegetic_music` |
+
+칸 이름은 줄 맨 앞에 `이름:` 으로, 칸 사이는 빈 줄. 끝 프레임만 주는 L2VA 는 앱에 없다.
+
+**정렬 문장(프레임 모드) — 맨 첫 줄에 이 글 그대로, 다음 빈 줄**
 
 ```
-<What kind of video and its main event in one sentence — e.g. "A premium brand film", "A vertical short-drama trailer">.
-[Image 1]: <what it supplies — the character / product / setting / mood / logo>. [Image 2]: <…>. [Video 1]: <the motion, camera or edit rhythm to follow>. [Audio 1]: <the voice timbre or music to follow>.
-Core story: <the events in order — who does what, the trigger and the visible result, how it ends>.
-<Camera, lens feel, light and colour; blocking with positions>. Edit: <pace and cut points if there are several shots — "Shot 2 (5–9 s) …">.
-Sound: <ambience, effects, score>. <Name> says, "<line>." <Voice timbre follows [Audio 1].>
+I2VA:  For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.
+FL2VA: How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot N) aligns with the S.SS-second mark of the target video.
 ```
 
-- **사내에서 그대로 가져오는 것** — 영어 본문(대사 · 화면 글자만 원어로 따옴표 안), 감독으로서 카메라 · 렌즈 · 빛 · 색 · 연기를 정해 쓰기, 블로킹 수치(화면 x/y %, m),
-  연기는 감정 이름 대신 행동(6절 · 11절 연기 프로필), 컷 잇기(`seedance-quality.md` 7절), 레퍼런스는 넣을 때마다 따지기(why), 확정 에셋 · 엘리먼트 `@{이름}`
-  (앱이 그 그림을 레퍼런스 이미지로 붙인다 — 이미지 9장 · 합쳐 12개에 들어간다), `prompt-logic.md` 논리 점검.
-- **시댄스에만 쓰는 것 — MiniMax 엔 쓰지 않는다** — 3절 블록 이름(SCENE CONTEXT … POSITIVE LOCKS) · DECISIVE RULES · sd25 의 【】 틀, 대사 `{ }` · 효과음 `< >` · 음악 `( )` 표기
-  (MiniMax 는 말하는 사람 옆에 따옴표, 소리는 `Sound:` 문장으로), 5초에 2,500~6,000자 밀도(공식 예시는 300~700자 — 우리는 연출을 채워 1,000~3,000자, 7,000자 넘지 않게).
-- **카메라 표시** — 글→영상에서 공식이 권하는 `[pan]` · `[zoom]` · `[static]` 을 그 묘사 바로 뒤에 붙여도 된다(앱은 `[Image N]` 같은 레퍼런스 표기만 바꾸고 이건 그대로 보낸다).
-  그래도 사내는 카메라를 문장으로 정한다(`The camera holds static at eye level, then slowly pushes in.`) — 표시는 보탤 때만.
+FL2VA 의 N 은 마지막 샷 번호, S.SS 는 영상 길이(소수 둘째 자리까지 — 8초면 `8.00`).
 
-**레퍼런스** — 앱 표기 `[Image N]` · `[Video N]` · `[Audio N]` 그대로 쓴다(앱이 `reference image N` 처럼 바꿔 보낸다 — 공식 예시의 `Image 1:` 꼴). 번호는 refs 순서대로
-종류별로 센다(앱 규칙). MiniMax 가 번호를 종류별로 세는지는 실측 전이다 — 이미지 · 영상 · 오디오를 섞은 작업은 줄마다 무엇인지(얼굴 · 옷 · 동작 · 목소리)를 같이 적어
-번호만으로 가리키지 않는다. 영상 레퍼런스는 따를 것(동작 · 카메라 · 편집 리듬)을, 오디오는 목소리 · 음악 중 무엇인지 밝힌다(`Voice timbre follows [Audio 1].`).
+**세 칸(T2VA · I2VA · FL2VA)**
 
-**모드별**
+- `integrated_multimodal_description` — 본문. 보이고 들리는 것만 시간 순서로: 화풍 · 첫 구도 · 인물 모습과 자리 · 장소와 소품 · 동작과 반응 · 샷 바꿈 · 말과 노래 · 화면 안 소리.
+  `[Shot 1]` 로 시작하고 그 머리에 화풍과 첫 구도(`[Shot 1] Live-action, cinematic, a low medium shot …` — 화풍은 글→영상이면 요청에서, 프레임 모드면 그림에서).
+  둘째 샷부터 컷 시각을 먼저 — `[Shot 2] At 00:04.500, the camera cuts to …`(분:초.밀리초, 늘어나기만 하고 길이 안). 컷은 대상 · 공간 · 상태 · 시점 · 시간에 새 정보가 있을 때만,
+  거리 · 각도만 조금 바꿀 거면 카메라 움직임으로. 컷 말은 `the camera cuts to` 같은 보통 컷, 디졸브 · 페이드 · 와이프는 사용자가 말했을 때만.
+  - I2VA — 첫 프레임의 화풍 · 인물 · 구도 · 장소를 먼저 붙잡고 → 동작이 시작되고 → 이어지는 변화 → 결과나 반응. 인물 · 옷 · 색 · 소품 · 자리 관계는 그림 그대로 이어 간다.
+  - FL2VA — 두 그림을 다시 묘사하지 말고 **그 사이를 잇는 움직임**(몸 · 자세 · 소품 · 구도 · 빛이 어떻게 바뀌는지)을 쓴다. 한 샷이 기본(여러 샷은 사용자가 정했을 때만),
+    마지막 샷 끝에 끝 그림의 자세 · 간격 · 구도에 닿는다.
+- `overall_soundscape` — 1~4문장 한 문단: 환경음 · 몸짓 소리 · 숨 · 웃음 같은 말 아닌 사람 소리. 대사 · 노래 · 화면 안 음악은 본문에 있으니 되풀이하지 않는다. 완전한 무음일 때만 `N/A`.
+- `non_diegetic_music` — 1~3문장: 관객만 듣는 배경 음악의 악기 · 빠르기 · 리듬 · 세기 변화(분위기 낱말 · 감정 설명 말고). 없으면 `N/A`. 인물이 듣는 음악(라디오 · 연주)은 본문에.
 
-- 글→영상 — 비율을 꼭 정한다(adaptive 안 됨 — 앱이 거절). 길이 · 비율은 설정으로(본문에 적으면 설정과 같게).
-- 첫 프레임 · 첫·끝 프레임 — 비율은 사진을 따른다(adaptive 고정). 첫·끝은 refs 의 role, 본문에 `[Image N]` 을 쓰지 않는다. 레퍼런스를 같이 못 넣는다.
-- 레퍼런스(`multimodal_reference`) — 이미지 · 영상 · 오디오를 섞어 쓴다. 비율은 adaptive(기본) 또는 정해서.
-- 편집 · 연장은 없다 — 고칠 영상 · 이어 붙일 영상이면 시댄스(2.5 · 2.0) · HappyWan 으로.
+**카메라** — 종류 + (의미 있을 때만) 폭 + 빠르기를 문장 속 동사로(`The camera trucks left with small amplitude at slow speed as she crosses the hall.`), 끝에 꼬리표처럼 붙이지 않는다.
+종류: Push In · Pull Out(몸이 다가감 · 물러남) / Zoom In · Zoom Out(렌즈만) / Pan Left · Right / Truck Left · Right / Tilt Up · Down / Pedestal Up · Down / Arc Shot /
+Tracking Shot / Static Shot / Shake Slightly · Strongly / POV / Roll Clockwise · Counterclockwise. 폭 `with small amplitude` · `with large amplitude`, 빠르기 `at slow speed` · `at fast speed` —
+보통 폭 · 보통 빠르기는 쓰지 않는다.
+
+**말하는 사람 · 대사 · 화면 글자**
+
+- 소리 내는 사람마다 고정 번호 `(S1)` · `(S2)`, 같이 말하면 `(S1,S2)`. 샷이 바뀌어도 같은 번호, 말 안 하는 인물은 번호 없음.
+- 처음 나올 때 누구인지 알 만큼 — 나이대 · 성별 · 화면 안/밖 · 목소리 높이 · 결 · 빠르기 · 억양. 이 설명 · 번호 · 동작은 `<d>` 밖에.
+- 대사는 `<d>[English] I'll lock up tonight.</d>` — 안에는 언어 꼬리표와 실제 대사만, 사용자가 준 말 그대로(번역 · 고쳐 쓰기 없이). 예: `The tall clerk with a low, even voice (S1) says: <d>[English] We close at nine.</d>`
+- 내레이션은 `says in an off-screen voiceover` 다음 `<d>…</d>`, 바로 뒤에 그 인물 입이 닫혀 있다고 쓴다.
+- 대사 · 가사가 컷을 넘으면 이어지는 두 곳에 `<scenetrans>` + `continues seamlessly across the cut` 같은 문장, 영상 끝에 잘리면 `<cutoff>`.
+- 화면에 보이는 글자(간판 · 자막 · 라벨)는 큰따옴표 안 원문 그대로.
+
+**여섯 칸(레퍼런스 — Ref2VA)**
+
+- **표기** — 종류마다 refs 순서대로 센다(그림 → `<Picture N>`, 영상 → `<Video N>`, 소리 → `<Audio N>`). 그 밖에 레퍼런스에서 뽑아 **다시 쓰는 것**(인물 · 동물 · 물건 · 장소 · 옷 · 소품 · 화풍 ·
+  동작)은 `<Subject N>`. 한 번 정한 표기는 여섯 칸 내내 같은 뜻. 앱 표기 `[Image N]` 은 쓰지 않는다(앱이 `reference image N` 으로 바꿔 공식 표기와 어긋난다).
+  - `<Picture N>` 은 그림 **자체가** 프레임 · 키프레임 · 구도 기준일 때만 따로 정의. 인물 · 장소 · 옷만 가져오면 `<Subject N>` 정의 안에서 출처로 부른다(`<Subject 1> is the florist in <Picture 1>, …`).
+  - `<Video N>` 은 영상 전체 구조(카메라 움직임 · 컷 · 리듬)를 따를 때. 그 영상 속 인물 · 동작을 다시 쓰면 그건 `<Subject N>`.
+  - `<Audio N>` 은 복사하거나 참고할 소리 — 목소리 결 · 말투, 음악 스타일, 효과음 결, 박자. 목소리면 그 사람 번호를 같이(`<Audio 1> is the voice-timbre reference for <Subject 1> (S1).`).
+- `subject_definitions` — 따로 따라갈 것 한 줄씩: 표기가 무엇인지 · 맡는 역할 · 따를 특징(출처 그림 · 영상).
+- `summary` — 짧은 한 문단, 맨 앞에 `[작업 종류]`: `[reference generation]`(그림 · 영상 · 소리가 인물 · 장소 · 화풍 · 동작 · 카메라를 안내) · `[keyframe completion]`(그림이 구체 프레임) ·
+  `[audio reference]`(소리를 참고만) · `[audio reuse]`(같은 소리를 그대로). 여럿이면 ` + ` 로 잇는다. 앱 MiniMax 엔 편집 · 이어 찍기가 없으니 `video editing` · `video continuation` 은 쓰지 않는다.
+  여기서 새 표기를 만들지 않는다.
+- `retention_analysis` — 표기마다 한 줄 `<Subject 1> (appears in [Shot 1], [Shot 3]): fully_preserved - …`. 보이는 것은 `fully_preserved` · `partially_preserved` · `attribute_transfer` · `weak_reference`,
+  소리는 `fully_copy` · `partially_copy` · `reference` · `weak_reference`. 정의에서 맡긴 역할 안에서만 고르고, 새로 넣은 동작 · 배경을 '덜 지킴'으로 치지 않는다. `(S1)` 은 여기 안 쓴다.
+- `detailed_description` — 본문: 화풍을 한두 문장으로 먼저, 그다음 `[Shot 1]` …(세 칸의 본문 규칙과 같음 — 컷 시각 · 카메라 · `(S1)` · `<d>`). 중요한 `<Subject N>` 은 처음 나올 때
+  특징 · 화면 위치 · 지금 동작과 함께, 뒤로는 표기만. 말하는 레퍼런스 인물은 `<Subject 2> (S1)`. 소리를 참고만 하면 원본 대사를 가져오지 않는다.
+  생성은 보통 영어 350~500단어 — 대사가 많으면 대사 시간을 다 담는 게 먼저, 한 샷이라고 짧게 쓰지 않는다.
+- `overall_soundscape` · `non_diegetic_music` — 세 칸과 같고, 레퍼런스 소리를 쓰면 그 소리 층의 칸에 복사인지 참고인지(`<Audio 2> is referenced for …`).
+
+**사내에서 그대로 가져오는 것** — 영어 본문(대사 · 가사 · 화면 글자만 원어), 감독으로서 카메라 · 렌즈 · 빛 · 색 · 연기를 정해 쓰기(공식도 '보이고 들리는 것을 자세히'),
+블로킹 수치(화면 x/y %, m), 연기는 감정 이름 대신 행동(6절 · 11절 연기 프로필), 컷 잇기(`seedance-quality.md` 7절), 레퍼런스는 넣을 때마다 따지기(why), `prompt-logic.md` 논리 점검.
+
+**시댄스에만 쓰는 것 — MiniMax 엔 쓰지 않는다** — 3절 블록 이름(SCENE CONTEXT … POSITIVE LOCKS) · DECISIVE RULES · sd25 의 【】 틀, 대사 `{ }` · 효과음 `< >` · 음악 `( )` 표기
+(MiniMax 는 `<d>` 대사 · 소리 두 칸), "소수 초 금지"(MiniMax 컷 시각은 `00:04.500` 처럼 밀리초까지 — 전체 길이는 설정의 정수 초), 앱 표기 `[Image N]`, 5초 2,500~6,000자 밀도
+(공식 350~500단어 · 7,000자 안). 확정 에셋은 파일 경로로 — 엘리먼트 `@{이름}` 그림은 앱이 파일 레퍼런스 뒤에 붙여 `<Picture N>` 번호가 헷갈린다.
+
+**예 — 글→영상(T2VA), 8초**
+
+```
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, a low medium shot frames a florist in a green apron setting a wooden sign on the wet pavement outside her shop after the rain. The camera pushes in with small amplitude at slow speed as she straightens the sign, wipes her hands on the apron and looks up at the clearing sky. [Shot 2] At 00:04.500, the camera cuts to a close-up of her face; the florist with a warm, slightly husky voice (S1) says: <d>[English] Doors open.</d> She turns and steps back inside.
+
+overall_soundscape: Light rain drips from the awning onto the pavement while distant traffic hisses on wet asphalt. The wooden sign knocks once against the curb and her shoes tap across the wet stone.
+
+non_diegetic_music: N/A
+```
+
+**예 — 레퍼런스(Ref2VA) 뼈대**
+
+```
+subject_definitions:
+<Subject 1> is the florist in <Picture 1>, with short black hair, a green canvas apron and silver hoop earrings.
+<Subject 2> is the flower-shop storefront in <Picture 2>, with a dark-green wooden frame and buckets of tulips by the door.
+<Audio 1> is the voice-timbre reference for <Subject 1> (S1).
+
+summary:
+[reference generation + audio reference] <Subject 1> opens <Subject 2> after the rain and greets the street, speaking with the timbre of <Audio 1>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1], [Shot 2]): fully_preserved - her face, hair, apron and earrings are kept.
+<Subject 2> (appears in [Shot 1]): fully_preserved - the green frame, door and tulip buckets are kept.
+<Audio 1>: reference - her delivery follows the timbre of <Audio 1> without copying the recording.
+
+detailed_description:
+The target video is live-action and cinematic, with soft overcast light and wet reflections.
+[Shot 1] … [Shot 2] At 00:05.000, the camera cuts to …
+
+overall_soundscape: …
+
+non_diegetic_music: N/A
+```
+
+**모드별** — 글→영상은 비율을 꼭 정한다(adaptive 거절). 첫 · 첫끝 프레임은 비율이 그림을 따르고(adaptive 고정) 그림은 refs 의 role — 본문에서 `<Picture 1>` · `Picture 2` 로 부른다.
+레퍼런스는 이미지 · 영상 · 오디오를 섞어 쓰고 비율은 adaptive(기본) 또는 정해서. 편집 · 연장은 없다 — 고칠 영상 · 이어 붙일 영상이면 시댄스(2.5 · 2.0) · HappyWan 으로.
 
 **보내기 · 기다리기(시댄스와 다른 점)** — 초안이 없다: Highspeed(480P · 768P)로 본 것을 H3 768P · 2K 로 다시 보내면 **다른 결과**가 나온다(같은 구도로 키우는 본편이 없다) —
 여러 안은 Highspeed 로 싸게 보고, 고른 안은 연출을 고정해 최종 모델 · 해상도로 다시 만든다. 소리는 기본 켬(`generate_audio`), 출력은 mp4 하나(형식 칸 없음).
 마지막 프레임 받기 · BytePlus 에셋 ID · 실사 얼굴 자동 인증이 없다(파일 경로로 — 원본 그대로 나간다. 실존 인물 · 유명인을 쓰지 않는 규칙은 같다).
 생성 중(running)인 작업은 취소할 수 없다(대기 중만). 실패한 작업이 과금되는지는 공식 문서에 없다 — "과금 없음"이라고 말하지 않는다.
+**첫 실측 때 확인할 것** — `<Picture N>` 표기가 앱이 보낸 그림 순서대로 이어지는지(앱 쪽 미확인 목록에도 있다), 정렬 문장 · 여섯 칸을 그대로 받는지.
 
-**점검** — 보내기 스크립트는 MiniMax 에 시댄스 · 해피완 전용 점검을 걸지 않고, 에셋 ID · 프롬프트 7,000자(앱이 표기를 바꾼 뒤 길이) · 글→영상 adaptive ·
-레퍼런스 합계 12개를 보내기 전에 멈춘다. 같은 묶음의 첫 MiniMax 작업에 '실측 전 — 짧게 먼저'를 확인할 것으로 붙인다. 카드에는 '초안 없음(바로 최종)'과 예상 값
-(출력 초당 + 넣은 영상 초당 + 그림 5장 넘는 장당)이 나온다.
+**점검** — 보내기 스크립트는 MiniMax 에 시댄스 · 해피완 전용 점검을 걸지 않는다. 보내기 전에 멈추는 것: 에셋 ID · 프롬프트 7,000자(앱이 표기를 바꾼 뒤 길이) · 글→영상 adaptive ·
+레퍼런스 합계 12개 · `<Picture N>` 등 표기 번호가 넘긴 수보다 큼 · 레퍼런스 모드인데 표기가 없음. 확인할 것으로 붙이는 것: 세 칸 · 여섯 칸 순서, 정렬 문장, `[Shot N] At …` 컷 시각,
+`<d>` 대사, 레퍼런스 모드의 `[Image N]`, 같은 묶음 첫 MiniMax 작업의 '실측 전 — 짧게 먼저'. 카드에는 '초안 없음(바로 최종)'과 예상 값(출력 초당 + 넣은 영상 초당 + 그림 5장 넘는 장당)이 나온다.

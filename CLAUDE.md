@@ -98,7 +98,9 @@
   해피완 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 12/13 · 요구 R26). 보내기 스크립트의 형식 안내도 모델마다(시댄스 mov · 해피완 mp4).
 - **MiniMax(H3 · H3 Highspeed — 설명서의 `provider: "minimax"`, 시댄스 앱 MiniMax 판 · 12/14 배포 전)** — 같은 작업함 · 같은 `[Image N]` 표기(앱이 `reference image N` 으로 바꿔 보냄). 모드는 글→영상 · 첫 · 첫끝 · 레퍼런스뿐,
   설명서의 새 칸 `modes[].noAdaptive`(글→영상 adaptive 거절) · `refTotalMax`(레퍼런스 합계 12)를 보내기 점검이 읽는다 — 모델 이름이 아니라 칸으로. MiniMax 전용은 에셋 ID · 프롬프트 7,000자 · 카드 '초안 없음'뿐.
-  쓰는 법은 `seedance-prompting.md` 14절 + 공식 `official:minimax-video` · `official:minimax-video-prompts`(원문에서 바로 — 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
+  쓰는 법은 `seedance-prompting.md` 14절 = MiniMax 공식 프롬프트 스킬(MiniMax-H3 저장소 `h3-prompt-writing`)의 구조를 우리 말로 옮긴 것 — 그 저장소 라이선스(H3 Community License)가
+  **대한민국을 적용 지역에서 빼서 저장소에 복사 · 커넥터로 배포하지 않는다**(tracked · docs 에 넣지 말 것). 원문이 바뀌면 sync 의 `watchFiles`(지문만)가 알린다 → 사람이 14절 · 구조 점검을 맞춘다.
+  공식 문서 `official:minimax-video` · `official:minimax-video-prompts`(플랫폼 문서 — 원문에서 바로, 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 

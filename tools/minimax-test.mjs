@@ -48,9 +48,22 @@ ok(/Text-to-Video \| Prompt/.test(got) && /\[pan\]|\\\[pan\]/.test(got) && !/imp
 // 사내 쓰는 법 — seedance-prompting 14절
 const sp = read(path.join(GEN, "references", "seedance-prompting.md"));
 const sec = sp.slice(sp.indexOf("## 14. MiniMax"));
-ok(sp.includes("**MiniMax(H3 · H3 Highspeed)는 14절**") && sec.length > 2000 && /official:minimax-video-prompts/.test(sec) && /Core story:/.test(sec) && /Voice timbre follows \[Audio 1\]/.test(sec) &&
-  /768P 가 시댄스 720p 자리/.test(sec) && /프롬프트 늘리기가 없다/.test(sec) && /실측 전/.test(sec) && /\[pan\]/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec),
-  "사내 쓰는 법: MiniMax 절(공식 브리프 모양 · 레퍼런스 역할 · 다른 점 · 실측 전)", sec.slice(0, 300));
+// 사용자 12/14 "미니맥스 가이드 여기 있는데"(MiniMax-H3 저장소의 공식 스킬 h3-prompt-writing) — 그 구조대로: 세 칸 · 여섯 칸 · 정렬 문장 · 표기 · 대사
+const SIX = ["subject_definitions", "summary", "retention_analysis", "detailed_description", "overall_soundscape", "non_diegetic_music"];
+ok(sp.includes("**MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스킬 구조") && /h3-prompt-writing/.test(sec) && /Context-IR/.test(sec) &&
+  ["integrated_multimodal_description", ...SIX].every((k) => sec.includes(`\`${k}\``)) &&
+  sec.includes("For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.") &&
+  sec.includes("How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video;") &&
+  /\[Shot 2\] At 00:04\.500, the camera cuts to/.test(sec) && /<d>\[English\]/.test(sec) && /\(S1\)/.test(sec) && /<Subject N>/.test(sec) && /fully_preserved/.test(sec) && /fully_copy/.test(sec) &&
+  /with small amplitude at slow speed/.test(sec) && /768P 가 시댄스 720p 자리/.test(sec) && /실측 전/.test(sec) && /편집 · 연장은 없다/.test(sec) && /7,000자/.test(sec) && !/\[pan\]/.test(sec),
+  "사내 쓰는 법: MiniMax 절 — 공식 스킬 구조(세 칸 · 여섯 칸 · 정렬 문장 · <Picture N> · <d> 대사 · 카메라 낱말)", sec.slice(0, 300));
+ok(/대한민국을 적용 지역에서 뺀다/.test(sec) && !fs.existsSync(path.join(GEN, "official", "h3-prompt-writing")) && !sources.tracked.some((t) => /MiniMax-H3/i.test(JSON.stringify(t))) &&
+  !(sources.docs || []).some((d) => /MiniMax-H3|h3-prompt-writing/.test(d.url || "")),
+  "공식 스킬은 저장소에 안 넣음 — 라이선스(MiniMax H3 Community License)가 대한민국을 빼서, 14절이 우리 말로 옮김");
+const wf = (sources.watchFiles || []).find((w) => w.name === "h3-prompt-writing");
+ok(wf && wf.urls.length === 3 && wf.urls.every((u) => /^https:\/\/raw\.githubusercontent\.com\/MiniMax-AI\/MiniMax-H3\/main\/\.claude\/skills\/h3-prompt-writing\//.test(u)) && /14절/.test(wf.note) &&
+  /async function watchFiles\(\)/.test(read(path.join(REPO, "sync", "sync.mjs"))) && /await watchFiles\(\);/.test(read(path.join(REPO, "sync", "sync.mjs"))),
+  "공식 스킬 지문 감시: 원문이 바뀌면 14절을 다시 맞추라고 알림(내용은 저장 안 함)", JSON.stringify(wf));
 ok(/\| 768P · \*\*2K\*\*\(480P 는 앱에서 뺌\) \| 480P · 768P\(2K 없음\) \|/.test(sec) && /H3 768P · 2K, Highspeed 480P · 768P/.test(rule) && /768P · 2K\(480P 없음/.test(models.models[H3].summary) &&
   !/H3 480P · 768P · 2K/.test(read(path.join(GEN, "references", "app-rules.md"))),
   "해상도: H3 는 768P · 2K(480P 뺌), Highspeed 는 480P · 768P — 사용자 12/14", JSON.stringify({ rule: rule.slice(0, 200) }));
@@ -128,8 +141,15 @@ const dry = (jobs, env = {}) => new Promise((done) => {
   let o = ""; p.stdout.on("data", (c) => (o += c)); p.stderr.on("data", (c) => (o += c));
   const t = setTimeout(() => p.kill(), 90000); p.on("close", () => { clearTimeout(t); done(o); });
 });
-const PROMPT = "A premium flower-shop film after the rain. Core story: the florist sets a wooden sign on the wet pavement, steps back and smiles as the first customer arrives. " +
-  "The camera holds static at eye level, then slowly pushes in on her face. Soft overcast daylight, wet reflections. Sound: light rain, a shop bell.";
+// 공식 구조(세 칸) — 글→영상 시험 작업
+const PROMPT = "integrated_multimodal_description: [Shot 1] Live-action, cinematic, a low medium shot frames a florist in a green apron setting a wooden sign on the wet pavement after the rain. " +
+  "The camera pushes in with small amplitude at slow speed as she straightens the sign and looks up. [Shot 2] At 00:03.000, the camera cuts to a close-up; the florist with a warm voice (S1) says: <d>[English] Doors open.</d>\n\n" +
+  "overall_soundscape: Light rain drips from the awning while distant traffic hisses on wet asphalt.\n\nnon_diegetic_music: N/A";
+// 공식 구조(여섯 칸) — 레퍼런스 시험 작업. 표기는 <Picture N> · <Audio N>
+const REF_PROMPT = (pics = 1) => "subject_definitions:\n" + Array.from({ length: pics }, (_, i) => `<Subject ${i + 1}> is the florist in <Picture ${i + 1}>, with short black hair and a green apron.`).join("\n") +
+  "\n\nsummary:\n[reference generation] <Subject 1> opens the shop after the rain.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - her face, hair and apron are kept.\n\n" +
+  "detailed_description:\nThe target video is live-action and cinematic.\n[Shot 1] <Subject 1> sets a wooden sign on the wet pavement. [Shot 2] At 00:03.000, the camera cuts to a close-up of <Subject 1>.\n\n" +
+  "overall_soundscape: Light rain drips from the awning.\n\nnon_diegetic_music: N/A";
 const mmJob = (extra = {}) => ({ name: "mm", model: H3, mode: "text_to_video", ratio: "16:9", resolution: "768p", duration: 5, output_count: 1, generate_audio: true, prompt: PROMPT, ...extra });
 const files = (kind, k) => Array.from({ length: k }, (_, i) => { const p = path.join(TMP, `${kind}${i + 1}.${kind === "img" ? "png" : kind === "vid" ? "mp4" : "mp3"}`); fs.writeFileSync(p, "x"); return { path: p, why: "시험용 — 인물 얼굴만, 다른 것은 가져오지 않는다" }; });
 const STOP = /한 개도 보내지 않았다|고칠 것|멈춤/;
@@ -141,17 +161,37 @@ ok(/1\. mm · model=MiniMax-H3 [^\n]*초안=없음\(바로 최종\)/.test(t) && 
 t = await dry([mmJob({ ratio: "adaptive" })]);
 ok(/MiniMax-H3 의 text_to_video 는 비율 adaptive 를 받지 않는다/.test(t), "점검: MiniMax 글→영상 비율 adaptive → 보내기 전 멈춤(설명서 noAdaptive)", t);
 t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: [...files("img", 9), ...files("vid", 3), ...files("aud", 1)],
-  prompt: `${PROMPT} [Image 1]: the florist's face. [Video 1]: the camera move to follow. [Audio 1]: voice timbre.` })]);
+  prompt: REF_PROMPT(1) })]);
 ok(/MiniMax-H3 레퍼런스는 이미지 · 영상 · 오디오 합쳐 12개까지다\(지금 13개\)/.test(t), "점검: MiniMax 레퍼런스 합계 12개(설명서 refTotalMax)", t);
 t = await dry([mmJob({ prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(195)}` })]);
 ok(/MiniMax 프롬프트는 7,000자까지다/.test(t), "점검: MiniMax 프롬프트 7,000자(앱이 표기를 바꾼 뒤 길이)", t.slice(0, 600));
-t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: [{ asset: "asset://asset-20261214-abc", type: "image", why: "확정 인물 — 얼굴만, 다른 것은 가져오지 않는다" }], prompt: `${PROMPT} [Image 1]: the florist.` })]);
+t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: [{ asset: "asset://asset-20261214-abc", type: "image", why: "확정 인물 — 얼굴만, 다른 것은 가져오지 않는다" }], prompt: REF_PROMPT(1) })]);
 ok(/MiniMax 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다/.test(t), "점검: MiniMax 에 BytePlus 에셋 ID → 보내기 전 멈춤", t);
 t = await dry([mmJob({ draft: true }), mmJob({ name: "mm2", duration: -1 }), mmJob({ name: "mm3", model: HS, resolution: "2k" }), mmJob({ name: "mm4", resolution: "480p" })]);
 ok(/초안\(draft\)이 없다/.test(t) && /길이는 4~15초이다\(지금 -1\)/.test(t) && /MiniMax-H3-Highspeed 에 안 맞는 resolution 2k/.test(t) && /MiniMax-H3 에 안 맞는 resolution 480p/.test(t),
   "점검: MiniMax 초안 · 길이 -1 · Highspeed 2K · H3 480P → 보내기 전 멈춤", t);
-t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", resolution: "2k", refs: files("img", 7), prompt: `${PROMPT} [Image 1]: the florist's face.` })]);
+t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", resolution: "2k", refs: files("img", 7), prompt: REF_PROMPT(1) })]);
 ok(/예상 값\(공식 달러\): 약 \$0\.73 \(2k 5초 × 1편\) · 그림 5장 넘는 2장 × \$0\.040 포함/.test(t), "값: 카드 예상 값에 그림 5장 넘는 장당 값", t);
+
+// 공식 구조(사용자 12/14 "미니맥스 가이드 여기 있는데" — h3-prompt-writing): 표기 · 칸 · 정렬 문장 · 컷 시각 · 대사
+t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 2), prompt: REF_PROMPT(2) })]);
+ok(/1\. mm · model=MiniMax-H3 [^\n]*mode=multimodal_reference/.test(t) && !STOP.test(t), "공식 구조: 표기 <Picture N> 로 쓴 레퍼런스 작업은 통과([Image N] 없어도)", t);
+t = await dry([mmJob({ mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 2), prompt: REF_PROMPT(3) })]);
+ok(/<Picture 3> — 넘긴 레퍼런스 중 그림 은 2개뿐이다/.test(t), "공식 구조: <Picture N> 번호가 넘긴 그림보다 크면 보내기 전 멈춤", t);
+const I2V = (body) => mmJob({ name: "i2v", mode: "image_to_video_first", ratio: "adaptive", refs: [{ ...files("img", 1)[0], role: "first_frame" }], prompt: body });
+t = await dry([
+  mmJob({ name: "plain", prompt: "A florist sets a wooden sign outside after the rain and smiles. Soft light." }),
+  I2V(PROMPT),
+  mmJob({ name: "cut", prompt: PROMPT.replace("[Shot 2] At 00:03.000, the camera cuts to", "[Shot 2] The camera cuts to") }),
+  mmJob({ name: "talk", prompt: PROMPT.replace("says: <d>[English] Doors open.</d>", 'says "Doors open."') }),
+  mmJob({ name: "refimg", mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 1), prompt: REF_PROMPT(1).replace("in <Picture 1>", "in [Image 1]") }),
+  mmJob({ name: "sum", mode: "multimodal_reference", ratio: "adaptive", refs: files("img", 1), prompt: REF_PROMPT(1).replace("[reference generation] ", "") }),
+  mmJob({ name: "fl", mode: "image_to_video_first_last", ratio: "adaptive", duration: 8, refs: [{ ...files("img", 1)[0], role: "first_frame" }, { ...files("img", 2)[1], role: "last_frame" }],
+    prompt: "How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.\n\n" + PROMPT }),
+]);
+ok(/plain: MiniMax 는 공식 세 칸을 이 순서로/.test(t) && /i2v: 첫 프레임\(I2VA\)은 맨 첫 줄에 공식 정렬 문장/.test(t) && /cut: 두 번째 샷부터는 컷 시각으로 시작한다/.test(t) &&
+  /talk: 대사는 <d>\[English\] …<\/d> 안에/.test(t) && /refimg: MiniMax 는 공식 표기 <Picture N>/.test(t) && /sum: summary 는 \[작업 종류\] 로 시작한다/.test(t) && !/refimg: summary 는/.test(t) && /fl: 정렬 문장의 끝 프레임 시각 5\.00초가 길이 8초와 다르다 — 8\.00 로/.test(t),
+  "공식 구조: 칸 · 정렬 문장 · 컷 시각 · 대사 표기가 어긋나면 확인할 것(보내기 전 멈춤 — 사용자 형식이면 확인만)", t);
 
 // HappyWan 출력 형식(R26) — 사용자 12/13 "mp4 가 기본, mov 는 콕 집었을 때만"(앱 26.12.1301)
 const hwJob = (extra = {}) => ({ name: "hw", model: "happywan", mode: "text_to_video", ratio: "16:9", resolution: "720p", duration: 10, output_count: 1, generate_audio: true,

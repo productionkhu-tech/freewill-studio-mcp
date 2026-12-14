@@ -373,9 +373,45 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     const have = { Image: 0, Video: 0, Audio: 0 };
     for (const r of j.refs) { const k = refKind(r); if (k) have[k]++; }
     for (const [m, k, n] of marks) if (Number(n) > have[k]) out.push(`${m} — 넘긴 레퍼런스 중 ${k} 는 ${have[k]}개뿐이다`);
-    if ((mode === "multimodal_reference" || omniTask === "reference_to_video") && j.refs.length && !marks.length) {
-      out.push("레퍼런스→영상인데 [Image N] 이 없다 — 레퍼런스마다 맡을 역할을 [Image 1] 처럼 적어 묶는다(앱이 알약으로 바인딩한다)");
+    // MiniMax(12/14) — 공식 프롬프트 스킬(h3-prompt-writing)의 표기 <Picture N> · <Video N> · <Audio N>(종류마다 refs 순서, 그림 = Picture).
+    // 앱은 이 표기를 그대로 보낸다([Image N] 만 'reference image N' 으로 바꾼다). 엘리먼트 @{이름} 그림은 파일 레퍼런스 뒤에 붙으므로 그만큼 더 허용
+    const mm = /^minimax-/i.test(model || "");
+    const labels = mm ? [...p.matchAll(/<(Picture|Video|Audio) (\d+)>/g)] : [];
+    if (mm) {
+      const cap = { Picture: have.Image + (p.match(/@\{[^}\n]+\}/g) || []).length, Video: have.Video, Audio: have.Audio };
+      for (const [m, k, n] of labels) if (Number(n) > cap[k]) out.push(`${m} — 넘긴 레퍼런스 중 ${k === "Picture" ? "그림" : k} 은 ${cap[k]}개뿐이다(종류마다 refs 순서로 센다)`);
     }
+    if ((mode === "multimodal_reference" || omniTask === "reference_to_video") && j.refs.length && !marks.length && !labels.length) {
+      out.push(mm ? "레퍼런스→영상인데 레퍼런스 표기가 없다 — MiniMax 는 공식 표기 <Picture 1> · <Video 1> · <Audio 1> 로 subject_definitions 에 역할을 적는다(seedance-prompting 14절)"
+        : "레퍼런스→영상인데 [Image N] 이 없다 — 레퍼런스마다 맡을 역할을 [Image 1] 처럼 적어 묶는다(앱이 알약으로 바인딩한다)");
+    }
+  }
+  // MiniMax(12/14) — 공식 프롬프트 스킬 h3-prompt-writing 의 구조(seedance-prompting 14절). 앱은 Context-IR(짧은 요청을 이 구조로 늘림)을 부르지 않아
+  // 우리가 이 구조로 직접 쓴다. 사내 쓰는 법 점검(house) — 사용자 형식이면 확인할 것으로만
+  if (/^minimax-/i.test(model || "")) {
+    const has = (k) => new RegExp(`^${k}:`, "m").test(p);
+    const order = (ks) => ks.map((k) => p.search(new RegExp(`^${k}:`, "m"))).every((v, i, a) => v >= 0 && (i === 0 || v > a[i - 1]));
+    if (mode === "multimodal_reference") {
+      const six = ["subject_definitions", "summary", "retention_analysis", "detailed_description", "overall_soundscape", "non_diegetic_music"];
+      if (!order(six)) house.push(`MiniMax 레퍼런스는 공식 여섯 칸을 이 순서로 — ${six.join(" · ")}(없는 칸: ${six.filter((k) => !has(k)).join(", ") || "없음 — 순서가 다르다"}) · seedance-prompting 14절`);
+      if (/^summary:[ \t]*(?:\r?\n[ \t]*)?(\S)/m.exec(p)?.[1] !== "[" && has("summary")) house.push("summary 는 [작업 종류] 로 시작한다 — [reference generation] · [keyframe completion] · [audio reference] 등(여럿이면 ' + ')");
+      if (marks.length) house.push("MiniMax 는 공식 표기 <Picture N> · <Video N> · <Audio N> 로 쓴다 — [Image N] 은 앱이 'reference image N' 으로 바꿔 공식 구조의 표기와 어긋난다");
+    } else {
+      const three = ["integrated_multimodal_description", "overall_soundscape", "non_diegetic_music"];
+      if (!order(three)) house.push(`MiniMax 는 공식 세 칸을 이 순서로 — ${three.join(" · ")}(없는 칸: ${three.filter((k) => !has(k)).join(", ") || "없음 — 순서가 다르다"}) · seedance-prompting 14절`);
+      if (mode === "image_to_video_first" && !/^For the target video, at 0\.00 seconds into the target video, <Picture 1> \(from \[Shot 1\]\) is fully referenced\./.test(p.trim())) {
+        house.push("첫 프레임(I2VA)은 맨 첫 줄에 공식 정렬 문장 — 'For the target video, at 0.00 seconds into the target video, <Picture 1> (from [Shot 1]) is fully referenced.' 다음 빈 줄");
+      }
+      if (mode === "image_to_video_first_last") {
+        const m = /^How the reference pictures align with the target video — Picture 1 \(from Shot 1\) aligns with the 0\.00-second mark of the target video; Picture 2 \(from Shot (\d+)\) aligns with the (\d+\.\d\d)-second mark of the target video\./.exec(p.trim());
+        if (!m) house.push("첫·끝 프레임(FL2VA)은 맨 첫 줄에 공식 정렬 문장 — 'How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark …; Picture 2 (from Shot N) aligns with the S.SS-second mark …' (N = 마지막 샷, S.SS = 길이)");
+        else if (duration > 0 && Math.abs(Number(m[2]) - duration) > 0.001) house.push(`정렬 문장의 끝 프레임 시각 ${m[2]}초가 길이 ${duration}초와 다르다 — ${duration.toFixed(2)} 로`);
+      }
+    }
+    if (!/\[Shot 1\]/.test(p)) house.push("본문은 [Shot 1] 부터 — 첫 샷 머리에 화풍과 첫 구도(공식 형식)");
+    const late = [...p.matchAll(/\[Shot (\d+)\](?!\s*At \d\d:\d\d\.\d{3})/g)].filter((m) => Number(m[1]) > 1).map((m) => m[0].trim());
+    if (late.length) house.push(`두 번째 샷부터는 컷 시각으로 시작한다 — '[Shot 2] At 00:04.500, the camera cuts to …'(분:초.밀리초): ${[...new Set(late)].join(", ")}`);
+    if (/\bsays?\b[^.\n]{0,60}"[^"\n]{3,}"/.test(p) && !/<d>\[[^\]]+\]/.test(p)) house.push("대사는 <d>[English] …</d> 안에(말하는 사람은 (S1) 같은 고정 번호) — 따옴표는 화면에 보이는 글자에만");
   }
   if (/seedance/.test(model || "")) {
     // 앱 설명서: 본문에 소수 길이 지시를 쓰면 BytePlus 가 내부 오류로 실패한다

@@ -529,6 +529,7 @@ async function main() {
   writeAppRules();
   await syncPricing();
   await watchByteplusDocs();
+  await watchFiles();
 
   if (DRY) {
     try { const { length, limit } = await startGuideLength(); log(`\n[dry-run] 지금 파일 기준 시작 지침 ${length}자 / 한도 ${limit}자${length > limit ? " — ★ 넘음" : ""}`); }
@@ -568,6 +569,29 @@ function noteFailure(key, msg) {
   lock.failing[key] = msg;
 }
 function clearFailure(key) { delete lock.failing[key]; }
+
+// 복사하지 않는 공식 글의 지문만 본다(sources.json "watchFiles") — 라이선스상 저장소에 넣지 못하는 공식 스킬(MiniMax H3 의 h3-prompt-writing:
+// 대한민국 제외, 12/14)은 사내 문서가 그 구조를 우리 말로 옮겨 쓴다. 원문이 바뀌면 그 문서를 다시 맞추라고 알린다. 내용은 어디에도 저장하지 않는다.
+async function watchFiles() {
+  lock.watchFiles ??= {};
+  for (const w of sources.watchFiles || []) {
+    try {
+      const h = crypto.createHash("sha256");
+      for (const u of w.urls) {
+        const res = await fetch(u, { headers: { "User-Agent": "freewill-sync" } });
+        if (!res.ok) throw new Error(`${u} ${res.status}`);
+        h.update(u).update("\0").update((await res.text()).replace(/\r\n/g, "\n")).update("\0");
+      }
+      const hash = h.digest("hex"), prev = lock.watchFiles[w.name];
+      clearFailure(`지문:${w.name}`);
+      if (prev && prev.hash !== hash) attention.push(`- 🔄 **${w.name}** 원문이 바뀜(${prev.hash.slice(0, 8)} → ${hash.slice(0, 8)}) — 복사하지 않는 공식 글이라 사람이 맞춘다: ${w.note}`);
+      if (!prev || prev.hash !== hash) lock.watchFiles[w.name] = { hash, seen: today };
+      log(`  지문   ${w.name} ${prev ? (prev.hash === hash ? "같음" : "바뀜") : "처음 — 기록만"}`);
+    } catch (e) {
+      noteFailure(`지문:${w.name}`, `**${w.name}** 원문 지문을 못 받음: ${e.message}`);
+    }
+  }
+}
 
 // 시작 지침 길이 — 공식 문서 표(VERSIONS.md)는 start 에 그대로 들어가서, 줄이 늘면 커넥터 한도를 넘어 두 부분으로 나간다
 // (11/18 시드림 5.5 줄로 36,263자가 됐는데 아무도 몰랐다 — 사용자 "자동 검사에 넣어"). 넘으면 알림 이슈(저장소 주인 배정), 돌아오면 지운다.

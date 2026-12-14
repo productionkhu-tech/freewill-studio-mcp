@@ -79,11 +79,13 @@
 ### R25. MiniMax(H3 · H3 Highspeed)는 선택지 — 프롬프트는 공식 브리프 모양 + 사내 연출, 다른 점은 보내기 전에 걸러진다
 - 사용자: "미니맥스 도입할 건데 프롬프트 규칙 · 모델 쓰는 규칙 정리 · 화질도 다르고 모델도 2개 · 일단 H3 랑 H3 하이스피드" (12/14 — 시댄스 앱 MiniMax 판은 atlas 가지, 배포 전)
 - 규칙: 영상 기본은 그대로 시댄스. MiniMax 는 사용자가 말했거나 장점이 필요할 때만(2K = H3 만 · 레퍼런스 오디오로 목소리 · 싸게 여러 안 = Highspeed), 아직 실측 전이라 첫 작업은 짧게.
-  프롬프트는 `seedance-prompting` 14절 — 공식 예시의 짧은 연출 브리프(레퍼런스 역할 목록 + Core story + 카메라 · 빛 + Sound), 블록 · 시댄스 표기는 쓰지 않는다. 공식 문서 두 장(`official:minimax-video` · `-prompts`)은
+  프롬프트는 `seedance-prompting` 14절 — MiniMax 공식 프롬프트 스킬 h3-prompt-writing 의 구조(사용자 12/14 "가이드 여기 있는데"): 글→영상 · 프레임은 세 칸(integrated_multimodal_description · overall_soundscape ·
+  non_diegetic_music, 프레임은 맨 첫 줄 정렬 문장), 레퍼런스는 여섯 칸(subject_definitions … non_diegetic_music), 표기 <Picture N> · <Video N> · <Audio N> · <Subject N>, 대사 <d>[English] …</d> · (S1).
+  그 스킬은 라이선스(MiniMax H3 Community License)가 대한민국을 적용 지역에서 빼서 저장소에 복사 · 배포하지 않고 14절이 우리 말로 옮긴다. 블록 · 시댄스 표기는 쓰지 않는다. 공식 문서 두 장(`official:minimax-video` · `-prompts`)은
   원문에서 바로(복사 안 함). 보내기 점검: 에셋 ID · 프롬프트 7,000자 · 글→영상 adaptive(설명서 noAdaptive) · 레퍼런스 합계 12(refTotalMax) · 초안 · -1 길이 · Highspeed 2K 는 보내기 전에 멈춘다.
   값은 MiniMax 공식 값표(초당 · 넣은 영상 · 그림 5장 넘는 장당) — 추천표에 적은 모델이라 앱 배포 전에도 미리 받는다.
   해상도: H3 는 768P · 2K, Highspeed 는 480P · 768P — H3 480P 는 쓰지 않는다(사용자 12/14 "H3 480p 는 뺄 거임 · 하이스피드는 둘 거"). 값표에도 H3 480P 를 넣지 않는다(RunningHub 줄).
-- 시험: `tools/minimax-test.mjs` 「추천: 영상 기본 1순위는 시댄스 · MiniMax 둘은 선택지」 「추천: MiniMax 는 장점이 필요할 때만」 「추천: 계열 SOTA 줄에서 MiniMax 는 시댄스 뒤」 「공식 가이드: MiniMax 모델에」 「공식 가이드: 모드 · 카메라 표시 절만」 「사내 쓰는 법: MiniMax 절」 「지침: 시작 지침 · 앱 규칙에 MiniMax 갈래」 「값: MiniMax 값표」 「값: 공식 값표에 MiniMax 둘」 「점검: MiniMax 작업은 시댄스 점검 없이 카드까지」 「점검: MiniMax 글→영상 비율 adaptive」 「점검: MiniMax 레퍼런스 합계 12개」 「점검: MiniMax 프롬프트 7,000자」 「점검: MiniMax 에 BytePlus 에셋 ID」 「점검: MiniMax 초안 · 길이 -1 · Highspeed 2K」 「값: 카드 예상 값에 그림 5장 넘는 장당 값」 「해상도: H3 는 768P · 2K(480P 뺌)」
+- 시험: `tools/minimax-test.mjs` 「추천: 영상 기본 1순위는 시댄스 · MiniMax 둘은 선택지」 「추천: MiniMax 는 장점이 필요할 때만」 「추천: 계열 SOTA 줄에서 MiniMax 는 시댄스 뒤」 「공식 가이드: MiniMax 모델에」 「공식 가이드: 모드 · 카메라 표시 절만」 「사내 쓰는 법: MiniMax 절」 「지침: 시작 지침 · 앱 규칙에 MiniMax 갈래」 「값: MiniMax 값표」 「값: 공식 값표에 MiniMax 둘」 「점검: MiniMax 작업은 시댄스 점검 없이 카드까지」 「점검: MiniMax 글→영상 비율 adaptive」 「점검: MiniMax 레퍼런스 합계 12개」 「점검: MiniMax 프롬프트 7,000자」 「점검: MiniMax 에 BytePlus 에셋 ID」 「점검: MiniMax 초안 · 길이 -1 · Highspeed 2K」 「값: 카드 예상 값에 그림 5장 넘는 장당 값」 「해상도: H3 는 768P · 2K(480P 뺌)」 「공식 구조: 표기 <Picture N> 로 쓴 레퍼런스 작업은 통과」 「공식 구조: <Picture N> 번호가 넘긴 그림보다 크면」 「공식 구조: 칸 · 정렬 문장 · 컷 시각 · 대사 표기가 어긋나면 확인할 것」 「공식 스킬은 저장소에 안 넣음」 「공식 스킬 지문 감시」
 
 ### R26. 해피완 출력 형식은 mp4 — mov 는 사용자가 콕 집었을 때만
 - 사용자: 해피완 mov(ProRes 4444, 1080p 30초 약 1GB)가 앱 화면에서 검게 나옴 → "mp4 가 기본, mov 는 콕 집었을 때만" (12/13 — 시댄스 앱 26.12.1301 설명서 규칙. 우리 보내기 스크립트가 형식 있는 모델에 'mov 가 기본'이라 해피완에도 mov 가 나갔다)

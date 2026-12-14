@@ -578,7 +578,7 @@
       "families": [
         "minimax"
       ],
-      "use": "공식 예시 프롬프트(브랜드 필름 · 숏폼 · 숏드라마 · 제품 · UI · 게임) — 'Image N: 역할' 목록 + 한 문단 연출",
+      "use": "무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성",
       "skip": "결과 영상 · 체험 링크"
     }
   ],
@@ -667,6 +667,19 @@
       "name": "MiniMax 값표",
       "vendor": "MiniMax",
       "url": "https://platform.minimax.io/docs/pricing/overview.md"
+    }
+  ],
+  "watchFiles": [
+    {
+      "name": "h3-prompt-writing",
+      "vendor": "MiniMax",
+      "urls": [
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/SKILL.md",
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/references/base-en.txt",
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/references/ref-en.txt"
+      ],
+      "why": "MiniMax H3 공식 프롬프트 스킬 — 라이선스(MiniMax H3 Community License)가 대한민국을 빼서 저장소에 복사 · 배포하지 않는다(12/14)",
+      "note": "seedance-prompting.md 14절(세 칸 · 여섯 칸 · 정렬 문장 · 표기)과 보내기 스크립트의 MiniMax 구조 점검을 새 원문에 맞춘다"
     }
   ]
 }
