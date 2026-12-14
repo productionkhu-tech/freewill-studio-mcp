@@ -71,7 +71,8 @@ function dropFences(md, langs) {
 function dropTabLabel(out) {
   let i = out.length - 1;
   while (i >= 0 && !out[i].trim()) i--;
-  if (i >= 0 && /^\s*[A-Z][A-Za-z]{1,12}\s*$/.test(out[i])) out.splice(i);
+  // 알려진 탭 이름만(검토 12/14 — 한 단어 줄을 다 지우면 나중에 'Request' 같은 진짜 글이 빠질 수 있다)
+  if (i >= 0 && /^\s*(?:Python|JavaScript|TypeScript|Java|Go|REST|CLI|cURL|Curl|Shell|Bash|Node(?:\.js)?|Kotlin|Swift|C#|Dart|Ruby|PHP)\s*$/.test(out[i])) out.splice(i);
 }
 
 function extractSections(text, sections, drop, dropImageLines) {
