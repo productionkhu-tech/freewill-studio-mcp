@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14T06:35:19Z",
+  "updated": "2026-12-14T14:02:21Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -244,6 +244,44 @@
       "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
       "source": "alibaba-happywan-prime"
     },
+    "MiniMax-H3": {
+      "vendor": "MiniMax",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "2k": 0.13,
+        "768p": 0.08
+      },
+      "inputVideoByResolution": {
+        "2k": 0.13,
+        "768p": 0.08
+      },
+      "refImageUsd": 0.04,
+      "freeImages": 5,
+      "refNote": "이미지는 작업마다 5장까지 무료 · 그 뒤 장당",
+      "basis": "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료",
+      "source": "minimax"
+    },
+    "MiniMax-H3-Highspeed": {
+      "vendor": "MiniMax",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "768p": 0.06,
+        "480p": 0.04
+      },
+      "inputVideoByResolution": {
+        "768p": 0.06,
+        "480p": 0.04
+      },
+      "refImageUsd": 0.03,
+      "freeImages": 5,
+      "refNote": "이미지는 작업마다 5장까지 무료 · 그 뒤 장당",
+      "basis": "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료",
+      "source": "minimax"
+    },
     "dreamina-seedance-2-5-260628": {
       "vendor": "BytePlus",
       "kind": "video",
@@ -322,44 +360,6 @@
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
       "source": "google"
-    },
-    "MiniMax-H3": {
-      "vendor": "MiniMax",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "2k": 0.13,
-        "768p": 0.08
-      },
-      "inputVideoByResolution": {
-        "2k": 0.13,
-        "768p": 0.08
-      },
-      "refImageUsd": 0.04,
-      "freeImages": 5,
-      "refNote": "이미지는 작업마다 5장까지 무료 · 그 뒤 장당",
-      "basis": "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료",
-      "source": "minimax"
-    },
-    "MiniMax-H3-Highspeed": {
-      "vendor": "MiniMax",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "768p": 0.06,
-        "480p": 0.04
-      },
-      "inputVideoByResolution": {
-        "768p": 0.06,
-        "480p": 0.04
-      },
-      "refImageUsd": 0.03,
-      "freeImages": 5,
-      "refNote": "이미지는 작업마다 5장까지 무료 · 그 뒤 장당",
-      "basis": "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료",
-      "source": "minimax"
     }
   },
   "missing": [
