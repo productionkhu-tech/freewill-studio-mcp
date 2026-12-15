@@ -1,6 +1,6 @@
 // 클링(Kling 4.0 · 4.0 Flash — 영상만, 클링 이미지는 쓰지 않음) 도입 준비 시험(12/15) — 요구 대장 R28.
 //   node tools/kling-test.mjs
-// 1) 저장소: 추천표 · 계열 · 공식 문서 연결(원문에서 바로 — 복사 안 함) · 문서 뽑기(HTML 틀 걷기 · 절 번호가 밀려도) · 사내 쓰는 법(영상 15절 · 이미지 11절) · 값(클링 값표 두 장)
+// 1) 저장소: 추천표 · 계열 · 공식 문서 연결(원문에서 바로 — 복사 안 함) · 문서 뽑기(HTML 틀 걷기 · 절 번호가 밀려도) · 사내 쓰는 법(영상 15절) · 값(클링 영상 값표)
 // 2) 보내기 점검: 가짜 시댄스 앱(클링 판 설명서 · 상태 · 프로젝트 목록만 답함)에 send-to-seedance.mjs --dry-run.
 //    진짜 앱 · 돈 · 사용자 폴더 · 사용 기록은 안 건드린다(가짜 집 · 가짜 임시 폴더 · 표 없음 — 커넥터에 안 닿음, R16).
 import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import os from "node:os";
@@ -81,17 +81,18 @@ const mm = extractDoc("## 1. Supported Generation Modes\n\nKeep.\n\n## Features\
 ok(/Keep\./.test(mm) && !/stay/.test(mm) && /<div>stay<\/div>/.test(extractDoc("## A\n\n<div>stay</div>\n", {})),
   "문서 뽑기: 다른 문서는 그대로(HTML 걷기는 html:strip 일 때만 · 번호 없는 절 이름도 맞음)", mm);
 
-// 사내 쓰는 법 — 영상 15절 · 이미지 11절
+// 사내 쓰는 법 — 영상 15절(클링 이미지는 쓰지 않음)
 const sp = read(path.join(GEN, "references", "seedance-prompting.md"));
 const s15 = sp.slice(sp.indexOf("## 15. 클링"));
 ok(s15.length > 2000 && ["[Asset roles]", "[Overall settings]", "[Sequence of events]", "[Audio]"].every((k) => s15.includes(k)) && /official:kling-video`/.test(s15) && /official:kling-video-prompts/.test(s15) &&
   /Edit \[Video 1\]\./.test(s15) && /'Reference' 만 쓰면 편집이 아니라 새로 만들기로 갈 수 있다/.test(s15) && /컷은 모델이 알아서 나눈다/.test(s15) && /One continuous shot, no cuts\./.test(s15) && /no duplicates/.test(s15) && /한 몫으로 5개 · 합계 30초/.test(s15) && /One speaker at a time/.test(s15) && /한국어 포함/.test(s15) && /Keep everything else unchanged\./.test(s15) && /완성 화면으로 내라고 꼭 쓴다/.test(s15) &&
   /No subtitles\./.test(s15) && /No background music\./.test(s15) && /목소리 프로필은 \*\*말하는 사람의 목소리만\*\*/.test(s15) && /중간 키프레임/.test(s15) && 
   /3~30초 정수/.test(s15) && /3~20초 정수/.test(s15) && /\*\*HDR\*\*\(1080p · 4K\)/.test(s15) && /과금 초가 출력의 2배/.test(s15) && /실측 전/.test(s15) && /ClawHub/.test(s15) && /소수 초 점검은 클링에 쓰지 않는다/.test(s15) &&
-  /`@image_1`/.test(s15) && /26,000/.test(s15),
+  /`@image_1`/.test(s15) && /26,000/.test(s15) &&
+  /\*\*편집 원본 · 레퍼런스 영상 조건\*\*/.test(s15) && /\*\*짧은 변 700px 이상\*\*/.test(s15) && /\*\*시댄스 480p 초안은 원본으로 못 쓴다\*\*/.test(s15) && /3~15\.5초 · 가로 · 세로 700~4,553px/.test(s15) && /3~10초 · 가로 · 세로 700~2,160px/.test(s15) && /30초 넘는 영상은 잘라서/.test(s15) &&
   /\*\*세대마다\*\*/.test(s15) && /\*\*클링 앱 회원 전용\*\*/.test(s15) && /\*\*3,072자\*\*/.test(s15) && /\*\*2,500자\*\*/.test(s15) && /shot 1, 3, …; shot 2, 4, …;/.test(s15) &&
   /움직임 먼저 순서/.test(s15) && /5초 컷에 카메라 동사를 쌓지 않는다/.test(s15) && /\*\*길이 합 = 전체\*\*/.test(s15) && /no burned-in subtitles, clean frame/.test(s15) && /훅 · 맥락 · 증거 · 마무리/.test(s15) && /official:kling-ai-generate-video/.test(s15),
-  "사내 쓰는 법: 영상 15절 — 공식 네 칸 · 편집은 Edit · 콘티는 완성 화면 · 자막 · 음악 · 한도 · 값 · 실측 전", s15.slice(0, 300));
+  "사내 쓰는 법: 영상 15절 — 공식 네 칸 · 편집은 Edit · 편집 원본 조건(700px · 480p 초안 안 됨) · 콘티는 완성 화면 · 자막 · 음악 · 한도 · 세대마다 · 플러그인 요령 · 값 · 실측 전", s15.slice(0, 300));
 const ip = read(path.join(GEN, "references", "image-prompting.md"));
 ok(!/클링|kling/i.test(ip) && !/kling-image/.test(read(path.join(GEN, "GUIDE.md"))) && !(sources.pricing || []).some((p) => p.key === "kling-image") &&
   /클링 이미지는 쓰지 않는다/.test(read(path.join(REPO, "CLAUDE.md"))) && /official:kling-ai-generate-image/.test(s15) === false,
