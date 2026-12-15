@@ -15,6 +15,7 @@
 - **kling-ai-generate-image** (Kling(공식 Claude 플러그인 · MIT)) 처음 반영 #1bec4596 · 파일 4개, +159 −0줄
 - **kling-video-3-omni** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #0373d08f · 17585자
 - **kling-video-o1** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #80677864 · 12854자
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 27개, 못 찾음 1)
 
 ## 2026-12-14
 

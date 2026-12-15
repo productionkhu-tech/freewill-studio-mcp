@@ -1,4 +1,4 @@
-// 클링(Kling 4.0 · 4.0 Flash · 이미지 4.0) 도입 준비 시험(12/15) — 요구 대장 R28.
+// 클링(Kling 4.0 · 4.0 Flash — 영상만, 클링 이미지는 쓰지 않음) 도입 준비 시험(12/15) — 요구 대장 R28.
 //   node tools/kling-test.mjs
 // 1) 저장소: 추천표 · 계열 · 공식 문서 연결(원문에서 바로 — 복사 안 함) · 문서 뽑기(HTML 틀 걷기 · 절 번호가 밀려도) · 사내 쓰는 법(영상 15절 · 이미지 11절) · 값(클링 값표 두 장)
 // 2) 보내기 점검: 가짜 시댄스 앱(클링 판 설명서 · 상태 · 프로젝트 목록만 답함)에 send-to-seedance.mjs --dry-run.
@@ -20,11 +20,11 @@ const tierN = (t) => ({ sota: 0, recommended: 1, other: 2 })[t] ?? 3;
 const byKind = (k) => Object.entries(models.models).filter(([, m]) => m.kind === k).sort(([, a], [, b]) => tierN(a.tier) - tierN(b.tier) || (a.rank ?? 99) - (b.rank ?? 99));
 const video = byKind("video"), image = byKind("image");
 ok(/seedance/.test(video[0]?.[0] || "") && [K4, KF].every((id) => models.models[id]?.app === "seedance" && models.models[id].kind === "video" && models.models[id].tier !== "sota") &&
-  models.models[KI]?.app === "nanobanana" && models.models[KI].kind === "image" && models.models[KI].tier !== "sota" && image[0][1].tier === "sota" &&
-  models.models[K4].useFor.includes("4K HDR") && !models.models[KF].useFor.some((u) => /4K|HDR/.test(u)) && models.models[KI].useFor.includes("묶음"),
-  "추천: 기본 1순위는 그대로(영상 시댄스) · 클링 셋은 선택지(HDR 은 4.0 만 · 이미지는 묶음)", JSON.stringify(video.slice(0, 2)));
+  !Object.keys(models.models).some((id) => /kling/i.test(id) && models.models[id].kind === "image") && image[0][1].tier === "sota" &&
+  models.models[K4].useFor.includes("4K HDR") && !models.models[KF].useFor.some((u) => /4K|HDR/.test(u)),
+  "추천: 기본 1순위는 그대로(영상 시댄스) · 클링 영상 둘은 선택지(HDR 은 4.0 만) · 클링 이미지는 없음", JSON.stringify(video.slice(0, 2)));
 const rule = models.rules.find((r) => /^Kling 계열/.test(r)) || "";
-ok(/기본 추천이 아니다/.test(rule) && /HDR/.test(rule) && /중간 키프레임/.test(rule) && /목소리 프로필/.test(rule) && /묶음/.test(rule) && /8K\(말할 때만\)/.test(rule) &&
+ok(/기본 추천이 아니다/.test(rule) && /HDR/.test(rule) && /중간 키프레임/.test(rule) && /목소리 프로필/.test(rule) && /영상만, 클링 이미지는 쓰지 않는다/.test(rule) &&
   /소리를 끌 수 없고/.test(rule) && /자막 · 배경 음악/.test(rule) && /넣은 영상이 있으면 값이 는다\(출력보다 짧으면 약 1\.2배/.test(rule) && /키프레임 · 목소리 복제는 안 된다/.test(models.models[KF].summary) && /앱 목록에 없으면 권하지 않는다/.test(rule) && !/21:9/.test(rule),
   "추천: 클링은 장점이 필요할 때만(규칙 한 줄 — 다른 점 · 시댄스도 되는 21:9 는 장점에서 뺌)", rule);
 const ranks = Object.values(models.models).filter((m) => m.kind === "video").map((m) => `${m.tier}${m.rank}`);
@@ -50,25 +50,24 @@ const topicsFor = (id) => {
   }
   return out.sort().join(",");
 };
-const V4T = "kling-ai-generate-video,kling-video,kling-video-prompts", IMT = "kling-ai-generate-image,kling-image,kling-image-prompts";
+const V4T = "kling-ai-generate-video,kling-video,kling-video-prompts";
 const want = { [K4]: V4T, [KF]: V4T, "kling-video-v4_0": V4T, "kling-video-v4_0_flash": V4T, "kling-video-v4_5_preview": V4T, "kling-v3-omni": "kling-video-3-omni", "kling-3.0": "kling-video-3-omni",
-  "kling-3.0-turbo": "kling-video-3-omni", "kling-video-o1": "kling-video-o1", [KI]: IMT, "kling-image-o1": IMT, "kling-image-v3-omni": IMT };
+  "kling-3.0-turbo": "kling-video-3-omni", "kling-video-o1": "kling-video-o1", "kling-image-o1": "", "kling-image-v3-omni": "" };
 const kDocs = sources.docs.filter((d) => d.vendor === "Kling");
 const allPats = [...kDocs, ...sources.tracked.filter((t) => /klingai-tech/.test(t.source || ""))].flatMap((d) => d.families);
 const gotT = Object.fromEntries(Object.keys(want).map((id) => [id, topicsFor(id)]));
-ok(Object.entries(want).every(([id, w]) => gotT[id] === w) && allPats.every((p) => /^[\w.*-]{1,60}$/.test(p)) && kDocs.length === 6 && kDocs.every((d) => d.store === false && d.html === "strip") &&
+ok(Object.entries(want).every(([id, w]) => gotT[id] === w) && allPats.every((p) => /^[\w.*-]{1,60}$/.test(p)) && kDocs.length === 4 && !kDocs.some((d) => /image/.test(d.name + d.url)) && kDocs.every((d) => d.store === false && d.html === "strip") &&
   !fs.existsSync(path.join(GEN, "official", "kling-video")),
-  "공식 문서: 세대 · 이름 꼴마다 맞는 가이드(서버가 고르는 방식 그대로 — 4.x · 3.0 · O1 · 이미지, kling-4.0 · kling-video-v4_0 · kling-v3-omni …)", JSON.stringify(gotT, null, 1));
+  "공식 문서: 세대 · 이름 꼴마다 맞는 가이드(서버가 고르는 방식 그대로 — 4.x · 3.0 · O1, kling-4.0 · kling-video-v4_0 · kling-v3-omni … · 이미지 ID 는 안 감)", JSON.stringify(gotT, null, 1));
 // 공식 Claude 플러그인(MIT) — 쓰는 법만 받음(실행 절차는 안 씀) · ClawHub 실행 스킬은 안 받음
 const plugT = sources.tracked.filter((t) => t.source === "klingai-tech/claude-plugin");
 const copied = (n) => { const d = path.join(GEN, "official", n); return fs.existsSync(d) ? [...fs.readdirSync(d), ...fs.readdirSync(path.join(d, "references")).map((f) => `references/${f}`)].sort().join(",") : ""; };
 const tpn = read(path.join(REPO, "THIRD_PARTY_NOTICES.md"));
-ok(plugT.map((t) => t.skill).sort().join() === "kling-ai-generate-image,kling-ai-generate-video" && plugT.every((t) => /^MIT/.test(t.license) && /MCP/.test(t.skip)) &&
+ok(plugT.map((t) => t.skill).join() === "kling-ai-generate-video" && !fs.existsSync(path.join(GEN, "official", "kling-ai-generate-image")) && plugT.every((t) => /^MIT/.test(t.license) && /MCP/.test(t.skip)) &&
   copied("kling-ai-generate-video") === "LICENSE.md,SKILL.md,references,references/motion-and-shots.md,references/scene-patterns.md" &&
-  copied("kling-ai-generate-image") === "LICENSE.md,SKILL.md,references,references/prompt-construction.md,references/scene-patterns.md" &&
   /KLING AI Pte Ltd/.test(read(path.join(GEN, "official", "kling-ai-generate-video", "LICENSE.md"))) && /## MIT License — kling-ai-generate-video/.test(tpn) && /klingai-tech\/claude-plugin/.test(tpn) &&
   sources.watch.some((w) => w.source === "klingai-tech/claude-plugin" && w.adopt === false) && !sources.tracked.some((t) => /clawhub/i.test(t.source || "")),
-  "공식 플러그인: 쓰는 법 스킬 둘(MIT)만 사본 · 실행 절차는 건너뜀 · 제3자 고지 · 새 스킬 감시", JSON.stringify({ v: copied("kling-ai-generate-video"), i: copied("kling-ai-generate-image") }));
+  "공식 플러그인: 영상 쓰는 법 스킬만(MIT) 사본 · 실행 절차는 건너뜀 · 제3자 고지 · 새 스킬 감시", JSON.stringify({ v: copied("kling-ai-generate-video") }));
 const { extractDoc } = await imp("connector/docs.js");
 const FIX = "# Kling 4.0 Video User Manual\n\n::: info-box\n\nIntro.\n\n## 1. Model Access Requirements\n\nBuy a pack.\n\n## 2. Before You Start\n\n### 2.1 Task Types\n\n| A | B |\n| - | - |\n| x | y |\n\n" +
   "### 2.3 Error Handling\n\nRetry stuff.\n\n## 3. Getting Started\n\n```bash\ncurl -X POST\n```\n\n## 9. Prompt Tips and Writing Suggestions\n\n::::: container guide-case\n\n<p class=\"guide-case-label\">Input</p>\n\n" +
@@ -94,14 +93,13 @@ ok(s15.length > 2000 && ["[Asset roles]", "[Overall settings]", "[Sequence of ev
   /움직임 먼저 순서/.test(s15) && /5초 컷에 카메라 동사를 쌓지 않는다/.test(s15) && /\*\*길이 합 = 전체\*\*/.test(s15) && /no burned-in subtitles, clean frame/.test(s15) && /훅 · 맥락 · 증거 · 마무리/.test(s15) && /official:kling-ai-generate-video/.test(s15),
   "사내 쓰는 법: 영상 15절 — 공식 네 칸 · 편집은 Edit · 콘티는 완성 화면 · 자막 · 음악 · 한도 · 값 · 실측 전", s15.slice(0, 300));
 const ip = read(path.join(GEN, "references", "image-prompting.md"));
-const s11 = ip.slice(ip.indexOf("## 11. 클링 이미지"));
-ok(s11.length > 1000 && /official:kling-image`/.test(s11) && /official:kling-image-prompts/.test(s11) && /\*\*한 장\*\*/.test(s11) && /\*\*묶음\*\*/.test(s11) && /장마다 번호를 붙여/.test(s11) &&
-  /부르지 않아도 다 먹는다/.test(s11) && /Font: <이름>/.test(s11) && /사실로 믿지 않는다/.test(s11) && /2K\(기본\) · 4K · 8K/.test(s11) && /8~10개면 프롬프트 한도가 확 준다/.test(s11) && /21,000 → 4,200자/.test(s11) && /2,000자까지/.test(s11) && /공식 4\.1/.test(s11) && /다시 그리는 것/.test(s11) && /no text, no letters/.test(s11) && /한 번에 한 가지만/.test(s11) && /<<<image_1>>>/.test(s11),
-  "사내 쓰는 법: 이미지 11절 — 한 장 · 묶음 · 역할 · 글자 · 한도", s11.slice(0, 300));
+ok(!/클링|kling/i.test(ip) && !/kling-image/.test(read(path.join(GEN, "GUIDE.md"))) && !(sources.pricing || []).some((p) => p.key === "kling-image") &&
+  /클링 이미지는 쓰지 않는다/.test(read(path.join(REPO, "CLAUDE.md"))) && /official:kling-ai-generate-image/.test(s15) === false,
+  "클링 이미지는 쓰지 않음 — 이미지 지침 · 문서 · 스킬 · 값 · 추천표에 없음(사용자 12/15)");
 const guide = read(path.join(GEN, "GUIDE.md"));
-ok(/클링\(Kling 3\.0 ~ 4\.5 — 어느 세대 · 이름 꼴이든\)은 같은 문서 15절/.test(guide) && /'세대마다' 표/.test(guide) && /클링은 같은 mode · 같은 표기/.test(guide) && /클링 이미지 4\.0 은 `references\/image-prompting\.md` 11절/.test(guide) &&
+ok(/클링\(Kling 3\.0 ~ 4\.5 — 어느 세대 · 이름 꼴이든\)은 같은 문서 15절/.test(guide) && /'세대마다' 표/.test(guide) && /클링은 같은 mode · 같은 표기/.test(guide) &&
   /클링\(Kling 4\.0 · 4\.0 Flash\)/.test(read(path.join(GEN, "references", "send-seedance.md"))),
-  "지침: 시작 지침 · 보내기 안내에 클링 갈래(15절 · 11절)");
+  "지침: 시작 지침 · 보내기 안내에 클링 갈래(15절)");
 
 // 값 — 클링 값표 두 장(마크다운 표 · "1.0 Unit ($0.157) /s" 칸)
 const { parseKling } = await imp("sync/pricing.mjs");
@@ -134,9 +132,9 @@ ok(sameKey("kling-video-v4_0", "Kling 4.0") && sameKey(K4, "Kling 4.0") && sameK
   modelKey("dreamina-seedance-2-5-260628") === "dreamina seedance 2 5" && modelKey("gemini-3-pro-image") === "gemini 3 pro image",
   "값: 앱 ID 꼴이 달라도 같은 값(kling-video-v4_0 · kling-v3-omni · kling-video-o1 ↔ 값표 이름), 다른 회사 이름은 그대로");
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
-ok(pricing.models[K4]?.source === "kling-video" && pricing.models[K4].withVideoByResolution && pricing.models[KF]?.byResolution?.["720p"] > 0 && pricing.models[KI]?.source === "kling-image" &&
-  sources.pricing.filter((p) => p.vendor === "Kling").map((p) => p.key).sort().join() === "kling-image,kling-video",
-  "값: 공식 값표에 클링 셋(앱 배포 전에도 추천표에 있어 미리)", JSON.stringify({ k4: pricing.models[K4]?.byResolution, kf: pricing.models[KF]?.byResolution, ki: pricing.models[KI]?.byResolution }));
+ok(pricing.models[K4]?.source === "kling-video" && pricing.models[K4].withVideoByResolution && pricing.models[KF]?.byResolution?.["720p"] > 0 && 
+  sources.pricing.filter((p) => p.vendor === "Kling").map((p) => p.key).join() === "kling-video" && !pricing.models[KI],
+  "값: 공식 값표에 클링 영상 둘(앱 배포 전에도 추천표에 있어 미리 · 이미지 값표는 안 받음)", JSON.stringify({ k4: pricing.models[K4]?.byResolution, kf: pricing.models[KF]?.byResolution, ki: pricing.models[KI]?.byResolution }));
 
 // ------------------------------------------------------------------ 2) 가짜 시댄스 앱(클링 판 — 설명서 칸은 앱이 정하기 전이라 시댄스 꼴 + provider "kling")
 const VERSION = "26.12.1501-test";

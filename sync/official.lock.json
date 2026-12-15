@@ -700,40 +700,6 @@
       "chars": 44927,
       "files": []
     },
-    "kling-image": {
-      "kind": "doc",
-      "live": true,
-      "vendor": "Kling",
-      "source": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md",
-      "mode": "auto",
-      "models": [],
-      "families": [
-        "kling.*image"
-      ],
-      "version": null,
-      "hash": "b06cf6ac9261ce1dafc8ec3a147f3ee93f35bbc5c2b33b276d1c2458556d3f1a",
-      "digest": null,
-      "appliedAt": "2026-12-15",
-      "chars": 22135,
-      "files": []
-    },
-    "kling-image-prompts": {
-      "kind": "doc",
-      "live": true,
-      "vendor": "Kling",
-      "source": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0-prompt-guide.md",
-      "mode": "auto",
-      "models": [],
-      "families": [
-        "kling.*image"
-      ],
-      "version": null,
-      "hash": "4d802a93b74b1fbdf2ca45d35cb3d4f24408b0d40eca029d893feb1859d36a13",
-      "digest": null,
-      "appliedAt": "2026-12-15",
-      "chars": 53783,
-      "files": []
-    },
     "kling-ai-generate-video": {
       "kind": "skill",
       "vendor": "Kling(공식 Claude 플러그인 · MIT)",
@@ -753,26 +719,6 @@
         "LICENSE.md",
         "SKILL.md",
         "references/motion-and-shots.md",
-        "references/scene-patterns.md"
-      ]
-    },
-    "kling-ai-generate-image": {
-      "kind": "skill",
-      "vendor": "Kling(공식 Claude 플러그인 · MIT)",
-      "source": "klingai-tech/claude-plugin",
-      "mode": "auto",
-      "models": [],
-      "families": [
-        "kling.*image"
-      ],
-      "version": null,
-      "hash": "1bec4596b5445274641e643c829984f182de710535f5e85917b4384184f9cd85",
-      "digest": null,
-      "appliedAt": "2026-12-15",
-      "files": [
-        "LICENSE.md",
-        "SKILL.md",
-        "references/prompt-construction.md",
         "references/scene-patterns.md"
       ]
     },

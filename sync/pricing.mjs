@@ -282,7 +282,7 @@ export function parseMiniMax(html) {
 }
 
 // ---------------------------------------------------------------- Kling(클링, 12/15)
-// 값표 두 장(영상 https://kling.ai/document-api/pricing/base/video.md · 이미지 …/image.md) — 마크다운 표, 칸은 "1.0 Unit ($0.157) /s"(달러만 읽는다 —
+// 영상 값표(https://kling.ai/document-api/pricing/base/video.md — 클링 이미지는 쓰지 않아 이미지 값표는 안 받는다, 사용자 12/15. 아래 이미지 줄 읽기는 남겨 둠) — 마크다운 표, 칸은 "1.0 Unit ($0.157) /s"(달러만 읽는다 —
 // 단위(Unit) 1개 값이 모델마다 달라서). 표 머리로 읽어 칸 순서 · 모델이 늘어도 따라간다:
 //   영상 — 머리 "Price (720p)" 칸마다 해상도. 기능 칸이 「No Input Video」인 모델만 받는다(4.0 꼴 값 — 3.0 · 2.6 처럼 소리 켬/끔으로 갈리는 옛 꼴은 앱에 없어 안 읽음):
 //          넣은 영상 없음 → byResolution, 「With Input Video」 → withVideoByResolution(넣은 영상이 있으면 초당 값이 이것으로 바뀌고 과금 초가 늘어남), 「HDR」 → hdrByResolution(더하는 값).
@@ -346,7 +346,7 @@ export function parseKling(md) {
   }
   return out;
 }
-const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling, "kling-image": parseKling };
+const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling };
 // 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
 const parserFor = (name, sources = []) => PARSERS[name] || (() => {
   const s = sources.find((x) => x.vendor === "Alibaba" && `alibaba-${x.model}` === name);

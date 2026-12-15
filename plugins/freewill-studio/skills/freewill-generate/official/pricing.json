@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T09:34:14Z",
+  "updated": "2026-12-15T09:59:43Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -7,8 +7,7 @@
     "alibaba-happywan": "https://www.alibabacloud.com/help/en/model-studio/happywan",
     "alibaba-happywan-prime": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime",
     "minimax": "https://platform.minimax.io/docs/pricing/overview.md",
-    "kling-video": "https://kling.ai/document-api/pricing/base/video.md",
-    "kling-image": "https://kling.ai/document-api/pricing/base/image.md"
+    "kling-video": "https://kling.ai/document-api/pricing/base/video.md"
   },
   "models": {
     "gemini-2.5-flash-image": {
@@ -362,21 +361,6 @@
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
       "source": "google"
-    },
-    "kling-image-4.0": {
-      "vendor": "Kling",
-      "kind": "image",
-      "unit": "per_image",
-      "currency": "USD",
-      "byResolution": {
-        "2K": 0.063,
-        "4K": 0.094,
-        "8K": 0.157
-      },
-      "refImageUsd": 0.003,
-      "refNote": "레퍼런스 그림 · 엘리먼트마다(엘리먼트 1개 = 그림 1장)",
-      "basis": "출력 장당(한 장 · 묶음 같은 값) · 레퍼런스 그림 · 엘리먼트도 장당",
-      "source": "kling-image"
     },
     "kling-4.0": {
       "vendor": "Kling",

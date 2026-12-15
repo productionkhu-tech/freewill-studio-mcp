@@ -445,25 +445,6 @@
       "skip": "MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 · 결과 받기 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID kling-video-v4_0 꼴 · 인자 이름(앱 설명서가 정답), 기본값 '4.5 Preview · 30초'(우리 기본은 시댄스 · 첫 작업은 짧게)"
     },
     {
-      "skill": "kling-ai-generate-image",
-      "vendor": "Kling(공식 Claude 플러그인 · MIT)",
-      "source": "klingai-tech/claude-plugin",
-      "mode": "auto",
-      "families": [
-        "kling.*image"
-      ],
-      "models": [],
-      "license": "MIT — Copyright (c) 2026 KLING AI Pte Ltd (사본 폴더에 LICENSE.md 같이 보관)",
-      "path": "skills/kling-ai-generate-image",
-      "only": [
-        "^SKILL\\.md$",
-        "^references/prompt-construction\\.md$",
-        "^references/scene-patterns\\.md$"
-      ],
-      "use": "references/prompt-construction(쓰는 순서 · 묶음 · 여러 레퍼런스 역할 · 정확한 글자 · 'no text, no letters' · 한 번에 하나만 바꾸는 변형) · scene-patterns + SKILL.md 의 묶음(story_mode) · 해상도 기본(2k, 4k · 8k 는 말할 때만)",
-      "skip": "MCP 도구 · 로그인 · 크레딧 · 제출 절차, 인자 이름(앱이 정답)"
-    },
-    {
       "skill": "ark-docs-reader",
       "vendor": "BytePlus",
       "source": "https://arkdocs-en.tos-ap-southeast-1.volces.com/skills/",
@@ -707,48 +688,6 @@
       ],
       "use": "O1 — 프롬프트 2,500자 · 3~10초 · 소리는 원본 유지 또는 끔 · @image_1 표기 · 레퍼런스 한도",
       "skip": "요청 · 응답 예시 코드 · 조회 — 앱이 한다(이 세대는 공식 사용 설명서 · 프롬프트 안내가 따로 없어 API 칸 설명이 공식 규칙)"
-    },
-    {
-      "name": "kling-image",
-      "vendor": "Kling",
-      "url": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md",
-      "sections": [
-        "2 Before You Start",
-        "4 What's New",
-        "5 Capabilities Overview",
-        "7 Custom Image Output",
-        "8 Prompt Writing",
-        "9 Usage Limits",
-        "10 FAQ"
-      ],
-      "drop": "2\\.3 Error Handling|7\\.5 Watermark and General Configuration",
-      "dropFences": "json|bash|shell|sh|curl|python|javascript|java|go",
-      "imageLines": "drop",
-      "html": "strip",
-      "store": false,
-      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
-      "mode": "auto",
-      "families": [
-        "kling.*image"
-      ],
-      "use": "한 장 · 묶음(series) · 긴 그림 고르기, 해상도 · 비율 · 장수, 프롬프트 쓰는 법(역할 · 지킬 것 · 장마다 번호 · 부정 제약) — image-prompting 11절과 같이",
-      "skip": "API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다"
-    },
-    {
-      "name": "kling-image-prompts",
-      "vendor": "Kling",
-      "url": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0-prompt-guide.md",
-      "dropFences": "json|bash|shell|sh|curl|python|javascript|java|go",
-      "imageLines": "drop",
-      "html": "strip",
-      "store": false,
-      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
-      "mode": "auto",
-      "families": [
-        "kling.*image"
-      ],
-      "use": "작업별 공식 예시 프롬프트 — 실사 · 캐릭터 시트 · 단체 · 다큐 · 콘티 묶음 · 장면 묶음, 포스터 · 브랜드 키비주얼, 제품 · 착장, 화풍 · 색 옮기기",
-      "skip": "API 예시 코드 · 결과 그림"
     }
   ],
   "routes": [
@@ -804,7 +743,7 @@
     {
       "source": "klingai-tech/claude-plugin",
       "type": "github",
-      "filter": "video|image|audio|prompt",
+      "filter": "video|audio|prompt",
       "adopt": false
     }
   ],
@@ -848,12 +787,6 @@
       "vendor": "Kling",
       "key": "kling-video",
       "url": "https://kling.ai/document-api/pricing/base/video.md"
-    },
-    {
-      "name": "Kling 이미지 값표",
-      "vendor": "Kling",
-      "key": "kling-image",
-      "url": "https://kling.ai/document-api/pricing/base/image.md"
     }
   ],
   "watchFiles": [

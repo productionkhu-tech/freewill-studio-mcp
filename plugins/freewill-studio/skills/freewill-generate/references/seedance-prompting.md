@@ -655,8 +655,8 @@ non_diegetic_music: N/A
   인물 · 동작 · 카메라 · 콘티 레퍼런스, 편집, 화풍 바꾸기, 화면 글자, 키프레임)를 **끝까지(part 이어서)** 읽고 그 방식대로 쓴다. 이 절은 그것을 사내 규칙 · 앱과 잇는 법만 적는다.
   두 문서는 라이선스 표시가 없어 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 준다.
   3.0 Omni · O1 은 공식 설명서 · 프롬프트 안내가 따로 없어 API 문서의 프롬프트 칸 설명이 공식 규칙이다 — `official:kling-video-3-omni` · `official:kling-video-o1`.
-- **클링 공식 Claude 플러그인**(`klingai-tech/claude-plugin`, MIT)의 쓰는 법 스킬 둘을 받아 둔다 — `official:kling-ai-generate-video`(4.5 Preview · 4.0 · Flash 가 받는 것,
-  움직임 먼저 순서 · 카메라 · 길이 · 여러 컷 · 손과 물건 이어지기 · 화면 글자) · `official:kling-ai-generate-image`. 그 안의 MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 절차와
+- **클링 공식 Claude 플러그인**(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬을 받아 둔다(클링 이미지는 쓰지 않아 이미지 스킬은 안 받음) — `official:kling-ai-generate-video`(4.5 Preview · 4.0 · Flash 가 받는 것,
+  움직임 먼저 순서 · 카메라 · 길이 · 여러 컷 · 손과 물건 이어지기 · 화면 글자). 그 안의 MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 절차와
   기본값('4.5 Preview · 30초')은 따르지 않는다 — 생성은 앱이 하고 우리 기본은 시댄스 · 첫 작업은 짧게(`CLAUDE.md` '절대 하지 말 것' 4).
   ClawHub 의 `klingai` 스킬은 API 를 직접 부르는 실행 도구라 받지 않는다.
 
