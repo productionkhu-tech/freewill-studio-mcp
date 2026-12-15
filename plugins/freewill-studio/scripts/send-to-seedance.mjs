@@ -363,7 +363,8 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   if (lang !== "ko" && /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1"))) {
     out.push("본문이 한국어다 — 영어로 쓴다(대사·화면 글자만 따옴표나 대사 표시 { } 안에 그 언어로). 사용자용 한국어 요약은 확인 카드에");
   }
-  if (/@(?:Image|Video|Audio) ?\d/i.test(p)) out.push("@Image1 은 공식 스킬의 표기다 — 앱에서는 [Image 1] · [Video 1] · [Audio 1] (대괄호, 띄어 씀)");
+  // @image_1(클링 API 표기)도 같이 — 앱 표기는 [Image N] 하나(앱이 모델마다 바꿔 보낸다)
+  if (/@(?:Image|Video|Audio|Element)[ _]?\d+\b/i.test(p)) out.push("@Image1 · @image_1 은 공식 문서의 표기다 — 앱에서는 [Image 1] · [Video 1] · [Audio 1] (대괄호, 띄어 씀)");
   const marks = [...p.matchAll(/\[(Image|Video|Audio) (\d+)\]/g)];
   if (omniTask === "edit" || omniTask === "extend") {
     if (marks.length) out.push(`Omni ${omniTask} 는 앱이 [Video N] 같은 표시를 지우고 보낸다 — "the source video" 처럼 말로 쓴다`);
@@ -497,6 +498,17 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       if (/seedance-2-5/.test(model || "") && !SINGLE_INSTANCE.test(bare)) house.push("연장인데 '같은 대상 하나' 문장이 없다 — 공식 가이드(sd25-pe)는 꼭 넣는다: 'The same subject must remain the same continuous object throughout, without duplication or splitting.' (인물 · 물건이 둘로 갈라지는 것 막기)");
     }
   }
+  // Kling(12/15) — 공식 kling-video 8.4: 편집은 'Edit' 라고 써야 편집으로 간다('Reference' 만 쓰면 레퍼런스 생성으로 감) · 바꿀 것 + 지킬 것.
+  // 편집 원본(base video)은 하나 — 영상이 여럿이면 첫 문장에서 원본을 지목한다. 시댄스 전용 점검(소수 초 · { } · 【】 · 블록)은 걸지 않는다
+  if (/^kling-/i.test(model || "") && mode === "edit_video" && lang !== "ko") {
+    const vids = j.refs.filter((r) => refKind(r) === "Video").length;
+    const first = bare.trim().split(/(?<=[.!?])\s|\n/)[0] || "";
+    // 첫 문장이 역할 줄("You are …")이어도 문장 머리의 "Edit [Video N]." 이 있으면 된다(검토 12/15)
+    const editLead = /(?:^|[.!?]\s+|\n)\s*Edit \[Video \d+\]/.test(bare.trim());
+    if (!/\bedit\b/i.test(first) && !editLead) house.push("클링 편집은 첫 문장을 'Edit [Video 1].' 로 연다 — 'Reference' 만 쓰면 편집이 아니라 레퍼런스 생성으로 간다(공식 kling-video 8.4 · seedance-prompting 15절)");
+    else if (vids > 1 && !/\[Video \d+\]/.test(first) && !editLead) house.push(`편집 영상이 ${vids}개다 — 편집 원본은 하나뿐이라 첫 문장에서 'Edit [Video N].' 으로 지목한다(나머지 영상은 가져올 것 — 동작 · 카메라 — 만 한 줄씩)`);
+    if (!SCOPE_CLOSE.test(bare)) house.push("편집인데 지킬 것이 없다 — 끝에 'Keep everything else unchanged.' 또는 지킬 것(구도 · 동작 · 카메라 · 길이)을 이름으로(공식 kling-video 8.4)");
+  }
   // HappyWan — 공식 happywan-pe-en 3 · 4절. 시댄스 전용 점검(소수 초 · { } 대사 표기 · 【】 틀)은 걸지 않는다(소수 초는 싱크 신호에 쓴다)
   if (/happywan/.test(model || "") && EDIT_LIKE(mode, omniTask) && lang !== "ko") {
     const vids = j.refs.filter((r) => refKind(r) === "Video").length;
@@ -510,6 +522,9 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   return { hard: [...new Set(out)], house: [...new Set(house)] };
 }
 const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first frame)|lead(?:s|ing)? into|pick(?:s|ing)? up from|continu(?:e|es|ing)\b[^.\n]{0,40}\bafter|both (?:ends|directions|sides)|between the end of|extend(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:forwards?|backwards?))\b/i;
+// 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
+const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", ""), "i");
+const KLING = (id) => /^kling-/i.test(String(id ?? ""));   // 클링(12/15) — 앱 설명서의 provider 이름을 아직 몰라 모델 ID 로 가른다
 const EDIT_LIKE = (mode, omniTask) => mode === "edit_video" || mode === "extend_video" || omniTask === "edit" || omniTask === "extend";
 const EDIT_VERB = /\b(?:edit(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|recolou?r(?:s|ed|ing)?|eras(?:e|es|ed|ing)|insert(?:s|ed|ing)?|turn(?:s|ed|ing)?\b[^.\n]{0,40}\binto)\b/i;
 const SCOPE_CLOSE = /\bremain(?:s)?\s+(?:unchanged|as in|the same|untouched|intact)|\bstay(?:s)?\s+(?:unchanged|the same|as in|untouched)|\b(?:everything|all) else\b|\ball other\b[^.\n]{0,120}\b(?:unchanged|remain|as in|untouched)|\bremove all other\b|\bdo not (?:modify|change|alter|touch)\b|\bkeep(?:s|ing)?\b[^.\n]{0,80}\b(?:unchanged|as (?:is|in)|the same|untouched|intact)\b/i;
@@ -519,6 +534,13 @@ const SINGLE_INSTANCE = /\bsame continuous (?:object|subject|instance)|\bwithout
 // 논리 점검(references/prompt-logic.md) 중 글로 짚을 수 있는 것 — 막지 않고 "확인할 것"으로 보여 준다
 // (발에서 얼굴로 틸트업하는 컷, 박자 맞춘 빠른 편집처럼 맞는 경우가 있다).
 function logicNotes(j, { model, duration, ratio }) {
+  // Kling(12/15) — 공식 kling-video 8.7: 자막 · 배경 음악을 저절로 붙일 수 있다(소리는 끌 수 없음). 원치 않으면 적으라고만 — 막지 않는다
+  if (/^kling-/i.test(model || "")) {
+    const p = String(j.prompt), notes = [];
+    if (/"[^"\n]+"|“[^”\n]+”/.test(p) && !/\bsubtitles?\b|\bcaptions?\b/i.test(p)) notes.push("대사가 있는데 자막 말이 없다 — 클링은 자막을 저절로 넣을 수 있다. 원치 않으면 'No subtitles.' 를 적는다(공식 kling-video 8.7)");
+    if (!KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — 클링은 배경 음악을 저절로 붙일 수 있다(소리는 끌 수 없음). 원치 않으면 'No background music.', 원하면 어떤 음악인지 적는다");
+    return notes;
+  }
   // HappyWan — 대사 밀도만(공식 happywan-pe-en: 말하는 초당 영어 5단어 · 중국어 10자 이하). 따옴표 안이 화면 글자일 수도 있어 막지 않는다
   if (/happywan/.test(model || "")) {
     const quoted = [...String(j.prompt).matchAll(/"([^"\n]+)"|“([^”\n]+)”/g)].map((m) => m[1] || m[2]).join(" ");
@@ -1462,7 +1484,7 @@ async function main() {
     if (mo?.durationLocked) shown.duration = "자동(입력 기준)";
     // 시댄스만 — HappyWan(알리바바)은 소리와 마지막 프레임을 같이 받는다(앱 설명서 26.12.801)
     if (st.return_last_frame === true && st.generate_audio !== false && m?.provider !== "alibaba") shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
-    if (m?.provider === "alibaba" || m?.provider === "minimax") shown["초안"] = "없음(바로 최종)";
+    if (m?.provider === "alibaba" || m?.provider === "minimax" || KLING(st.model)) shown["초안"] = "없음(바로 최종)";
     if (m?.provider === "gemini") {
       delete shown.mode;   // Omni 는 mode 를 쓰지 않는다
       if (["edit", "extend"].includes(st.omniTask)) shown.ratio = "원본 기준";
@@ -1496,6 +1518,16 @@ async function main() {
       if (j.refs.some(isAsset)) out.push("MiniMax 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다(앱도 거절) — 그 그림 · 영상 파일을 경로로(실사 얼굴 인증 없이 원본 그대로 나간다)");
       const sent = String(j.prompt).replace(/\[(Image|Video|Audio) (\d+)\]/g, (_, k, n) => `reference ${k.toLowerCase()} ${n}`).replace(/\[Start Frame\]/g, "the first frame").replace(/\[End Frame\]/g, "the last frame");
       if (sent.length > 7000) out.push(`MiniMax 프롬프트는 7,000자까지다(앱이 레퍼런스 표기를 바꾼 뒤 ${sent.length.toLocaleString()}자) — 줄일 것`);
+    }
+    // Kling(4.0 · 4.0 Flash, 12/15 — 앱 클링 판 전) — 프롬프트 한도 8,000토큰을 공식은 글자로 잰다: 영어(ASCII) 글자 / 26000 + 그 밖 글자 / 11000 <= 1(공식 kling-video 10.1).
+    // HDR 은 1080p · 4K 에서만(720p 는 SDR). 설정 칸 이름은 앱이 정한다 — 공식 이름 dynamic_range 와 hdr(참/거짓) 둘 다 본다
+    if (KLING(st.model)) {
+      if (j.refs.some(isAsset)) out.push("클링은 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
+      const chars = [...String(j.prompt)], en = chars.filter((c) => c.charCodeAt(0) < 128).length;
+      const load = en / 26000 + (chars.length - en) / 11000;
+      if (load > 1) out.push(`클링 프롬프트가 한도(8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000 ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
+      const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
+      if (hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
     }
     // 시댄스 한도(길이 · 레퍼런스 수)를 넘는 작업 — 이 과금 코드에 HappyWan 계열이 있고 그쪽 한도 안이면 그걸로 된다고 같이 알린다
     // (사용자 12/8 "기본은 시댄스 초안 · 30초 넘는 영상처럼 해피완 장점이 부각될 곳에"). 모델을 바꾸는 건 사용자에게 물은 뒤.
@@ -1662,6 +1694,9 @@ async function main() {
     // MiniMax 는 아직 실측 전(12/14) — 같은 묶음의 첫 MiniMax 작업에 한 번만
     ...(modelOf(j)?.provider === "minimax" && jobs.find((x) => modelOf(x)?.provider === "minimax") === j
       ? ["MiniMax 는 아직 우리 작업으로 실측 전이다 — 처음엔 짧게(4~5초) 하나 보내 결과를 보고 이어 갈지 사용자와 정한다(seedance-prompting 14절)"] : []),
+    // 클링도 실측 전(12/15) — 같은 묶음의 첫 클링 작업에 한 번만
+    ...(KLING(settingsOf(j).model) && jobs.find((x) => KLING(settingsOf(x).model)) === j
+      ? ["클링은 아직 우리 작업으로 실측 전이다 — 처음엔 짧게(5초 안팎) 하나 보내 결과 · 레퍼런스 표기가 맞게 갔는지 보고 이어 갈지 사용자와 정한다(seedance-prompting 15절)"] : []),
     ...(seedanceJob(j) && modeOf(j) === "multimodal_reference" && j.refs.some((r) => !r.role && KINDS.Image.test(r.path))
       ? [`그림 파일 ${j.refs.filter((r) => !r.role && KINDS.Image.test(r.path)).length}장을 [Image N] 으로 붙였다 — 다시 쓸 인물·장소·소품이면 어셋 라이브러리 엘리먼트로 등록해 @{이름} 으로 부른다(send-seedance 0단계)`]
       : []),
@@ -1805,13 +1840,21 @@ async function main() {
     // 레퍼런스 그림 값 — 작업마다 앞의 몇 장은 무료(MiniMax 5장, freeImages), 그 뒤 장당(refImageUsd). 무료 칸이 없는 표(시드림 등 이미지 모델)는 여기 안 온다
     const extraImg = p.refImageUsd > 0 && p.freeImages >= 0 ? Math.max(0, KINDS_OF(j, "Image") - p.freeImages) : 0;
     const imgUsd = extraImg ? extraImg * p.refImageUsd * n : 0;   // 그림 값이 없는 표(HappyWan 등)는 0 — undefined 를 곱해 NaN 이 되지 않게
+    // 넣은 영상이 있으면 초당 값이 바뀌고 과금 초가 느는 표(클링 4.0 — withVideoByResolution: 출력 2배, 넣은 영상이 더 길면 넣은+출력) · HDR 은 출력 초당 더함
+    const wv = KINDS_OF(j, "Video") ? rateOf(p.withVideoByResolution, res) : undefined;
+    const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
+    const hdr = hdrOn ? rateOf(p.hdrByResolution, res) : undefined;
     const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
-      ...(KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
+      ...(wv >= 0 ? [`넣은 영상이 있어 초당 ${usd(wv)} × 출력의 2배(넣은 영상이 출력보다 길면 넣은+출력 — 그만큼 더)`]
+        : KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
+      ...(hdr >= 0 ? [`HDR 초당 ${usd(hdr)} 포함`] : []),
       ...(extraImg ? [`그림 ${p.freeImages}장 넘는 ${extraImg}장 × ${usd(p.refImageUsd)}${n > 1 ? ` × ${n}편` : ""} 포함`] : [])].map((t) => ` · ${t}`).join("");
     if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
-      return { text: `초당 ${usd(rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
+      return { text: `초당 ${usd(wv >= 0 ? wv : rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
     }
-    return { usd: rate * dur * n + imgUsd, text: `약 ${usd(rate * dur * n + imgUsd)} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis };
+    const sec = (wv >= 0 ? wv * 2 : rate) * dur + (hdr >= 0 ? hdr * dur : 0);
+    const total = sec * n + imgUsd;
+    return { usd: total, text: `약 ${usd(total)}${wv >= 0 ? " 부터" : ""} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis, ...(wv >= 0 ? { approx: true } : {}) };
   };
   const costs = new Map();
   if (toSend.length) {

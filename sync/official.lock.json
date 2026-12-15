@@ -122,9 +122,9 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "2825cc1774f67bc1e76d51d9b466fcba7d83b2829d72e25dc241ca43ad2b11c0",
+      "hash": "a2e58688b29b29116a892c2da989d09aa665b6892c5d3c9e2b0e07f840c9cb17",
       "digest": null,
-      "appliedAt": "2026-12-14",
+      "appliedAt": "2026-12-15",
       "files": [
         "GUIDE.md"
       ],
@@ -140,9 +140,9 @@
         "veo"
       ],
       "version": null,
-      "hash": "c759b2aa4b67685110c95c2a48cd7b01d295aed3654921eed9ef4ce73f5ec8b8",
+      "hash": "30e308502ab1dba5cdcc50e9fa513afc721b6ec8210374d595d86a9175625ee3",
       "digest": null,
-      "appliedAt": "2026-12-14",
+      "appliedAt": "2026-12-15",
       "files": [
         "GUIDE.md"
       ],
@@ -660,6 +660,74 @@
       "digest": null,
       "appliedAt": "2026-12-14",
       "chars": 5791,
+      "files": []
+    },
+    "kling-video": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/usage-guide/kling-4-0.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-\\d"
+      ],
+      "version": null,
+      "hash": "d9252e7550bd6ce2385384bae376f8dbf0adbeb23b7b8190cff7231a3ed5f02b",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 33837,
+      "files": []
+    },
+    "kling-video-prompts": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/usage-guide/kling-4-0-prompt-guide.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-\\d"
+      ],
+      "version": null,
+      "hash": "4cecee1d650c95bc0fe52930a33df35b0de9ec69e860d61b6e3fc4d5382077ff",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 44927,
+      "files": []
+    },
+    "kling-image": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-image"
+      ],
+      "version": null,
+      "hash": "b06cf6ac9261ce1dafc8ec3a147f3ee93f35bbc5c2b33b276d1c2458556d3f1a",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 22135,
+      "files": []
+    },
+    "kling-image-prompts": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/usage-guide/kling-image-4-0-prompt-guide.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-image"
+      ],
+      "version": null,
+      "hash": "4d802a93b74b1fbdf2ca45d35cb3d4f24408b0d40eca029d893feb1859d36a13",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 53783,
       "files": []
     }
   },

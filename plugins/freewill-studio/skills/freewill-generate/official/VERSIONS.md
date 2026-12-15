@@ -15,10 +15,14 @@
 | `gpt-image` | `official:gpt-image` | OpenAI 공식 문서(원문에서 바로) | 맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만 | 코드 예시(SDK) | #da2dacef · 2026-12-11 |
 | `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도) | — | #d07fd93d · 2026-12-08 |
 | `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #18c6e0f0 · 2026-12-11 |
-| `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #2825cc17 · 2026-12-14 |
-| `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #c759b2aa · 2026-12-14 |
+| `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #a2e58688 · 2026-12-15 |
+| `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #30e30850 · 2026-12-15 |
 | `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static]) | API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다 | #577474de · 2026-12-14 |
 | `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
+| `kling-\d` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 작업 종류(옴니 레퍼런스 · 편집 · 키프레임 · 글→영상)와 한도 · 출력 설정 · 프롬프트 쓰는 법(역할 → 전체 설정 → 시간 순 사건 → 소리) — seedance-prompting 15절과 같이 | API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다 | #d9252e75 · 2026-12-15 |
+| `kling-\d` | `official:kling-video-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 — 인물 · 장면 · 동작 · 카메라 · 콘티 레퍼런스, 지시 편집 · 레퍼런스로 편집 · 화풍 바꾸기, 화면 글자, 첫 · 끝 · 중간 키프레임 | API 예시 코드 · 엘리먼트 만들기 절차 · 결과 영상 | #4cecee1d · 2026-12-15 |
+| `kling-image` | `official:kling-image` | Kling 공식 문서(원문에서 바로) | 한 장 · 묶음(series) · 긴 그림 고르기, 해상도 · 비율 · 장수, 프롬프트 쓰는 법(역할 · 지킬 것 · 장마다 번호 · 부정 제약) — image-prompting 11절과 같이 | API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다 | #b06cf6ac · 2026-12-15 |
+| `kling-image` | `official:kling-image-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 — 실사 · 캐릭터 시트 · 단체 · 다큐 · 콘티 묶음 · 장면 묶음, 포스터 · 브랜드 키비주얼, 제품 · 착장, 화풍 · 색 옮기기 | API 예시 코드 · 결과 그림 | #4d802a93 · 2026-12-15 |
 
 모델 하나에 매이지 않은 공식 가이드(작업 종류용) · 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 작업 · 모델이면 쓴다:
 

@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax · kling) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -101,6 +101,12 @@
   쓰는 법은 `seedance-prompting.md` 14절 = MiniMax 공식 프롬프트 스킬(MiniMax-H3 저장소 `h3-prompt-writing`)의 구조를 우리 말로 옮긴 것 — 그 저장소 라이선스(H3 Community License)가
   **대한민국을 적용 지역에서 빼서 저장소에 복사 · 커넥터로 배포하지 않는다**(tracked · docs 에 넣지 말 것). 원문이 바뀌면 sync 의 `watchFiles`(지문만)가 알린다 → 사람이 14절 · 구조 점검을 맞춘다.
   공식 문서 `official:minimax-video` · `official:minimax-video-prompts`(플랫폼 문서 — 원문에서 바로, 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
+- **Kling(4.0 · 4.0 Flash — 12/15 도입 준비, 앱 클링 판 전)** — 같은 작업함 · 같은 `[Image N]` 표기로 나갈 것으로 보고 준비했다(앱이 클링 표기 `@image_N` 등으로 바꿔 보낼 것 — 첫 실측에서 확인).
+  설명서의 provider 이름을 아직 몰라 보내기 점검은 **모델 ID `kling-`** 로 가른다(`KLING`). 클링 전용: 프롬프트 한도(영어/26000 + 그 밖/11000 ≤ 1) · 720p HDR · 에셋 ID · 편집 첫 문장 'Edit' · 자막 · 음악 말 · 카드 '초안 없음'.
+  값은 클링 값표 두 장(`parseKling` — 표 머리로 읽음, sources.json pricing 의 `key` 로 한 회사 두 장): 영상은 `withVideoByResolution`(넣은 영상이 있으면 바뀌는 초당 값 · 과금 초 출력 2배 이상) · `hdrByResolution`(더하는 값).
+  쓰는 법은 `seedance-prompting.md` 15절 + 공식 `official:kling-video` · `-prompts`(원문에서 바로 — 라이선스 표시 없음, 문서 뽑기 `html:"strip"` 으로 화면 틀 HTML 을 걷음 · 커넥터 docs.js 는 배포해야 먹는다).
+  이미지 4.0 은 나노바나나 앱으로 갈 것으로 보고 `image-prompting.md` 11절 + `official:kling-image` · `-prompts`, 추천표 ID `kling-image-4.0`(영상 `kling-4.0` 과 겹치지 않게 — 앱 ID 가 다르면 추천표 키를 맞춘다).
+  클링 공식 스킬(ClawHub `klingai`, MIT-0)은 API 실행 도구라 받지 않는다(절대 하지 말 것 4). 시험 `node tools/kling-test.mjs`(요구 R28).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 

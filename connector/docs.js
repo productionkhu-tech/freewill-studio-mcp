@@ -4,6 +4,7 @@
 //   sections · drop        "## 제목" 이 sections 로 시작하는 절만, 그 안의 drop 제목(### Python 등) 아래는 버린다
 //   dropFences             이 언어의 코드 블록(```python 등)은 버린다 — 프롬프트 예시(```text)는 남긴다
 //   imageLines "drop"      그림이 든 줄을 통째로 버린다(기본은 그림 표시만 지우고 글은 남김 — 예시 표의 프롬프트를 살리려고)
+//   html "strip"           마크다운 사이의 화면 틀 HTML(<div> · <img> · 영상 단추 · ::: 컨테이너 줄)을 걷는다 — 글은 남김(클링 문서)
 //   (구글 문서 Markdoc 꼬리표 {% … %} — 12/3 형식이 바뀜) 코드 탭({% tab label="Python" %} 등, 이름은 drop)은 통째로 버리고,
 //   Prompt · Template 같은 다른 탭과 표 · 알림 상자는 꼬리표만 지워 글을 남긴다. 그림 링크 끝에 붙은 제목(…jpg)#### 4.)은 줄을 뗀다.
 export function extractDoc(text, d) {
@@ -12,6 +13,7 @@ export function extractDoc(text, d) {
   // 제목 끝의 id 꼬리표 `{#prompt-guide}`(12/14 AI Studio 새 모양 — 옛 `{% id="…" %}` 대신)를 뗀다 — 절 이름 · drop 제목이 그대로 맞게
   md = md.replace(/^(#{1,6} .*?)[ \t]*\{#[\w.-]+\}[ \t]*$/gm, "$1");
   if (d.dropFences) md = dropFences(md, d.dropFences);
+  if (d.html === "strip") md = stripHtml(md);
   md = md
     .replace(/<header\b[\s\S]*?<\/header>/g, (blk) => { const t = blk.match(/\{"([^"]+)"\}/); return t ? `# ${t[1]}` : ""; })
     .replace(/<figure\b[\s\S]*?<\/figure>/g, "")
@@ -52,6 +54,24 @@ function markdoc(md, dropLabels) {
     .replace(/^[ \t]*\{%\s*\/?(?:tabs|tab|table|callout)\b[^%]*%\}[ \t]*$/gm, "");
 }
 
+// html "strip" — 문서 사이트가 마크다운 사이에 화면 틀을 HTML 로 둔 경우(12/15 클링: <div class="guide-case-…"> · <img> · <button> 영상 단추 ·
+// ::: 컨테이너 줄 · "API example"). 틀만 걷고 글(<p>Video 1</p> → Video 1 — 어느 입력이 Video 1 인지)은 남긴다. 코드 블록(```text 프롬프트) 안은 그대로.
+function stripHtml(md) {
+  const out = [];
+  let inFence = false;
+  for (const line of md.split("\n")) {
+    if (/^\s*```/.test(line)) inFence = !inFence;
+    if (inFence || /^\s*```/.test(line)) { out.push(line); continue; }
+    if (/^\s*:{3,}/.test(line) || /^\s*API example\s*$/i.test(line)) continue;
+    const t = line
+      .replace(/<button\b[^>]*>[\s\S]*?<\/button>/g, "").replace(/<(?:img|video|source)\b[^>]*>/g, "").replace(/<\/video>/g, "")
+      .replace(/<p\b[^>]*>([\s\S]*?)<\/p>/g, "$1").replace(/<\/?(?:div|span|ul|li|section)\b[^>]*>/g, "");
+    if (line.trim() && !t.trim()) continue;   // 틀만 있던 줄
+    out.push(t);
+  }
+  return out.join("\n");
+}
+
 function dropFences(md, langs) {
   const re = new RegExp(`^\\s*\`\`\`(?:${langs})\\b`, "i");
   const out = [];
@@ -75,13 +95,16 @@ function dropTabLabel(out) {
   if (i >= 0 && /^\s*(?:Python|JavaScript|TypeScript|Java|Go|REST|CLI|cURL|Curl|Shell|Bash|Node(?:\.js)?|Kotlin|Swift|C#|Dart|Ruby|PHP)\s*$/.test(out[i])) out.splice(i);
 }
 
+const bareTitle = (s) => String(s).trim().replace(/^\d+(?:\.\d+)*\.?\s*/, "");
+
 function extractSections(text, sections, drop, dropImageLines) {
   const dropRe = drop ? new RegExp(`^#{2,4} (${drop})\\s*$`, "i") : null;
   const out = [];
   let on = false, skip = false;
   for (const line of text.split("\n")) {
     const h = line.match(/^(#{1,6}) (.*)$/);
-    if (h && h[1].length === 2) { on = sections.some((s) => h[2].trim().startsWith(s)); skip = false; }
+    // 절 번호는 빼고도 맞춘다 — 문서가 절을 하나 넣어 번호가 밀려도(클링 "8. Prompt Tips" → "9. …") 그대로 잡히게(12/15)
+    if (h && h[1].length === 2) { const t = h[2].trim(); on = sections.some((s) => t.startsWith(s) || bareTitle(t).startsWith(bareTitle(s))); skip = false; }
     if (!on) continue;
     if (h) { skip = !!dropRe?.test(line); if (skip) continue; }
     if (skip || (dropImageLines && line.includes("!["))) continue;

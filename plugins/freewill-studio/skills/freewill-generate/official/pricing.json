@@ -1,12 +1,14 @@
 {
-  "updated": "2026-12-14T14:02:21Z",
+  "updated": "2026-12-15T09:34:14Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
     "openai": "https://developers.openai.com/api/docs/pricing.md",
     "alibaba-happywan": "https://www.alibabacloud.com/help/en/model-studio/happywan",
     "alibaba-happywan-prime": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime",
-    "minimax": "https://platform.minimax.io/docs/pricing/overview.md"
+    "minimax": "https://platform.minimax.io/docs/pricing/overview.md",
+    "kling-video": "https://kling.ai/document-api/pricing/base/video.md",
+    "kling-image": "https://kling.ai/document-api/pricing/base/image.md"
   },
   "models": {
     "gemini-2.5-flash-image": {
@@ -360,6 +362,59 @@
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
       "source": "google"
+    },
+    "kling-image-4.0": {
+      "vendor": "Kling",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "2K": 0.063,
+        "4K": 0.094,
+        "8K": 0.157
+      },
+      "refImageUsd": 0.003,
+      "refNote": "레퍼런스 그림 · 엘리먼트마다(엘리먼트 1개 = 그림 1장)",
+      "basis": "출력 장당(한 장 · 묶음 같은 값) · 레퍼런스 그림 · 엘리먼트도 장당",
+      "source": "kling-image"
+    },
+    "kling-4.0": {
+      "vendor": "Kling",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.157,
+        "1080p": 0.235,
+        "4k": 0.549
+      },
+      "withVideoByResolution": {
+        "720p": 0.094,
+        "1080p": 0.141,
+        "4k": 0.329
+      },
+      "withVideoSeconds": "max(2×출력, 넣은 영상+출력)",
+      "hdrByResolution": {
+        "1080p": 0.047,
+        "4k": 0.078
+      },
+      "basis": "출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값 × (출력 2배, 넣은 영상이 더 길면 넣은+출력) · HDR 은 출력 초당 더함",
+      "source": "kling-video"
+    },
+    "kling-4.0-flash": {
+      "vendor": "Kling",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.094
+      },
+      "withVideoByResolution": {
+        "720p": 0.063
+      },
+      "withVideoSeconds": "max(2×출력, 넣은 영상+출력)",
+      "basis": "출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값 × (출력 2배, 넣은 영상이 더 길면 넣은+출력)",
+      "source": "kling-video"
     }
   },
   "missing": [

@@ -242,6 +242,10 @@ function priceText(id, withBasis) {
   if (p.pixelTiers?.length) parts.push(...p.pixelTiers.map((t) => `${t.maxPixels ? `~${+(t.maxPixels / 1e6).toFixed(1)}MP` : "그 위"} $${t.usd}`));
   if (p.perImageUsd != null) parts.push(`장당 $${p.perImageUsd}`);
   if (p.refImageUsd) parts.push(`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`);
+  // 넣은 영상이 있으면 초당 값이 바뀌고 과금 초가 느는 표(클링 4.0) · HDR 더하는 값
+  const tbl = (o) => Object.entries(o).map(([k, v]) => `${k} $${v}`).join(" · ");
+  if (p.withVideoByResolution) parts.push(`넣은 영상이 있으면 ${tbl(p.withVideoByResolution)}${suf}${p.withVideoSeconds ? `(과금 초 ${p.withVideoSeconds})` : ""}`);
+  if (p.hdrByResolution) parts.push(`HDR 더하면 +${tbl(p.hdrByResolution)}${suf}`);
   let t = parts.join(" · ");
   if (p.unit === "per_mtok") t = "토큰 값만 공개 — 장당 어림" + (t ? ` ${t}` : "");
   else if (!t) t = "값 미확인";
@@ -405,9 +409,9 @@ function asarVersion(file) {
 
 // 계열 SOTA — 그 계열에서 가장 좋은 모델을 추천한다(사용자 11/5 "계열 최신이 아니라 계열 SOTA"). 모델이 늘어도 문서를 안 고치게 이름으로 고른다:
 // 등급이 먼저, 같은 등급이면 높은 버전. 날짜로 고르면 안 된다 — Seedream 은 9월에 나온 Flash 가 6월에 나온 Pro 보다 새것이다.
-const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Kling", /^kling/i], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/]];
 // 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안", 12/14 MiniMax 도)
-const LATER = new Set(["HappyWan", "MiniMax"]);
+const LATER = new Set(["HappyWan", "MiniMax", "Kling"]);
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
 // 등급 낱말은 대소문자를 안 가린다(MiniMax 는 'MiniMax-H3-Highspeed' 처럼 대문자 — Highspeed = 빠른 것)
 const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };

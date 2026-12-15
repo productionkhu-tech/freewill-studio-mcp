@@ -57,17 +57,19 @@ images.
 Describe a scene in rich detail. The more specific you are, the more control you
 have over the results.
 
-**Template**
-  ```none
-  A photorealistic [type of shot] of a [subject description] in a [setting
-  description]. [Description of the light]. Shot from a [camera angle]
-  with a [lens type].
-  ```
+Template
 
-**Prompt**
-  ```none
-  A photorealistic wide-angle shot of a vibrant coral reef teeming with tropical fish. Crystal-clear turquoise water with sunbeams filtering down from the surface, illuminating a sea turtle gliding gracefully over the coral. Shot from a low perspective with a wide-angle lens. Aspect ratio 16:9.
-  ```
+```none
+A photorealistic [type of shot] of a [subject description] in a [setting
+description]. [Description of the light]. Shot from a [camera angle]
+with a [lens type].
+```
+
+Prompt
+
+```none
+A photorealistic wide-angle shot of a vibrant coral reef teeming with tropical fish. Crystal-clear turquoise water with sunbeams filtering down from the surface, illuminating a sea turtle gliding gracefully over the coral. Shot from a low perspective with a wide-angle lens. Aspect ratio 16:9.
+```
 
 #### 2. Stylized illustrations & stickers
 
@@ -77,17 +79,19 @@ with a transparent background instead of a white background, set
 `response_format.background` to `"transparent"` on `gemini-nano-banana-3` (see
 [Native alpha transparency](/docs/image-generation#native-alpha-transparency)).
 
-**Template**
-  ```none
-  A [style] of a [subject, with details about accessories or actions]
-  doing [activity]. The design features [visual qualities, e.g., bold outlines,
-  cel-shading, etc.] and [color/background preference].
-  ```
+Template
 
-**Prompt**
-  ```none
-  A kawaii-style sticker of a happy red panda wearing a tiny bamboo hat. It's munching on a green bamboo leaf. The design features bold, clean outlines, simple cel-shading, and a vibrant color palette. The background must be white.
-  ```
+```none
+A [style] of a [subject, with details about accessories or actions]
+doing [activity]. The design features [visual qualities, e.g., bold outlines,
+cel-shading, etc.] and [color/background preference].
+```
+
+Prompt
+
+```none
+A kawaii-style sticker of a happy red panda wearing a tiny bamboo hat. It's munching on a green bamboo leaf. The design features bold, clean outlines, simple cel-shading, and a vibrant color palette. The background must be white.
+```
 
 #### 3. Accurate text in images
 
@@ -95,17 +99,19 @@ Gemini excels at rendering text. Be clear about the text, the font style
 (descriptively), and the overall design. Use Gemini 3 Pro Image for
 professional asset production.
 
-**Template**
-  ```none
-  Create a [image type] for [brand/concept] with the text "[text to render]"
-  in a [font style]. The design should be [style description], with a
-  [color scheme].
-  ```
+Template
 
-**Prompt**
-  ```none
-  Create a modern, minimalist logo for a coffee shop called 'The Daily Grind'. The text should be in a clean, bold, sans-serif font. The color scheme is black and white. Put the logo in a circle. Use a coffee bean in a clever way.
-  ```
+```none
+Create a [image type] for [brand/concept] with the text "[text to render]"
+in a [font style]. The design should be [style description], with a
+[color scheme].
+```
+
+Prompt
+
+```none
+Create a modern, minimalist logo for a coffee shop called 'The Daily Grind'. The text should be in a clean, bold, sans-serif font. The color scheme is black and white. Put the logo in a circle. Use a coffee bean in a clever way.
+```
 
 'The Daily Grind'...](https://www.gstatic.com/cloud-cms/f501e05c7e3dbb96395eb156fa3faeb4.jpg)
 
@@ -114,24 +120,26 @@ professional asset production.
 Perfect for creating clean, professional product shots for ecommerce,
 advertising, or branding.
 
-**Template**
-  ```none
-  A high-resolution, studio-lit product photograph of a [product description]
-  on a [background surface/description]. The lighting is a [lighting setup,
-  e.g., three-point softbox setup] to [lighting purpose]. The camera angle is
-  a [angle type] to showcase [specific feature]. Ultra-realistic, with sharp
-  focus on [key detail]. [Aspect ratio].
-  ```
+Template
 
-**Prompt**
-  ```none
-  A high-resolution, studio-lit product photograph of a minimalist ceramic
-  coffee mug in matte black, presented on a polished concrete surface. The
-  lighting is a three-point softbox setup designed to create soft, diffused
-  highlights and eliminate harsh shadows. The camera angle is a slightly
-  elevated 45-degree shot to showcase its clean lines. Ultra-realistic, with
-  sharp focus on the steam rising from the coffee. Square image.
-  ```
+```none
+A high-resolution, studio-lit product photograph of a [product description]
+on a [background surface/description]. The lighting is a [lighting setup,
+e.g., three-point softbox setup] to [lighting purpose]. The camera angle is
+a [angle type] to showcase [specific feature]. Ultra-realistic, with sharp
+focus on [key detail]. [Aspect ratio].
+```
+
+Prompt
+
+```none
+A high-resolution, studio-lit product photograph of a minimalist ceramic
+coffee mug in matte black, presented on a polished concrete surface. The
+lighting is a three-point softbox setup designed to create soft, diffused
+highlights and eliminate harsh shadows. The camera angle is a slightly
+elevated 45-degree shot to showcase its clean lines. Ultra-realistic, with
+sharp focus on the steam rising from the coffee. Square image.
+```
 
 ceramic coffee mug...](https://www.gstatic.com/cloud-cms/4c77e8a2b3655d5d94b134b073b976c2.png)
 
@@ -140,21 +148,23 @@ ceramic coffee mug...](https://www.gstatic.com/cloud-cms/4c77e8a2b3655d5d94b134b
 Excellent for creating backgrounds for websites, presentations, or marketing
 materials where text will be overlaid.
 
-**Template**
-  ```none
-  A minimalist composition featuring a single [subject] positioned in the
-  [bottom-right/top-left/etc.] of the frame. The background is a vast, empty
-  [color] canvas, creating significant negative space. Soft, subtle lighting.
-  [Aspect ratio].
-  ```
+Template
 
-**Prompt**
-  ```none
-  A minimalist composition featuring a single, delicate red maple leaf
-  positioned in the bottom-right of the frame. The background is a vast, empty
-  off-white canvas, creating significant negative space for text. Soft,
-  diffused lighting from the top left. Square image.
-  ```
+```none
+A minimalist composition featuring a single [subject] positioned in the
+[bottom-right/top-left/etc.] of the frame. The background is a vast, empty
+[color] canvas, creating significant negative space. Soft, subtle lighting.
+[Aspect ratio].
+```
+
+Prompt
+
+```none
+A minimalist composition featuring a single, delicate red maple leaf
+positioned in the bottom-right of the frame. The background is a vast, empty
+off-white canvas, creating significant negative space for text. Soft,
+diffused lighting from the top left. Square image.
+```
 
 #### 6. Sequential art (Comic panel / Storyboard)
 
@@ -162,23 +172,48 @@ Builds on character consistency and scene description to create panels for
 visual storytelling. For accuracy with text and storytelling ability, these
 prompts work best with Gemini 3 Pro and Gemini 3.1 Flash Image.
 
-**Template**
-  ```none
-  Make a 3 panel comic in a [style]. Put the character in a [type of scene].
-  ```
+Template
 
-**Prompt**
-  ```none
-  Make a 3 panel comic in a gritty, noir art style with high-contrast black and white inks. Put the character in a humurous scene.
-  ```
+```none
+Make a 3 panel comic in a [style]. Put the character in a [type of scene].
+```
 
-  * Input
-  * Output
+Prompt
 
-  ---
+```none
+Make a 3 panel comic in a gritty, noir art style with high-contrast black and white inks. Put the character in a humurous scene.
+```
 
-    Input image
-    Make a 3 panel comic in a gritty, noir art style...
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Input image
+
+</th>
+<th>
+
+Make a 3 panel comic in a gritty, noir art style...
+
+</th>
+</tr>
+</tbody>
+</table>
 
 ### Prompts for editing images
 
@@ -190,166 +225,332 @@ editing, composition, and style transfer.
 Provide an image and describe your change. The model will match the original
 image's style, lighting, and perspective.
 
-**Template**
-  ```none
-  Using the provided image of [subject], please [add/remove/modify] [element]
-  to/from the scene. Ensure the change is [description of how the change should
-  integrate].
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Using the provided image of my cat, please add a small, knitted wizard hat
-  on its head. Make it look like it's sitting comfortably and matches the soft
-  lighting of the photo."
-  ```
+```none
+Using the provided image of [subject], please [add/remove/modify] [element]
+to/from the scene. Ensure the change is [description of how the change should
+integrate].
+```
 
-  * Input
-  * Output
+Prompt
 
-  ---
+```none
+"Using the provided image of my cat, please add a small, knitted wizard hat
+on its head. Make it look like it's sitting comfortably and matches the soft
+lighting of the photo."
+```
 
-    A photorealistic picture of a fluffy ginger cat...
-    Using the provided image of my cat, please add a small, knitted wizard
-    hat...
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+A photorealistic picture of a fluffy ginger cat...
+
+</th>
+<th>
+
+Using the provided image of my cat, please add a small, knitted wizard
+hat...
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 2. Inpainting (Semantic masking)
 
 Conversationally define a "mask" to edit a specific part of an image while
 leaving the rest untouched.
 
-**Template**
-  ```none
-  Using the provided image, change only the [specific element] to [new
-  element/description]. Keep everything else in the image exactly the same,
-  preserving the original style, lighting, and composition.
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Using the provided image of a living room, change only the blue sofa to be
-  a vintage, brown leather chesterfield sofa. Keep the rest of the room,
-  including the pillows on the sofa and the lighting, unchanged."
-  ```
+```none
+Using the provided image, change only the [specific element] to [new
+element/description]. Keep everything else in the image exactly the same,
+preserving the original style, lighting, and composition.
+```
 
-  * Input
-  * Output
+Prompt
 
-  ---
+```none
+"Using the provided image of a living room, change only the blue sofa to be
+a vintage, brown leather chesterfield sofa. Keep the rest of the room,
+including the pillows on the sofa and the lighting, unchanged."
+```
 
-    A wide shot of a modern, well-lit living room...
-    Using the provided image of a living room, change only the blue sofa to be a
-    vintage, brown leather chesterfield sofa...
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+A wide shot of a modern, well-lit living room...
+
+</th>
+<th>
+
+Using the provided image of a living room, change only the blue sofa to be a
+vintage, brown leather chesterfield sofa...
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 3. Style transfer
 
 Provide an image and ask the model to recreate its content in a different
 artistic style.
 
-**Template**
-  ```none
-  Transform the provided photograph of [subject] into the artistic style of [artist/art style]. Preserve the original composition but render it with [description of stylistic elements].
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Transform the provided photograph of a modern city street at night into the artistic style of Vincent van Gogh's 'Starry Night'. Preserve the original composition of buildings and cars, but render all elements with swirling, impasto brushstrokes and a dramatic palette of deep blues and bright yellows."
-  ```
+```none
+Transform the provided photograph of [subject] into the artistic style of [artist/art style]. Preserve the original composition but render it with [description of stylistic elements].
+```
 
-  * Input
-  * Output
+Prompt
 
-  ---
+```none
+"Transform the provided photograph of a modern city street at night into the artistic style of Vincent van Gogh's 'Starry Night'. Preserve the original composition of buildings and cars, but render all elements with swirling, impasto brushstrokes and a dramatic palette of deep blues and bright yellows."
+```
 
-    A photorealistic, high-resolution photograph of a busy city street...
-    Transform the provided photograph of a modern city street at night...
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+A photorealistic, high-resolution photograph of a busy city street...
+
+</th>
+<th>
+
+Transform the provided photograph of a modern city street at night...
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 4. Advanced composition: Combining multiple images
 
 Provide multiple images as context to create a new, composite scene. This is
 perfect for product mockups or creative collages.
 
-**Template**
-  ```none
-  Create a new image by combining the elements from the provided images. Take
-  the [element from image 1] and place it with/on the [element from image 2].
-  The final image should be a [description of the final scene].
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Create a professional e-commerce fashion photo. Take the blue floral dress
-  from the first image and let the woman from the second image wear it.
-  Generate a realistic, full-body shot of the woman wearing the dress, with
-  the lighting and shadows adjusted to match the outdoor environment."
-  ```
+```none
+Create a new image by combining the elements from the provided images. Take
+the [element from image 1] and place it with/on the [element from image 2].
+The final image should be a [description of the final scene].
+```
 
-  * Input 1
-  * Input 2
-  * Output
+Prompt
 
-  ---
+```none
+"Create a professional e-commerce fashion photo. Take the blue floral dress
+from the first image and let the woman from the second image wear it.
+Generate a realistic, full-body shot of the woman wearing the dress, with
+the lighting and shadows adjusted to match the outdoor environment."
+```
 
-    A blue floral summer dress on a neutral background
-    Full-body shot of a woman with her hair in a bun...
-    A woman wearing a blue floral summer dress in an outdoor setting
+<table>
+<thead>
+<tr>
+<th>
+
+Input 1
+
+</th>
+<th>
+
+Input 2
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+A blue floral summer dress on a neutral background
+
+</th>
+<th>
+
+Full-body shot of a woman with her hair in a bun...
+
+</th>
+<th>
+
+A woman wearing a blue floral summer dress in an outdoor setting
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 5. High-fidelity detail preservation
 
 To ensure critical details (like a face or logo) are preserved during an edit,
 describe them in great detail along with your edit request.
 
-**Template**
-  ```none
-  Using the provided images, place [element from image 2] onto [element from
-  image 1]. Ensure that the features of [element from image 1] remain
-  completely unchanged. The added element should [description of how the
-  element should integrate].
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Take the first image of the woman with brown hair, blue eyes, and a neutral
-  expression. Add the logo from the second image onto her black t-shirt.
-  Ensure the woman's face and features remain completely unchanged. The logo
-  should look like it's naturally printed on the fabric, following the folds
-  of the shirt."
-  ```
+```none
+Using the provided images, place [element from image 2] onto [element from
+image 1]. Ensure that the features of [element from image 1] remain
+completely unchanged. The added element should [description of how the
+element should integrate].
+```
 
-  * Input 1
-  * Input 2
-  * Output
+Prompt
 
-  ---
+```none
+"Take the first image of the woman with brown hair, blue eyes, and a neutral
+expression. Add the logo from the second image onto her black t-shirt.
+Ensure the woman's face and features remain completely unchanged. The logo
+should look like it's naturally printed on the fabric, following the folds
+of the shirt."
+```
 
-    A professional headshot of a woman with brown hair and blue eyes...
-    Modern brand identifier with letters G and A
-    Take the first image of the woman with brown hair, blue eyes, and a neutral
-    expression...
+<table>
+<thead>
+<tr>
+<th>
+
+Input 1
+
+</th>
+<th>
+
+Input 2
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+A professional headshot of a woman with brown hair and blue eyes...
+
+</th>
+<th>
+
+Modern brand identifier with letters G and A
+
+</th>
+<th>
+
+Take the first image of the woman with brown hair, blue eyes, and a neutral
+expression...
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 6. Bring something to life
 
 Upload a rough sketch or drawing and ask the model to refine it into a
 finished image.
 
-**Template**
-  ```none
-  Turn this rough [medium] sketch of a [subject] into a [style description]
-  photo. Keep the [specific features] from the sketch but add [new details/materials].
-  ```
+Template
 
-**Prompt**
-  ```none
-  "Turn this rough pencil sketch of a futuristic car into a polished photo of the finished concept car in a showroom. Keep the sleek lines and low profile from the sketch but add metallic blue paint and neon rim lighting."
-  ```
+```none
+Turn this rough [medium] sketch of a [subject] into a [style description]
+photo. Keep the [specific features] from the sketch but add [new details/materials].
+```
 
-  * Input
-  * Output
+Prompt
 
-  ---
+```none
+"Turn this rough pencil sketch of a futuristic car into a polished photo of the finished concept car in a showroom. Keep the sleek lines and low profile from the sketch but add metallic blue paint and neon rim lighting."
+```
 
-    Rough sketch of a car
-    Polished photo of a car
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Rough sketch of a car
+
+</th>
+<th>
+
+Polished photo of a car
+
+</th>
+</tr>
+</tbody>
+</table>
 
 #### 7. Character consistency: 360 view
 
@@ -358,25 +559,58 @@ different angles. For best results, include previously generated images in
 subsequent prompts to maintain consistency. For complex poses, include a
 reference image of the selected pose.
 
-**Template**
-  ```none
-  A studio portrait of [person] against [background], [looking forward/in profile looking right/etc.]
-  ```
+Template
 
-**Prompt**
-  ```none
-  A studio portrait of this man against white, in profile looking right
-  ```
+```none
+A studio portrait of [person] against [background], [looking forward/in profile looking right/etc.]
+```
 
-  * Input
-  * Output 1
-  * Output 2
+Prompt
 
-  ---
+```none
+A studio portrait of this man against white, in profile looking right
+```
 
-    Original image
-    Man in white glasses looking right
-    Man in white glasses looking forward
+<table>
+<thead>
+<tr>
+<th>
+
+Input
+
+</th>
+<th>
+
+Output 1
+
+</th>
+<th>
+
+Output 2
+
+</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>
+
+Original image
+
+</th>
+<th>
+
+Man in white glasses looking right
+
+</th>
+<th>
+
+Man in white glasses looking forward
+
+</th>
+</tr>
+</tbody>
+</table>
 
 ### Best Practices
 

@@ -2,6 +2,16 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-15
+
+- **nano-banana** (Google) #2825cc17 → #a2e58688 · 파일 1개, +429 −195줄
+- **veo** (Google) #c759b2aa → #30e30850 · 파일 1개, +2 −0줄
+- **kling-video** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #d9252e75 · 33837자
+- **kling-video-prompts** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #4cecee1d · 44927자
+- **kling-image** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #b06cf6ac · 22135자
+- **kling-image-prompts** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #4d802a93 · 53783자
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 28개, 못 찾음 1)
+
 ## 2026-12-14
 
 - **nano-banana** (Google) #2825cc17 → #a2e58688 · 파일 1개, +429 −195줄

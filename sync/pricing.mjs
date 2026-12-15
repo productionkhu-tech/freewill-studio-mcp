@@ -278,7 +278,56 @@ export function parseMiniMax(html) {
   return out;
 }
 
-const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax };
+// ---------------------------------------------------------------- Kling(클링, 12/15)
+// 값표 두 장(영상 https://kling.ai/document-api/pricing/base/video.md · 이미지 …/image.md) — 마크다운 표, 칸은 "1.0 Unit ($0.157) /s"(달러만 읽는다 —
+// 단위(Unit) 1개 값이 모델마다 달라서). 표 머리로 읽어 칸 순서 · 모델이 늘어도 따라간다:
+//   영상 — 머리 "Price (720p)" 칸마다 해상도. 기능 칸이 「No Input Video」인 모델만 받는다(4.0 꼴 값 — 3.0 · 2.6 처럼 소리 켬/끔으로 갈리는 옛 꼴은 앱에 없어 안 읽음):
+//          넣은 영상 없음 → byResolution, 「With Input Video」 → withVideoByResolution(넣은 영상이 있으면 초당 값이 이것으로 바뀌고 과금 초가 늘어남), 「HDR」 → hdrByResolution(더하는 값).
+//   이미지 — 기능 칸이 「Single Image」인 줄(한 장 · 묶음 값이 같다): 해상도 칸 → byResolution, 레퍼런스 칸 → refImageUsd(엘리먼트 1개 = 그림 1장). 긴 그림(상세 페이지 · 웹)은 앱에 없어 안 읽음.
+const dollars = (c) => { const m = /\$\s*([\d.]+)/.exec(String(c ?? "")); return m ? num(m[1]) : NaN; };
+export function parseKling(md) {
+  const video = {}, image = {};
+  const twice = /output duration\s*[×x*]\s*2/i.test(md) && /input video duration\s*\+\s*output duration/i.test(md);
+  for (const t of mdTables(md)) {
+    const [head, ...rows] = t.rows;
+    const H = (head || []).map((c) => clean(c).toLowerCase());
+    const iModel = H.indexOf("model"), iFeat = H.findIndex((c) => /^(features?|function)$/.test(c));
+    if (iModel < 0 || iFeat < 0) continue;
+    const priceCols = H.map((c, i) => [i, /price\s*\((\d{3,4}p|\d+k)\)/.exec(c)?.[1]]).filter(([, r]) => r);
+    const iRes = H.findIndex((c) => /resolution/.test(c)), iOut = H.findIndex((c) => /^output price/.test(c)), iIn = H.findIndex((c) => /input price/.test(c));
+    for (const r of rows) {
+      const name = clean(r[iModel] ?? ""), feat = clean(r[iFeat] ?? "").toLowerCase();
+      if (!name) continue;
+      if (priceCols.length) {
+        const which = /^no input video/.test(feat) ? "byResolution" : /^with input video/.test(feat) ? "withVideoByResolution" : /^hdr/.test(feat) ? "hdrByResolution" : null;
+        if (!which) continue;
+        const m = (video[name] ??= {});
+        for (const [i, res] of priceCols) { const usd = dollars(r[i]); if (usd >= 0) (m[which] ??= {})[resKey(res)] ??= usd; }
+      } else if (iRes >= 0 && iOut >= 0 && /^single image/.test(feat)) {
+        const m = (image[name] ??= {}), usd = dollars(r[iOut]), ref = dollars(r[iIn]);
+        for (const res of clean(r[iRes]).split(/[、,/ ]+/).filter((x) => /^\d+k$/i.test(x))) if (usd >= 0) (m.byResolution ??= {})[res.toUpperCase()] ??= usd;
+        if (ref >= 0) m.refImageUsd = Math.max(m.refImageUsd ?? 0, ref);
+      }
+    }
+  }
+  const out = {};
+  for (const [id, m] of Object.entries(video)) {
+    if (!m.byResolution) continue;   // 「No Input Video」 줄이 없는 모델(옛 꼴)은 빼고
+    out[id] = { vendor: "Kling", kind: "video", unit: "per_second", currency: "USD", byResolution: m.byResolution,
+      ...(m.withVideoByResolution ? { withVideoByResolution: m.withVideoByResolution, ...(twice ? { withVideoSeconds: "max(2×출력, 넣은 영상+출력)" } : {}) } : {}),
+      ...(m.hdrByResolution ? { hdrByResolution: m.hdrByResolution } : {}),
+      basis: `출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값${twice ? " × (출력 2배, 넣은 영상이 더 길면 넣은+출력)" : ""}${m.hdrByResolution ? " · HDR 은 출력 초당 더함" : ""}`, source: "kling-video" };
+  }
+  for (const [id, m] of Object.entries(image)) {
+    if (!m.byResolution) continue;
+    out[id] = { vendor: "Kling", kind: "image", unit: "per_image", currency: "USD", byResolution: m.byResolution,
+      ...(m.refImageUsd > 0 ? { refImageUsd: m.refImageUsd, refNote: "레퍼런스 그림 · 엘리먼트마다(엘리먼트 1개 = 그림 1장)" } : {}),
+      basis: "출력 장당(한 장 · 묶음 같은 값) · 레퍼런스 그림 · 엘리먼트도 장당", source: "kling-image" };
+  }
+  return out;
+}
+
+const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling, "kling-image": parseKling };
 // 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
 const parserFor = (name, sources = []) => PARSERS[name] || (() => {
   const s = sources.find((x) => x.vendor === "Alibaba" && `alibaba-${x.model}` === name);
@@ -390,7 +439,7 @@ export async function fetchDocs(sources, offlineDir) {
   const docs = {}, urls = {}, errors = {};
   const files = { byteplus: "bp.md", google: "g.md", openai: "oa.md" };
   for (const s of sources) {
-    const key = s.vendor === "Alibaba" ? `alibaba-${s.model}` : s.vendor.toLowerCase();
+    const key = s.key || (s.vendor === "Alibaba" ? `alibaba-${s.model}` : s.vendor.toLowerCase());   // key — 한 회사 값표가 여러 장일 때(클링 영상 · 이미지)
     files[key] ??= `${key}.html`;
     urls[key] = s.url;
     try {
