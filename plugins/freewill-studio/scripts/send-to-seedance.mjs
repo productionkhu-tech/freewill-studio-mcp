@@ -525,6 +525,11 @@ const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first fr
 // 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
 const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", ""), "i");
 const KLING = (id) => /^kling-/i.test(String(id ?? ""));   // 클링(12/15) — 앱 설명서의 provider 이름을 아직 몰라 모델 ID 로 가른다
+// 클링 세대 — kling-4.0 · kling-video-v4_0 · kling-v3-omni · kling-video-o1 꼴 모두(이름 꼴이 문서 · API · 공식 플러그인마다 다르다)
+const klingGen = (id) => {
+  const s = String(id ?? "").toLowerCase(), m = /^kling-(?:video-|image-)?v?(\d+)(?:[._-](\d+))?/.exec(s);
+  return { major: m ? Number(m[1]) : 0, minor: m && m[2] !== undefined && m[2].length <= 2 ? Number(m[2]) : 0, o1: /(^|-)o1(-|$)/.test(s) };
+};
 const EDIT_LIKE = (mode, omniTask) => mode === "edit_video" || mode === "extend_video" || omniTask === "edit" || omniTask === "extend";
 const EDIT_VERB = /\b(?:edit(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|recolou?r(?:s|ed|ing)?|eras(?:e|es|ed|ing)|insert(?:s|ed|ing)?|turn(?:s|ed|ing)?\b[^.\n]{0,40}\binto)\b/i;
 const SCOPE_CLOSE = /\bremain(?:s)?\s+(?:unchanged|as in|the same|untouched|intact)|\bstay(?:s)?\s+(?:unchanged|the same|as in|untouched)|\b(?:everything|all) else\b|\ball other\b[^.\n]{0,120}\b(?:unchanged|remain|as in|untouched)|\bremove all other\b|\bdo not (?:modify|change|alter|touch)\b|\bkeep(?:s|ing)?\b[^.\n]{0,80}\b(?:unchanged|as (?:is|in)|the same|untouched|intact)\b/i;
@@ -538,7 +543,7 @@ function logicNotes(j, { model, duration, ratio }) {
   if (/^kling-/i.test(model || "")) {
     const p = String(j.prompt), notes = [];
     if (/"[^"\n]+"|“[^”\n]+”/.test(p) && !/\bsubtitles?\b|\bcaptions?\b/i.test(p)) notes.push("대사가 있는데 자막 말이 없다 — 클링은 자막을 저절로 넣을 수 있다. 원치 않으면 'No subtitles.' 를 적는다(공식 kling-video 8.7)");
-    if (!KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — 클링은 배경 음악을 저절로 붙일 수 있다(소리는 끌 수 없음). 원치 않으면 'No background music.', 원하면 어떤 음악인지 적는다");
+    if (!KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — 클링은 배경 음악을 저절로 붙일 수 있다. 원치 않으면 'No background music.', 원하면 어떤 음악인지 적는다(4.0 은 소리를 끌 수 없다)");
     return notes;
   }
   // HappyWan — 대사 밀도만(공식 happywan-pe-en: 말하는 초당 영어 5단어 · 중국어 10자 이하). 따옴표 안이 화면 글자일 수도 있어 막지 않는다
@@ -1523,9 +1528,13 @@ async function main() {
     // HDR 은 1080p · 4K 에서만(720p 는 SDR). 설정 칸 이름은 앱이 정한다 — 공식 이름 dynamic_range 와 hdr(참/거짓) 둘 다 본다
     if (KLING(st.model)) {
       if (j.refs.some(isAsset)) out.push("클링은 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
-      const chars = [...String(j.prompt)], en = chars.filter((c) => c.charCodeAt(0) < 128).length;
-      const load = en / 26000 + (chars.length - en) / 11000;
-      if (load > 1) out.push(`클링 프롬프트가 한도(8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000 ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
+      // 세대마다 한도가 다르다(공식 API 문서 12/15): 4.0 · Flash 8,000토큰(글자 비율), 3.0 · 3.0 Omni 3,072자(2,500자 권장), O1 · 2.x 2,500자. 4.5 Preview 는 16,000토큰(글자 꼴 미공개 — 안 잰다)
+      const chars = [...String(j.prompt)], en = chars.filter((c) => c.charCodeAt(0) < 128).length, g = klingGen(st.model);
+      if (g.major === 4 && g.minor === 0) {
+        const load = en / 26000 + (chars.length - en) / 11000;
+        if (load > 1) out.push(`클링 프롬프트가 한도(8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000 ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
+      } else if (g.major === 3 && !g.o1 && chars.length > 3072) out.push(`클링 3.0 프롬프트는 3,072자까지다(2,500자 이하 권장, 지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
+      else if ((g.o1 || (g.major > 0 && g.major < 3)) && chars.length > 2500) out.push(`클링 ${g.o1 ? "O1" : `${g.major}.${g.minor}`} 프롬프트는 2,500자까지다(지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
       const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
       if (hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
     }
@@ -1832,7 +1841,9 @@ async function main() {
     const st = settingsOf(j), p = PRICING?.pricing?.[st.model], mo = modeInfo(j), omni = modelOf(j)?.provider === "gemini";
     if (!p || p.unit !== "per_second") return { text: "값 정보 없음" };
     const res = st.draft === true ? "480p" : String(st.resolution ?? "").toLowerCase();
-    const rate = rateOf(p.byResolution, res);
+    // 소리를 끄면 낮은 값인 표(클링 3.0 · 2.6 — silentByResolution)
+    const silent = st.generate_audio === false ? rateOf(p.silentByResolution, res) : undefined;
+    const rate = silent >= 0 ? silent : rateOf(p.byResolution, res);
     if (!(rate >= 0)) return { text: `값 정보 없음 (${res || "해상도 없음"} 값이 표에 없다)` };
     const n = videosOf(j), dur = Number(st.duration);
     // 넣은 영상 값 — HappyWan(알리바바)은 넣은 영상도 해상도 표의 초당 값으로(inputVideoByResolution), 시댄스는 최소 소비량 규칙
@@ -1845,16 +1856,17 @@ async function main() {
     const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
     const hdr = hdrOn ? rateOf(p.hdrByResolution, res) : undefined;
     const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
-      ...(wv >= 0 ? [`넣은 영상이 있어 초당 ${usd(wv)} × 출력의 2배(넣은 영상이 출력보다 길면 넣은+출력 — 그만큼 더)`]
+      ...(wv >= 0 ? [p.withVideoSeconds ? `넣은 영상이 있어 초당 ${usd(wv)} × 출력의 2배(넣은 영상이 출력보다 길면 넣은+출력 — 그만큼 더)` : `레퍼런스 영상이 있어 초당 ${usd(wv)}`]
         : KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
       ...(hdr >= 0 ? [`HDR 초당 ${usd(hdr)} 포함`] : []),
       ...(extraImg ? [`그림 ${p.freeImages}장 넘는 ${extraImg}장 × ${usd(p.refImageUsd)}${n > 1 ? ` × ${n}편` : ""} 포함`] : [])].map((t) => ` · ${t}`).join("");
     if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
       return { text: `초당 ${usd(wv >= 0 ? wv : rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
     }
-    const sec = (wv >= 0 ? wv * 2 : rate) * dur + (hdr >= 0 ? hdr * dur : 0);
+    const twice = wv >= 0 && !!p.withVideoSeconds;   // 4.x 꼴만 과금 초 2배 — 3.0 Omni · O1 은 레퍼런스 영상 줄의 초당 값 그대로
+    const sec = (wv >= 0 ? wv * (twice ? 2 : 1) : rate) * dur + (hdr >= 0 ? hdr * dur : 0);
     const total = sec * n + imgUsd;
-    return { usd: total, text: `약 ${usd(total)}${wv >= 0 ? " 부터" : ""} (${res} ${dur}초 × ${n}편)${tail}`, basis: p.basis, ...(wv >= 0 ? { approx: true } : {}) };
+    return { usd: total, text: `약 ${usd(total)}${twice ? " 부터" : ""} (${res} ${dur}초 × ${n}편${silent >= 0 ? " · 소리 끔" : ""})${tail}`, basis: p.basis, ...(twice ? { approx: true } : {}) };
   };
   const costs = new Map();
   if (toSend.length) {

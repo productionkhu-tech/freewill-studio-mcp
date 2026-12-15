@@ -670,7 +670,9 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-\\d"
+        "kling-4",
+        "kling-v4",
+        "kling-video-v4"
       ],
       "version": null,
       "hash": "d9252e7550bd6ce2385384bae376f8dbf0adbeb23b7b8190cff7231a3ed5f02b",
@@ -687,7 +689,9 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-\\d"
+        "kling-4",
+        "kling-v4",
+        "kling-video-v4"
       ],
       "version": null,
       "hash": "4cecee1d650c95bc0fe52930a33df35b0de9ec69e860d61b6e3fc4d5382077ff",
@@ -704,7 +708,7 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-image"
+        "kling.*image"
       ],
       "version": null,
       "hash": "b06cf6ac9261ce1dafc8ec3a147f3ee93f35bbc5c2b33b276d1c2458556d3f1a",
@@ -721,13 +725,92 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-image"
+        "kling.*image"
       ],
       "version": null,
       "hash": "4d802a93b74b1fbdf2ca45d35cb3d4f24408b0d40eca029d893feb1859d36a13",
       "digest": null,
       "appliedAt": "2026-12-15",
       "chars": 53783,
+      "files": []
+    },
+    "kling-ai-generate-video": {
+      "kind": "skill",
+      "vendor": "Kling(공식 Claude 플러그인 · MIT)",
+      "source": "klingai-tech/claude-plugin",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-4",
+        "kling-v4",
+        "kling-video-v4"
+      ],
+      "version": null,
+      "hash": "27e621f23494abbd49b733e36da921f987bb7928d0fd257880eac567389a6da2",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "files": [
+        "LICENSE.md",
+        "SKILL.md",
+        "references/motion-and-shots.md",
+        "references/scene-patterns.md"
+      ]
+    },
+    "kling-ai-generate-image": {
+      "kind": "skill",
+      "vendor": "Kling(공식 Claude 플러그인 · MIT)",
+      "source": "klingai-tech/claude-plugin",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling.*image"
+      ],
+      "version": null,
+      "hash": "1bec4596b5445274641e643c829984f182de710535f5e85917b4384184f9cd85",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "files": [
+        "LICENSE.md",
+        "SKILL.md",
+        "references/prompt-construction.md",
+        "references/scene-patterns.md"
+      ]
+    },
+    "kling-video-3-omni": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/video/3-0-omni/video-omni.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-3",
+        "kling-v3",
+        "kling-video-v3"
+      ],
+      "version": null,
+      "hash": "0373d08fdd8fce81a7a37eb4133bbbe51c2e57ea483350fdbdf6c121ec507c6c",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 17585,
+      "files": []
+    },
+    "kling-video-o1": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/video/o1/video-omni.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-o1",
+        "kling-video-o1"
+      ],
+      "version": null,
+      "hash": "806778648e00ca3bff50d36b52a9088c1a52437cf445458430a08a9865d35929",
+      "digest": null,
+      "appliedAt": "2026-12-15",
+      "chars": 12854,
       "files": []
     }
   },
@@ -832,6 +915,12 @@
       "shader-dev",
       "slide-making-skill",
       "vision-analysis"
+    ],
+    "klingai-tech/claude-plugin": [
+      "kling-ai",
+      "kling-ai-generate-audio",
+      "kling-ai-generate-image",
+      "kling-ai-generate-video"
     ]
   },
   "failing": {},

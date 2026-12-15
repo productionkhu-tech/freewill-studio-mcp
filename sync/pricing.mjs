@@ -33,7 +33,10 @@ const round4 = (x) => Math.round(x * 1e4) / 1e4;
 // 문서 표기가 바뀌어도 같은 열쇠가 되게(12/8 — 12/5 BytePlus 가 「Dreamina Seedance 2.5」를 「Dreamina\-Seedance\-2.5」로 바꿔 시댄스 값이 다 빠졌다):
 // 대소문자 · 마크다운 탈출 · 날짜 꼬리(-260628) · 문서에만 붙는 앞머리(dola-) · 구분 기호(공백 · - · . · _)를 지운다.
 //   「Dreamina Seedance 2.5」 · 「Dreamina\-Seedance\-2.5」 · 「dreamina-seedance-2-5-260628」 → "dreamina seedance 2 5"
-export const modelKey = (s) => clean(s).toLowerCase().replace(/[-_ ]\d{6}$/, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^dola /, "");
+// 클링은 같은 모델이 문서 · API · 공식 플러그인마다 이름 꼴이 다르다(12/15): 「Kling 4.0」 · kling-4.0 · kling-video-v4_0, 「Kling 3.0 Omni」 · kling-v3-omni.
+// 클링 이름에서만 video 낱말 · 버전 앞 v · 뒤의 .0 을 지워 같은 열쇠로 — "kling 4" · "kling 4 flash" · "kling 3 omni" · "kling image 4"
+const klingKey = (k) => (/^kling /.test(k) ? k.replace(/^kling video /, "kling ").replace(/\bv(\d)/g, "$1").replace(/\b(\d+) 0\b/g, "$1") : k);
+export const modelKey = (s) => klingKey(clean(s).toLowerCase().replace(/[-_ ]\d{6}$/, "").replace(/[^a-z0-9]+/g, " ").trim().replace(/^dola /, ""));
 
 // 마크다운 표 묶음 — 표마다 그 표가 든 절(## 제목)과 바로 앞의 '입력 영상 있음/없음' 글을 같이 둔다
 function mdTables(md) {
@@ -288,6 +291,15 @@ const dollars = (c) => { const m = /\$\s*([\d.]+)/.exec(String(c ?? "")); return
 export function parseKling(md) {
   const video = {}, image = {};
   const twice = /output duration\s*[×x*]\s*2/i.test(md) && /input video duration\s*\+\s*output duration/i.test(md);
+  // 영상 기능 칸 → 어느 표인지(12/15 3세대까지): 넣은 영상(레퍼런스 영상 · 편집 원본) 있음 → withVideoByResolution, 소리 없음 → silentByResolution,
+  // HDR → hdrByResolution(더함), 그 밖(넣은 영상 없음 · 소리 있음 · 둘 다 안 적힘) → byResolution. 목소리 레퍼런스 · 동작 따라 하기 · 아바타 같은 다른 기능 줄은 안 읽음
+  const videoSlot = (f) => {
+    if (/^hdr/.test(f)) return "hdrByResolution";
+    if (/motion control|with voice reference|avatar|lip sync|tts|recognition|custom voice|text to audio|video to audio|multi-element/.test(f)) return null;
+    if (/^with (input|reference) video/.test(f)) return "withVideoByResolution";
+    if (/no native audio/.test(f)) return "silentByResolution";
+    return "byResolution";
+  };
   for (const t of mdTables(md)) {
     const [head, ...rows] = t.rows;
     const H = (head || []).map((c) => clean(c).toLowerCase());
@@ -297,13 +309,15 @@ export function parseKling(md) {
     const iRes = H.findIndex((c) => /resolution/.test(c)), iOut = H.findIndex((c) => /^output price/.test(c)), iIn = H.findIndex((c) => /input price/.test(c));
     for (const r of rows) {
       const name = clean(r[iModel] ?? ""), feat = clean(r[iFeat] ?? "").toLowerCase();
-      if (!name) continue;
+      if (!/^kling\b/i.test(name)) continue;   // 아바타 · 립싱크 · 소리 만들기 같은 다른 상품 줄
       if (priceCols.length) {
-        const which = /^no input video/.test(feat) ? "byResolution" : /^with input video/.test(feat) ? "withVideoByResolution" : /^hdr/.test(feat) ? "hdrByResolution" : null;
+        const which = videoSlot(feat);
         if (!which) continue;
         const m = (video[name] ??= {});
+        if (which === "withVideoByResolution" && /input duration/.test(feat)) m.twice = true;   // 4.x 꼴 — 과금 초가 출력 2배(넣은 영상이 길면 넣은+출력)
         for (const [i, res] of priceCols) { const usd = dollars(r[i]); if (usd >= 0) (m[which] ??= {})[resKey(res)] ??= usd; }
-      } else if (iRes >= 0 && iOut >= 0 && /^single image/.test(feat)) {
+      } else if (iRes >= 0 && iOut >= 0 && /^(single image|text-to-image)/.test(feat)) {
+        // 한 장(4.0) · 글→그림 줄(3.0 · 3.0 Omni · O1 · 2.1) — 묶음 · 긴 그림 · 그림→그림만 · 여러 그림 줄은 안 읽음
         const m = (image[name] ??= {}), usd = dollars(r[iOut]), ref = dollars(r[iIn]);
         for (const res of clean(r[iRes]).split(/[、,/ ]+/).filter((x) => /^\d+k$/i.test(x))) if (usd >= 0) (m.byResolution ??= {})[res.toUpperCase()] ??= usd;
         if (ref >= 0) m.refImageUsd = Math.max(m.refImageUsd ?? 0, ref);
@@ -312,21 +326,26 @@ export function parseKling(md) {
   }
   const out = {};
   for (const [id, m] of Object.entries(video)) {
-    if (!m.byResolution) continue;   // 「No Input Video」 줄이 없는 모델(옛 꼴)은 빼고
-    out[id] = { vendor: "Kling", kind: "video", unit: "per_second", currency: "USD", byResolution: m.byResolution,
-      ...(m.withVideoByResolution ? { withVideoByResolution: m.withVideoByResolution, ...(twice ? { withVideoSeconds: "max(2×출력, 넣은 영상+출력)" } : {}) } : {}),
+    const noAudio = !m.byResolution && !!m.silentByResolution;   // 소리 없는 값만 있는 모델(2.5 Turbo) — 그 값이 기본
+    const base = m.byResolution || m.silentByResolution;
+    if (!base) continue;
+    const tw = m.twice && twice;
+    out[id] = { vendor: "Kling", kind: "video", unit: "per_second", currency: "USD", byResolution: base,
+      ...(m.silentByResolution && !noAudio ? { silentByResolution: m.silentByResolution } : {}),
+      ...(m.withVideoByResolution ? { withVideoByResolution: m.withVideoByResolution, ...(tw ? { withVideoSeconds: "max(2×출력, 넣은 영상+출력)" } : {}) } : {}),
       ...(m.hdrByResolution ? { hdrByResolution: m.hdrByResolution } : {}),
-      basis: `출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값${twice ? " × (출력 2배, 넣은 영상이 더 길면 넣은+출력)" : ""}${m.hdrByResolution ? " · HDR 은 출력 초당 더함" : ""}`, source: "kling-video" };
+      basis: [noAudio ? "출력 초당(소리 없음)" : m.silentByResolution ? "출력 초당(소리 켬 — 끄면 낮은 값)" : "출력 초당",
+        m.withVideoByResolution ? (tw ? "넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값 × (출력 2배, 넣은 영상이 더 길면 넣은+출력)" : "레퍼런스 영상이 있으면 그 줄의 초당 값") : "",
+        m.hdrByResolution ? "HDR 은 출력 초당 더함" : ""].filter(Boolean).join(" · "), source: "kling-video" };
   }
   for (const [id, m] of Object.entries(image)) {
     if (!m.byResolution) continue;
     out[id] = { vendor: "Kling", kind: "image", unit: "per_image", currency: "USD", byResolution: m.byResolution,
       ...(m.refImageUsd > 0 ? { refImageUsd: m.refImageUsd, refNote: "레퍼런스 그림 · 엘리먼트마다(엘리먼트 1개 = 그림 1장)" } : {}),
-      basis: "출력 장당(한 장 · 묶음 같은 값) · 레퍼런스 그림 · 엘리먼트도 장당", source: "kling-image" };
+      basis: m.refImageUsd > 0 ? "출력 장당(한 장 · 묶음 같은 값) · 레퍼런스 그림 · 엘리먼트도 장당" : "출력 장당", source: "kling-image" };
   }
   return out;
 }
-
 const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling, "kling-image": parseKling };
 // 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
 const parserFor = (name, sources = []) => PARSERS[name] || (() => {

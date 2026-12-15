@@ -246,6 +246,7 @@ function priceText(id, withBasis) {
   const tbl = (o) => Object.entries(o).map(([k, v]) => `${k} $${v}`).join(" · ");
   if (p.withVideoByResolution) parts.push(`넣은 영상이 있으면 ${tbl(p.withVideoByResolution)}${suf}${p.withVideoSeconds ? `(과금 초 ${p.withVideoSeconds})` : ""}`);
   if (p.hdrByResolution) parts.push(`HDR 더하면 +${tbl(p.hdrByResolution)}${suf}`);
+  if (p.silentByResolution) parts.push(`소리 끄면 ${tbl(p.silentByResolution)}${suf}`);
   let t = parts.join(" · ");
   if (p.unit === "per_mtok") t = "토큰 값만 공개 — 장당 어림" + (t ? ` ${t}` : "");
   else if (!t) t = "값 미확인";

@@ -106,7 +106,11 @@
   값은 클링 값표 두 장(`parseKling` — 표 머리로 읽음, sources.json pricing 의 `key` 로 한 회사 두 장): 영상은 `withVideoByResolution`(넣은 영상이 있으면 바뀌는 초당 값 · 과금 초 출력 2배 이상) · `hdrByResolution`(더하는 값).
   쓰는 법은 `seedance-prompting.md` 15절 + 공식 `official:kling-video` · `-prompts`(원문에서 바로 — 라이선스 표시 없음, 문서 뽑기 `html:"strip"` 으로 화면 틀 HTML 을 걷음 · 커넥터 docs.js 는 배포해야 먹는다).
   이미지 4.0 은 나노바나나 앱으로 갈 것으로 보고 `image-prompting.md` 11절 + `official:kling-image` · `-prompts`, 추천표 ID `kling-image-4.0`(영상 `kling-4.0` 과 겹치지 않게 — 앱 ID 가 다르면 추천표 키를 맞춘다).
-  클링 공식 스킬(ClawHub `klingai`, MIT-0)은 API 실행 도구라 받지 않는다(절대 하지 말 것 4). 시험 `node tools/kling-test.mjs`(요구 R28).
+  **세대 · 이름 꼴 무관(12/15 사용자 "3세대부터 4세대 어떤 모드든")** — 앱 ID 가 `kling-4.0` · `kling-video-v4_0` · `kling-v3-omni` · `kling-video-o1` 어느 꼴이든: 값은 `modelKey` 의 클링 정리(video 낱말 · v · .0 지움),
+  가이드는 VERSIONS 패턴(`kling-4` · `kling-v4` · `kling-video-v4` / `kling-3` … / `kling-o1` … / `kling.*image`). **가이드 패턴엔 글자 · 숫자 · `.` `*` `-` 만** — 서버(logic.mjs guideTopicsFor)가 `\` `^` `(` 든 패턴은 버린다.
+  세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 공식 설명서가 없어 API 문서 칸 설명을 원문에서 바로.
+  클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 쓰는 법 스킬 둘은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
+  ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
