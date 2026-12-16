@@ -220,8 +220,9 @@ const ASSET_KINDS = [...Object.values(ASSET_EN), ...Object.keys(ASSET_EN)];
 const readJsonSafe = (p) => { try { return JSON.parse(fs.readFileSync(p, "utf8").replace(new RegExp("^" + String.fromCharCode(0xfeff)), "")); } catch { return {}; } };
 const workCode = (spec, work) => String(spec.code || readJsonSafe(layoutOf(work).settings).code || "").trim();
 // 이 작업의 결과가 놓일 곳 — { rel, hold, prefix?, scene, cut, range, version } 또는 고칠 점(문자열).
-// tail = 해상도 꼬리(_480 · _1080) — 새 틀은 _480 이면 03_video_draft, 그 밖이면 04_video_final. 안 주면 jobs.json 의 draft · resolution 으로
-function placeOf(spec, j, work, tail) {
+// st = 그 작업의 설정(draft · resolution · model) — 새 틀은 초안(또는 480p)이면 03_video_draft, 그 밖이면 04_video_final. 안 주면 jobs.json 의 draft · resolution 으로.
+// 초안인지는 꼬리가 아니라 draft 로 본다(12/16 — 시댄스 2.6 은 480p 가 없어 초안 꼬리가 _480 이 아닐 수 있다)
+function placeOf(spec, j, work, st) {
   const d = spec.defaults || {};
   const scene = String(j.scene ?? d.scene ?? "").trim(), cut = String(j.cut ?? d.cut ?? "").trim();
   const asset = String(j.asset ?? d.asset ?? "").trim();
@@ -231,8 +232,9 @@ function placeOf(spec, j, work, tail) {
     const code = workCode(spec, work);
     if (!/^[A-Za-z0-9]+$/.test(code)) return "프로젝트 코드가 없다 — jobs.json \"code\"(예: \"ABC\")를 적을 것(한 번 적으면 작업 설정에 남는다)";
     if (!/^S\d{3}$/.test(scene) || !/^C\d{4}$/.test(cut)) return `씬·컷은 "S010" · "C0010" 꼴로 둘 다(지금 "${scene}" · "${cut}") — 콘티 번호를 사용자에게 묻는다`;
-    const t = tail ?? resTail({ draft: j.draft ?? d.draft, resolution: j.resolution ?? d.resolution });
-    return { rel: L.scene(t === "_480" ? "draft" : "final", scene, cut), hold: L.hold, prefix: `${code}_${scene}_${cut}_`, scene, cut,
+    const s = st ?? { draft: j.draft ?? d.draft, resolution: j.resolution ?? d.resolution, model: j.model ?? d.model };
+    const isDraft = !!s.draft || resTail(s) === "_480";
+    return { rel: L.scene(isDraft ? "draft" : "final", scene, cut), hold: L.hold, prefix: `${code}_${scene}_${cut}_`, scene, cut,
       range: String(j.covers ?? "").trim(), version };
   }
   if (asset) {
@@ -448,8 +450,9 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       house.push(`음악 괄호 ${music[0]} 와 무음 문장이 같이 있다 — 음악을 넣을지 하나로 정한다(seedance-quality 3절)`);
     }
   }
-  // 시댄스 2.5 공식 템플릿(sd25-pe) 기준 — 10/12 알파젠 10케이스를 코드 틀로 찍어내 끝 상태·대사 없음 제약이 빠지고 틀 문구가 남았던 것
-  if (/seedance-2-5/.test(model || "") && lang !== "ko") {
+  // 시댄스 2.5 공식 템플릿(sd25-pe) 기준 — 10/12 알파젠 10케이스를 코드 틀로 찍어내 끝 상태·대사 없음 제약이 빠지고 틀 문구가 남았던 것.
+  // 2.6 부터도 같은 틀(12/16 — 2.6 공식 스킬이 아직 없어 sd25-pe 로 쓴다, SD25UP)
+  if (SD25UP(model) && lang !== "ko") {
     // 공식 목표 문장 = "Generate <core event>. The core subject is <subject>, and the principal event is <summary>."
     const goal = p.match(/【Generation Goal】([\s\S]*?)(?=【|$)/)?.[1] || "";
     if (/\b(event|events|action|sequence|script) below\b|\bthe referenced (subjects?|assets?|characters?)\b/i.test(goal)) {
@@ -495,7 +498,7 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       if (mode === "edit_video" && vids > 1 && !/\[Video \d+\]/.test(bare.split(/(?<=[.!?])\s|\n/)[0] || "")) house.push(`편집 영상이 ${vids}개다 — 첫 문장에서 고칠 원본 하나를 [Video N] 으로 지목한다(결과 비율 · 길이는 그 영상을 따른다). 나머지는 가져올 것만 한 줄씩`);
     } else {
       if (!EXTEND_DIR.test(bare)) house.push("연장인데 방향이 없다 — 'Extend [Video 1] forward.'(끝 뒤에 이어 붙임) 또는 'Extend [Video 1] backward.'(시작 앞에 붙임)로 쓰고 이어질 내용을 쓴다. 2.0 에서 영상 여럿을 잇는 것은 '[Video 1], <전환>, followed by [Video 2]'");
-      if (/seedance-2-5/.test(model || "") && !SINGLE_INSTANCE.test(bare)) house.push("연장인데 '같은 대상 하나' 문장이 없다 — 공식 가이드(sd25-pe)는 꼭 넣는다: 'The same subject must remain the same continuous object throughout, without duplication or splitting.' (인물 · 물건이 둘로 갈라지는 것 막기)");
+      if (SD25UP(model) && !SINGLE_INSTANCE.test(bare)) house.push("연장인데 '같은 대상 하나' 문장이 없다 — 공식 가이드(sd25-pe)는 꼭 넣는다: 'The same subject must remain the same continuous object throughout, without duplication or splitting.' (인물 · 물건이 둘로 갈라지는 것 막기)");
     }
   }
   // Kling(12/15) — 공식 kling-video 8.4: 편집은 'Edit' 라고 써야 편집으로 간다('Reference' 만 쓰면 레퍼런스 생성으로 감) · 바꿀 것 + 지킬 것.
@@ -525,6 +528,9 @@ const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first fr
 // 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
 const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", ""), "i");
 const KLING = (id) => /^kling-/i.test(String(id ?? ""));   // 클링(12/15) — 앱 설명서의 provider 이름을 아직 몰라 모델 ID 로 가른다
+// 시댄스 2.5 이후 세대(2.5 · 2.5 Flash · 2.6 · 2.6 Flash …, 12/16) — 공식 프롬프트 스킬 sd25-pe 의 틀(목표 문장 · 끝 상태 · 연장 '같은 대상 하나')을 쓰는 세대.
+// 2.6 전용 공식 스킬(sd26-pe)이 나오면 동기화가 저절로 붙인다 — 그 틀이 2.5 와 다르면 여기서 나눈다
+const SD25UP = (id) => { const m = /seedance-(\d+)-(\d+)/.exec(String(id ?? "")); return !!m && (Number(m[1]) > 2 || (Number(m[1]) === 2 && Number(m[2]) >= 5)); };
 // 클링 세대 — kling-4.0 · kling-video-v4_0 · kling-v3-omni · kling-video-o1 꼴 모두(이름 꼴이 문서 · API · 공식 플러그인마다 다르다)
 const klingGen = (id) => {
   const s = String(id ?? "").toLowerCase(), m = /^kling-(?:video-|image-)?v?(\d+)(?:[._-](\d+))?/.exec(s);
@@ -1465,6 +1471,7 @@ async function main() {
   // 앱의 모델 표(설명서) — 이 PC 앱이 받는 값. 모델이 늘어도 이 스크립트를 안 고친다. 못 읽는 옛 앱이면 모델 · 개수만 필수
   const modelsTable = Array.isArray(manual.manual?.models) ? manual.manual.models : [];
   const modelOf = (j) => modelsTable.find((m) => m.id === settingsOf(j).model);
+  for (const m of modelsTable) if (m?.draft?.resolution) DRAFT_RES.set(m.id, String(m.draft.resolution));   // 초안 해상도는 설명서대로(2.6 은 480p 가 없다)
   const modeInfo = (j) => modelOf(j)?.modes?.find((m) => m.id === settingsOf(j).mode);
   const gated4k = modelsTable.filter((m) => m.fourKNeedsGrant).map((m) => m.name || m.id);
   if (gated4k.length) log(`  ${gated4k.join(" · ")} 4K: ${fourK === true ? "이 과금 코드로 됨" : "이 과금 코드로 안 됨(크레딧 시트의 4K 허용 칸이 꺼짐 — 4K 는 보내지 않는다)"}`);
@@ -1478,11 +1485,11 @@ async function main() {
     if (keys.includes("return_last_frame") && st.return_last_frame === undefined) st.return_last_frame = false;
     return st;
   };
-  // 카드 줄 — 앱이 실제로 쓰는 값으로 바꿔 보여 준다(초안은 480p, 모드가 고정한 비율 · 길이, 마지막 프레임을 켜면 무음)
+  // 카드 줄 — 앱이 실제로 쓰는 값으로 바꿔 보여 준다(초안은 설명서의 초안 해상도 — 2.5 는 480p, 모드가 고정한 비율 · 길이, 마지막 프레임을 켜면 무음)
   const shownOf = (j) => {
     const st = settingsOf(j), mo = modeInfo(j), m = modelOf(j);
     const shown = { ...st };
-    if (st.draft === true) shown.resolution = "480p(초안)";
+    if (st.draft === true) shown.resolution = `${draftRes(st.model)}(초안)`;
     // 본편 해상도를 고를 수 있는 앱(26.11.1801~)이면 어느 쪽으로 올릴지 카드 줄에 — 안 적으면 1080p
     if (st.draft === true && (m?.draft?.finals?.length > 1 || finalRes(j))) shown["본편"] = finalRes(j) === "4k" ? "4K" : finalRes(j) || m?.draft?.final || "1080p";
     if (mo?.ratioLocked) shown.ratio = "adaptive(입력 기준)";
@@ -1840,7 +1847,7 @@ async function main() {
   const costOf = (j) => {
     const st = settingsOf(j), p = PRICING?.pricing?.[st.model], mo = modeInfo(j), omni = modelOf(j)?.provider === "gemini";
     if (!p || p.unit !== "per_second") return { text: "값 정보 없음" };
-    const res = st.draft === true ? "480p" : String(st.resolution ?? "").toLowerCase();
+    const res = st.draft === true ? draftRes(st.model) : String(st.resolution ?? "").toLowerCase();
     // 소리를 끄면 낮은 값인 표(클링 3.0 · 2.6 — silentByResolution)
     const silent = st.generate_audio === false ? rateOf(p.silentByResolution, res) : undefined;
     const rate = silent >= 0 ? silent : rateOf(p.byResolution, res);
@@ -1893,7 +1900,7 @@ async function main() {
       }
       if (j.refs.some(isAsset)) log(`     에셋 ID 는 지금 과금 코드 "${billing}" 의 BytePlus 프로젝트에 등록된 것만 된다 — 다른 팀 에셋이면 앱이 거절한다`);
       if (WORKDIR) {
-        const pl = placeOf(spec, j, WORKDIR, resTail(st));
+        const pl = placeOf(spec, j, WORKDIR, st);
         log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "V", `.${st.output_format || (modelOf(j) && !modelOf(j).outputFormats?.length ? "mp4" : "mov")}`, j.name, resTail(st))}${videosOf(j) > 1 ? ` 부터 ${videosOf(j)}개` : ""}` +
           `${pl.range ? ` · 범위 ${pl.range}` : ""}${pl.version ? ` · ${pl.version}안` : ""}`);
       }
@@ -1934,7 +1941,7 @@ async function main() {
         let rsv;
         try {
           rsv = await reserve(need, {
-            kind: "generate", model: st.model, resolution: st.draft ? "480p 초안" : st.resolution, project, billing, job: j.name,
+            kind: "generate", model: st.model, resolution: st.draft ? `${draftRes(st.model)} 초안` : st.resolution, project, billing, job: j.name,
           });
         } catch (e) {
           if (e instanceof Stop && !e.quiet) return { error: e.message };
@@ -2114,17 +2121,20 @@ async function saveResults(sent, manual) {
 }
 
 // 작업 폴더 — 끝난 카드를 받아(card.download) 씬·컷 폴더에 이름 규칙대로 옮긴다: <코드>_S010_C0010_V001_480.mov
-// (꼬리는 해상도 — 초안 480 · 본편 1080 · 4k). 어느 카드가 어느 파일인지는 05_prompts/review/목록.tsv 에.
+// (꼬리는 해상도 — 초안 480(설명서의 초안 해상도) · 본편 1080 · 4k). 어느 카드가 어느 파일인지는 05_prompts/review/목록.tsv 에.
 // 검수를 쓰는 작업은 받지 않는다 — 이름만 정해 목록에 "대기"로 적고, 검수 페이지가 앱 주소로 보여 준 뒤 OK·보류만 받는다
 // (앱이 그 영상을 못 내주거나 회사 보관소가 없는 앱이면 예전처럼 받는다).
-const resTail = (st) => (st?.draft ? "_480" : /^(\d+)p$/i.test(String(st?.resolution || "")) ? `_${String(st.resolution).replace(/p$/i, "")}` : st?.resolution ? `_${st.resolution}` : "");
+// 초안 해상도 — 앱 설명서의 모델마다 draft.resolution(2.5 는 480p · 2.6 은 480p 가 없다, 12/16). 설명서를 읽으면 채우고, 모르면 480p(옛 앱)
+const DRAFT_RES = new Map();
+const draftRes = (model) => String(DRAFT_RES.get(model) || "480p").toLowerCase();
+const resTail = (st) => { const r = st?.draft ? draftRes(st.model) : String(st?.resolution || ""); return /^(\d+)p$/i.test(r) ? `_${r.replace(/p$/i, "")}` : r ? `_${r}` : ""; };
 async function placeResults(sent, spec, work) {
   const rows = [];
   const remote = await remoteReview(work);
   const have = new Set(readWorkList(work).map((x) => x["카드"]).filter(Boolean));   // 끊긴 뒤 이어서 놓을 때 이미 놓은 카드는 건너뛴다
   let held = 0;
   for (const x of sent) {
-    const pl = placeOf(spec, x.j, work, resTail(x.st));   // 보내기 전에 확인했다
+    const pl = placeOf(spec, x.j, work, x.st);   // 보내기 전에 확인했다
     const dir = path.join(work, pl.rel);
     const j = await jobView(x, spec.manual);
     const done = (j.messages || []).filter((c) => c.status === "succeeded");
@@ -2205,7 +2215,8 @@ async function saveFinal([draft, cardId]) {
   }
   if (card?.draft || card?.settings?.draft) fail(`${cardId} 는 초안 카드다 — 본편 카드 id(card.final 결과의 card)를 줄 것`);
   const tail = resTail({ resolution: card?.settings?.resolution || "1080p" });   // _1080 · _4k
-  const finalStem = /_480$/.test(stem) ? stem.replace(/_480$/, tail) : `${stem}${tail}`;
+  // 초안 꼬리(_480 · 2.6 처럼 다른 초안 해상도면 그 꼬리)를 본편 꼬리로 바꾼다
+  const finalStem = /_(?:\d{3,4}|4k)$/i.test(stem) ? stem.replace(/_(?:\d{3,4}|4k)$/i, tail) : `${stem}${tail}`;
   // 받기 전에 먼저 본다 — 받은 뒤 멈추면 다운로드 폴더에 파일이 남는다
   const before = path.join(dir, `${finalStem}${path.extname(draftPath)}`);
   if (fs.existsSync(before)) fail(`이미 있다: ${before} — 덮어쓰지 않는다`);

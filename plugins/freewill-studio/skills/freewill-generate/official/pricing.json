@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-15T09:59:43Z",
+  "updated": "2026-12-16T04:40:07Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -361,6 +361,31 @@
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
       "source": "google"
+    },
+    "dreamina-seedance-2-6-261215": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "720p": 0.244,
+        "1080p": 0.6026,
+        "4k": 0.972
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
+    "dreamina-seedance-2-6-flash-261215": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "720p": 0.1598,
+        "1080p": 0.3986
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
     },
     "kling-4.0": {
       "vendor": "Kling",

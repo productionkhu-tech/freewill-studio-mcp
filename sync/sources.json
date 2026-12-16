@@ -702,6 +702,16 @@
         "official:higgsfield-generate/prompt-engineering"
       ],
       "note": "BytePlus 공식 시드림 프롬프트 가이드가 아직 없다 — 이미지 프롬프트 공식 원칙(구글 nano-banana) + 힉스필드 모델 성격. BytePlus 가 내면 감시에서 잡혀 자동으로 붙는다"
+    },
+    {
+      "families": [
+        "seedance-2-6"
+      ],
+      "vendor": "BytePlus",
+      "guides": [
+        "official:sd25-pe/<앱 mode>"
+      ],
+      "note": "2.6 전용 공식 프롬프트 스킬 · 설명서가 아직 없다(12/16 — 모델 페이지 · 값표만, API 는 곧). 2.6 은 2.5 를 바탕으로 한 다음 세대라 2.5 공식 스킬(sd25-pe)의 모드별 틀 + seedance-prompting 16절(2.6 에서 다른 점). BytePlus 가 sd26-pe 를 내면 감시가 자동으로 붙이고 이 줄은 빠진다"
     }
   ],
   "watch": [

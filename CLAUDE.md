@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax · kling) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax · kling · seedance26) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -111,6 +111,10 @@
   세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 공식 설명서가 없어 API 문서 칸 설명을 원문에서 바로.
   클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬(`kling-ai-generate-video`)은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
   ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
+- **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — API · 2.6 전용 설명서 · 공식 스킬은 아직, 앱 판 전)** — 앱에 들어오면 계열 SOTA(추천표 sota 1, 2.5 는 480p 초안용 sota 2). 2.6 은 480p 가 없다 —
+  초안 해상도는 앱 설명서의 `draft.resolution`(`DRAFT_RES` · `draftRes` — 카드 · 예상 값 · 파일 꼬리), 초안 폴더는 꼬리가 아니라 draft 로, 본편 받기는 초안 꼬리(_480 · _720 …)를 바꾼다.
+  2.5 공식 틀 점검은 '2.5 이후 세대'(`SD25UP`). 프롬프트는 2.6 공식 스킬이 나올 때까지 `official:sd25-pe/<앱 mode>`(sources.json `routes` — sd26-pe 가 나오면 감시가 붙이고 저절로 빠짐) + `seedance-prompting.md` 16절.
+  시험 `node tools/seedance26-test.mjs`(요구 R29).
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 

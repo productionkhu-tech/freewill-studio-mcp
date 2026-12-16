@@ -1,13 +1,13 @@
 {
-  "seq": 1797328538781,
+  "seq": 1797395950670,
   "shell": 1,
   "files": {
     "board/logic.mjs": "b5cab325dbf08cbb52d5de5234f3c600e7a8acfb03c649c28fe0ed7355c74e0f",
     "board/board.html": "239ea79181dc83c857b8872a5c4e223f7cb7149d48382291999defc11c0b7bca",
     "scripts/make-review.mjs": "b2b8e690a617a69a0e1ab511f51c1bcc185779da83f2be2d6c404499da4862f0",
     "scripts/send-to-nanobanana.mjs": "0c0e7b4e83c43f5b49e233e012eeadaf0ed505580c357356dc457d321d608009",
-    "scripts/send-to-seedance.mjs": "428634f94e7a215bb5f7d923b8177bde10643038ab5668e471e1d471e8fc9d5a",
+    "scripts/send-to-seedance.mjs": "6d65b8a58ecdabd26766b98dcafff08db774112399f654c0977ce52f225f6d15",
     "scripts/read-local-apps.mjs": "78ac28b6b1efa44b4198193087bb1a737a2900ecc84ec1745f488098e8a145d2"
   },
-  "sig": "3aA6xPr4pyvFPWrTN2mx1aKIIlNYqCQ8rArND0SADyk+UZ0mvFsVBp4amlbWENnA6Z3eV1OOGbkernD1C+CtDQ=="
+  "sig": "Ziu+vIBV1OpJ9cqGJa4Ta+Gec19wV6mlaN8QgLvndHPUpYYGE9rb7tKSbZIkjEp8nEE6JMR7NL9OJPitOXX2AA=="
 }
