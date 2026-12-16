@@ -159,10 +159,10 @@
         "seedream"
       ],
       "version": null,
-      "hash": "d07fd93d02fefdcc3905797f22fd7268c3e82dbaf393b65d8517631aa168cd67",
+      "hash": "12cb9b770a3b4f3695ee5241a06126d13a8454d36c2bdd326eb8c5aa1a6f48ae",
       "digest": null,
-      "appliedAt": "2026-12-08",
-      "chars": 12560,
+      "appliedAt": "2026-12-16",
+      "chars": 12568,
       "files": []
     },
     "gpt-image": {
@@ -712,9 +712,9 @@
         "kling-video-v4"
       ],
       "version": null,
-      "hash": "27e621f23494abbd49b733e36da921f987bb7928d0fd257880eac567389a6da2",
+      "hash": "0b7b4123cd6d4700082ae79254f259eb4a2fe6b96f2a1147d2948ee4cad09292",
       "digest": null,
-      "appliedAt": "2026-12-15",
+      "appliedAt": "2026-12-16",
       "files": [
         "LICENSE.md",
         "SKILL.md",
