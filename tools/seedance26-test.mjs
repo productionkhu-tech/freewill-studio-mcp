@@ -30,6 +30,10 @@ const rule = models.rules.find((r) => /^Seedance 2\.6/.test(r)) || "";
 ok(/480p 가 없다/.test(rule) && /초안 해상도는 앱 설명서대로/.test(rule) && /sd25-pe/.test(rule) && /16절/.test(rule) && /allowedModels/.test(rule) && /480p 초안으로 싸게 많이 볼 때는 2\.5/.test(rule) &&
   models.rules.some((r) => /초안 해상도는 앱 설명서 — 2\.5 는 480p, 2\.6 은 480p 가 없다/.test(r)) && !models.rules.some((r) => /기본은 초안 480p/.test(r)),
   "추천: 2.6 다른 점 규칙 한 줄(480p 없음 · 초안 해상도는 설명서 · 2.5 공식 스킬 · 16절 · 앱 목록에 없으면 안 권함)", rule);
+// 공식 소개 원페이저(12/17) — 2.6 은 전 과정 주력, 2.6 Flash 로 콘티 안을 비교하고 고른 안을 2.6 으로(다시 만드는 것 — 같은 테이크를 키우는 초안과 다르다)
+ok(/전 과정 주력/.test(M[S26].summary) && M[F26].useFor.includes("콘티 비교") && /콘티 안을 빨리 비교하고 고른 안을 2\.6 으로 최종/.test(M[F26].summary) && /테이크가 바뀐다/.test(M[F26].summary) &&
+  /2\.6 초안 → 2\.6 본편/.test(rule) && /2\.6 Flash 로 비교 → 고른 안을 2\.6 으로 다시/.test(rule) && /테이크가 바뀐다/.test(rule),
+  "추천: 2.6 Flash 는 공식 권장 흐름(콘티 안 비교 → 고른 안을 2.6 으로 다시) · 2.6 은 전 과정 주력 · 여러 안을 볼 때 길 셋", JSON.stringify({ s26: M[S26].summary, f26: M[F26].summary }));
 const { sotaParts } = await imp("sync/app-tables.js");
 const fam = sotaParts([S25, F25, S26, F26, S20, "happywan"]);
 ok(fam[0] === `Seedance \`${S26}\`(빠른 것 \`${F26}\`)` || fam[0] === `Seedance \`${S26}\` · 빠른 것 \`${F26}\``, "계열: 시댄스 SOTA 줄은 2.6 · 빠른 것 2.6 Flash(이름의 버전으로 저절로)", fam.join(" · "));
@@ -72,6 +76,10 @@ ok(/^시댄스\(2\.0 · 2\.5 · 2\.6\) 영상 프롬프트/m.test(sp) && /\*\*�
   /official:sd25-pe\/<앱 mode>/.test(s16) && /sd26-pe/.test(s16) && /720p · 1080p · 4K \(480p 없음\)/.test(s16) && /초안 해상도 · 본편으로 올릴 해상도는 앱 설명서/.test(s16) &&
   /480p 초안으로 싸게 많이 보고 고르는 흐름이면 2\.5/.test(s16) && /2\.6 Flash 는 1080p 가 된다/.test(s16) && /2\.5 수치로 말하지 않는다/.test(s16) && /아직 실측 전/.test(s16),
   "사내 쓰는 법: 영상 16절(2.5 틀 그대로 · 480p 없음 · 초안 해상도는 설명서 · 2.6 Flash 1080p · 한도는 설명서 · 실측 전)", s16.slice(0, 400));
+ok(/공식 소개 원페이저\(12\/17\)/.test(s16) && /2\.6 Flash 로 콘티 안을 빨리 비교 → 고른 안을 2\.6 으로 최종/.test(s16) && /3840×2160/.test(s16) && /1920×1080/.test(s16) &&
+  /여러 안을 빨리 볼 때 길이 셋/.test(s16) && /공식 견본 프롬프트는 줄글이다/.test(s16) && /보내기 점검은 블록을 강요하지 않고/.test(s16) && /\[Image N\]/.test(s16) &&
+  /점검은 그대로 둔다/.test(s16) && /사용자에게 묻는다/.test(s16),
+  "사내 쓰는 법: 16절 공식 원페이저(권장 흐름 · 가장 큰 화면 · 여러 안 길 셋 · 견본은 줄글 · 구도 점검은 실측 뒤 사용자에게)", s16.slice(0, 1200));
 
 // ------------------------------------------------------------------ 2) 가짜 시댄스 앱(2.6 이 든 설명서 — 초안 해상도는 시험용 720p: 2.6 의 실제 초안 해상도는 아직 모른다)
 const VERSION = "26.12.1601-test";
@@ -154,6 +162,14 @@ ok(/resolution=480p\(초안\)/.test(t) && t.includes(`약 ${cost(0.103 * 5)} (48
 t = await dry([job({ draft: false, resolution: "1080p", scene: "S010", cut: "C0030", prompt: OKP }), job({ name: "c", model: S20, draft: false, resolution: "480p", scene: "S010", cut: "C0040", prompt: OKP })], place);
 ok(/→ 놓을 곳 04_video_final\/S010\/C0030\/ABC_S010_C0030_V001_1080\.mov/.test(t) && /→ 놓을 곳 03_video_draft\/S010\/C0040\/ABC_S010_C0040_V001_480\.mov/.test(t),
   "점검: 바로 최종은 04_video_final · 초안 아닌 480p 는 예전처럼 03_video_draft(회귀)", t);
+// 공식 견본(원페이저 12/17)처럼 줄글로 쓴 프롬프트 — 끝 상태 · 대사 없는 장면 제약이 글 안에 있으면 블록 없이도 나간다
+const PROSE = "A 5-second, 16:9 live-action shot of a florist opening her shop after the rain. Only one florist appears throughout: a woman in her thirties with short black hair and a green apron.\n\n" +
+  "She unlocks the glass door, carries a wooden sign outside and sets it on the wet pavement while the camera slowly pushes in at eye level. " +
+  "At the end she stands beside the sign, hands on her apron, the door open behind her.\n\n" +
+  "Sound: light rain dripping from the awning and her footsteps on wet stone. No dialogue or narration; mouths stay naturally closed. No subtitles or on-screen text.";
+t = await dry([job({ draft: false, resolution: "1080p", scene: "S010", cut: "C0050", prompt: PROSE })], place);
+ok(!/멈춤:/.test(t) && !/【/.test(PROSE) && /→ 놓을 곳 04_video_final\/S010\/C0050\/ABC_S010_C0050_V001_1080\.mov/.test(t),
+  "점검: 2.6 은 줄글 프롬프트(공식 견본 모양)도 통과 — 블록을 강요하지 않음", t);
 
 // 본편 받기(--save-final) — 초안 꼬리가 480 이 아니어도(2.6) 본편 꼬리로 바꾼다. 앱 카드가 있어야 돌아서 원문으로 본다(동작은 final-board-test 가 2.5 꼴로 본다)
 const send = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "send-to-seedance.mjs"));
