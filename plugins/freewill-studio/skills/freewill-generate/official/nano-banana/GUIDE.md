@@ -71,6 +71,39 @@ Prompt
 A photorealistic wide-angle shot of a vibrant coral reef teeming with tropical fish. Crystal-clear turquoise water with sunbeams filtering down from the surface, illuminating a sea turtle gliding gracefully over the coral. Shot from a low perspective with a wide-angle lens. Aspect ratio 16:9.
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateStr(
+        "A photorealistic wide-angle shot of a vibrant coral reef teeming with tropical fish. Crystal-clear turquoise water with sunbeams filtering down from the surface, illuminating a sea turtle gliding gracefully over the coral. Shot from a low perspective with a wide-angle lens. Aspect ratio 16:9."),
+    ResponseFormat = CreateModelInteractionResponseFormat.CreateArrayOfResponseFormat(
+        new List<ResponseFormat>
+        {
+            ResponseFormat.CreateImageResponseFormat(new ImageResponseFormat
+            {
+                MimeType = ImageResponseFormatMimeType.ImageJpeg,
+                AspectRatio = ImageResponseFormatAspectRatio.Of("16:9"),
+            }),
+        }),
+});
+
+Console.WriteLine(response.Interaction?.OutputText);
+
+var data = response.Interaction?.OutputImage?.Data;
+if (data != null)
+{
+    await File.WriteAllBytesAsync("coral_reef.png", Convert.FromBase64String(data));
+}
+```
+
 #### 2. Stylized illustrations & stickers
 
 Describe the artistic style, subject, and medium. Be specific about the visual
@@ -93,6 +126,42 @@ Prompt
 A kawaii-style sticker of a happy red panda wearing a tiny bamboo hat. It's munching on a green bamboo leaf. The design features bold, clean outlines, simple cel-shading, and a vibrant color palette. The background must be white.
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateStr(
+        "A kawaii-style sticker of a happy red panda wearing a tiny bamboo hat. It's munching on a green bamboo leaf. The design features bold, clean outlines, simple cel-shading, and a vibrant color palette. The background must be white."),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "red_panda_sticker.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 #### 3. Accurate text in images
 
 Gemini excels at rendering text. Be clear about the text, the font style
@@ -111,6 +180,47 @@ Prompt
 
 ```none
 Create a modern, minimalist logo for a coffee shop called 'The Daily Grind'. The text should be in a clean, bold, sans-serif font. The color scheme is black and white. Put the logo in a circle. Use a coffee bean in a clever way.
+```
+
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateStr(
+        "Create a modern, minimalist logo for a coffee shop called 'The Daily Grind'. The text should be in a clean, bold, sans-serif font. The color scheme is black and white. Put the logo in a circle. Use a coffee bean in a clever way."),
+    ResponseFormat = CreateModelInteractionResponseFormat.CreateResponseFormat(
+        ResponseFormat.CreateImageResponseFormat(new ImageResponseFormat
+        {
+            AspectRatio = ImageResponseFormatAspectRatio.Of("1:1"),
+        })),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "logo_example.jpg",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
 ```
 
 'The Daily Grind'...](https://www.gstatic.com/cloud-cms/f501e05c7e3dbb96395eb156fa3faeb4.jpg)
@@ -141,6 +251,42 @@ elevated 45-degree shot to showcase its clean lines. Ultra-realistic, with
 sharp focus on the steam rising from the coffee. Square image.
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateStr(
+        "A high-resolution, studio-lit product photograph of a minimalist ceramic coffee mug in matte black, presented on a polished concrete surface. The lighting is a three-point softbox setup designed to create soft, diffused highlights and eliminate harsh shadows. The camera angle is a slightly elevated 45-degree shot to showcase its clean lines. Ultra-realistic, with sharp focus on the steam rising from the coffee. Square image."),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "product_mockup.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 ceramic coffee mug...](https://www.gstatic.com/cloud-cms/4c77e8a2b3655d5d94b134b073b976c2.png)
 
 #### 5. Minimalist & negative space design
@@ -166,6 +312,42 @@ off-white canvas, creating significant negative space for text. Soft,
 diffused lighting from the top left. Square image.
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateStr(
+        "A minimalist composition featuring a single, delicate red maple leaf positioned in the bottom-right of the frame. The background is a vast, empty off-white canvas, creating significant negative space for text. Soft, diffused lighting from the top left. Square image."),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "minimalist_design.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 #### 6. Sequential art (Comic panel / Storyboard)
 
 Builds on character consistency and scene description to create panels for
@@ -182,6 +364,54 @@ Prompt
 
 ```none
 Make a 3 panel comic in a gritty, noir art style with high-contrast black and white inks. Put the character in a humurous scene.
+```
+
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var imageBytes = await File.ReadAllBytesAsync("/path/to/your/man_in_white_glasses.jpg");
+var base64Image = Convert.ToBase64String(imageBytes);
+var textInput =
+    "Make a 3 panel comic in a gritty, noir art style with high-contrast black and white inks. Put the character in a humurous scene.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateText(new TextContent { Text = textInput }),
+        Content.CreateImage(new ImageContent
+        {
+            Data = base64Image,
+            MimeType = ImageContentMimeType.ImageJpeg,
+        }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "comic_panel.jpg",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
 ```
 
 <table>
@@ -241,6 +471,54 @@ on its head. Make it look like it's sitting comfortably and matches the soft
 lighting of the photo."
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var imageBytes = await File.ReadAllBytesAsync("/path/to/your/cat_photo.png");
+var base64Image = Convert.ToBase64String(imageBytes);
+var textInput =
+    "Using the provided image of my cat, please add a small, knitted wizard hat on its head. Make it look like it's sitting comfortably and not falling off.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateText(new TextContent { Text = textInput }),
+        Content.CreateImage(new ImageContent
+        {
+            Data = base64Image,
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "cat_with_hat.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 <table>
 <thead>
 <tr>
@@ -294,6 +572,54 @@ a vintage, brown leather chesterfield sofa. Keep the rest of the room,
 including the pillows on the sofa and the lighting, unchanged."
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var imageBytes = await File.ReadAllBytesAsync("/path/to/your/living_room.png");
+var base64Image = Convert.ToBase64String(imageBytes);
+var textInput =
+    "Using the provided image of a living room, change only the blue sofa to be a vintage, brown leather chesterfield sofa. Keep the rest of the room, including the pillows on the sofa and the lighting, unchanged.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateImage(new ImageContent
+        {
+            Data = base64Image,
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateText(new TextContent { Text = textInput }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "living_room_edited.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 <table>
 <thead>
 <tr>
@@ -341,6 +667,54 @@ Prompt
 
 ```none
 "Transform the provided photograph of a modern city street at night into the artistic style of Vincent van Gogh's 'Starry Night'. Preserve the original composition of buildings and cars, but render all elements with swirling, impasto brushstrokes and a dramatic palette of deep blues and bright yellows."
+```
+
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var imageBytes = await File.ReadAllBytesAsync("/path/to/your/city.png");
+var base64Image = Convert.ToBase64String(imageBytes);
+var textInput =
+    "Transform the provided photograph of a modern city street at night into the artistic style of Vincent van Gogh's 'Starry Night'. Preserve the original composition of buildings and cars, but render all elements with swirling, impasto brushstrokes and a dramatic palette of deep blues and bright yellows.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateImage(new ImageContent
+        {
+            Data = base64Image,
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateText(new TextContent { Text = textInput }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "city_style_transfer.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
 ```
 
 <table>
@@ -394,6 +768,59 @@ Prompt
 from the first image and let the woman from the second image wear it.
 Generate a realistic, full-body shot of the woman wearing the dress, with
 the lighting and shadows adjusted to match the outdoor environment."
+```
+
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var dressBytes = await File.ReadAllBytesAsync("/path/to/your/dress.png");
+var modelBytes = await File.ReadAllBytesAsync("/path/to/your/model.png");
+var textInput =
+    "Create a professional e-commerce fashion photo. Take the blue floral dress from the first image and let the woman from the second image wear it. Generate a realistic, full-body shot of the woman wearing the dress, with the lighting and shadows adjusted to match the outdoor environment.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(dressBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(modelBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateText(new TextContent { Text = textInput }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "fashion_ecommerce_shot.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
 ```
 
 <table>
@@ -461,6 +888,59 @@ should look like it's naturally printed on the fabric, following the folds
 of the shirt."
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var womanBytes = await File.ReadAllBytesAsync("/path/to/your/woman.png");
+var logoBytes = await File.ReadAllBytesAsync("/path/to/your/logo.png");
+var textInput =
+    "Take the first image of the woman with brown hair, blue eyes, and a neutral expression. Add the logo from the second image onto her black t-shirt. Ensure the woman's face and features remain completely unchanged. The logo should look like it's naturally printed on the fabric, following the folds of the shirt.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(womanBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(logoBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateText(new TextContent { Text = textInput }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "woman_with_logo.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 <table>
 <thead>
 <tr>
@@ -521,6 +1001,53 @@ Prompt
 "Turn this rough pencil sketch of a futuristic car into a polished photo of the finished concept car in a showroom. Keep the sleek lines and low profile from the sketch but add metallic blue paint and neon rim lighting."
 ```
 
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var sketchBytes = await File.ReadAllBytesAsync("/path/to/your/car_sketch.png");
+var textInput =
+    "Turn this rough pencil sketch of a futuristic car into a polished photo of the finished concept car in a showroom. Keep the sleek lines and low profile from the sketch but add metallic blue paint and neon rim lighting.";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(sketchBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+        Content.CreateText(new TextContent { Text = textInput }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "car_photo.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
+```
+
 <table>
 <thead>
 <tr>
@@ -569,6 +1096,52 @@ Prompt
 
 ```none
 A studio portrait of this man against white, in profile looking right
+```
+
+C#
+
+```csharp
+using Google.GenAI;
+using Google.GenAI.Interactions.Models.Interactions;
+
+var client = new Client();
+
+var imageBytes = await File.ReadAllBytesAsync("/path/to/your/man_in_white_glasses.jpg");
+var textInput = "A studio portrait of this man against white, in profile looking right";
+
+var response = await client.Interactions.CreateAsync(new CreateModelInteraction
+{
+    Model = "gemini-nano-banana-3",
+    Input = InteractionsInput.CreateArrayOfContent(new List<Content>
+    {
+        Content.CreateText(new TextContent { Text = textInput }),
+        Content.CreateImage(new ImageContent
+        {
+            Data = Convert.ToBase64String(imageBytes),
+            MimeType = ImageContentMimeType.ImagePng,
+        }),
+    }),
+});
+
+foreach (var step in response.Interaction?.Steps ?? [])
+{
+    if (step.Type.Equals(StepType.ModelOutput) && step.ModelOutputStep?.Content != null)
+    {
+        foreach (var contentBlock in step.ModelOutputStep.Content)
+        {
+            if (contentBlock.TextContent != null)
+            {
+                Console.WriteLine(contentBlock.TextContent.Text);
+            }
+            else if (contentBlock.ImageContent?.Data != null)
+            {
+                await File.WriteAllBytesAsync(
+                    "man_right_profile.png",
+                    Convert.FromBase64String(contentBlock.ImageContent.Data));
+            }
+        }
+    }
+}
 ```
 
 <table>

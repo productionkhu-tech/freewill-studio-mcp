@@ -2,6 +2,11 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-17
+
+- **nano-banana** (Google) #a2e58688 → #ed0242f7 · 파일 1개, +573 −0줄
+- **minimax-video** (MiniMax 공식 문서 · 커넥터가 원문에서 바로) #577474de → #d8ce8da0 · 3653자
+
 ## 2026-12-16
 
 - **kling-ai-generate-video** (Kling(공식 Claude 플러그인 · MIT)) #27e621f2 → #0b7b4123 · 파일 1개, +13 −13줄

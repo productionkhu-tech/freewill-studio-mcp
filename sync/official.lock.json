@@ -122,9 +122,9 @@
         "nano-banana"
       ],
       "version": null,
-      "hash": "a2e58688b29b29116a892c2da989d09aa665b6892c5d3c9e2b0e07f840c9cb17",
+      "hash": "ed0242f78451c812c7158de4c1fd42ed98c49bc34dffb441c7dc82c0b09cf71e",
       "digest": null,
-      "appliedAt": "2026-12-15",
+      "appliedAt": "2026-12-17",
       "files": [
         "GUIDE.md"
       ],
@@ -639,10 +639,10 @@
         "minimax"
       ],
       "version": null,
-      "hash": "577474de16d434c81f69e73430a6ad70a521f33a00913d4cca110b09feb20735",
+      "hash": "d8ce8da05c872e3a5e82939970a7548bdcd5d41713af995c85bddf62fc65a827",
       "digest": null,
-      "appliedAt": "2026-12-14",
-      "chars": 3564,
+      "appliedAt": "2026-12-17",
+      "chars": 3653,
       "files": []
     },
     "minimax-video-prompts": {
@@ -933,6 +933,7 @@
     "seedance-2-0-prompt-guide",
     "seedance-2-5",
     "seedance-2-5-prompt-guide",
+    "seedance-billing",
     "seedance-portrait-asset-guide",
     "seedream-4-0-5-0-prompt-guide",
     "seedream-5-0-pro",
