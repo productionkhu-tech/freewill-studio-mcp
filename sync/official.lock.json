@@ -569,10 +569,10 @@
         "seedream-5-5"
       ],
       "version": null,
-      "hash": "1149b7cdc4ed0018869008d4722e139757d61340f40449c6695a23a10cce4e35",
+      "hash": "54401ac2ca6ccde85982080c71fb10caa8be3053308025fd77f53c02763c23b4",
       "digest": null,
-      "appliedAt": "2026-12-18",
-      "chars": 11450,
+      "appliedAt": "2026-12-19",
+      "chars": 11225,
       "files": []
     },
     "seed-audio-1-5-pe": {
@@ -712,9 +712,9 @@
         "kling-video-v4"
       ],
       "version": null,
-      "hash": "0b7b4123cd6d4700082ae79254f259eb4a2fe6b96f2a1147d2948ee4cad09292",
+      "hash": "1e9abbeff668ee45d1ac193736aa6bebb673ea2da8e227f2ff412af34946aa90",
       "digest": null,
-      "appliedAt": "2026-12-16",
+      "appliedAt": "2026-12-19",
       "files": [
         "LICENSE.md",
         "SKILL.md",
@@ -932,8 +932,8 @@
     "seedance-1-5-pro",
     "seedance-2-0",
     "seedance-2-0-prompt-guide",
-    "seedance-2-5",
     "seedance-2-5-prompt-guide",
+    "seedance-2-6",
     "seedance-billing",
     "seedance-portrait-asset-guide",
     "seedream-4-0-5-0-prompt-guide",
@@ -942,7 +942,7 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingAlert": "[[\"magi-2\"],[\"dreamina-seedance-2-6-261215\",\"dreamina-seedance-2-6-flash-261215\"],[],[]]",
+  "pricingAlert": "[[\"magi-2\"],[],[],[]]",
   "watchFiles": {
     "h3-prompt-writing": {
       "hash": "c26ee28ea07e9cfee43ca93f5c24821dadb7ff6772ca02cae39116aca1d86bc7",

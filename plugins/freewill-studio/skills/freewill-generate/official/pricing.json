@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-18T05:21:09Z",
+  "updated": "2026-12-19T05:10:37Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -369,12 +369,11 @@
       "currency": "USD",
       "source": "byteplus",
       "byResolution": {
-        "720p": 0.244,
-        "1080p": 0.6026,
-        "4k": 0.972
+        "720p": 0.2528,
+        "1080p": 0.622,
+        "4k": 1.0108
       },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준 · 지난 값(2026-12-18부터 공식 문서에서 못 읽음)",
-      "stale": "2026-12-18"
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
     },
     "dreamina-seedance-2-6-flash-261215": {
       "vendor": "BytePlus",
@@ -383,11 +382,10 @@
       "currency": "USD",
       "source": "byteplus",
       "byResolution": {
-        "720p": 0.1598,
-        "1080p": 0.3986
+        "720p": 0.1016,
+        "1080p": 0.2042
       },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준 · 지난 값(2026-12-18부터 공식 문서에서 못 읽음)",
-      "stale": "2026-12-18"
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
     },
     "kling-4.0": {
       "vendor": "Kling",
@@ -430,9 +428,5 @@
   },
   "missing": [
     "magi-2"
-  ],
-  "stale": [
-    "dreamina-seedance-2-6-261215",
-    "dreamina-seedance-2-6-flash-261215"
   ]
 }
