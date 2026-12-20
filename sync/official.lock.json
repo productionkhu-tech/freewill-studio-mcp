@@ -569,10 +569,10 @@
         "seedream-5-5"
       ],
       "version": null,
-      "hash": "54401ac2ca6ccde85982080c71fb10caa8be3053308025fd77f53c02763c23b4",
+      "hash": "17354cf81c395b4783728b0608c564b5c5742949440de6c6d8b8039e83c7fa2a",
       "digest": null,
-      "appliedAt": "2026-12-19",
-      "chars": 11225,
+      "appliedAt": "2026-12-20",
+      "chars": 11403,
       "files": []
     },
     "seed-audio-1-5-pe": {
@@ -712,9 +712,9 @@
         "kling-video-v4"
       ],
       "version": null,
-      "hash": "1e9abbeff668ee45d1ac193736aa6bebb673ea2da8e227f2ff412af34946aa90",
+      "hash": "3355110ff1d8aa5b28472fa58e067769f615cac33f9cb68c04aa73ef76d005b7",
       "digest": null,
-      "appliedAt": "2026-12-19",
+      "appliedAt": "2026-12-20",
       "files": [
         "LICENSE.md",
         "SKILL.md",
