@@ -58,7 +58,8 @@ const fnAt = syncSrc.indexOf("function inferFamilies(s) {"), fnEnd = syncSrc.ind
 const inferFamilies = new Function(`${syncSrc.slice(fnAt, fnEnd + 2)}\nreturn inferFamilies;`)();
 const want = { [S26]: "sd25-pe/<앱 mode>", [F26]: "sd25-pe/<앱 mode>", [S25]: "sd25-pe,sd25-pe/<앱 mode>", [F25]: "sd25-pe,sd25-pe/<앱 mode>", [S20]: "sd2-pe" };
 const gotT = Object.fromEntries(Object.keys(want).map((id) => [id, topicsFor(id)]));
-ok(route && route.guides.join() === "official:sd25-pe/<앱 mode>" && route.families.every((p) => /^[\w.*-]{1,60}$/.test(p)) && /sd26-pe/.test(route.note) &&
+ok(route && route.guides.join() === "official:sd25-pe/<앱 mode>" && route.families.every((p) => /^[\w.*-]{1,60}$/.test(p)) && /sd26-pe/.test(route.note) && /일단 2\.5 처럼/.test(route.note) &&
+  !sources.docs.some((d) => /seedance-2-6/.test(d.url || "")) &&
   Object.entries(want).every(([id, w]) => gotT[id] === w) && inferFamilies({ name: "sd26-pe", description: "Seedance 2.6 prompt" }).includes("seedance-2-6") &&
   sources.watch.some((w) => /arkdocs-en/.test(w.source) && w.adopt === true),
   "공식 가이드: 2.6 은 2.5 공식 스킬(sd25-pe 모드별)로 — 2.6 공식 스킬(sd26-pe)이 나오면 감시가 붙이고 이 길은 저절로 빠짐 · 2.0 은 그대로", JSON.stringify(gotT));
@@ -73,7 +74,7 @@ ok(P[S26]?.unit === "per_second" && res(S26) === "1080p,4k,720p" && res(F26) ===
 
 const sp = read(path.join(GEN, "references", "seedance-prompting.md"));
 const s16 = sp.slice(sp.indexOf("## 16. 시댄스 2.6"));
-ok(/^시댄스\(2\.0 · 2\.5 · 2\.6\) 영상 프롬프트/m.test(sp) && /\*\*시댄스 2\.6 은 16절\*\*/.test(sp) && sp.includes("## 16. 시댄스 2.6") &&
+ok(/^시댄스\(2\.0 · 2\.5 · 2\.6\) 영상 프롬프트/m.test(sp) && /프롬프트는 일단 2\.5 처럼 쓴다\(사용자 12\/21\)/.test(s16) && !/설명서는 아직 없다/.test(s16) && /\*\*시댄스 2\.6 은 16절\*\*/.test(sp) && sp.includes("## 16. 시댄스 2.6") &&
   /official:sd25-pe\/<앱 mode>/.test(s16) && /sd26-pe/.test(s16) && /720p · 1080p · 4K \(480p 없음\)/.test(s16) && /초안이 없다 · 480p 가 없다/.test(s16) && /\*\*없음 — 바로 최종\*\*\(앱 26\.12\.2001 설명서\)/.test(s16) && !/초안 모드 있음/.test(s16) &&
   /480p 초안으로 싸게 많이 보고 같은 테이크를 키우는 흐름이면 2\.5/.test(s16) && /2\.6 Flash 는 1080p 가 된다/.test(s16) && /2\.5 수치로 말하지 않는다/.test(s16) && /아직 실측 전/.test(s16),
   "사내 쓰는 법: 영상 16절(2.5 틀 그대로 · 480p 없음 · 초안 없음(실제 앱) · 2.6 Flash 1080p · 한도는 설명서 · 실측 전)", s16.slice(0, 400));
