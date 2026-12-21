@@ -1,4 +1,4 @@
-# Freewill board installer (Windows). Delivered by the Freewill Studio MCP connector; the agent saves it to a temp .ps1 and runs it once:
+# Freewill tools installer (Windows; file and marker names still say "board" - unchanged so older docs keep working). Delivered by the Freewill Studio MCP connector; the agent saves it to a temp .ps1 and runs it once:
 #   powershell -NoProfile -ExecutionPolicy Bypass -File <temp>\fw-install-board.ps1
 # What it does (no admin rights, no installer windows):
 #   1) Node: uses this PC's node (v20+) if any; otherwise downloads portable Node into ~/.freewill-studio/runtime (pinned version + SHA256).
@@ -15,7 +15,7 @@ param(
   [switch]$NoSystem,                       # test only: pretend this PC has no node / ffmpeg
   [switch]$NoPath,                         # do not touch the user PATH
   [string]$Raw = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main/board-app/",
-  [string]$Name = "freewill-board"         # Claude server name; Codex uses the same with '_' (freewill_board)
+  [string]$Name = "freewill-tools"         # Claude server name (shown in chat); Codex uses the same with '_' (freewill_tools). 12/21: was freewill-board - daemon.mjs removes the old name
 )
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
@@ -66,7 +66,7 @@ function Unzip([string]$zip, [string]$dest) {
 }
 function NodeMajor([string]$exe) { $r = Run $exe @("-v"); if ($r.code -eq 0 -and $r.out -match '^v(\d+)\.') { return [int]$Matches[1] }; return 0 }
 
-Say "Freewill board install - home $UserHome"
+Say "Freewill tools install - home $UserHome"
 if ($env:OS -ne "Windows_NT") { Fail "this installer is for Windows" }
 
 # ---- 1) node ----
@@ -181,7 +181,7 @@ if (Test-Path -LiteralPath $APP) {
   }
 } else { Move-Item -LiteralPath $stage -Destination $APP }
 $server = Join-Path $APP "board\server.mjs"
-Say "board: $APP (signed set $seq)"
+Say "files: $APP (signed set $seq)"
 
 # ---- self test: start the board server once and ask for its tools ----
 # The tool it looks for must be one the server still has: 12/8 the in-chat board tool (freewill_board) was removed, and this test kept
@@ -203,7 +203,7 @@ $pf = Join-Path $env:TEMP "fw-board-probe-$PID.mjs"
 $r = Run $node @($pf, $server)
 Remove-Item -LiteralPath $pf -Force -ErrorAction SilentlyContinue
 if ($r.code -ne 0) { Fail "board server did not start ($($r.out))" }
-Say "self test: board server starts - $($r.out)"
+Say "self test: tools server starts - $($r.out)"
 
 # ---- 4) shared board server: ONE process for all chats (instead of one per chat), started at Windows logon, registered in Claude / Codex ----
 # daemon.mjs --setup: stops an old board server, picks a free port (another program on the usual port -> next port), writes daemon.json (port, secret),
@@ -218,7 +218,7 @@ if ($For -eq "none") { $which = "none" }
 $r = Run $node @((Join-Path $APP "board\daemon.mjs"), "--setup", $which)
 $d = $null; try { $d = (($r.out -split "`n") | Where-Object { $_.TrimStart().StartsWith("{") } | Select-Object -Last 1) | ConvertFrom-Json } catch {}
 if (-not $d -or -not $d.ok) { Fail "shared board server did not start ($($r.out))" }
-Say "server: shared board server on 127.0.0.1:$($d.port) (pid $($d.pid), $($d.rss) MB) - one for all chats, starts at Windows logon"
+Say "server: shared Freewill tools server on 127.0.0.1:$($d.port) (pid $($d.pid), $($d.rss) MB) - one for all chats, starts at Windows logon"
 foreach ($tgt in @("claude", "codex")) {
   $v = [string]$d.register.$tgt
   if (-not $v) { continue }
@@ -244,12 +244,12 @@ if ($addPath.Count -and $realHome -and -not $NoPath) {
       [Environment]::SetEnvironmentVariable("FREEWILL_STUDIO_HOME", $FW, "User")   # also tells running programs that the environment changed
       Say "path: added to the end of the user PATH: $($new -join '; ') (other apps see it after they restart)"
     }
-  } catch { Say "path: could not update the user PATH ($_) - board still works" }
+  } catch { Say "path: could not update the user PATH ($_) - tools still work" }
 }
 
 Say "FREEWILL-BOARD-INSTALL OK"
 Say "registered: $(if ($done.Count) { $done -join ', ' } else { 'none' })"
 Say "node: $node"
 Say "ffmpeg: $ff"
-Say "board: $APP (set $seq)"
+Say "files: $APP (set $seq)"
 exit 0

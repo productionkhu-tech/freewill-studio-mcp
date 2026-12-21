@@ -33,7 +33,7 @@ async function handle(msg) {
       setTimeout(() => { try { lg.selfUpdate?.(); } catch {} }, 15000);   // GPT(Codex) 로 켜졌으면 뒤에서 새 판 받기(12시간에 한 번) — 대화는 안 막음
       return ok({ protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : "2025-06-18",
         capabilities: { tools: {}, resources: {}, extensions: { "io.modelcontextprotocol/ui": {} } },
-        serverInfo: { name: "freewill-board", title: "프리윌 보드", version: "1.0.0" }, instructions: lg.INSTRUCTIONS });
+        serverInfo: { name: "freewill-board", title: "프리윌 도구", version: "1.0.0" }, instructions: lg.INSTRUCTIONS });
     case "tools/list": return ok({ tools: lg.TOOLS });
     case "tools/call": return ok(await lg.callTool(params?.name, params?.arguments));
     case "resources/list": return ok({ resources: [{ uri: lg.UI, name: "프리윌 보드", mimeType: "text/html;profile=mcp-app", _meta: lg.resource()._meta }] });

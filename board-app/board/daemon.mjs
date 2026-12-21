@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 공유 보드 서버(12/3) — 이 PC 에 하나만 떠서 모든 대화(Claude · GPT)가 HTTP MCP(http://127.0.0.1:<포트>/mcp)로 붙는다.
+// 공유 도구 서버(12/3 · 예전 이름 '보드 서버') — 이 PC 에 하나만 떠서 모든 대화(Claude · GPT)가 HTTP MCP(http://127.0.0.1:<포트>/mcp)로 붙는다.
 // 대화마다 Node 를 하나씩 띄우던 것(대화당 약 60MB, 대화 20개면 1.3GB)을 하나로. 윈도우 로그인 때 시작프로그램(VBS)이 창 없이 켠다.
 // 껍데기(바꾸지 않는다) — 실제 일은 logic.mjs. 새 대화가 붙을 때마다(initialize) 서명된 새 판을 받아 다음 호출부터 쓴다(live.mjs).
 //   node daemon.mjs                 서버로 돈다. 우리 것이 이미 떠 있으면 조용히 끝. 포트를 남이 쓰고 있으면 빈 포트로 옮기고 Claude · Codex 등록을 고친다
@@ -18,7 +18,10 @@ const NOREG = process.env.FREEWILL_DAEMON_NOREG === "1";                        
 const STATE = path.join(FW, "board");
 const CONF = path.join(STATE, "daemon.json");
 const APPID = "freewill-board";
-const NAME_CLAUDE = "freewill-board", NAME_CODEX = "freewill_board", HEADER = "X-Freewill-Board";
+// 등록 이름(12/21 요구 R32 — 사용자 "보드가 아직도 잇다잖아": 채팅의 도구 줄에 옛 이름 freewill-board 가 보였다). 옛 이름은 등록 · 빼기 때 같이 지운다.
+// 이미 깐 PC 는 서버 속(logic.mjs renameInstall)이 저절로 바꾼다. APPID · 머리글 · 파일 자리는 밖에 안 보여 그대로
+const NAME_CLAUDE = "freewill-tools", NAME_CODEX = "freewill_tools", HEADER = "X-Freewill-Board";
+const OLD_CLAUDE = "freewill-board", OLD_CODEX = "freewill_board";
 const PORTS = (process.env.FREEWILL_DAEMON_PORTS || "47961,47962,47963,47964,47965,47971,47981,48961,38961,28961").split(",").map(Number);   // 먼저 해 볼 자리(잘 안 쓰는 번호) — 다 막히면 아무 빈 포트. 시험만 바꿈
 const FLAGS = ["--max-semi-space-size=1"];   // 가볍게(새 객체 칸을 작게)
 const STARTUP = process.platform === "win32" && process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
@@ -81,7 +84,7 @@ function register(c, which = ["claude", "codex"]) {
   if (which.includes("claude")) {
     const cl = findClaude();
     if (!cl) res.claude = "not-found";
-    else { run(cl, ["mcp", "remove", "-s", "user", NAME_CLAUDE]); const r = run(cl, ["mcp", "add", "-s", "user", "--transport", "http", NAME_CLAUDE, url, "-H", `${HEADER}: ${c.token}`]);
+    else { run(cl, ["mcp", "remove", "-s", "user", OLD_CLAUDE]); run(cl, ["mcp", "remove", "-s", "user", NAME_CLAUDE]); const r = run(cl, ["mcp", "add", "-s", "user", "--transport", "http", NAME_CLAUDE, url, "-H", `${HEADER}: ${c.token}`]);
       res.claude = r.code === 0 ? "registered" : `failed ${r.out.slice(0, 200)}`; }
   }
   if (which.includes("codex")) {
@@ -90,6 +93,7 @@ function register(c, which = ["claude", "codex"]) {
     else {
       const cfg = path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml");
       try { if (fs.existsSync(cfg)) fs.copyFileSync(cfg, `${cfg}.bak-board-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`); } catch {}
+      run(cx, ["mcp", "remove", OLD_CODEX]);   // 옛 이름 표(있으면)
       const r = run(cx, ["mcp", "add", NAME_CODEX, "--url", url]);   // 같은 이름이 있으면 통째로 바꾼다(옛 command · args 도 빠짐)
       if (r.code !== 0) res.codex = `failed ${r.out.slice(0, 200)}`;
       else {
@@ -108,8 +112,9 @@ function register(c, which = ["claude", "codex"]) {
 }
 function unregister() {
   const cl = findClaude(), cx = findCodex();
-  return { claude: cl ? (run(cl, ["mcp", "remove", "-s", "user", NAME_CLAUDE]).code === 0 ? "뺌" : "없었음") : "없음",
-    codex: cx ? (run(cx, ["mcp", "remove", NAME_CODEX]).code === 0 ? "뺌" : "없었음") : "없음" };
+  const gone = (exe, a, b) => [a, b].map((x) => run(exe, x).code === 0).some(Boolean);   // 새 이름 · 옛 이름 둘 다
+  return { claude: cl ? (gone(cl, ["mcp", "remove", "-s", "user", NAME_CLAUDE], ["mcp", "remove", "-s", "user", OLD_CLAUDE]) ? "뺌" : "없었음") : "없음",
+    codex: cx ? (gone(cx, ["mcp", "remove", NAME_CODEX], ["mcp", "remove", OLD_CODEX]) ? "뺌" : "없었음") : "없음" };
 }
 
 // ---------- 켜기 · 끄기 · 시작프로그램 ----------
@@ -178,11 +183,11 @@ async function handle(msg, req) {
       const v = live.info(); lg.note(`initialize ${params?.clientInfo?.name || "?"} ${params?.clientInfo?.version || ""} · 공유 서버 대화 ${SESS.size}개 · ${v.using}(받은 ${v.live || "-"} · 설치 ${v.bundled || "-"} · 껍데기 ${v.shell}) · ${String(req.headers["user-agent"] || "").slice(0, 60)}`);
       return ok({ protocolVersion: VERSIONS.includes(params?.protocolVersion) ? params.protocolVersion : "2025-06-18",
         capabilities: { tools: {}, resources: {}, extensions: { "io.modelcontextprotocol/ui": {} } },
-        serverInfo: { name: APPID, title: "프리윌 보드", version: "2.0.0" }, instructions: lg.INSTRUCTIONS });
+        serverInfo: { name: APPID, title: "프리윌 도구", version: "2.0.0" }, instructions: lg.INSTRUCTIONS });
     }
     case "tools/list": return ok({ tools: lg.TOOLS });
     case "tools/call": return ok(await lg.callTool(params?.name, params?.arguments));
-    case "resources/list": return ok({ resources: [{ uri: lg.UI, name: "프리윌 보드", mimeType: "text/html;profile=mcp-app", _meta: lg.resource()._meta }] });
+    case "resources/list": return ok({ resources: [{ uri: lg.UI, name: "프리윌 도구", mimeType: "text/html;profile=mcp-app", _meta: lg.resource()._meta }] });
     case "resources/read": { const c = await lg.readResource(params?.uri); return c ? ok({ contents: c }) : { jsonrpc: "2.0", id, error: { code: -32002, message: "없는 리소스" } }; }
     case "resources/templates/list": return ok({ resourceTemplates: lg.TEMPLATES });
     case "prompts/list": return ok({ prompts: [] });

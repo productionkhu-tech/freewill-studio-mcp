@@ -151,6 +151,148 @@ export async function upgradeShell() {
 // 서버 속 판마다 처음 불릴 때 뒤에서 한 번(대화는 안 막음) — 판이 바뀌면 같은 데몬 안에서도 다시 본다(12/4 첫 판은 데몬당 한 번이라 놓침)
 if (globalThis.__fwShellUp !== import.meta.url) { globalThis.__fwShellUp = import.meta.url; const t = setTimeout(() => { upgradeShell().catch(() => {}); }, 8000); t.unref?.(); }
 
+// ---------- 설치 이름 바꾸기(12/21, 요구 R32) ----------
+// 사용자 12/21 "보드가 아직도 잇다잖아" — 채팅의 도구 줄에 'freewill-board: freewill wait' 처럼 옛 설치 이름이 보였다(보드 화면은 12/8 에 뺐다).
+// 이름은 Claude · Codex 설정에 들어 있어 예전엔 '다시 깔아야' 바뀌었다 → 공유 서버가 새 판을 처음 불러올 때 뒤에서 한 번 스스로 고친다(다시 깔 일 없음):
+//   Claude Code 사용자 범위 freewill-board → freewill-tools(claude mcp add 먼저 · 그다음 remove — 늘 하나는 붙어 있게) · 새 대화부터
+//   Codex config.toml [mcp_servers.freewill_board(.…)] → [mcp_servers.freewill_tools(.…)] 표 이름만(머리글 · 시간 · 도구 승인 그대로) · GPT 앱을 다시 켤 때부터
+//   '늘 허용' 규칙(mcp__freewill-board…)은 같은 규칙을 새 이름으로 하나씩 더 둔다(다시 묻지 않게 — 사용자 설정 · 프로젝트의 settings.local.json 만, 저장소에 올라가는 settings.json 은 안 건드림)
+// 서버는 이름과 상관없이 같은 주소 · 열쇠라 옛 이름을 쥔 대화 · 앱도 그대로 돈다. 'freewill' 은 플러그인의 원격 커넥터 이름이라 피했다.
+// 옛 껍데기는 포트를 옮길 때 옛 이름으로 다시 등록한다 — 그래도 다음 판 불러올 때 여기서 다시 고친다(새 껍데기는 upgradeShell 로 퍼진 뒤 새 이름으로 등록).
+export const INSTALL_NAME = { claude: "freewill-tools", codex: "freewill_tools", oldClaude: "freewill-board", oldCodex: "freewill_board" };
+// Codex 설정 글에서 옛 표(하위 표까지)의 이름만 바꾼다. 새 이름 표가 이미 있으면 옛 표를 뺀다. 줄 끝(CRLF/LF)은 그대로
+export function renameCodexToml(text, from = INSTALL_NAME.oldCodex, to = INSTALL_NAME.codex) {
+  const t = String(text || ""), nl = t.includes("\r\n") ? "\r\n" : "\n", lines = t.split(/\r?\n/);
+  const head = (n) => new RegExp(`^\\s*\\[\\s*mcp_servers\\s*\\.\\s*(?:"${n}"|${n})\\s*((?:\\.[^\\]]*)?)\\]\\s*(?:#.*)?$`);
+  const OLD = head(from), NEW = head(to);
+  if (!lines.some((l) => OLD.test(l))) return { text: t, changed: false, removed: false };
+  const removed = lines.some((l) => NEW.test(l)), out = []; let drop = false;
+  for (const l of lines) {
+    if (/^\s*\[/.test(l)) {   // 표 머리 — 옛 표면 이름을 바꾸거나(새 표가 있으면) 그 표를 통째로 뺀다
+      const m = OLD.exec(l);
+      if (m) { drop = removed; if (!removed) out.push(`[mcp_servers.${to}${m[1].replace(/\s+/g, "")}]`); continue; }
+      drop = false;
+    }
+    if (!drop) out.push(l);
+  }
+  return { text: out.join(nl), changed: true, removed };
+}
+// Claude 설정의 '늘 허용 · 묻기 · 막기' 규칙에서 옛 이름 규칙마다 새 이름 규칙을 하나씩 더한다(옛 것은 그대로 — 옛 대화용). 더한 개수
+export function mapPermissionRules(obj, from = INSTALL_NAME.oldClaude, to = INSTALL_NAME.claude) {
+  const p = obj?.permissions; if (!p || typeof p !== "object") return 0;
+  let n = 0;
+  for (const k of ["allow", "ask", "deny"]) {
+    const a = p[k]; if (!Array.isArray(a)) continue;
+    for (const r of [...a]) {
+      if (typeof r !== "string" || !(r === `mcp__${from}` || r.startsWith(`mcp__${from}__`))) continue;
+      const nr = `mcp__${to}${r.slice(`mcp__${from}`.length)}`;
+      if (!a.includes(nr)) { a.push(nr); n++; }
+    }
+  }
+  return n;
+}
+function findClaudeExe(env = process.env) {   // daemon.mjs findClaude 와 같은 자리들
+  const onPath = (exe) => { for (const d of (env.PATH || "").split(path.delimiter)) { const p = d && path.join(d, exe); if (p && fs.existsSync(p)) return p; } return ""; };
+  if (process.platform !== "win32") return onPath("claude");
+  const L = env.LOCALAPPDATA || "", A = env.APPDATA || "", out = [];
+  const step = (dir, segs) => {
+    if (!segs.length) { if (fs.existsSync(dir)) out.push(dir); return; }
+    const [s, ...rest] = segs; if (s !== "*") return step(path.join(dir, s), rest);
+    let ents = []; try { ents = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+    for (const e of ents) if (e.isDirectory()) step(path.join(dir, e.name), rest);
+  };
+  for (const [base, ...segs] of [[path.join(L, "Claude-Data"), "*", "claude-code", "*", "*", "claude.exe"], [path.join(L, "Claude-Data"), "*", "claude-code", "*", "claude.exe"],
+    [path.join(A, "Claude", "claude-code"), "*", "*", "claude.exe"], [path.join(A, "Claude", "claude-code"), "*", "claude.exe"]]) step(base, segs);
+  return onPath("claude.exe") || out.sort((a, b) => { try { return fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs; } catch { return 0; } })[0] || "";
+}
+const runExe = (exe, args, ms = 60000) => new Promise((ok) => {   // 공유 서버를 멈추지 않게 비동기
+  let p, out = ""; try { p = spawn(exe, args, { windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }); } catch (e) { return ok({ code: -1, out: String(e.message || e) }); }
+  const t = setTimeout(() => { try { p.kill(); } catch {} }, ms); t.unref?.();
+  p.stdout.on("data", (c) => (out += c)); p.stderr.on("data", (c) => (out += c));
+  p.on("close", (code) => { clearTimeout(t); ok({ code, out: out.trim() }); }); p.on("error", (e) => { clearTimeout(t); ok({ code: -1, out: String(e.message || e) }); });
+});
+// 바꾸기 — 시험은 home · env · run · claudeExe 를 넣어 가짜 홈에서만 돈다(R16). 결과는 { claude, codex, rules }
+export async function renameInstall(o = {}) {
+  const N = INSTALL_NAME, home = o.home || os.homedir(), env = o.env || process.env, run = o.run || runExe;
+  const conf = readJson(path.join(home, ".freewill-studio", "board", "daemon.json"), {});
+  const port = o.port || conf.port, res = {};
+  // Claude — 설정 파일은 Claude 가 늘 다시 쓰므로 직접 고치지 않고 claude 명령으로(껍데기 등록과 같은 길)
+  const cj = path.join(env.CLAUDE_CONFIG_DIR || home, ".claude.json"), servers = () => readJson(cj, {}).mcpServers || {};
+  let s = servers();
+  if (s[N.oldClaude]) {
+    const token = conf.token || s[N.oldClaude]?.headers?.["X-Freewill-Board"] || "";
+    const exe = o.claudeExe ?? findClaudeExe(env);
+    if (!exe) res.claude = "claude 실행 파일 없음 — 그대로";
+    else if (!port || !token) res.claude = "포트 · 열쇠를 모름 — 그대로";
+    else {
+      if (s[N.claude]) await run(exe, ["mcp", "remove", "-s", "user", N.claude]);
+      const a = await run(exe, ["mcp", "add", "-s", "user", "--transport", "http", N.claude, `http://127.0.0.1:${port}/mcp`, "-H", `X-Freewill-Board: ${token}`]);
+      if (a.code !== 0) res.claude = `새 이름 등록 실패(그대로): ${String(a.out).slice(0, 160)}`;
+      else { await run(exe, ["mcp", "remove", "-s", "user", N.oldClaude]); s = servers(); res.claude = s[N.claude] && !s[N.oldClaude] ? "바꿈" : `확인 안 됨(새 ${!!s[N.claude]} · 옛 ${!!s[N.oldClaude]})`; }
+    }
+  } else res.claude = s[N.claude] ? "이미 새 이름" : "등록 없음";
+  // '늘 허용' 규칙 — 사용자 설정 + 이 PC 프로젝트들의 settings.local.json(옛 이름 규칙이 든 파일만)
+  let rules = 0;
+  const projects = Object.keys(readJson(cj, {}).projects || {});
+  const files = [path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "settings.json"), path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "settings.local.json"),
+    ...projects.map((p) => path.join(p, ".claude", "settings.local.json"))];
+  for (const f of [...new Set(files)]) {
+    try {
+      const raw = fs.readFileSync(f, "utf8"); if (!raw.includes(`mcp__${N.oldClaude}`)) continue;
+      const j = JSON.parse(raw), n = mapPermissionRules(j); if (!n) continue;
+      writeAtomic(f, JSON.stringify(j, null, 2) + (raw.endsWith("\n") ? "\n" : "")); rules += n;
+    } catch {}
+  }
+  res.rules = rules;
+  // Codex — 표 이름만 바꾼다(백업 남김)
+  const cfg = path.join(env.CODEX_HOME || path.join(home, ".codex"), "config.toml");
+  try {
+    const t = fs.existsSync(cfg) ? fs.readFileSync(cfg, "utf8") : "", r = renameCodexToml(t);
+    if (!r.changed) res.codex = t.includes(`[mcp_servers.${N.codex}]`) ? "이미 새 이름" : "등록 없음";
+    else {
+      const bak = `${cfg}.bak-rename-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
+      if (!fs.existsSync(bak)) fs.copyFileSync(cfg, bak);
+      writeAtomic(cfg, r.text); res.codex = r.removed ? "옛 표 뺌(새 이름이 이미 있음)" : "바꿈(GPT 앱을 다시 켤 때부터)";
+    }
+  } catch (e) { res.codex = `실패(그대로): ${e.message || e}`; }
+  return res;
+}
+// 열린 대화가 도구를 쓰는 중엔 바꾸지 않는다 — 다른 프로그램이 설정을 바꿨을 때 Claude 가 열린 대화의 서버를 다시 맞추는지 공식 문서에 없어서(12/21 확인),
+// 기다리기(freewill_wait) 도중인 대화가 도구를 잃지 않게: 이 PC 의 모든 대화가 15분 넘게 조용할 때만. 대화 상태는 판이 달라도 껍데기의 __fwSession 을 거치니
+// 그 길목에서 대화들을 모아 두고, 껍데기가 요청마다 적는 seen(마지막 요청 시각)을 본다.
+const QUIET = 15 * 60e3;
+if (!globalThis.__fwSeenAll && typeof globalThis.__fwSession === "function") {
+  const raw = globalThis.__fwSession, seen = new Set();
+  globalThis.__fwSeenAll = { seen, since: Date.now() };
+  globalThis.__fwSession = () => { const x = raw(); if (x && typeof x === "object") { seen.add(x); if (seen.size > 500) seen.delete(seen.values().next().value); } return x; };
+}
+export function quietFor(now = Date.now(), act = globalThis.__fwSeenAll, ms = QUIET) {
+  if (!act || now - (act.since || now) < ms) return false;   // 모으기 시작한 뒤 15분은 지나야(그 전에 쓰던 대화를 못 봤을 수 있음)
+  for (const x of act.seen) if (now - (x.seen || 0) < ms) return false;
+  return true;
+}
+// 공유 서버(설치 자리)에서만 · 5분마다 보고 조용할 때 한 번 · 다 바뀌면 그만 봄 · 실패하면 6시간 쉼. 시험 · 개발 저장소 · 대화마다 뜨는 옛 서버에선 안 돈다
+export function renameGuard() {
+  if (DEV_CHECKOUT || DEVSIM || process.env.FREEWILL_LIVE_TEST === "1" || process.env.FREEWILL_DAEMON_NOREG === "1" || process.env.FREEWILL_DAEMON_HOME) return "건너뜀";
+  if (srvInfo()?.shared !== true) return "공유 서버 아님";
+  if (path.resolve(HERE).toLowerCase() !== path.join(os.homedir(), ".freewill-studio", "board-app", "board").toLowerCase()) return "설치 자리 아님";
+  const st = readJson(path.join(STATE, "rename.json"), {});
+  if (st.fail && Date.now() - (st.at || 0) < 6 * 3600e3) return "방금 실패 — 쉼";
+  return "";
+}
+async function renameOnce() {
+  if (renameGuard()) return;
+  if (!quietFor()) return;   // 다음 5분에 다시
+  const res = await renameInstall({ port: globalThis.__fwPort });
+  const fail = /실패|확인 안 됨|모름|없음 —/.test(`${res.claude} ${res.codex}`);
+  try { fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(path.join(STATE, "rename.json"), JSON.stringify({ at: Date.now(), fail, ...res })); } catch {}
+  const idle = (v) => /^(등록 없음|이미 새 이름)$/.test(v);
+  if (!idle(res.claude) || !idle(res.codex) || res.rules) note(`설치 이름 → ${INSTALL_NAME.claude}: Claude ${res.claude} · Codex ${res.codex} · 허용 규칙 ${res.rules}개 더함`);
+  if (!fail && globalThis.__fwRenameTimer) { clearInterval(globalThis.__fwRenameTimer); globalThis.__fwRenameTimer = null; }   // 다 됐으면 그만(서버가 다시 켜지면 다시 한 번 봄 — 옛 껍데기가 포트를 옮기며 옛 이름으로 등록했을 수 있어서)
+}
+globalThis.__fwRenameRun = renameOnce;   // 가장 새 판의 것을 부른다(판이 여럿 떠도 타이머는 하나)
+if (!globalThis.__fwRenameTimer && /^(|방금 실패 — 쉼)$/.test(renameGuard())) { globalThis.__fwRenameTimer = setInterval(() => { globalThis.__fwRenameRun?.().catch((e) => note(`설치 이름 바꾸기 실패: ${e.message || e}`)); }, 5 * 60e3); globalThis.__fwRenameTimer.unref?.(); }
+
 // ---------- GPT(Codex) 잠수함 업데이트 ----------
 const SELF_EVERY = 12 * 3600e3;
 function codexExe() {

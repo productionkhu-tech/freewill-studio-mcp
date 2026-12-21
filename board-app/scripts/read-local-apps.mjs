@@ -596,7 +596,7 @@ if (ONLY_MODEL !== null) {
           "답을 make-review --book on|off 로 남기면 다음부터 묻지 않는다",
     ]);
   }
-  // 프리윌 도구 서버(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록 · 설치 이름 '보드') — 깔렸는지 설정 파일만 읽는다.
+  // 프리윌 도구 서버(12/3 — 플러그인이 아니라 설치 스크립트로 ~/.freewill-studio/board-app 에 깔고 Claude · Codex 에 등록 · 등록 이름 freewill-tools — 12/21 전엔 freewill-board, 서버가 저절로 바꿈 · 요구 R32) — 깔렸는지 설정 파일만 읽는다.
   // 이 스크립트는 작업을 시작할 때마다 늘 최신본이 돌아서, 새 대화에서 생성할 때 도구가 자연스럽게 깔리게 하는 자리다
   // (사용자 12/3 "새 채팅에서 생성하면 자연스럽게 설치로 · 말할 때마다 '확인할게요' 하지 않기"). 설치는 지금 Windows 만. 12/8 — 채팅 안 결과 보드는 뺐다(도구 서버는 그대로).
   if (process.platform === "win32") {
@@ -611,8 +611,8 @@ if (ONLY_MODEL !== null) {
       try { const j = await (await fetch(u, { signal: AbortSignal.timeout(1200) })).json(); if (j?.app === "freewill-board") up = j; } catch {}
     }
     let claude = false;
-    try { claude = !!JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers?.["freewill-board"]; } catch {}
-    const codex = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")).includes("[mcp_servers.freewill_board]");
+    try { const sv = JSON.parse(read(path.join(process.env.CLAUDE_CONFIG_DIR || os.homedir(), ".claude.json")) || "{}").mcpServers || {}; claude = !!(sv["freewill-tools"] || sv["freewill-board"]); } catch {}   // 새 이름 · 옛 이름(바꾸기 전) 둘 다
+    const ctoml = read(path.join(process.env.CODEX_HOME || path.join(os.homedir(), ".codex"), "config.toml")), codex = ctoml.includes("[mcp_servers.freewill_tools]") || ctoml.includes("[mcp_servers.freewill_board]");
     const reg = `Claude ${claude ? "등록" : "없음"} · Codex(GPT) ${codex ? "등록" : "없음"}`;
     const vbs = process.env.APPDATA ? path.join(process.env.APPDATA, "Microsoft", "Windows", "Start Menu", "Programs", "Startup", "Freewill Board.vbs") : "";
     const state = !app ? "안 깔림"

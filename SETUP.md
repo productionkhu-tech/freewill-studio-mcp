@@ -29,7 +29,7 @@
 1. `node -v` — 없으면 "앱으로 보내는 스크립트는 Node(LTS)가 있어야 편하다. 없어도 PowerShell 길로 보낼 수는 있다"라고 알린다(Node 를 따로 깔지 않는다 — 3의 프리윌 도구 설치가 휴대용을 받아 두면 앱을 다시 켠 뒤 쓸 수 있다).
 2. `freewill_script` 도구로 `read-local-apps` 를 받아 임시 폴더에 `.mjs` 로 저장하고 `node` 로 실행한다(Codex 는 샌드박스 밖 승인).
    두 앱이 켜져 있는지, 버전이 최신인지(⬆ 표시), 과금이 골라져 있는지가 나온다.
-3. **프리윌 도구**(Windows 의 Claude Code 탭 · Codex — 설치 이름 '보드') — 이름이 `freewill_send` 로 끝나는 도구가 없으면 `freewill_guide("board")` 대로 깐다(세팅 확인을 부탁한 것이 동의 — 다시 묻지 않는다).
+3. **프리윌 도구**(Windows 의 Claude Code 탭 · Codex — 이 PC 도구 서버, 등록 이름 `freewill-tools`) — 이름이 `freewill_send` 로 끝나는 도구가 없으면 `freewill_guide("board")` 대로 깐다(세팅 확인을 부탁한 것이 동의 — 다시 묻지 않는다).
 
 사용자에게 아래처럼 알리고 끝낸다.
 
@@ -54,7 +54,7 @@
    if (-not $cx) { $cx = (Get-Command codex -ErrorAction SilentlyContinue).Source }
    if (-not $cx) { $cx = (Get-ChildItem "$env:LOCALAPPDATA\OpenAI\Codex\bin\*\codex.exe" | Sort-Object LastWriteTime -Descending | Select-Object -First 1).FullName }
    ```
-2. 마켓플레이스 · 플러그인과 **프리윌 도구**(Windows — 설치 이름 '보드')를 **승인 한 번에 같이** 넣는다 — 로그인을 기다리다 빠뜨리지 않게 로그인 전에.
+2. 마켓플레이스 · 플러그인과 **프리윌 도구**(Windows — 이 PC 도구 서버)를 **승인 한 번에 같이** 넣는다 — 로그인을 기다리다 빠뜨리지 않게 로그인 전에.
    플러그인 안에 커넥터가 들어 있어 같이 등록된다. 프리윌 도구 설치는 Node · ffmpeg 가 없으면 휴대용을 사용자 폴더에 받는다(판 고정 · 체크섬 확인, 관리자 권한 없음) —
    팀원 PC 대부분은 Node 가 없어서 이게 Node 도 깐다. 받는 데 1~3분 걸릴 수 있으니 명령 시간 제한을 5분으로 준다. 결과 읽는 법은 `BOARD.md`.
    ```powershell

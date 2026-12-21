@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · happywan · price-follow · nano-banana · minimax · kling · seedance26) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · install-name · happywan · price-follow · nano-banana · minimax · kling · seedance26) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -123,7 +123,7 @@
 - 시험: `--dry-run`(아무것도 안 보냄). 실제 보내기 시험은 격리 서버(포트·캐시·백업 폴더 분리)에서 `ratio:"99:1"` 로 —
   BytePlus 가 작업을 만들기 전에 거절해 과금 0. 주소는 `FREEWILL_SD_URL`.
 
-## 프리윌 도구 서버 (`board-app/` · `BOARD.md` — 설치 이름 '보드')
+## 프리윌 도구 서버 (`board-app/` · `BOARD.md` — 등록 이름 `freewill-tools`, 12/21 전엔 '보드')
 
 **12/8 — 채팅 안 결과 보드(화면)는 뺐다.** 사용자 "이미지 · 영상 많이 뽑는 사람이 쓰면 오류가 잦다 — 로컬의 한계(서버를 안 쓰기 때문) · 대공사 ·
 이 MCP 디자인은 어딘가 살려 두고 나중에 서버 MCP 때 쓰고, 자동으로 깔게 만든 지금 지침에선 보드 보여 주는 건 빼자 · 롤백". 정한 것(12/8):
@@ -137,9 +137,12 @@
 - **공유 도구 서버(12/3, `board/daemon.mjs`)** — PC 에 하나(약 70MB)만 떠서 모든 대화가 HTTP MCP(`http://127.0.0.1:<포트>/mcp`)로 붙는다. 대화마다 Node 를 띄우던 옛 방식은
   대화 20개면 1.3GB 였다(사용자 "존나 무겁네 · 최대한 가볍게"). 포트 · 비밀 머리글(X-Freewill-Board) · 주소 열쇠는 `~/.freewill-studio/board/daemon.json`.
   늘 쓰는 포트(47961…)를 남이 쓰면 빈 포트로 옮기고 Claude · Codex 등록을 고친다. 시작프로그램 `Freewill Board.vbs` 가 로그인 때 창 없이 켠다.
-  Claude Code(사용자 범위 `freewill-board`, http + 머리글) · Codex(`[mcp_servers.freewill_board]` url + http_headers). 시험 `node tools/daemon-test.mjs`.
+  Claude Code(사용자 범위 `freewill-tools`, http + 머리글) · Codex(`[mcp_servers.freewill_tools]` url + http_headers). 시험 `node tools/daemon-test.mjs`.
   logic.mjs 의 대화별 상태(작업 폴더 · 견적 · 상대 앱)는 `globalThis.__fwSession`(세션마다) — 대화마다 뜨는 옛 server.mjs 에선 한 벌.
-  등록 이름 · 머리글 · 파일 자리의 'board' 는 껍데기에 박혀 있어 그대로 둔다(바꾸면 모두 다시 깔아야 함) — 사용자 · 에이전트에게 하는 말에서만 '프리윌 도구'.
+  **등록 이름은 12/21 에 `freewill-board` → `freewill-tools`(Codex `freewill_tools`)**(사용자 "보드가 아직도 잇다잖아" — 채팅의 도구 줄에 등록 이름이 그대로 보인다, 요구 R32).
+  이미 깐 PC 는 서버 속 `renameInstall`(logic.mjs)이 스스로 바꾼다 — 5분마다 보고 **이 PC 의 모든 대화가 15분 넘게 조용할 때만**(열린 Claude 대화가 설정 변경을 바로 따라 도구를 잃는지 문서에 없어서 — `quietFor`), Claude 는 claude 명령으로 새 이름 먼저 · 옛 이름 빼기, Codex 는 표 이름만(백업),
+  '늘 허용' 규칙은 새 이름으로 하나씩 더함(프로젝트 settings.json 은 안 건드림). 껍데기(daemon.mjs)도 새 이름으로 등록하고 옛 이름을 지운다(`--shell-same` → upgradeShell 로 퍼짐).
+  'freewill' 은 플러그인 커넥터 이름이라 쓰지 않는다. 밖에 안 보이는 APPID · 머리글(X-Freewill-Board) · 파일 자리 · 시작프로그램 `Freewill Board.vbs` · 설치 표시 줄은 그대로. 시험 `node tools/install-name-test.mjs`.
 - **이 PC 주소 보안(12/3)** — 이 PC 주소는 `/k/<열쇠>/` 앞머리로만 받는다(아무 웹 페이지가 127.0.0.1 로 서버를 부르던 구멍을 막음). `/sim` · `/sim/call` 같은 개발용 길은 `--http-only` 에서만.
   그래서 PATH · git · 플러그인 설치가 필요 없다. 이 .ps1 은 **ASCII 만**(PowerShell 5.1 이 BOM 없는 파일을 ANSI 로 읽음).
 - 받는 길: 커넥터 `freewill_script("install-board")` + `freewill_guide("board")`(= BOARD.md). SETUP 은 세팅 때 같이 깐다(공개 주소에서 받음).

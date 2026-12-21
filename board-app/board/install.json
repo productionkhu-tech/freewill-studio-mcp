@@ -1,18 +1,18 @@
 {
-  "seq": 1797839729575,
+  "seq": 1797845220055,
   "files": {
-    "board/logic.mjs": "b5cab325dbf08cbb52d5de5234f3c600e7a8acfb03c649c28fe0ed7355c74e0f",
+    "board/logic.mjs": "1ecc28d33d8793796a2deb26793647587725a4257426cf587274fc0b19fe85e6",
     "board/board.html": "239ea79181dc83c857b8872a5c4e223f7cb7149d48382291999defc11c0b7bca",
     "scripts/make-review.mjs": "b2b8e690a617a69a0e1ab511f51c1bcc185779da83f2be2d6c404499da4862f0",
-    "scripts/send-to-nanobanana.mjs": "0c0e7b4e83c43f5b49e233e012eeadaf0ed505580c357356dc457d321d608009",
-    "scripts/send-to-seedance.mjs": "fd59895b6538e96dae17bc99f968ab41134cab7f50843e958ae500664ca145c1",
-    "scripts/read-local-apps.mjs": "6fb87a01674a0368e66e59b2f3f9d31cebc2d305d1e85b9179de120af512fa9b",
-    "board/live.json": "2a814d9e58193a5931e2c496607b7c1954112f50d7ca7f2e9e35fa0be63aa689",
-    "board/server.mjs": "a85a266abbbe9d4ff677c5548264cb56dc91c403b8a0f4a2e178577de700b2f6",
+    "scripts/send-to-nanobanana.mjs": "5f0c43a46910de25f6b1bb53cea2299dc6d7b2a6fcf818dcb16bd3c667ce1061",
+    "scripts/send-to-seedance.mjs": "2cc0a13581fd87608cdcd4a939a3829b62e58233c6ce349fe69246c5e6b079ac",
+    "scripts/read-local-apps.mjs": "443931d08a70cf13712eeaad6eeabbaa991eafc9a8f1a70ae55814a8c866d50d",
+    "board/live.json": "98812a0f5f5e03640445d8b54424c91e9e6c2aecf4e3926be76cea15004cf96c",
+    "board/server.mjs": "5b6cd093ef1457cf918adebabb81da20854cb1518e3654c16ed65846693846d2",
     "board/live.mjs": "c87381339f5ec9ed66a87052072932951757a4f921fc7e4a26849a1f3ff2f95c",
-    "board/daemon.mjs": "4df803ec2d11f3861dfbba0a3b4102864087bcaf30f32c06c7d9b1ae3f141bc6",
+    "board/daemon.mjs": "0282e208625a86ddd89eac942c6cc282aba99b023f64700458a7364a26a0bb5e",
     "board/app.js": "6a5bd3ad1b4999274b34c8dc373ea15f7967d8f5c6e3b00f5eb8b7bbad89ae3f",
     "board/app.css": "3798b7c54a91b3c1b5c781a9489c86cc1f0cd9a5c7d73ce055a6fbad6fa1e981"
   },
-  "sig": "ml4Rm6BlNaKsEVifPobGBiElIVtHgpVqyDkxCyZd+qk0kjsnvUZgBBIdvA8URyOaiURmg2lNDkGoIE3TBuM8Bg=="
+  "sig": "ZkbiHCqTMOn6250SlDApcPLcODu43x/F85hpJ7OV+A5jFIGAmC6MjzD51B2nxK3mSw+ybnq0xuSEaf28aWbxDQ=="
 }
