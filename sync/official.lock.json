@@ -712,9 +712,9 @@
         "kling-video-v4"
       ],
       "version": null,
-      "hash": "3355110ff1d8aa5b28472fa58e067769f615cac33f9cb68c04aa73ef76d005b7",
+      "hash": "5bc1af5f172ac3c4abb05885c25ce2568f5bcecb9fca4fca104c187fc0e4c1cb",
       "digest": null,
-      "appliedAt": "2026-12-20",
+      "appliedAt": "2026-12-21",
       "files": [
         "LICENSE.md",
         "SKILL.md",
@@ -911,6 +911,8 @@
     },
     "seedance": {
       "models": [
+        "dreamina-seedance-2-6-261215",
+        "dreamina-seedance-2-6-flash-261215",
         "dreamina-seedance-2-5-260628",
         "dreamina-seedance-2-5-flash-261115",
         "dreamina-seedance-2-0-260128",

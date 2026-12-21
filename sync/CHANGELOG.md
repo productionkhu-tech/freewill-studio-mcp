@@ -2,6 +2,12 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-21
+
+- **kling-ai-generate-video** (Kling(공식 Claude 플러그인 · MIT)) #3355110f → #5bc1af5f · 파일 1개, +2 −0줄
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 31개, 못 찾음 1)
+
 ## 2026-12-20
 
 - **kling-ai-generate-video** (Kling(공식 Claude 플러그인 · MIT)) #1e9abbef → #3355110f · 파일 1개, +0 −4줄

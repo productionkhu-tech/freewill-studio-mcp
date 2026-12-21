@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-19T05:10:37Z",
+  "updated": "2026-12-21T05:38:47Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -283,6 +283,60 @@
       "basis": "출력 초당 · 넣은 영상도 초당(그 해상도 값) · 오디오 무료",
       "source": "minimax"
     },
+    "kling-3.0": {
+      "vendor": "Kling",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.126,
+        "1080p": 0.168,
+        "4k": 0.42
+      },
+      "silentByResolution": {
+        "720p": 0.084,
+        "1080p": 0.112,
+        "4k": 0.42
+      },
+      "basis": "출력 초당(소리 켬 — 끄면 낮은 값)",
+      "source": "kling-video"
+    },
+    "kling-3.0-omni": {
+      "vendor": "Kling",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.112,
+        "1080p": 0.14,
+        "4k": 0.42
+      },
+      "silentByResolution": {
+        "720p": 0.084,
+        "1080p": 0.112,
+        "4k": 0.42
+      },
+      "withVideoByResolution": {
+        "720p": 0.126,
+        "1080p": 0.168,
+        "4k": 0.42
+      },
+      "basis": "출력 초당(소리 켬 — 끄면 낮은 값) · 레퍼런스 영상이 있으면 그 줄의 초당 값",
+      "source": "kling-video"
+    },
+    "dreamina-seedance-2-6-261215": {
+      "vendor": "BytePlus",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "source": "byteplus",
+      "byResolution": {
+        "720p": 0.2528,
+        "1080p": 0.622,
+        "4k": 1.0108
+      },
+      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
+    },
     "dreamina-seedance-2-5-260628": {
       "vendor": "BytePlus",
       "kind": "video",
@@ -361,19 +415,6 @@
       "approx": true,
       "basis": "영상 출력 토큰 값을 초당으로 환산한 문서 값(720p 기준 5,792토큰/초)",
       "source": "google"
-    },
-    "dreamina-seedance-2-6-261215": {
-      "vendor": "BytePlus",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "source": "byteplus",
-      "byResolution": {
-        "720p": 0.2528,
-        "1080p": 0.622,
-        "4k": 1.0108
-      },
-      "basis": "16:9 · 5초 · 입력 영상 없음 기준"
     },
     "dreamina-seedance-2-6-flash-261215": {
       "vendor": "BytePlus",
