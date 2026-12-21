@@ -335,6 +335,8 @@ export const INSTRUCTIONS = [
   "4) 이 안내가 플러그인 스킬 · 옛 지침 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다) — 옛 글에 나오는 freewill_board · '결과 보드 띄우기'는 따르지 않는다. 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "5) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
   "6) 선택지는 어느 권한에서든 버튼으로 받는다 — 선택 창(freewill_ask)이 '바로 닫혔다 · 못 띄운다'고 돌아오거나 GPT 권한이 '전체 액세스'면 번호로 글로 묻지 말고 freewill_choose(같은 인자)로 채팅 안 버튼 카드를 띄우고 그 턴을 끝낸다. 사용자가 누르면 고른 답이 채팅 글로 온다.",
+  "7) 프롬프트는 한 글자도 다시 옮겨 적지 않는다(12/21 — 통째로 다시 적다 한자가 바뀜). 카드에서 바꾼 게 있거나 일부만 다시 만들면 freewill_estimate(base=지난 견적 번호) + 바뀐 칸 · edits(고칠 곳)만. " +
+  "견적 결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 할 때만 freewill_send 의 set.changes_ok=true.",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -487,7 +489,16 @@ function topModel(a, app) {
   ms.sort((x, y) => tierOrder(x.tier) - tierOrder(y.tier) || (x.rank ?? 99) - (y.rank ?? 99));
   return ms[0] || null;
 }
-async function estimate(app, jobs, title) {
+async function estimate(app, jobs, title, o = {}) {
+  let baseQ = null, rewrote = null;
+  if (o.base) {   // 다시 견적 — 프롬프트는 지난 견적 글자 그대로(요구 R33)
+    baseQ = G.quotes?.get(String(o.base)) || savedQuote(String(o.base));
+    if (!baseQ || Date.now() - baseQ.at > QUOTE_AGE) return { error: `지난 견적 번호를 모름: ${o.base} — 6시간 안에 낸 견적만. 지난 견적이 없으면 jobs 를 통째로(원문에서 글자 그대로 옮겨)` };
+    if (baseQ.app !== app) return { error: `견적 번호 ${o.base} 는 ${baseQ.app} 견적이다 — app 을 맞춘다` };
+    const r = applyBase(baseQ.jobs, { jobs, edits: o.edits, only: o.only, drop: o.drop }); if (r.error) return r;
+    jobs = r.jobs; rewrote = r.rewrote;
+  } else if (o.edits?.length || o.only?.length || o.drop?.length) return { error: "edits · only · drop 은 base(지난 견적 번호)와 함께 — 지난 견적의 프롬프트를 글자 그대로 가져와 고친다" };
+  const broken = brokenNames(jobs); if (broken.length) return { error: brokenError(broken) };
   const docs = await docsDir(), cat = await catalogFile();
   // 모델을 안 말했으면 추천 1순위로 · 시댄스 2.5 출력 형식이 비면 저장된 취향으로 — 채운 것은 filled 에 적어 카드에 보이게(말한 값은 절대 안 바꿈)
   const pre = [];
@@ -506,10 +517,15 @@ async function estimate(app, jobs, title) {
   const r = await runAsync([F(SEND[app]), p.file, "--dry-run"], { cwd: p.work, env: envWith(cat), timeout: 120000 });
   // 견적 번호(12/6 — 힉스필드 quote_ref): 보낼 땐 이 번호만 — 모델이 jobs(프롬프트 전부)를 다시 적지 않고, 확인 카드와 다른 값이 나가지 않는다. 이 대화에만 · 6시간
   const quote = `q${Date.now().toString(36)}${crypto.randomBytes(4).toString("hex")}`;
-  (G.quotes ||= new Map()).set(quote, { app, jobs: p.jobs, at: Date.now() });
+  // 지난 판과 대조(요구 R33): base 면 그 견적과(edits 로 고친 곳은 '고친 곳'), 아니면 이 작업 폴더의 지난 견적 · 보낸 것과(통째로 다시 적은 것 — 사용자가 카드에서 봐야 보냄)
+  const lp = baseQ ? null : lastPrompts(p.work, app, quote);
+  const prev = baseQ ? new Map(baseQ.jobs.jobs.map((x) => [x.name, x.prompt])) : lp.map;
+  const changes = promptChanges(p.jobs, prev, baseQ ? new Set(p.jobs.jobs.map((x) => x.name).filter((nm) => !rewrote.has(nm))) : new Set());
+  const base = baseQ ? String(o.base) : lp.quote;
+  (G.quotes ||= new Map()).set(quote, { app, jobs: p.jobs, at: Date.now(), changes, base });
   for (const [k, v] of G.quotes) if (Date.now() - v.at > QUOTE_AGE) G.quotes.delete(k);
-  keepQuote(quote, { app, jobs: p.jobs, at: Date.now() });
-  return { ...p, quote, ok: r.status === 0, out: tail(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim()) };
+  keepQuote(quote, { app, jobs: p.jobs, at: Date.now(), changes, base });
+  return { ...p, quote, changes, base, ok: r.status === 0, out: tail(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim()) };
 }
 const QUOTE_AGE = 6 * 3600e3;
 // 스크립트 말(명령줄 --again=이름)을 도구 말로(12/6 시나리오 QA — 도구에선 freewill_send 의 again 인자)
@@ -525,6 +541,116 @@ function keepQuote(id, q) {
   } catch {}
 }
 const savedQuote = (id) => { const q = readJson(QUOTES_FILE())[id]; return q && q.app && q.jobs ? q : null; };
+// ---------- 프롬프트는 한 글자도 바뀌지 않게(12/21 사용자 "글자가 틀린건 말이 안 되는데", 요구 R33) ----------
+// 카드 값 하나를 바꾸려고 에이전트가 프롬프트 열두 개(개당 2천 자)를 통째로 다시 적다가 "水面反光"을 "水面反射"로 옮겨 적었다(12/21 석교 컷 — 서버는 받은 글자 그대로 보냄).
+// 1) 다시 적지 않는 길: freewill_estimate(base=지난 견적 번호) — 프롬프트는 서버가 지난 견적에서 글자 그대로 가져오고, 바뀐 칸만 jobs · 프롬프트 고칠 곳만 edits(찾을 글 → 바꿀 글).
+// 2) 그래도 통째로 다시 적었으면 이 작업 폴더의 지난 판(같은 작업 이름 — 견적 · 보낸 것)과 글자 단위로 대조해 바뀐 곳을 다 보이고, 사용자가 카드에서 본 뒤(set.changes_ok)에만 보낸다.
+// 3) 깨진 글자(�)가 든 프롬프트는 받지 않는다.
+const short = (t, n = 40) => { t = String(t ?? ""); return t.length > n ? `${t.slice(0, n)}…` : t; };
+export function diffHunks(oldS, newS, ctx = 10, maxD = 300) {
+  const A = Array.from(String(oldS ?? "")), B = Array.from(String(newS ?? ""));
+  let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+  let s = 0; while (s < A.length - p && s < B.length - p && A[A.length - 1 - s] === B[B.length - 1 - s]) s++;
+  const a = A.slice(p, A.length - s), b = B.slice(p, B.length - s), n = a.length, m = b.length;
+  if (!n && !m) return [];
+  const cut = (t) => (t.length > 300 ? `${t.slice(0, 300)}…(${t.length}자)` : t);
+  const around = (i0, i1) => ({ before: A.slice(Math.max(0, i0 - ctx), i0).join(""), after: A.slice(i1, i1 + ctx).join("") });
+  // Myers 차이(글자 단위) — 바뀐 곳이 많으면(maxD 넘음) 통째로 바뀐 것으로
+  const off = n + m + 1, v = new Int32Array(2 * (n + m) + 3), trace = [];
+  let D = -1;
+  for (let d = 0; d <= n + m && D < 0; d++) {
+    if (d > maxD) return [{ whole: true, old: cut(a.join("")), new: cut(b.join("")), ...around(p, A.length - s) }];
+    trace.push(v.slice(off - d - 1, off + d + 2));
+    for (let k = -d; k <= d; k += 2) {
+      let x = k === -d || (k !== d && v[off + k - 1] < v[off + k + 1]) ? v[off + k + 1] : v[off + k - 1] + 1, y = x - k;
+      while (x < n && y < m && a[x] === b[y]) { x++; y++; }
+      v[off + k] = x;
+      if (x >= n && y >= m) { D = d; break; }
+    }
+  }
+  const ops = []; let x = n, y = m;
+  for (let d = D; d > 0; d--) {
+    const t = trace[d], at = (k) => t[k + d + 1], k = x - y;
+    const pk = k === -d || (k !== d && at(k - 1) < at(k + 1)) ? k + 1 : k - 1, px = at(pk), py = px - pk;
+    while (x > px && y > py) { ops.push(0); x--; y--; }
+    if (x === px) { ops.push(1); y--; } else { ops.push(-1); x--; }
+  }
+  while (x > 0 && y > 0) { ops.push(0); x--; y--; }
+  ops.reverse();
+  const raw = []; let ia = 0, ib = 0;
+  for (let i = 0; i < ops.length;) {
+    if (ops[i] === 0) { ia++; ib++; i++; continue; }
+    const h = { a0: ia, b0: ib };
+    while (i < ops.length && ops[i] !== 0) { if (ops[i] < 0) ia++; else ib++; i++; }
+    h.a1 = ia; h.b1 = ib; raw.push(h);
+  }
+  const merged = [];   // 같은 글자 3개 이하를 사이에 둔 곳은 한 곳으로(낱말 바뀜이 글자 조각으로 흩어지지 않게)
+  for (const h of raw) { const l = merged[merged.length - 1]; if (l && h.a0 - l.a1 <= 3) { l.a1 = h.a1; l.b1 = h.b1; } else merged.push({ ...h }); }
+  return merged.map((h) => ({ old: cut(a.slice(h.a0, h.a1).join("")), new: cut(b.slice(h.b0, h.b1).join("")), ...around(p + h.a0, p + h.a1) }));
+}
+export function promptChanges(jobs, prev, intended = new Set()) {
+  const out = [];
+  for (const x of jobs?.jobs || []) {
+    const o = prev.get(x?.name);
+    if (typeof o !== "string" || typeof x.prompt !== "string" || x.prompt === o) continue;
+    out.push({ name: x.name, intended: intended.has(x.name), hunks: diffHunks(o, x.prompt) });
+  }
+  return out;
+}
+// 이 작업 폴더 · 이 앱의 작업 이름마다 가장 최근 프롬프트(보낸 것 12시간 · 견적 6시간) + 가장 최근 견적 번호
+function lastPrompts(work, app, skip = "") {
+  const map = new Map(), at = new Map(); let quote = "", qat = 0;
+  const same = (w) => !!w && path.resolve(String(w)).toLowerCase() === path.resolve(String(work)).toLowerCase();
+  const put = (j, t) => { for (const x of j?.jobs || []) if (x?.name && typeof x.prompt === "string" && !(at.get(x.name) > t)) { map.set(x.name, x.prompt); at.set(x.name, t); } };
+  for (const s of sendsOf(work)) if (s.app === app && s.file && Date.now() - s.at < 12 * 3600e3) put(readJson(s.file, null), s.at);
+  for (const [id, q] of [...Object.entries(readJson(QUOTES_FILE())), ...(G.quotes ? [...G.quotes] : [])]) {
+    if (id === skip || q?.app !== app || !same(q.jobs?.work) || Date.now() - (q.at || 0) > QUOTE_AGE) continue;
+    put(q.jobs, q.at); if (q.at > qat) { qat = q.at; quote = id; }
+  }
+  return { map, quote };
+}
+// 지난 견적에 바뀐 것만 얹는다 — 프롬프트는 edits 로 고친 곳 말고는 지난 견적 글자 그대로
+export function applyBase(baseJobs, o = {}) {
+  const j = JSON.parse(JSON.stringify(baseJobs)), over = o.jobs && typeof o.jobs === "object" ? o.jobs : {}, rewrote = new Set(), edited = new Set();
+  const names = () => j.jobs.map((y) => y.name).join(", ");
+  for (const [k, val] of Object.entries(over)) if (k !== "jobs" && k !== "defaults") j[k] = val;
+  if (over.defaults && typeof over.defaults === "object") j.defaults = { ...(j.defaults || {}), ...over.defaults };
+  for (const x of Array.isArray(over.jobs) ? over.jobs : []) {
+    const nm = String(x?.name || "").trim();
+    if (!nm) return { error: `base 로 고칠 땐 jobs 의 작업마다 name(지난 견적의 이름: ${names()}) + 바뀐 칸만` };
+    const t = j.jobs.find((y) => y.name === nm);
+    if (t) { if (typeof x.prompt === "string" && x.prompt !== t.prompt) rewrote.add(nm); Object.assign(t, x, { name: nm }); }
+    else if (typeof x.prompt !== "string" || !x.prompt.trim()) return { error: `새 작업 ${nm} 엔 prompt 가 있어야 — 지난 견적에 그 이름이 없음(이름: ${names()})` };
+    else j.jobs.push({ ...x, name: nm });
+  }
+  for (const e of Array.isArray(o.edits) ? o.edits : []) {
+    const find = String(e?.find ?? ""), rep = String(e?.replace ?? "");
+    if (!find) return { error: "edits 의 find 가 비었음 — 지난 견적 프롬프트에 있는 글을 글자 그대로" };
+    const targets = e?.name ? j.jobs.filter((y) => y.name === String(e.name)) : j.jobs.filter((y) => String(y.prompt || "").includes(find));
+    if (e?.name && !targets.length) return { error: `edits: 작업 ${e.name} 이 없음 — 이름: ${names()}` };
+    if (!targets.length) return { error: `edits: "${short(find)}" 가 어느 프롬프트에도 없음 — 지난 견적 프롬프트의 글자 그대로 적는다` };
+    for (const t of targets) {
+      const src = String(t.prompt || ""), c = src.split(find).length - 1;
+      if (c === 0) return { error: `edits: ${t.name} 프롬프트에 "${short(find)}" 가 없음 — 지난 견적 프롬프트의 글자 그대로 적는다` };
+      if (c > 1) return { error: `edits: ${t.name} 프롬프트에 "${short(find)}" 가 ${c}곳 — 앞뒤 글자를 더 넣어 한 곳만 가리키게` };
+      t.prompt = src.replace(find, () => rep); edited.add(t.name);
+    }
+  }
+  const pick = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null, drop = new Set((Array.isArray(o.drop) ? o.drop : []).map(String));
+  for (const nm of [...(pick || []), ...drop]) if (!j.jobs.some((y) => y.name === nm)) return { error: `only · drop 의 ${nm} 이 없음 — 이름: ${names()}` };
+  j.jobs = j.jobs.filter((y) => (!pick || pick.has(y.name)) && !drop.has(y.name));
+  if (!j.jobs.length) return { error: "only · drop 뒤에 남은 작업이 없음" };
+  return { jobs: j, rewrote, edited };
+}
+const brokenNames = (jobs) => (Array.isArray(jobs?.jobs) ? jobs.jobs : []).filter((x) => /\uFFFD/.test(String(x?.prompt ?? ""))).map((x) => x?.name || "(이름 없음)");
+const brokenError = (ns) => `프롬프트에 깨진 글자(�)가 있음 — ${ns.join(", ")}. 옮겨 적다 깨진 것이니 아무것도 안 보냄: 지난 견적이 있으면 freewill_estimate(base=지난 견적 번호)로 다시(프롬프트를 다시 적지 않음), 없으면 원문에서 그 글자를 바로잡아 다시`;
+const showHunk = (h) => {
+  const f = (t) => String(t ?? "").replace(/\r?\n/g, "⏎");
+  if (h.whole) return `통째로 바뀜 「${short(f(h.old), 60)}」 → 「${short(f(h.new), 60)}」`;
+  return `…${f(h.before)}「${h.old && h.new ? `${f(h.old)} → ${f(h.new)}` : h.new ? `+ ${f(h.new)}` : `- ${f(h.old)}`}」${f(h.after)}…`;
+};
+const changeLines = (cs) => cs.map((c) => `· ${c.name}: ${c.hunks.slice(0, 6).map(showHunk).join(" / ")}${c.hunks.length > 6 ? ` 외 ${c.hunks.length - 6}곳` : ""}`).join("\n");
+const changesFix = (base) => `모르게 바뀐 곳(옮겨 적다 바뀐 글자)이 있으면 보내지 말고 ${base ? `freewill_estimate(base="${base}", 바뀐 칸 · edits 만)` : "원문에서 글자 그대로 다시 옮겨 freewill_estimate"}로 새 견적 — 프롬프트를 통째로 다시 적지 않는다`;
 // 보낼 jobs — 견적 번호면 그 견적의 jobs 그대로 + 확인 카드 값(set: billing · tab · project · manual 만), 아니면 받은 jobs(예전 방식)
 function quotedJobs(app, jobs, quote, set) {
   if (!quote) return { jobs };
@@ -533,7 +659,7 @@ function quotedJobs(app, jobs, quote, set) {
   if (q.app !== app) return { error: `견적 번호 ${quote} 는 ${q.app} 견적이다 — app 을 맞춘다` };
   const j = JSON.parse(JSON.stringify(q.jobs));
   for (const k of ["billing", "tab", "project", "projectId", "manual"]) if (set && set[k] !== undefined && set[k] !== "") j[k] = set[k];
-  return { jobs: j };
+  return { jobs: j, changes: q.changes || [], base: q.base || "" };
 }
 const listFile = (w) => path.join(SEND_DIR(w), "목록.json");
 const sendsOf = (w) => { try { const a = JSON.parse(fs.readFileSync(listFile(w), "utf8")); return Array.isArray(a) ? a : []; } catch { return []; } };
@@ -541,9 +667,13 @@ const statusOf = (w, id) => { try { return fs.readFileSync(path.join(SEND_DIR(w)
 const alive = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 const sendEnded = (s, st) => st.some((x) => x.t === "end" || x.t === "stop") || !alive(s.pid) || Date.now() - s.at > (MAXAGE[s.app] || 6 * 3600e3);
 // 보내기(돈 듦 — 확인 카드 뒤): 스크립트를 뒤에서 돌리고(대화가 닫혀도 끝까지), 첫 소식(들어감 · 기다림 · 멈춤)이나 25초까지 기다렸다 돌아온다
-async function send(app, jobs, title, again) {
+async function send(app, jobs, title, again, chk = {}) {
   const docs = await docsDir(), cat = await catalogFile();   // 기다릴 것은 먼저 — 아래는 await 없이 목록에 적고 띄운다(같이 들어온 보내기와 컷이 안 겹치게)
   const p = prepJobs(app, jobs, title, docs); if (p.error) return p;
+  if (chk.prev) {   // 견적 번호 없이 jobs 를 통째로 보냄 — 지난 판과 글자가 다르면 카드에서 본 뒤에만(요구 R33)
+    const lp = lastPrompts(p.work, app), cs = promptChanges(p.jobs, lp.map);
+    if (cs.length && !chk.ok) return { error: `보내지 않음 — 프롬프트가 이 작업의 지난 판과 글자가 다르다(돈 안 나감):\n${changeLines(cs)}\n확인 카드에 이 바뀐 곳을 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 하면 set.changes_ok=true 로 다시. ${changesFix(lp.quote)}` };
+  }
   const dir = SEND_DIR(p.work);
   const id = `${localStamp()}-${crypto.randomBytes(3).toString("hex")}`;
   const stat = path.join(dir, `${id}.jsonl`), log = path.join(dir, `${id}.log`);
@@ -735,11 +865,17 @@ export const TOOLS = [
       "(문서\\프리윌 작업\\날짜_주제 — 저장된 취향의 둘 자리가 있으면 거기, 코드 FW, S010 의 다음 컷) — 사용자가 프로젝트 폴더 · 코드를 말했으면 그걸 넣는다. " +
       "모델을 말하지 않았으면 그 앱의 추천 1순위로 채운다(filled 에 적음 — 카드에 보여 준다). 앱 상태 · 과금(탭 · 프로젝트) · 모델 · 예상 값 · 레퍼런스 검사 결과를 주니 " +
       "그걸로 확인 카드를 보여 주고, 사용자가 보내라고 하면 freewill_send(app, quote=결과의 견적 번호) — jobs 를 다시 적지 않는다(카드 값 중 jobs 에 없는 과금 · 탭 등은 set 에). " +
-      "카드에서 사용자가 바꾼 게 있으면 jobs 를 고쳐 이 도구를 다시(새 번호). 이 PC 에 이 도구가 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다.",
+      "카드에서 사용자가 바꾼 게 있거나 일부만 다시 만들면 이 도구를 base=그 견적 번호로 다시(새 번호) — 프롬프트를 통째로 다시 적지 않는다(12/21 옮겨 적다 한자가 바뀜): 바뀐 칸만 jobs(작업마다 name + 그 칸), 프롬프트 고칠 곳은 edits, 일부만이면 only. " +
+      "결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 준다. 이 PC 에 이 도구가 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다.",
     inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
       jobs: { type: "object", description: "jobs.json 내용 그대로 — { \"defaults\": {…}, \"jobs\": [ { \"name\", \"prompt\", \"refs\", … } ], \"tab\" · \"billing\" · \"manual\" … } (앱별 칸은 send-nanobanana · send-seedance 지침). " +
         "같은 프롬프트 · 설정으로 여러 장(변형)이면 작업 하나에 count 를 늘린다 — 같은 작업을 여러 개로 나누지 않는다(12/6 — 매그니픽 방식)" },
-      title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" } }, ["app", "jobs"]),
+      title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" },
+      base: { type: "string", description: "다시 견적할 때 — 지난 견적 번호(q…). 프롬프트 · 작업 폴더 · 씬/컷은 서버가 그 견적에서 글자 그대로 가져온다. 이때 jobs 엔 바뀐 칸만(작업마다 name + 그 칸 · 새 작업은 prompt 까지)" },
+      edits: { type: "array", description: "base 와 함께 — 프롬프트 고칠 곳. find = 지난 견적 프롬프트에 있는 글 그대로(한 곳만 가리키게 앞뒤를 넉넉히), replace = 바꿀 글(덧붙이기면 find + 덧붙일 글). name 이 없으면 find 가 든 모든 작업",
+        items: { type: "object", properties: { name: { type: "string" }, find: { type: "string" }, replace: { type: "string" } }, required: ["find", "replace"] } },
+      only: { type: "array", items: { type: "string" }, description: "base 와 함께 — 이 작업들만(예: 실패한 것만 다시)" },
+      drop: { type: "array", items: { type: "string" }, description: "base 와 함께 — 뺄 작업" } }, ["app"]),
     annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false } },
   { name: "freewill_send", title: "5단계 · 앱으로 보내기",
     description: "확인 카드에서 사용자가 보내라고 한 뒤에만 부른다(돈이 든다). 나노바나나 · 시댄스로 보낸다 — 화면은 띄우지 않는다(이미지는 40초 안쪽까지 결과를 기다려 상태를 돌려준다). " +
@@ -750,7 +886,8 @@ export const TOOLS = [
       "이 도구가 시간 초과 · 연결 오류로 끝나 결과를 모르면 이미 보냈을 수 있다 — 다시 보내기 전에 freewill_wait(work) 로 먼저 확인한다(12/6 — 힉스필드 방식, 돈이 두 번 나가지 않게).",
     inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
       quote: { type: "string", description: "freewill_estimate 결과의 견적 번호(q…) — 이걸 주면 jobs 는 안 준다" },
-      set: { type: "object", description: "확인 카드 값 중 견적 jobs 에 없는 것만 — billing · tab · project · manual", properties: { billing: { type: "string" }, tab: { type: "string" }, project: { type: "string" }, manual: { type: "string" } } },
+      set: { type: "object", description: "확인 카드 값 중 견적 jobs 에 없는 것만 — billing · tab · project · manual. changes_ok = 견적의 '바뀐 곳'(지난 판과 다른 프롬프트 글자)을 카드에서 사용자에게 보여 주고 일부러 바꾼 거라고 했을 때만 true",
+        properties: { billing: { type: "string" }, tab: { type: "string" }, project: { type: "string" }, manual: { type: "string" }, changes_ok: { type: "boolean" } } },
       jobs: { type: "object", description: "견적 번호가 없을 때만 — 보낼 jobs.json 내용(확인 카드 값까지 채운 것)" },
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제" },
       again: { type: "string", description: "24시간 안에 이미 보낸 작업을 또 보낼 때만, 사용자에게 물은 뒤 — 작업 이름을 쉼표로(돈이 또 든다)" } }, ["app"]),
@@ -800,15 +937,19 @@ export async function callTool(name, args = {}) {
   note(`tools/call ${name} ${client()}`);
   sweep();   // 옛 보드 캐시 저절로 정리(한 시간에 한 번까지)
   if (name === "freewill_estimate") {
-    let r; try { r = await estimate(String(args.app || ""), args.jobs, args.title); } catch (e) { return fail(String(e.message || e)); }
+    if (!args.jobs && !args.base) return fail("jobs(jobs.json 내용) 또는 base(지난 견적 번호)를 준다");
+    let r; try { r = await estimate(String(args.app || ""), args.jobs, args.title, { base: args.base, edits: args.edits, only: args.only, drop: args.drop }); } catch (e) { return fail(String(e.message || e)); }
     if (r.error) return fail(r.error);
-    const head = [`작업 폴더: ${r.work}`, `견적 번호: ${r.quote} — 보낼 땐 freewill_send(app, quote="${r.quote}") 만(jobs 를 다시 적지 않는다 · 카드에서 바꾼 게 있으면 jobs 를 고쳐 이 도구를 다시)`,
-      r.filled.length ? `이 도구가 채움 — ${r.filled.join(" · ")}` : ""].filter(Boolean).join("\n");
+    const needOk = r.changes.some((c) => !c.intended), told = r.changes.filter((c) => c.intended);
+    const chg = [needOk ? `⚠ 지난 판과 글자가 다른 프롬프트 — 확인 카드에 아래 바뀐 곳을 그대로 보여 준다. 사용자가 일부러 바꾼 거라고 하면 보낼 때 set.changes_ok=true(안 주면 안 나감). ${changesFix(r.base)}\n${changeLines(r.changes.filter((c) => !c.intended))}` : "",
+      told.length ? `고친 곳(edits — 나머지 글자는 지난 견적 그대로) — 확인 카드에 보여 준다:\n${changeLines(told)}` : ""].filter(Boolean).join("\n");
+    const head = [`작업 폴더: ${r.work}`, `견적 번호: ${r.quote} — 보낼 땐 freewill_send(app, quote="${r.quote}") 만(jobs 를 다시 적지 않는다 · 카드에서 바꾼 게 있으면 base="${r.quote}" 로 이 도구를 다시 — 프롬프트는 다시 적지 않고 바뀐 칸 · edits 만)`,
+      r.filled.length ? `이 도구가 채움 — ${r.filled.join(" · ")}` : "", chg].filter(Boolean).join("\n");
     const recovery = r.ok ? null : ticketRecovery(r.out);
-    const next = r.ok ? { tool: "freewill_send", when: "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote },
+    const next = r.ok ? { tool: "freewill_send", when: needOk ? "확인 카드에 '바뀐 곳'까지 보여 주고 사용자가 보내라고 하면(일부러 바꾼 것이라고 했을 때만 set.changes_ok=true)" : "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote },
       set: "카드에서 정한 과금 · 탭 · 프로젝트 · 설명서 버전이 jobs 에 없으면 set 에(billing · tab · project · manual)" } : null;
     return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${boardTalk(r.out)}`,
-      { structuredContent: { ok: r.ok, quote: r.quote, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled, ...(next ? { next } : {}), ...(recovery ? { recovery } : {}) } });
+      { structuredContent: { ok: r.ok, quote: r.quote, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled, ...(r.changes.length ? { changes: r.changes, changesNeedOk: needOk } : {}), ...(next ? { next } : {}), ...(recovery ? { recovery } : {}) } });
   }
   if (name === "freewill_apps") {
     const a = await readApps(); if (a.error) return fail(a.error);
@@ -851,7 +992,11 @@ export async function callTool(name, args = {}) {
   if (name === "freewill_send") {
     if (!args.quote && !args.jobs) return fail("quote(freewill_estimate 가 준 견적 번호) 또는 jobs 를 준다 — 견적 번호면 jobs 를 다시 적지 않는다");
     const qj = quotedJobs(String(args.app || ""), args.jobs, args.quote, args.set); if (qj.error) return fail(qj.error);
-    let r; try { r = await send(String(args.app || ""), qj.jobs, args.title, args.again ? String(args.again) : ""); } catch (e) { return fail(String(e.message || e)); }
+    const okd = args.set?.changes_ok === true;
+    if (!args.quote) { const b = brokenNames(qj.jobs); if (b.length) return fail(brokenError(b)); }
+    const drift = (qj.changes || []).filter((c) => !c.intended);   // 요구 R33 — 지난 판과 글자가 다른 프롬프트는 사용자가 카드에서 본 뒤에만
+    if (drift.length && !okd) return fail(`보내지 않음 — 견적 ${args.quote} 의 프롬프트가 지난 판과 글자가 다르다(돈 안 나감):\n${changeLines(drift)}\n확인 카드에 이 바뀐 곳을 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 하면 set.changes_ok=true 로 다시. ${changesFix(qj.base)}`);
+    let r; try { r = await send(String(args.app || ""), qj.jobs, args.title, args.again ? String(args.again) : "", { prev: !args.quote, ok: okd }); } catch (e) { return fail(String(e.message || e)); }
     if (r.error) return fail(r.error);
     useWork(r.work);
     const sent = r.status.filter((x) => x.t === "job" && (x.state === "sent" || x.state === "done")).length, waiting = r.status.filter((x) => x.t === "job" && x.state === "waiting").length;

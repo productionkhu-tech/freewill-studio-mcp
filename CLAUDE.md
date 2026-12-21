@@ -153,6 +153,8 @@
   안 깔린 윈도 PC 면 스크립트가 설치부터 안내(깔고 새 채팅에서). 서버가 꺼져 있으면 아무것도 안 보내고 에이전트에게 켜는 명령(시작프로그램 `Freewill Board.vbs` 를 wscript 로)과
   "새 채팅에서 다시"를 준다 — 스크립트가 직접 켜지 않는 건 커넥터 스크립트 검사(다른 프로그램 실행 금지) 때문. `--no-board` 는 서버를 켤 수 없을 때 사용자가 그래도 보내라고 할 때만(켜져 있으면 안 통함).
   시험: `node tools/prefs-test.mjs`(취향 저장 freewill_prefs · 모델 추천 1순위 자동 · 지난 작업 찾기) · `node tools/send-board-test.mjs`(가짜 홈 · 가짜 임시 폴더 · 가짜 보내기 스크립트 — 진짜 앱 · 사용자 폴더를 안 건드림).
+  **프롬프트는 한 글자도 바뀌지 않게(12/21, 요구 R33)** — 다시 견적은 `base=지난 견적 번호` + 바뀐 칸 · `edits`(서버가 지난 견적 글자 그대로 가져옴). 통째로 다시 적은 프롬프트는 `lastPrompts`(그 작업 폴더의 지난 견적 · 보낸 것)와
+  글자 단위로 대조(`diffHunks` — Myers)해 바뀐 곳을 견적 결과에 보이고, `set.changes_ok` 없이는 `freewill_send` 가 안 보낸다. 깨진 글자(�)는 받지 않음.
   견적 번호(`freewill_estimate` → `freewill_send(quote)`)는 세션 상태와 함께 `~/.freewill-studio/board/quotes.json`(6시간)에도 둔다 — 12/6 시나리오 QA 에서 GPT 대화를 이어 하거나 연결이 새로 붙으면 "견적 번호를 모름"으로 멈췄다. 서버가 돌리는 스크립트는 샌드박스 밖이라 연결 실패를 "샌드박스가 막는다"고 말하지 않는다(`FREEWILL_FROM_BOARD`).
 - **단계 도구(12/3 — 힉스필드 · 매그니픽 조사 보고서대로)** — 사용자 "단계/서버화 · 지침은 순서대로". 단계마다 도구 하나, 결과는 데이터 + `next`(다음 도구) · `recovery`(막히면 바로 부를 도구):
   커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)

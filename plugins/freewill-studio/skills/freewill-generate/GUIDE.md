@@ -223,6 +223,7 @@ Claude·Codex·ChatGPT 어디서 불러도 같은 절차를 따른다.
 ## 5. 확인 카드
 
 **도구:** `freewill_estimate(app, jobs, title?)`(돈 안 듦 — dry-run; 작업 폴더 · 코드 · 씬/컷이 비었으면 `문서\프리윌 작업\날짜_주제` · FW · S010 다음 컷으로 채움) → 그 결과(탭 · 과금 · 실제 값 · 예상 값)로 아래 확인 카드. 결과에 `recovery`(표 승인)가 있으면 카드 전에 `freewill_ticket`(요청 번호)로 바로 승인해 두면 생성 때 바로 나간다.
+**프롬프트는 한 글자도 다시 옮겨 적지 않는다**(12/21 — 값 하나 바꾸려고 프롬프트를 통째로 다시 적다 한자가 바뀜): 카드에서 바꾼 게 있거나 일부만 다시 만들면 `freewill_estimate(app, base=<지난 견적 번호>, jobs=바뀐 칸만, edits=[{name, find, replace}], only?)` — 프롬프트는 서버가 지난 견적에서 글자 그대로 가져온다. 결과에 '바뀐 곳'이 오면 카드에 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 할 때만 보낼 때 `set.changes_ok=true`.
 **도구 없으면:** `send-to-*.mjs <jobs.json> --dry-run`(앱별 절차 `freewill_guide("send-nanobanana")` · `("send-seedance")`). "표 승인 필요" → `freewill_ticket`(위 "로그인").
 
 생성하기 전에 한 번 보여주고 답을 받는다. 달러 가격은 물을 때만. 확인 정책은 `references/house-rules.md` 를 따른다.

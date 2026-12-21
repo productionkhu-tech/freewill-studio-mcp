@@ -85,7 +85,8 @@ const mine = (wk.structuredContent?.works || []).find((w) => path.resolve(w.work
 ok("지난 작업 찾기: 지금 작업이 목록에(결과 수 · 이미지 수 · 지금 대화 표시) · 고르기는 검수 페이지(보드 아님)", !!mine && mine.results >= 4 && mine.images >= 4 && mine.current && wk.structuredContent?.next?.review?.tool === "freewill_review" && noBoard(wk) && !L.TOOLS.find((t) => t.name === "freewill_works")?._meta?.ui,
   `${(wk.content[0].text || "").split(String.fromCharCode(10)).slice(0, 2).join(" | ")}`);
 // 5d) 12/6 시나리오 QA — 대화 연결이 새로 붙어도(GPT 대화 이어 하기 · 앱 다시 켜기) 견적 번호로 보낸다
-const eq2 = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "pug", prompt: "a pug" }] } })).structuredContent || {};
+// 이름은 새로(pug2) — 같은 작업에 이미 "pug"(프롬프트 "p")를 보냈으니 같은 이름이면 R33 대조가 '바뀐 곳'으로 멈춘다(이 시험은 새 연결만 본다)
+const eq2 = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...jobs, jobs: [{ name: "pug2", prompt: "a pug" }] } })).structuredContent || {};
 const NEWSESS = {}; globalThis.__fwSession = () => NEWSESS;
 const sn = await L.callTool("freewill_send", { app: "nanobanana", quote: eq2.quote });
 ok("견적 번호: 새 연결(세션 상태 빔)에서도 보냄 — 파일에 남은 견적", !sn.isError && !!sn.structuredContent?.send, (sn.content?.[0]?.text || "").slice(0, 70));
@@ -135,6 +136,42 @@ ok("선택 카드: 선택지 2개 미만이면 거절", chBad.isError === true, 
   const t0 = Date.now(); const sl = await L.callTool("freewill_send", { app: "nanobanana", quote: q.quote }); const ms = Date.now() - t0;
   ok("보내기: 앱이 오래 걸려도 40초 안에 돌아옴 · 아직 만드는 중 → 다음은 기다리기", ms < 40000 && /아직 만드는 중/.test(sl.content?.[0]?.text || "") && sl.structuredContent?.next?.tool === "freewill_wait",
     `${Math.round(ms / 1000)}초 · ${(sl.content?.[0]?.text || "").slice(0, 40)}`);
+}
+// 5j) 12/21 요구 R33 — 프롬프트는 한 글자도 바뀌지 않게(사용자 "글자가 틀린건 말이 안 되는데" — 값 하나 바꾸려고 프롬프트 열두 개를 통째로 다시 적다 水面反光 → 水面反射)
+{
+  const W = path.join(HOME, "work-r33");
+  const P1 = "石桥夜景，保持雾气密度、水面反光和电影摄影风格。" + " The camera slowly pushes in.".repeat(20), P2 = "a quiet street at night. ".repeat(30) + "END.";
+  const base = { defaults: jobs.defaults, work: W, jobs: [{ name: "bridge", prompt: P1 }, { name: "street", prompt: P2 }] };
+  const pr = (f, n) => JSON.parse(fs.readFileSync(f, "utf8")).jobs.find((x) => x.name === n)?.prompt;
+  const h = L.diffHunks("雾气密度、水面反光和电影摄影风格", "雾气密度、水面反射和电影摄影风格"), hi = L.diffHunks("closed.\n\nSTYLE", "closed. No subtitles.\n\nSTYLE");
+  ok("프롬프트 대조: 한 글자 바뀐 곳을 찾음(水面反光 → 水面反射)", h.length === 1 && h[0].old === "光" && h[0].new === "射" && h[0].before.endsWith("水面反") && hi.length === 1 && hi[0].old === "" && hi[0].new === " No subtitles." && L.diffHunks("같음", "같음").length === 0,
+    JSON.stringify([h, hi]));
+  const e1 = (await L.callTool("freewill_estimate", { app: "nanobanana", jobs: base })).structuredContent || {};
+  // 통째로 다시 적다 한 글자가 바뀜 → 견적은 되지만 바뀐 곳을 보이고, 카드에서 본 뒤(changes_ok)에만 나간다
+  const e2r = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...base, jobs: [{ name: "bridge", prompt: P1.replace("水面反光", "水面反射") }, { name: "street", prompt: P2 }] } }), e2 = e2r.structuredContent || {};
+  const s2no = await L.callTool("freewill_send", { app: "nanobanana", quote: e2.quote });
+  const s2ok = await L.callTool("freewill_send", { app: "nanobanana", quote: e2.quote, set: { changes_ok: true } });
+  ok("통째로 다시 적어 글자가 바뀌면: 바뀐 곳을 보이고 확인 전엔 안 보냄", !e2r.isError && e2.changesNeedOk === true && e2.changes?.length === 1 && e2.changes[0].name === "bridge" && e2r.content[0].text.includes("水面反「光 → 射」") &&
+    e2r.content[0].text.includes(`base="${e1.quote}"`) && s2no.isError && /보내지 않음/.test(s2no.content[0].text) && !s2no.structuredContent?.send && !s2ok.isError && !!s2ok.structuredContent?.send,
+    `${(e2r.content[0].text.match(/· bridge:.*/) || [""])[0].slice(0, 80)} · 확인 없이 ${s2no.isError ? "멈춤" : "나감"} · 확인 뒤 ${s2ok.isError ? "멈춤" : "나감"}`);
+  // base 로 다시 견적 — 프롬프트는 지난 견적(e1) 글자 그대로, 바뀐 칸(비율)과 고친 곳(edits)만
+  const e3r = await L.callTool("freewill_estimate", { app: "nanobanana", base: e1.quote, jobs: { defaults: { aspect: "16:9" } }, edits: [{ name: "street", find: "night. END.", replace: "night. No subtitles. END." }] }), e3 = e3r.structuredContent || {};
+  const s3 = await L.callTool("freewill_send", { app: "nanobanana", quote: e3.quote });
+  const e4 = (await L.callTool("freewill_estimate", { app: "nanobanana", base: e1.quote, only: ["street"] })).structuredContent || {};
+  const j3 = e3.file ? JSON.parse(fs.readFileSync(e3.file, "utf8")) : { jobs: [] };
+  ok("base 로 다시 견적: 프롬프트는 지난 견적 글자 그대로 · 고친 곳만 바뀜", !e3r.isError && pr(e3.file, "bridge") === P1 && pr(e3.file, "street") === P2.replace("night. END.", "night. No subtitles. END.") && j3.defaults?.aspect === "16:9" && j3.defaults?.model === jobs.defaults.model &&
+    e3.changesNeedOk === false && e3.changes?.[0]?.intended === true && /고친 곳/.test(e3r.content[0].text) && !s3.isError && !!s3.structuredContent?.send && e4.file && JSON.parse(fs.readFileSync(e4.file, "utf8")).jobs.length === 1 && pr(e4.file, "street") === P2,
+    `bridge ${pr(e3.file, "bridge") === P1 ? "그대로" : "바뀜"} · street ${(e3.changes || []).map((c) => c.name + (c.intended ? "(edits)" : "")).join(",")} · 보냄 ${s3.isError ? "멈춤" : "됨"}`);
+  const ex0 = await L.callTool("freewill_estimate", { app: "nanobanana", base: e1.quote, edits: [{ name: "bridge", find: "水面反射", replace: "x" }] });
+  const ex2 = await L.callTool("freewill_estimate", { app: "nanobanana", base: e1.quote, edits: [{ name: "street", find: "a quiet street", replace: "x" }] });
+  const exn = await L.callTool("freewill_estimate", { app: "nanobanana", edits: [{ find: "a", replace: "b" }], jobs: base });
+  ok("edits: 못 찾거나 여러 곳이면 멈춤(돈 안 나감)", ex0.isError && /없음/.test(ex0.content[0].text) && ex2.isError && /30곳/.test(ex2.content[0].text) && exn.isError && /base/.test(exn.content[0].text),
+    `${ex0.content[0].text.slice(0, 50)} · ${ex2.content[0].text.slice(0, 50)}`);
+  const eb = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { ...base, jobs: [{ name: "bridge", prompt: P1.replace("光", "\uFFFD") }] } });
+  const sb = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...base, jobs: [{ name: "zz", prompt: "a\uFFFDb" }] } });
+  ok("깨진 글자(�)가 든 프롬프트는 받지 않음", eb.isError && /깨진 글자/.test(eb.content[0].text) && sb.isError && /깨진 글자/.test(sb.content[0].text) && !sb.structuredContent?.send, eb.content[0].text.slice(0, 60));
+  const sl = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...base, jobs: [{ name: "street", prompt: P2.replace("quiet", "quite") }] } });
+  ok("견적 없이 보내도 지난 판과 다르면 확인 전엔 안 보냄", sl.isError && /보내지 않음/.test(sl.content[0].text) && /· street:/.test(sl.content[0].text) && !sl.structuredContent?.send, (sl.content[0].text.match(/· street:.*/) || [""])[0].slice(0, 80));
 }
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
