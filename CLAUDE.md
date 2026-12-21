@@ -98,7 +98,7 @@
   **HappyWan Prime 4K · HDR(앱 26.12.2001~, 요구 R30)** — 4K 는 Prime 만 · 권한 없음 · mp4 만, HDR 은 `dynamic_range:"hdr"` + 4K, 4K 글→영상 · 레퍼런스는 비율 `DCI`(17:9). 앱 코드엔 모델마다 `formats4k` · `hdr4k` · `ratios4k` 가 있지만
   설명서 JSON 엔 아직 없어(설명 글로만) 보내기 스크립트 `fourKRule` 이 칸이 있으면 칸을, 없으면 알리바바 4K 규칙을 쓴다. **앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다**(비율 → 16:9 · HDR → SDR · mov → mp4) — 그래서 보내기 점검이 먼저 멈춘다.
   값은 알리바바 문서의 「4K」 · 「4K HDR」 줄(`parseAlibaba` — HDR 은 SDR 값에 더하는 꼴 `hdrByResolution`). 시댄스 4K 권한이 없으면 점검이 '권한 없이 되는 4K'(2.0 → Prime)를 같이 알린다.
-  해피완 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 12/13 · 요구 R26). 보내기 스크립트의 형식 안내도 모델마다(시댄스 mov · 해피완 mp4).
+  해피완 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 12/13 · 요구 R26), 해상도는 말 없으면 1080p(4K 를 말하면 Prime 4K — 12/21 · 요구 R31 · 해상도 없으면 점검이 멈추고 1080p 안내). 보내기 스크립트의 형식 안내도 모델마다(시댄스 mov · 해피완 mp4).
 - **MiniMax(H3 · H3 Highspeed — 설명서의 `provider: "minimax"`, 시댄스 앱 MiniMax 판 · 12/14 배포 전)** — 같은 작업함 · 같은 `[Image N]` 표기(앱이 `reference image N` 으로 바꿔 보냄). 모드는 글→영상 · 첫 · 첫끝 · 레퍼런스뿐,
   설명서의 새 칸 `modes[].noAdaptive`(글→영상 adaptive 거절) · `refTotalMax`(레퍼런스 합계 12)를 보내기 점검이 읽는다 — 모델 이름이 아니라 칸으로. MiniMax 전용은 에셋 ID · 프롬프트 7,000자 · 카드 '초안 없음'뿐.
   쓰는 법은 `seedance-prompting.md` 14절 = MiniMax 공식 프롬프트 스킬(MiniMax-H3 저장소 `h3-prompt-writing`)의 구조를 우리 말로 옮긴 것 — 그 저장소 라이선스(H3 Community License)가

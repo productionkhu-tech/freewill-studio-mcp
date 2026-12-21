@@ -215,6 +215,15 @@ ok(!/초안 · 4K (없음|가 없)/.test(docs) && /4K HDR/.test(models.models["h
   /Prime 4K · HDR\(앱 26\.12\.2001~\)/.test(sec) && /DCI/.test(sec) && models.rules.some((r) => /HappyWan Prime 의 4K 는 권한이 필요 없다/.test(r)),
   "문서: HappyWan 4K 없음이라고 쓰지 않음 · Prime 4K HDR(추천표 · 13절 · 4K 규칙)", "");
 
+// 해상도 기본 1080p mp4(사용자 12/21 — 요구 R31): 해상도를 안 적은 해피완은 멈추고 1080p 를 알린다(앱 시작값 720p 로 흘러가지 않게)
+const tHwNoRes = await dry([hwJob({ resolution: undefined }), pJob({ name: "p", resolution: undefined })]);
+ok(/hw: resolution 를 안 적었다 — 앱 설정을 따르지 않는다\. 초안이 없어 바로 최종으로 나간다 — 사용자가 해상도를 말하지 않았으면 1080p/.test(tHwNoRes) &&
+  /p: resolution 를 안 적었다 — 앱 설정을 따르지 않는다\. 초안이 없어 바로 최종으로 나간다 — 사용자가 해상도를 말하지 않았으면 1080p/.test(tHwNoRes),
+  "점검: 해상도 없는 해피완 → 멈추고 1080p 안내(일반 · Prime)", tHwNoRes);
+ok(models.rules.some((r) => /HappyWan 계열/.test(r) && /해상도를 따로 말하지 않았으면 1080p · mp4/.test(r)) && /해상도 말 없으면 1080p mp4/.test(models.models.happywan.summary) &&
+  /해상도를 따로 말하지 않았으면 1080p · mp4/.test(sec),
+  "문서: 해피완 해상도 기본 1080p mp4(추천표 규칙 · 요약 · 13절)", "");
+
 server.close();
 console.log(out.join("\n")); console.log(`${out.filter((x) => x.startsWith("✓")).length} / ${out.length}`);
 try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {}

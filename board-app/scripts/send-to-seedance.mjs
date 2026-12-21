@@ -1586,8 +1586,8 @@ async function main() {
     else { need("mode"); allowed("mode", (m.modes || []).map((x) => x.id)); }
     if (m.draft) need("draft", "초안이면 true, 본편이면 false");
     else if (st.draft === true) out.push(`${st.model} 은 초안(draft)이 없다 — draft 를 빼고 resolution 을 적을 것`);
-    // 초안이 없는 2.5 이후 세대(2.6 · Flash)는 바로 최종으로 나간다 — 앱 시작값(720p)으로 흘러가지 않게, 사용자가 말 안 했으면 1080p(사용자 12/21)
-    const noDraftHi = !m.draft && SD25UP(st.model) && (m.resolutions || []).map(String).includes("1080p");
+    // 초안이 없는 2.5 이후 세대(2.6 · Flash) · 해피완은 바로 최종으로 나간다 — 앱 시작값(720p)으로 흘러가지 않게, 사용자가 말 안 했으면 1080p(사용자 12/21 — 해피완은 4K 를 말하면 Prime 4K)
+    const noDraftHi = !m.draft && (SD25UP(st.model) || m.provider === "alibaba") && (m.resolutions || []).map(String).includes("1080p");
     if (st.draft !== true) { need("resolution", noDraftHi ? "초안이 없어 바로 최종으로 나간다 — 사용자가 해상도를 말하지 않았으면 1080p(사용자 12/21)" : ""); allowed("resolution", m.resolutions); }
     const fin = finalRes(j);
     if (fin !== undefined) {
