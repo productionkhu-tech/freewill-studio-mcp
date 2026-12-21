@@ -241,11 +241,18 @@ export function parseAlibaba(html, id, region = "Singapore") {
   const after = flat.slice(at + region.length + 2);
   const next = Math.min(...ALIBABA_REGIONS.filter((r) => r !== region).map((r) => after.indexOf(`|${r}|`)).filter((i) => i >= 0), after.length);
   const part = after.slice(0, next);
-  const gen = {}, input = {};
-  for (const m of part.matchAll(/Video (Input|Generation) \(Output Resolution (\d+P)\)\|([\d.]+)\|Per second/gi)) (m[1].toLowerCase() === "input" ? input : gen)[resKey(m[2])] = num(m[3]);
+  // 해상도 칸: 480P · 720P · 1080P · 4K, 그리고 「4K HDR」(12/21 Prime — HDR 값은 SDR 값 대신 받는 값이라, 예상 값이 더하는 꼴 hdrByResolution 에는 차이를 둔다)
+  const gen = {}, input = {}, genHdr = {};
+  for (const m of part.matchAll(/Video (Input|Generation) \(Output Resolution (\d+P|\dK)( HDR)?\)\|([\d.]+)\|Per second/gi)) {
+    const res = resKey(m[2]), v = num(m[4]);
+    if (m[3]) { if (m[1].toLowerCase() === "generation") genHdr[res] = v; continue; }   // 넣은 영상 HDR 값은 SDR 과 같다(12/21 문서) — 따로 안 둔다
+    (m[1].toLowerCase() === "input" ? input : gen)[res] = v;
+  }
   if (!Object.keys(gen).length) return {};
+  const hdr = Object.fromEntries(Object.entries(genHdr).filter(([r, v]) => gen[r] >= 0 && v > gen[r]).map(([r, v]) => [r, Math.round((v - gen[r]) * 1e6) / 1e6]));
   return { [id]: { vendor: "Alibaba", kind: "video", unit: "per_second", currency: "USD", byResolution: gen, ...(Object.keys(input).length ? { inputVideoByResolution: input } : {}),
-    basis: `${region} 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금`, source: `alibaba-${id}` } };
+    ...(Object.keys(hdr).length ? { hdrByResolution: hdr } : {}),
+    basis: `${region} 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금${Object.keys(hdr).length ? ` · HDR 은 SDR 값에 더함(${Object.keys(hdr).join(" · ")})` : ""}`, source: `alibaba-${id}` } };
 }
 
 // ---------------------------------------------------------------- MiniMax(H3, 12/14)

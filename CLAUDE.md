@@ -95,6 +95,9 @@
   (소수 초 · `{ }` 표기 · 【】 틀 · 블록 · 끝 상태)은 모델 ID 에 `seedance` 가 들어갈 때만, 해피완 점검(에셋 ID · 편집 원본 · 연장 방향 · 대사 밀도)은 `happywan` 일 때만 —
   섞지 않는다. 소리 + 마지막 프레임은 해피완만 같이 된다(카드에 '무음'으로 바꾸지 않음). 시댄스 한도를 넘으면 그 과금 코드에 해피완이 있을 때 안내를 붙인다.
   쓰는 법은 `seedance-prompting.md` 13절 + 공식 `official:happywan-pe-en`(sync 가 `https://www.happywan.cn` well-known 에서 매일). 시험 `node tools/happywan-test.mjs`(가짜 시댄스 앱).
+  **HappyWan Prime 4K · HDR(앱 26.12.2001~, 요구 R30)** — 4K 는 Prime 만 · 권한 없음 · mp4 만, HDR 은 `dynamic_range:"hdr"` + 4K, 4K 글→영상 · 레퍼런스는 비율 `DCI`(17:9). 앱 코드엔 모델마다 `formats4k` · `hdr4k` · `ratios4k` 가 있지만
+  설명서 JSON 엔 아직 없어(설명 글로만) 보내기 스크립트 `fourKRule` 이 칸이 있으면 칸을, 없으면 알리바바 4K 규칙을 쓴다. **앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다**(비율 → 16:9 · HDR → SDR · mov → mp4) — 그래서 보내기 점검이 먼저 멈춘다.
+  값은 알리바바 문서의 「4K」 · 「4K HDR」 줄(`parseAlibaba` — HDR 은 SDR 값에 더하는 꼴 `hdrByResolution`). 시댄스 4K 권한이 없으면 점검이 '권한 없이 되는 4K'(2.0 → Prime)를 같이 알린다.
   해피완 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 12/13 · 요구 R26). 보내기 스크립트의 형식 안내도 모델마다(시댄스 mov · 해피완 mp4).
 - **MiniMax(H3 · H3 Highspeed — 설명서의 `provider: "minimax"`, 시댄스 앱 MiniMax 판 · 12/14 배포 전)** — 같은 작업함 · 같은 `[Image N]` 표기(앱이 `reference image N` 으로 바꿔 보냄). 모드는 글→영상 · 첫 · 첫끝 · 레퍼런스뿐,
   설명서의 새 칸 `modes[].noAdaptive`(글→영상 adaptive 거절) · `refTotalMax`(레퍼런스 합계 12)를 보내기 점검이 읽는다 — 모델 이름이 아니라 칸으로. MiniMax 전용은 에셋 ID · 프롬프트 7,000자 · 카드 '초안 없음'뿐.
@@ -111,8 +114,9 @@
   세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 공식 설명서가 없어 API 문서 칸 설명을 원문에서 바로.
   클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬(`kling-ai-generate-video`)은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
   ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
-- **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — API · 2.6 전용 설명서 · 공식 스킬은 아직, 앱 판 전)** — 앱에 들어오면 계열 SOTA(추천표 sota 1, 2.5 는 480p 초안용 sota 2). 2.6 은 480p 가 없다 —
-  초안 해상도는 앱 설명서의 `draft.resolution`(`DRAFT_RES` · `draftRes` — 카드 · 예상 값 · 파일 꼬리), 초안 폴더는 꼬리가 아니라 draft 로, 본편 받기는 초안 꼬리(_480 · _720 …)를 바꾼다.
+- **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — 2.6 전용 공식 스킬은 아직, 앱 26.12.2001 부터 2.6 · Flash 는 아직)** — **영상 기본 추천은 2.5(추천표 sota 1 — 초안 → 본편), 2.6 은 사용자가 콕 집었을 때만 · 해상도 말 없으면 1080p 바로 최종**(사용자 12/21, 요구 R29 —
+  해상도 없는 2.6 은 보내기 점검이 멈추고 1080p 를 알림 · 앱 읽기의 계열 SOTA 줄은 별표대로 2.6 이되 '기본 추천은 추천표 1순위'를 덧붙임 `sotaLines`). 2.6 은 480p 가 없고
+  **앱 설명서에 초안이 없다(바로 최종 — 12/21 실제 앱)**. 스크립트는 그래도 설명서의 `draft.resolution`(`DRAFT_RES` · `draftRes` — 카드 · 예상 값 · 파일 꼬리)을 따르게 해 두었다(앱이 2.6 초안을 열면 저절로), 초안 폴더는 꼬리가 아니라 draft 로, 본편 받기는 초안 꼬리(_480 · _720 …)를 바꾼다.
   2.5 공식 틀 점검은 '2.5 이후 세대'(`SD25UP`). 프롬프트는 2.6 공식 스킬이 나올 때까지 `official:sd25-pe/<앱 mode>`(sources.json `routes` — sd26-pe 가 나오면 감시가 붙이고 저절로 빠짐) + `seedance-prompting.md` 16절.
   공식 소개 원페이저(12/17): 2.6 은 전 과정 주력 · 2.6 Flash 로 콘티 안 비교 → 고른 안을 2.6 으로(다시 만듦) · 견본 프롬프트는 줄글 — 보내기 점검은 블록을 강요하지 않는다(시험이 줄글로 본다).
   시험 `node tools/seedance26-test.mjs`(요구 R29).

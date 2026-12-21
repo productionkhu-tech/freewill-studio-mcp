@@ -17,7 +17,7 @@ Nano Banana 2 = `gemini-3.1-flash-image` · Nano Banana 2 Lite = `gemini-3.1-fla
 
 Nano Banana 2.1 은 Nano Banana 2 의 후속 — 구글이 새 작업에 권장. Lite 는 테스트 · 룩 확인용.
 
-**계열 SOTA(모델 추천은 이것부터 — 앱이 켜져 있으면 `read-local-apps` 표가 우선)**:
+**계열 SOTA(그 계열에서 가장 좋은 모델 — 앱이 켜져 있으면 `read-local-apps` 표가 우선. 기본 추천은 추천표(models.json)의 sota 1순위가 먼저라 별표와 다를 수 있다 — 12/21 시댄스)**:
 <!-- AUTO:sota — sync/sync.mjs 가 매일 앱 코드(SOTA_MODELS 별표 · 모델 이름)에서 다시 쓴다. 손으로 고치지 말 것 -->
 Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · magi `magi-2` · Seedance `dreamina-seedance-2-6-261215`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`) · MiniMax `MiniMax-H3`(빠른 것 `MiniMax-H3-Highspeed`) · Kling `kling-3.0`
 <!-- /AUTO:sota -->
@@ -126,7 +126,7 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 
 - **오디오 생성과 마지막 프레임 받기는 같이 못 켠다**(시댄스). 마지막 프레임을 켜면 오디오가 꺼진다 — HappyWan 은 둘 다 켜진다.
 - **HappyWan 계열(알리바바, 앱 26.12.801~ · 팀에 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(시댄스로 안 되는 것에: 31~45초 한 호흡 · 시댄스 상한을 넘는 레퍼런스 이미지(50장까지) ·
-  30초 넘는 레퍼런스 영상 · 오디오 · 화이트박스 → 완성 · 녹음 립싱크 · 클립 사이 채우기). 초안 · 4K 없음(1080p 까지 바로 최종 — 480p 로 본 것을 1080p 로 다시 보내면 다른 결과),
+  30초 넘는 레퍼런스 영상 · 오디오 · 화이트박스 → 완성 · 녹음 립싱크 · 클립 사이 채우기). 초안 없음(바로 최종 — 480p 로 본 것을 1080p 로 다시 보내면 다른 결과), HappyWan 은 1080p 까지 · **4K 는 Prime 만(앱 26.12.2001~ — 권한 없이 · mp4 만 · 4K 에서 dynamic_range "hdr" 로 HDR · 4K 글→영상 · 레퍼런스는 비율 "DCI" 17:9 도 — 앱은 어긋난 값을 거절하지 않고 SDR · 16:9 · mp4 로 바꿔 보내니 보내기 점검이 먼저 멈춘다)**,
   회사 전체 동시 5개(넘치면 대기열 queued · 보통 6~15분 — 다시 보내지 않는다), 생성 중 앱을 24시간 넘게 끄면 결과를 잃음, BytePlus 에셋 ID 안 됨(파일 경로로 — 실사 얼굴 인증 없이 원본 그대로),
   편집은 비율 adaptive · 길이 자동, 연장은 영상만(10개). 출력 형식은 mp4(mov 는 ProRes 편집 원본 — 사용자가 콕 집었을 때만, 앱 26.12.1301). 프롬프트는 `seedance-prompting.md` 13절(공식 `official:happywan-pe-en`).
 - **MiniMax 계열(MiniMax-H3 · MiniMax-H3-Highspeed — 시댄스 앱 MiniMax 판 · 팀에 MiniMax 키가 있을 때만 목록에 나옴)** — 기본 추천이 아니다(2K · 레퍼런스 오디오로 목소리 · 싸게 여러 안에).

@@ -536,6 +536,16 @@ const klingGen = (id) => {
   const s = String(id ?? "").toLowerCase(), m = /^kling-(?:video-|image-)?v?(\d+)(?:[._-](\d+))?/.exec(s);
   return { major: m ? Number(m[1]) : 0, minor: m && m[2] !== undefined && m[2].length <= 2 ? Number(m[2]) : 0, o1: /(^|-)o1(-|$)/.test(s) };
 };
+// 4K 에서만 달라지는 것(HappyWan Prime 4K, 앱 26.12.2001~): 형식(mp4 만) · HDR(dynamic_range "hdr" — 4K 에서만) · 비율 더하기("DCI" 17:9 — 글→영상 · 레퍼런스만).
+// 앱 코드엔 모델마다 formats4k · hdr4k · ratios4k 가 있지만 설명서 JSON 엔 아직 안 나오고 설명 글(notes)로만 나온다 — 칸이 생기면 그 칸을, 없으면 알리바바 4K 규칙(설명서 글과 같은 것).
+// 앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다(비율 → 16:9 · HDR → SDR · mov → mp4) — 그래서 보내기 전에 여기서 멈춘다.
+const fourKRule = (m) => {
+  if (!(m?.resolutions || []).some((r) => String(r).toLowerCase() === "4k")) return null;
+  if (m.formats4k || m.hdr4k !== undefined || m.ratios4k) return { formats: m.formats4k || null, hdr: !!m.hdr4k, ratios: m.ratios4k || null };
+  if (m.provider === "alibaba") return { formats: ["mp4"], hdr: true, ratios: { ratios: ["DCI"], modes: ["text_to_video", "multimodal_reference"] } };
+  return null;
+};
+const RATIO_4K_ONLY = ["UHD", "DCI"];   // 앱이 4K 전용으로 다루는 비율 이름(앱 코드)
 const EDIT_LIKE = (mode, omniTask) => mode === "edit_video" || mode === "extend_video" || omniTask === "edit" || omniTask === "extend";
 const EDIT_VERB = /\b(?:edit(?:s|ed|ing)?|add(?:s|ed|ing)?|remov(?:e|es|ed|ing)|replac(?:e|es|ed|ing)|chang(?:e|es|ed|ing)|swap(?:s|ped|ping)?|recolou?r(?:s|ed|ing)?|eras(?:e|es|ed|ing)|insert(?:s|ed|ing)?|turn(?:s|ed|ing)?\b[^.\n]{0,40}\binto)\b/i;
 const SCOPE_CLOSE = /\bremain(?:s)?\s+(?:unchanged|as in|the same|untouched|intact)|\bstay(?:s)?\s+(?:unchanged|the same|as in|untouched)|\b(?:everything|all) else\b|\ball other\b[^.\n]{0,120}\b(?:unchanged|remain|as in|untouched)|\bremove all other\b|\bdo not (?:modify|change|alter|touch)\b|\bkeep(?:s|ing)?\b[^.\n]{0,80}\b(?:unchanged|as (?:is|in)|the same|untouched|intact)\b/i;
@@ -973,11 +983,11 @@ async function readManual() {
 
 // ---------- 4K 권한 (사용자 11/18 "스프레드시트에서 4k 한 프로젝트만 쓸 수 있어서 mcp 에서 그걸 관리 잘 해줘야 해 · 4k 파라미터 동의 안 된
 // 프로젝트인데 만들어 주면 안 되고 · 4k 되는 프로젝트 설정했다가 바꾸면 그것도 막혀야") ----------
-// 어느 모델의 4K 가 권한을 묻는지는 앱 설명서의 fourKNeedsGrant(26.11.1801~ 2.5 만 — 2.0 · Omni 4K 는 누구나). 권한은 과금 코드마다 크레딧 시트의 칸
-// (지금 F열 '2.5 4K 허용', 기본 꺼짐)이고 앱이 1분마다 읽는다. 26.11.1801~ 앱은 fourK25(상태 · projects.list) · allow4k25(billing.list), 그 전 앱은 fourK · allow4k
+// 어느 모델의 4K 가 권한을 묻는지는 앱 설명서의 fourKNeedsGrant(26.11.1801~ 2.5, 26.12.2001~ 2.6 도 — 2.0 · Omni · HappyWan Prime 4K 는 누구나). 권한은 과금 코드마다 크레딧 시트의 칸
+// (지금 F열 '4K 허용', 기본 꺼짐 — 2.5 · 2.6 같이)이고 앱이 1분마다 읽는다. 26.11.1801~ 앱은 fourK25(상태 · projects.list) · allow4k25(billing.list), 그 전 앱은 fourK · allow4k
 // (그때 fourK 는 2.0 4K 권한). 기억해 두지 않는다 — 보낼 때마다(작업마다 · 본편마다) 앱에 다시 묻고, 못 읽으면 막는다. 낮춰 보내지 않는다(값이 다르다).
 const grant4k = (o) => (!o ? undefined : "fourK25" in o ? o.fourK25 : "allow4k25" in o ? o.allow4k25 : "fourK" in o ? o.fourK : o.allow4k);
-const NO_4K = (code) => `과금 코드 "${code}" 에 4K 권한이 없다(크레딧 시트의 4K 허용 칸 — 지금은 F열 '2.5 4K 허용', 기본 꺼짐) — 보내지 않았다. ` +
+const NO_4K = (code) => `과금 코드 "${code}" 에 4K 권한이 없다(크레딧 시트의 4K 허용 칸 — 지금은 F열 '4K 허용', 기본 꺼짐) — 보내지 않았다. ` +
   "낮춰 보내지 않는다 — 1080p 로 할지, 시트에서 권한을 켤지 사용자에게 물을 것(켜면 앱이 1분 안에 읽는다). 과금 코드를 고르는 것도 사람이 앱에서";
 // 본편 · 재생성(💰 --do) — card 는 card.get 결과, code 는 실제 과금 코드(본편은 초안을 만든 코드)
 async function check4k(manual, card, code, name) {
@@ -1496,7 +1506,8 @@ async function main() {
     if (mo?.durationLocked) shown.duration = "자동(입력 기준)";
     // 시댄스만 — HappyWan(알리바바)은 소리와 마지막 프레임을 같이 받는다(앱 설명서 26.12.801)
     if (st.return_last_frame === true && st.generate_audio !== false && m?.provider !== "alibaba") shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
-    if (m?.provider === "alibaba" || m?.provider === "minimax" || KLING(st.model)) shown["초안"] = "없음(바로 최종)";
+    // 2.5 이후 세대에서 초안이 없는 모델(2.6 · Flash — 앱 26.12.2001 설명서 draft 없음)도 — 2.5 처럼 초안으로 보는 줄 알지 않게
+    if (m?.provider === "alibaba" || m?.provider === "minimax" || KLING(st.model) || (m && !m.draft && SD25UP(st.model))) shown["초안"] = "없음(바로 최종)";
     if (m?.provider === "gemini") {
       delete shown.mode;   // Omni 는 mode 를 쓰지 않는다
       if (["edit", "extend"].includes(st.omniTask)) shown.ratio = "원본 기준";
@@ -1548,21 +1559,36 @@ async function main() {
     // 시댄스 한도(길이 · 레퍼런스 수)를 넘는 작업 — 이 과금 코드에 HappyWan 계열이 있고 그쪽 한도 안이면 그걸로 된다고 같이 알린다
     // (사용자 12/8 "기본은 시댄스 초안 · 30초 넘는 영상처럼 해피완 장점이 부각될 곳에"). 모델을 바꾸는 건 사용자에게 물은 뒤.
     // 기본은 시댄스 — 같은 계열의 다른 모델(예: 2.0 → 2.5)로 되면 그것을 먼저 말하고, 시댄스로 안 될 때만 HappyWan.
-    // 4K · BytePlus 에셋 ID 가 든 작업은 HappyWan 으로도 안 되므로 권하지 않는다(검토 12/8).
+    // BytePlus 에셋 ID 가 든 작업은 HappyWan 으로도 안 되므로 권하지 않는다(검토 12/8). 4K 작업은 4K 가 있는 HappyWan(Prime, 앱 26.12.2001~)만.
+    const rule4k = fourKRule(m), res4k = st.draft !== true && String(st.resolution ?? "").toLowerCase() === "4k", wants4kAny = res4k || finalRes(j) === "4k";
+    const inTable = (x) => !Array.isArray(allowedModels) || !allowedModels.length || allowedModels.includes(x.id);
     const hwAlt = (fits) => {
       if (hwModel || omni) return "";
-      const can = (x) => (!Array.isArray(allowedModels) || !allowedModels.length || allowedModels.includes(x.id)) && fits(x);
+      const can = (x) => inTable(x) && fits(x);
       const sd = modelsTable.find((x) => x.provider === "byteplus" && x.id !== m.id && can(x));
       if (sd) return ` — 시댄스 ${sd.name || sd.id}(${sd.id})면 된다(이 과금 코드에 있음 — 바꿀지 사용자에게 묻는다)`;
-      if (j.refs.some(isAsset) || wants4k(j)) return "";
-      const hw = modelsTable.find((x) => x.provider === "alibaba" && can(x));
-      return hw ? ` — HappyWan 계열(${hw.id})이면 된다(이 과금 코드에 있음 · 초안 · 4K 없음 · 기다림이 길다 — 바꿀지 사용자에게 묻는다)` : "";
+      if (j.refs.some(isAsset)) return "";
+      const hw = modelsTable.find((x) => x.provider === "alibaba" && can(x) && (!wants4kAny || fourKRule(x)));
+      return hw ? ` — HappyWan 계열(${hw.id})이면 된다(이 과금 코드에 있음 · 초안 없이 바로 최종${wants4kAny ? " · 4K 는 mp4 만" : ""} · 기다림이 길다 · 프롬프트는 13절 틀로 — 바꿀지 사용자에게 묻는다)` : "";
+    };
+    // 권한 없는 4K — 권한 없이 4K 가 되는 모델(시댄스 2.0 → HappyWan Prime 순)이 이 과금 코드에 있고 길이 안이면 같이 알린다
+    const alt4k = () => {
+      if (omni || hwModel) return "";
+      const d = Number(st.duration), fitsDur = (x) => !(Number.isInteger(d) && d > 0) || (d >= (x.duration?.min ?? 0) && d <= (x.duration?.max ?? Infinity));
+      const free4k = (x) => (x.resolutions || []).some((r) => String(r).toLowerCase() === "4k") && !x.fourKNeedsGrant && inTable(x) && fitsDur(x);
+      const sd = modelsTable.find((x) => x.provider === "byteplus" && x.id !== m.id && free4k(x));
+      if (sd) return ` 4K 가 꼭 필요하면 ${sd.name || sd.id}(${sd.id}) 4K 는 권한 없이 된다(이 과금 코드에 있음 — 바꿀지 사용자에게 묻는다)`;
+      if (j.refs.some(isAsset)) return "";
+      const hw = modelsTable.find((x) => x.provider === "alibaba" && fourKRule(x) && free4k(x));
+      return hw ? ` 4K 가 꼭 필요하면 ${hw.name || hw.id}(${hw.id}) 4K 는 권한 없이 된다(이 과금 코드에 있음 · 바로 최종 · mp4 만 · HDR 도 고를 수 있음 · 기다림이 길다 · 프롬프트는 13절 틀로 — 바꿀지 사용자에게 묻는다)` : "";
     };
     if (omni) { need("omniTask"); allowed("omniTask", (m.tasks || []).map((t) => t.id)); }
     else { need("mode"); allowed("mode", (m.modes || []).map((x) => x.id)); }
     if (m.draft) need("draft", "초안이면 true, 본편이면 false");
     else if (st.draft === true) out.push(`${st.model} 은 초안(draft)이 없다 — draft 를 빼고 resolution 을 적을 것`);
-    if (st.draft !== true) { need("resolution"); allowed("resolution", m.resolutions); }
+    // 초안이 없는 2.5 이후 세대(2.6 · Flash)는 바로 최종으로 나간다 — 앱 시작값(720p)으로 흘러가지 않게, 사용자가 말 안 했으면 1080p(사용자 12/21)
+    const noDraftHi = !m.draft && SD25UP(st.model) && (m.resolutions || []).map(String).includes("1080p");
+    if (st.draft !== true) { need("resolution", noDraftHi ? "초안이 없어 바로 최종으로 나간다 — 사용자가 해상도를 말하지 않았으면 1080p(사용자 12/21)" : ""); allowed("resolution", m.resolutions); }
     const fin = finalRes(j);
     if (fin !== undefined) {
       const finals = m.draft?.finals || (m.draft?.final ? [m.draft.final] : []);
@@ -1571,11 +1597,26 @@ async function main() {
       else if (!finals.map(String).includes(fin)) out.push(`본편 해상도 final 은 ${finals.join(" · ") || "(없음)"} 중 하나다(지금 ${fin})${fin === "4k" ? " — 이 앱엔 4K 본편이 없다(시댄스 26.11.1801~)" : ""}`);
     }
     // 권한을 묻는 4K — 바로 4K 든 초안 → 4K 본편이든 지금 과금 코드에 권한이 있어야 보낸다(초안부터 안 나간다 — 4K 로 못 올릴 초안에 돈을 쓰지 않게)
-    if (wants4k(j) && fourK !== true) out.push(NO_4K(billing));
+    if (wants4k(j) && fourK !== true) out.push(NO_4K(billing) + alt4k());
     // Omni 편집은 비율 · 길이, 연장은 비율을 원본에서 가져온다(앱이 지워 보낸다)
     // 비워도 되는 칸이어도 적은 값은 본다 — 앱은 작업 · 모드와 상관없이 검사해 거절한다
     if (!mo?.ratioLocked && !["edit", "extend"].includes(omni ? st.omniTask : "")) need("ratio");
-    allowed("ratio", omni ? manual.manual?.ratios?.omni : manual.manual?.ratios?.seedance);
+    // 4K 전용 비율(HappyWan Prime 4K 의 DCI 17:9) — 그 모델 · 4K · 그 모드일 때만 더한다. 다른 데서 적으면 앱이 16:9 로 바꿔 보내므로 멈춘다
+    const extraRatios = !omni && rule4k?.ratios && res4k && (rule4k.ratios.modes || []).includes(st.mode) ? rule4k.ratios.ratios : [];
+    if (!omni && RATIO_4K_ONLY.includes(String(st.ratio)) && !extraRatios.includes(String(st.ratio))) {
+      const has = modelsTable.filter((x) => fourKRule(x)?.ratios?.ratios?.includes(String(st.ratio)));
+      const where = has.length ? `${has.map((x) => x.name || x.id).join(" · ")} 4K 의 ${(fourKRule(has[0]).ratios.modes || []).join(" · ")} 에서만 된다` : "이 앱의 어느 모델 · 모드에도 없다";
+      out.push(`비율 ${st.ratio} 는 ${where}(지금 ${st.model} · ${st.resolution || "해상도 없음"} · ${st.mode || "모드 없음"}) — 앱은 거절하지 않고 16:9 로 바꿔 보낸다. ` +
+        "16:9(4K 면 UHD 3840×2160) 같은 비율로 정할 것");
+    } else allowed("ratio", [...((omni ? manual.manual?.ratios?.omni : manual.manual?.ratios?.seedance) || []), ...extraRatios]);
+    // HDR(클링 밖 — 앱 26.12.2001~ HappyWan Prime 4K 만). 앱은 거절하지 않고 SDR 로 바꿔 보내므로 보내기 전에 멈춘다. 클링 HDR 은 위 클링 점검이 본다
+    if (!KLING(st.model) && st.dynamic_range !== undefined && st.dynamic_range !== "") {
+      const dr = String(st.dynamic_range).toLowerCase();
+      const hdrNames = modelsTable.filter((x) => fourKRule(x)?.hdr).map((x) => `${x.name || x.id} 4K`).join(" · ");
+      if (!["sdr", "hdr"].includes(dr)) out.push(`dynamic_range 는 sdr(기본) · hdr 중 하나다(지금 ${st.dynamic_range})`);
+      else if (dr === "hdr" && !rule4k?.hdr) out.push(`${st.model} 에는 HDR 이 없다 — dynamic_range 를 뺄 것(HDR 은 ${hdrNames || "이 앱에 없음"} 만 — 앱은 SDR 로 바꿔 보낸다)`);
+      else if (dr === "hdr" && !res4k) out.push(`HDR 은 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — resolution 을 "4k" 로 하거나 dynamic_range 를 뺄 것(앱은 SDR 로 바꿔 보낸다)`);
+    }
     // 그 모드에서 adaptive 를 안 받는 모델(설명서 modes[].noAdaptive — MiniMax 글→영상, 앱 26.12.12~) — 앱이 거절한다
     if (mo?.noAdaptive && String(st.ratio) === "adaptive") out.push(`${st.model} 의 ${st.mode} 는 비율 adaptive 를 받지 않는다 — 16:9 처럼 정할 것(앱도 거절)`);
     if (!mo?.durationLocked && !(omni && st.omniTask === "edit")) need("duration");
@@ -1596,6 +1637,9 @@ async function main() {
       need("output_format", hwModel ? "HappyWan 은 mp4 가 기본 — mov(ProRes 4444 편집용 원본, 1080p 30초 약 1GB)는 사용자가 mov · 편집용 원본을 콕 집어 말했을 때만"
         : "mov(편집용)가 기본, 사용자가 mp4 라고 했을 때만 mp4 — 작업을 시작할 때 한 번 물어 defaults 에 적는다(지침 3단계)");
       allowed("output_format", formats);
+      // 4K 에서 형식이 좁아지는 모델(HappyWan Prime 4K 는 mp4 만 — 앱이 mov 를 mp4 로 바꿔 보낸다 → 받을 파일 이름 · 목록과 어긋남)
+      if (res4k && rule4k?.formats?.length && st.output_format !== undefined && st.output_format !== "" && !rule4k.formats.includes(String(st.output_format)))
+        out.push(`${m.name || st.model} 4K 는 ${rule4k.formats.join(" · ")} 로만 나온다(지금 ${st.output_format}) — output_format 을 ${rule4k.formats[0]} 로 할 것`);
     }
     else if (st.output_format !== undefined) out.push(`${st.model} 은 출력 형식을 고를 수 없다 — output_format 을 뺄 것`);
     // 모드와 안 맞는 첫 · 끝 프레임 표시는 앱이 조용히 무시한다 — 일반 레퍼런스로 나가거나 첫 프레임이 되어 그대로 과금된다

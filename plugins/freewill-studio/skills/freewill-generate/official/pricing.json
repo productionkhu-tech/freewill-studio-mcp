@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-21T05:38:47Z",
+  "updated": "2026-12-21T07:09:12Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -235,14 +235,19 @@
       "byResolution": {
         "480p": 0.068,
         "720p": 0.14,
-        "1080p": 0.28
+        "1080p": 0.28,
+        "4k": 0.51
       },
       "inputVideoByResolution": {
         "480p": 0.0408,
         "720p": 0.084,
-        "1080p": 0.168
+        "1080p": 0.168,
+        "4k": 0.31
       },
-      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
+      "hdrByResolution": {
+        "4k": 0.08
+      },
+      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금 · HDR 은 SDR 값에 더함(4k)",
       "source": "alibaba-happywan-prime"
     },
     "MiniMax-H3": {

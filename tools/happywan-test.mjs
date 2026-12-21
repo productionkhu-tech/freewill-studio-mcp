@@ -58,12 +58,13 @@ const sd25 = { id: "dreamina-seedance-2-5-260628", name: "Seedance 2.5", provide
   draft: { defaultOn: true, resolution: "480p", final: "1080p", finals: ["1080p", "4k"] }, outputFormats: fmt("mov"), modes: sdModes, tasks: null, notes: [] };
 const sd20 = { ...sd25, id: "dreamina-seedance-2-0-260128", name: "Seedance 2.0", guide: "sd2-pe", needsGrant: false, duration: { min: 4, max: 15, auto: true }, fourKNeedsGrant: false, draft: null, outputFormats: [],
   modes: sdModes.map((o) => ({ ...o, refs: o.id === "multimodal_reference" ? { image: 9, video: 3, audio: 3 } : o.refs })) };
-const hw = (id, name) => ({ id, name, provider: "alibaba", guide: null, needsGrant: false, duration: { min: 2, max: 45, auto: true }, resolutions: ["480p", "720p", "1080p"],
+const hw = (id, name, resolutions = ["480p", "720p", "1080p"]) => ({ id, name, provider: "alibaba", guide: null, needsGrant: false, duration: { min: 2, max: 45, auto: true }, resolutions,
   fourKNeedsGrant: false, defaults: { resolution: "720p", ratio: "16:9", duration: 5 }, draft: null, outputFormats: fmt("mp4"), modes: hwModes, tasks: null, notes: [] });
 const FEATURES = ["send-any-project", "agent_model_defaults", "asset_refs", "wait_reason", "card_flags"];
 const manual = { app: "seedance", appVersion: "26.12.801", version: VERSION, features: FEATURES, ratios: { seedance: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], omni: ["16:9", "9:16"] },
-  outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format"].map((k) => [k, k])),
-  models: [hw("happywan", "HappyWan"), hw("happywan-prime", "HappyWan Prime"), sd25, sd20] };
+  outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format", "dynamic_range"].map((k) => [k, k])),
+  // Prime 은 4K(앱 26.12.2001~ — 설명서 JSON 엔 formats4k · hdr4k · ratios4k 칸이 아직 없고 설명 글로만: 스크립트가 알리바바 4K 규칙으로 본다)
+  models: [hw("happywan", "HappyWan"), hw("happywan-prime", "HappyWan Prime", ["480p", "720p", "1080p", "4k"]), sd25, sd20] };
 let ALLOWED = ["happywan", "happywan-prime", sd25.id, sd20.id];
 const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: false, current: true, shown: true });
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
@@ -165,6 +166,54 @@ ok(parsed?.byResolution?.["720p"] === 0.14 && parsed?.inputVideoByResolution?.["
 // 해피완 대사 밀도 — 4초에 영어 30단어면 '확인할 것'
 t = await dry([hwJob({ duration: 4, prompt: "[Shot plan]\nShot 1. In a medium close-up she looks up and says, \"We are open for the day, come in out of the rain and take a look at the roses and the tulips we brought in fresh from the market this morning.\"" })]);
 ok(/초당 5단어\(공식 상한\)/.test(t), "점검: 해피완 대사가 길이에 비해 많으면 확인할 것", t);
+
+// ---- HappyWan Prime 4K · HDR · DCI(앱 26.12.2001 — 요구 R30). 앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다(16:9 · SDR · mp4) — 그래서 보내기 전에 멈춘다
+const pJob = (extra = {}) => hwJob({ model: "happywan-prime", duration: 10, ...extra });
+const tDci = await dry([pJob({ resolution: "4k", ratio: "DCI" }), pJob({ name: "ref", mode: "multimodal_reference", resolution: "4k", ratio: "DCI",
+  refs: [{ path: imgs[0].path, why: "the florist's look only" }], prompt: `[Reference assets]\n[Image 1] supplies the florist's look throughout.\n\n${hwJob().prompt}` })]);
+const tDci1080 = await dry([pJob({ resolution: "1080p", ratio: "DCI" })]);
+const tDciFirst = await dry([pJob({ mode: "image_to_video_first", resolution: "4k", ratio: "DCI", refs: [{ path: imgs[0].path, role: "first_frame", why: "the opening frame" }] })]);
+const tDciSd = await dry([sdJob({ draft: false, resolution: "1080p", ratio: "DCI" })]);
+ok(!/멈춤:/.test(tDci) && /ratio=DCI/.test(tDci) && /비율 DCI 는 HappyWan Prime 4K 의 text_to_video · multimodal_reference 에서만 된다/.test(tDci1080) &&
+  /비율 DCI 는 HappyWan Prime 4K 의/.test(tDciFirst) && /비율 DCI 는/.test(tDciSd) && /16:9 로 바꿔 보낸다/.test(tDci1080),
+  "점검: Prime 4K DCI 는 통과 · 다른 데 DCI 는 멈춤(1080p · 첫 프레임 · 시댄스 — 앱이 16:9 로 바꿔 보내므로)", `${tDci}\n----\n${tDci1080}\n----\n${tDciFirst}\n----\n${tDciSd}`);
+
+const tHdr = await dry([pJob({ resolution: "4k", dynamic_range: "hdr" })]);
+const tHdr1080 = await dry([pJob({ resolution: "1080p", dynamic_range: "hdr" })]);
+const tHdrSd = await dry([sdJob({ draft: false, resolution: "1080p", dynamic_range: "hdr" })]);
+const tHdrBad = await dry([pJob({ resolution: "4k", dynamic_range: "HDR10" })]);
+ok(!/멈춤:/.test(tHdr) && /dynamic_range=hdr/.test(tHdr) && /HDR 은 4K 에서만 된다\(지금 1080p\)/.test(tHdr1080) &&
+  /dreamina-seedance-2-5-260628 에는 HDR 이 없다 — dynamic_range 를 뺄 것\(HDR 은 HappyWan Prime 4K 만/.test(tHdrSd) && /dynamic_range 는 sdr\(기본\) · hdr 중 하나다/.test(tHdrBad),
+  "점검: HDR 은 Prime 4K 만(4K 아니면 · 다른 모델이면 · 모르는 값이면 멈춤)", `${tHdr}\n----\n${tHdr1080}\n----\n${tHdrSd}\n----\n${tHdrBad}`);
+
+const tMov = await dry([pJob({ resolution: "4k", output_format: "mov" })]);
+const tMov1080 = await dry([pJob({ resolution: "1080p", output_format: "mov" })]);
+ok(/HappyWan Prime 4K 는 mp4 로만 나온다\(지금 mov\)/.test(tMov) && !/4K 는 mp4 로만/.test(tMov1080),
+  "점검: Prime 4K 는 mp4 만(4K mov 는 멈춤 · 1080p mov 는 예전 규칙대로)", `${tMov}\n----\n${tMov1080}`);
+
+// 값 — 알리바바 문서의 「4K」 · 「4K HDR」 줄. HDR 값은 SDR 대신 받는 값이라 예상 값이 더하는 꼴(hdrByResolution)엔 차이를 둔다
+const page4k = `<h3>Singapore</h3><table>${row("Input", "1080P", "0.168")}${row("Input", "4K", "0.31")}${row("Input", "4K HDR", "0.31")}${row("Generation", "1080P", "0.28")}` +
+  `${row("Generation", "4K", "0.51")}${row("Generation", "4K HDR", "0.59")}</table><h3>Japan (Tokyo)</h3><table>${row("Generation", "4K", "0.466398")}</table>`;
+const p4 = parseAlibaba(page4k, "happywan-prime", "Singapore")["happywan-prime"];
+const tCost = await dry([pJob({ resolution: "4k", dynamic_range: "hdr" })], {}, { FREEWILL_CATALOG_FILE: catalog });
+const pr = pricing.models["happywan-prime"];
+const want = pr?.byResolution?.["4k"] > 0 && pr?.hdrByResolution?.["4k"] > 0 ? (pr.byResolution["4k"] + pr.hdrByResolution["4k"]) * 10 : NaN;
+ok(p4?.byResolution?.["4k"] === 0.51 && p4?.hdrByResolution?.["4k"] === 0.08 && p4?.inputVideoByResolution?.["4k"] === 0.31 && !("4k hdr" in (p4?.byResolution || {})) &&
+  want > 0 && tCost.includes(`약 $${want.toFixed(2)} (4k 10초 × 1편)`) && /HDR 초당 \$0\.0\d+ 포함/.test(tCost),
+  "값: Prime 4K · 4K HDR 공식 값(모델 스튜디오 4K · 4K HDR 줄) · 카드에 HDR 포함", `${JSON.stringify(p4)}\n${JSON.stringify(pr)}\n${tCost}`);
+
+// 시댄스 4K 권한이 없으면 — 권한 없이 되는 4K(2.0 → Prime 순, 길이 안)를 같이 알린다
+const tNo4k = await dry([sdJob({ draft: false, resolution: "4k", duration: 10 })]);
+const tNo4kLong = await dry([sdJob({ draft: false, resolution: "4k", duration: 20 })]);
+ok(/4K 권한이 없다/.test(tNo4k) && /Seedance 2\.0\(dreamina-seedance-2-0-260128\) 4K 는 권한 없이 된다/.test(tNo4k) &&
+  /4K 권한이 없다/.test(tNo4kLong) && /HappyWan Prime\(happywan-prime\) 4K 는 권한 없이 된다/.test(tNo4kLong) && !/Seedance 2\.0\(dreamina-seedance-2-0-260128\) 4K 는 권한 없이/.test(tNo4kLong),
+  "점검: 시댄스 4K 권한 없음 → 권한 없이 되는 4K 안내(2.0 먼저 · 15초 넘으면 Prime)", `${tNo4k}\n----\n${tNo4kLong}`);
+
+// 문서 — 'HappyWan 은 4K 없음' 이라고 쓰지 않는다(Prime 4K · HDR 이 들어왔다)
+const docs = [path.join(GEN, "models.json"), path.join(GEN, "references", "app-rules.md"), path.join(GEN, "references", "send-seedance.md"), path.join(GEN, "references", "seedance-prompting.md")].map(read).join("\n");
+ok(!/초안 · 4K (없음|가 없)/.test(docs) && /4K HDR/.test(models.models["happywan-prime"].summary) && models.models["happywan-prime"].useFor.includes("4K HDR") &&
+  /Prime 4K · HDR\(앱 26\.12\.2001~\)/.test(sec) && /DCI/.test(sec) && models.rules.some((r) => /HappyWan Prime 의 4K 는 권한이 필요 없다/.test(r)),
+  "문서: HappyWan 4K 없음이라고 쓰지 않음 · Prime 4K HDR(추천표 · 13절 · 4K 규칙)", "");
 
 server.close();
 console.log(out.join("\n")); console.log(`${out.filter((x) => x.startsWith("✓")).length} / ${out.length}`);

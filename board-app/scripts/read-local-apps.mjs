@@ -427,7 +427,10 @@ function sotaLines(ids, pinned = []) {
   return [...fams].sort(([a], [b]) => LATER.has(a) - LATER.has(b)).map(([name, list]) => {
     const top = list.find((x) => pinned.includes(x)) || bestOf(list);
     const fast = tierOf(top) > 1 ? list.filter((x) => tierOf(x) === 1) : [], light = list.filter((x) => tierOf(x) === 0 && x !== top);
-    return `${name}: \`${top}\`${fast.length ? ` · 빠른 것 \`${bestOf(fast)}\`` : ""}${light.length ? ` · 가장 가벼운 것 \`${bestOf(light)}\`` : ""}`;
+    // 추천표(카탈로그)의 sota 1순위가 별표와 다르면 기본은 추천표 쪽(사용자 12/21 — 시댄스 기본 2.5, 2.6 은 콕 집을 때)
+    const def = list.filter((x) => recOf(x)?.tier === "sota").sort((a, b) => (recOf(a).rank ?? 999) - (recOf(b).rank ?? 999))[0];
+    return `${name}: \`${top}\`${fast.length ? ` · 빠른 것 \`${bestOf(fast)}\`` : ""}${light.length ? ` · 가장 가벼운 것 \`${bestOf(light)}\`` : ""}` +
+      (def && def !== top ? ` — 기본 추천은 \`${def}\`(추천표 1순위 · 별표 모델은 사용자가 콕 집었을 때)` : "");
   });
 }
 

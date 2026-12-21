@@ -21,19 +21,20 @@ const tierN = (t) => ({ sota: 0, recommended: 1, other: 2 })[t] ?? 3;
 const video = Object.entries(models.models).filter(([, m]) => m.kind === "video").sort(([, a], [, b]) => tierN(a.tier) - tierN(b.tier) || (a.rank ?? 99) - (b.rank ?? 99));
 const M = models.models;
 const ranks = video.map(([, m]) => m.rank);
-ok(video[0]?.[0] === S26 && video[1]?.[0] === S25 && M[S26].tier === "sota" && M[S25].tier === "sota" && M[F26]?.tier === "recommended" && M[F26].app === "seedance" &&
+ok(video[0]?.[0] === S25 && video[1]?.[0] === S26 && M[S26].tier === "sota" && M[S25].tier === "sota" && /영상 기본 추천/.test(M[S25].summary) && /콕 집었을 때만/.test(M[S26].summary) && /1080p 바로 최종/.test(M[S26].summary) &&
+  models.rules.some((r) => /영상 기본 추천은 Seedance 2\.5/.test(r) && /일단은 시댄스는 2\.5 가 디폴트/.test(r) && /별표/.test(r)) && M[F26]?.tier === "recommended" && M[F26].app === "seedance" &&
   new Set(ranks).size === ranks.length && /480p 없음/.test(M[S26].summary) && /앱 목록에 없으면 권하지 않는다/.test(M[S26].summary) && /앱 목록에 없으면 권하지 않는다/.test(M[F26].summary) &&
   M[S25].useFor.includes("480p 초안") && !M[F26].useFor.includes("4K") && M[F26].useFor.includes("1080p"),
-  "추천: 2.6 이 앱에 있으면 영상 1순위(계열 SOTA) · 2.5 는 480p 초안용 둘째 · 2.6 Flash 는 선택지(1080p 됨 · 4K 없음) · 순위가 겹치지 않음",
+  "추천: 시댄스 기본은 2.5(사용자 12/21 — 초안 → 본편) · 2.6 은 콕 집었을 때만 1080p 바로 최종 · 2.6 Flash 는 선택지(1080p 됨 · 4K 없음) · 순위가 겹치지 않음",
   JSON.stringify(video.slice(0, 4).map(([id, m]) => [id, m.tier, m.rank])));
 const rule = models.rules.find((r) => /^Seedance 2\.6/.test(r)) || "";
-ok(/480p 가 없다/.test(rule) && /초안 해상도는 앱 설명서대로/.test(rule) && /sd25-pe/.test(rule) && /16절/.test(rule) && /allowedModels/.test(rule) && /480p 초안으로 싸게 많이 볼 때는 2\.5/.test(rule) &&
-  models.rules.some((r) => /초안 해상도는 앱 설명서 — 2\.5 는 480p, 2\.6 은 480p 가 없다/.test(r)) && !models.rules.some((r) => /기본은 초안 480p/.test(r)),
-  "추천: 2.6 다른 점 규칙 한 줄(480p 없음 · 초안 해상도는 설명서 · 2.5 공식 스킬 · 16절 · 앱 목록에 없으면 안 권함)", rule);
+ok(/480p 가 없다/.test(rule) && /초안이 없다\(앱 설명서 — 바로 최종/.test(rule) && /기본 추천이 아니다 — 사용자가 2\.6 을 콕 집었을 때만/.test(rule) && /1080p 로 바로 최종/.test(rule) && /sd25-pe/.test(rule) && /16절/.test(rule) && /allowedModels/.test(rule) && /2\.5 480p 초안 → 2\.5 본편/.test(rule) &&
+  models.rules.some((r) => /2\.6 · Flash 는 초안이 없다/.test(r)) && models.rules.some((r) => /2\.6 은 초안이 없어 늘 해상도를 정해 바로 최종/.test(r)) && !models.rules.some((r) => /2\.6 초안/.test(r)) && !models.rules.some((r) => /기본은 초안 480p/.test(r)),
+  "추천: 2.6 다른 점 규칙 한 줄(초안 없음 — 실제 앱 26.12.2001 · 480p 없음 · 2.5 공식 스킬 · 16절 · 앱 목록에 없으면 안 권함)", rule);
 // 공식 소개 원페이저(12/17) — 2.6 은 전 과정 주력, 2.6 Flash 로 콘티 안을 비교하고 고른 안을 2.6 으로(다시 만드는 것 — 같은 테이크를 키우는 초안과 다르다)
 ok(/전 과정 주력/.test(M[S26].summary) && M[F26].useFor.includes("콘티 비교") && /콘티 안을 빨리 비교하고 고른 안을 2\.6 으로 최종/.test(M[F26].summary) && /테이크가 바뀐다/.test(M[F26].summary) &&
-  /2\.6 초안 → 2\.6 본편/.test(rule) && /2\.6 Flash 로 비교 → 고른 안을 2\.6 으로 다시/.test(rule) && /테이크가 바뀐다/.test(rule),
-  "추천: 2.6 Flash 는 공식 권장 흐름(콘티 안 비교 → 고른 안을 2.6 으로 다시) · 2.6 은 전 과정 주력 · 여러 안을 볼 때 길 셋", JSON.stringify({ s26: M[S26].summary, f26: M[F26].summary }));
+  /2\.5 480p 초안 → 2\.5 본편/.test(rule) && /2\.6 Flash — 앱에 있을 때, 없으면 2\.5 Flash\)로 비교 → 고른 안을 2\.6 으로 다시/.test(rule) && /테이크가 바뀐다/.test(rule) && /초안이 없다/.test(M[S26].summary),
+  "추천: 2.6 Flash 는 공식 권장 흐름(콘티 안 비교 → 고른 안을 2.6 으로 다시) · 2.6 은 전 과정 주력 · 여러 안을 볼 때 길 둘(2.6 은 초안 없음)", JSON.stringify({ s26: M[S26].summary, f26: M[F26].summary }));
 const { sotaParts } = await imp("sync/app-tables.js");
 const fam = sotaParts([S25, F25, S26, F26, S20, "happywan"]);
 ok(fam[0] === `Seedance \`${S26}\`(빠른 것 \`${F26}\`)` || fam[0] === `Seedance \`${S26}\` · 빠른 것 \`${F26}\``, "계열: 시댄스 SOTA 줄은 2.6 · 빠른 것 2.6 Flash(이름의 버전으로 저절로)", fam.join(" · "));
@@ -73,13 +74,13 @@ ok(P[S26]?.unit === "per_second" && res(S26) === "1080p,4k,720p" && res(F26) ===
 const sp = read(path.join(GEN, "references", "seedance-prompting.md"));
 const s16 = sp.slice(sp.indexOf("## 16. 시댄스 2.6"));
 ok(/^시댄스\(2\.0 · 2\.5 · 2\.6\) 영상 프롬프트/m.test(sp) && /\*\*시댄스 2\.6 은 16절\*\*/.test(sp) && sp.includes("## 16. 시댄스 2.6") &&
-  /official:sd25-pe\/<앱 mode>/.test(s16) && /sd26-pe/.test(s16) && /720p · 1080p · 4K \(480p 없음\)/.test(s16) && /초안 해상도 · 본편으로 올릴 해상도는 앱 설명서/.test(s16) &&
-  /480p 초안으로 싸게 많이 보고 고르는 흐름이면 2\.5/.test(s16) && /2\.6 Flash 는 1080p 가 된다/.test(s16) && /2\.5 수치로 말하지 않는다/.test(s16) && /아직 실측 전/.test(s16),
-  "사내 쓰는 법: 영상 16절(2.5 틀 그대로 · 480p 없음 · 초안 해상도는 설명서 · 2.6 Flash 1080p · 한도는 설명서 · 실측 전)", s16.slice(0, 400));
+  /official:sd25-pe\/<앱 mode>/.test(s16) && /sd26-pe/.test(s16) && /720p · 1080p · 4K \(480p 없음\)/.test(s16) && /초안이 없다 · 480p 가 없다/.test(s16) && /\*\*없음 — 바로 최종\*\*\(앱 26\.12\.2001 설명서\)/.test(s16) && !/초안 모드 있음/.test(s16) &&
+  /480p 초안으로 싸게 많이 보고 같은 테이크를 키우는 흐름이면 2\.5/.test(s16) && /2\.6 Flash 는 1080p 가 된다/.test(s16) && /2\.5 수치로 말하지 않는다/.test(s16) && /아직 실측 전/.test(s16),
+  "사내 쓰는 법: 영상 16절(2.5 틀 그대로 · 480p 없음 · 초안 없음(실제 앱) · 2.6 Flash 1080p · 한도는 설명서 · 실측 전)", s16.slice(0, 400));
 ok(/공식 소개 원페이저\(12\/17\)/.test(s16) && /2\.6 Flash 로 콘티 안을 빨리 비교 → 고른 안을 2\.6 으로 최종/.test(s16) && /3840×2160/.test(s16) && /1920×1080/.test(s16) &&
-  /여러 안을 빨리 볼 때 길이 셋/.test(s16) && /공식 견본 프롬프트는 줄글이다/.test(s16) && /보내기 점검은 블록을 강요하지 않고/.test(s16) && /\[Image N\]/.test(s16) &&
+  /여러 안을 빨리 볼 때 길이 둘/.test(s16) && !/2\.6 초안 → 2\.6 본편/.test(s16) && /공식 견본 프롬프트는 줄글이다/.test(s16) && /보내기 점검은 블록을 강요하지 않고/.test(s16) && /\[Image N\]/.test(s16) &&
   /점검은 그대로 둔다/.test(s16) && /사용자에게 묻는다/.test(s16),
-  "사내 쓰는 법: 16절 공식 원페이저(권장 흐름 · 가장 큰 화면 · 여러 안 길 셋 · 견본은 줄글 · 구도 점검은 실측 뒤 사용자에게)", s16.slice(0, 1200));
+  "사내 쓰는 법: 16절 공식 원페이저(권장 흐름 · 가장 큰 화면 · 여러 안 길 둘 · 견본은 줄글 · 구도 점검은 실측 뒤 사용자에게)", s16.slice(0, 1200));
 
 // ------------------------------------------------------------------ 2) 가짜 시댄스 앱(2.6 이 든 설명서 — 초안 해상도는 시험용 720p: 2.6 의 실제 초안 해상도는 아직 모른다)
 const VERSION = "26.12.1601-test";
@@ -96,13 +97,15 @@ const manual = { app: "seedance", appVersion: "26.12.1601", version: VERSION, fe
   outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format"].map((k) => [k, k])),
   models: [sd26, sd25, sd20] };
 const ALLOWED = [S26, S25, S20];
-const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: true, current: true, shown: true });
+let FOURK25 = true;   // 4K 권한(크레딧 시트) — 실제 앱 모양 시험에서 끈다
+const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: FOURK25, current: true, shown: true });
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 const server = http.createServer((req, res) => {
   const u = new URL(req.url, "http://x");
+  if (req.method === "GET" && u.pathname === "/api/team") return json(res, 200, { known: true, team: "시험팀" });   // 앱 읽기(read-local-apps)가 켜짐을 보는 곳
   if (req.method === "GET" && u.pathname === "/api/agent/manual") return json(res, 200, { ok: true, version: VERSION, manual, text: "# 가짜 설명서" });
   if (req.method === "GET" && u.pathname === "/api/agent/status") return json(res, 200, { ok: true, screenAlive: true, project: "시험", billing: "시험 코드", allowedModels: ALLOWED,
-    fourK: true, fourK25: true, generating: 0, billingReady: true, composer: true, pending: 0, features: FEATURES, manualVersion: VERSION, manualStale: false });
+    fourK: true, fourK25: FOURK25, generating: 0, billingReady: true, composer: true, pending: 0, features: FEATURES, manualVersion: VERSION, manualStale: false });
   if (req.method === "POST" && u.pathname === "/api/agent/commands") {
     let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => {
       const { command } = JSON.parse(b || "{}");
@@ -170,6 +173,31 @@ const PROSE = "A 5-second, 16:9 live-action shot of a florist opening her shop a
 t = await dry([job({ draft: false, resolution: "1080p", scene: "S010", cut: "C0050", prompt: PROSE })], place);
 ok(!/멈춤:/.test(t) && !/【/.test(PROSE) && /→ 놓을 곳 04_video_final\/S010\/C0050\/ABC_S010_C0050_V001_1080\.mov/.test(t),
   "점검: 2.6 은 줄글 프롬프트(공식 견본 모양)도 통과 — 블록을 강요하지 않음", t);
+
+// 실제 앱 모양(시댄스 26.12.2001 설명서 — 2.6 은 draft 가 없고 4K 는 권한) — 초안을 적으면 멈추고, 바로 최종은 카드에 '초안 없음', 권한 없는 4K 는 멈춤
+sd26.draft = null; sd26.fourKNeedsGrant = true; FOURK25 = false;
+const tDraft = await dry([job({ draft: true, prompt: OKP })]);
+const tFinal = await dry([job({ resolution: "1080p", scene: "S010", cut: "C0060", prompt: OKP })], place);
+const t4k = await dry([job({ resolution: "4k", prompt: OKP })]);
+const tNoRes = await dry([job({ prompt: OKP })]);
+sd26.draft = { defaultOn: true, resolution: "720p", final: "1080p", finals: ["1080p", "4k"] }; sd26.fourKNeedsGrant = false; FOURK25 = true;
+ok(/dreamina-seedance-2-6-261215 은 초안\(draft\)이 없다/.test(tDraft) && !/멈춤:/.test(tFinal) && /초안=없음\(바로 최종\)/.test(tFinal) && !/draft 를 안 적었다/.test(tFinal) &&
+  /→ 놓을 곳 04_video_final\/S010\/C0060\/ABC_S010_C0060_V001_1080\.mov/.test(tFinal) && /4K 권한이 없다/.test(t4k) && /F열 '4K 허용'/.test(t4k) &&
+  /resolution 를 안 적었다 — 앱 설정을 따르지 않는다\. 초안이 없어 바로 최종으로 나간다 — 사용자가 해상도를 말하지 않았으면 1080p/.test(tNoRes),
+  "점검: 2.6 실제 앱 모양(26.12.2001 — 초안 없음 · 카드에 '초안 없음' · 바로 최종 04_video_final · 4K 는 과금 코드 권한 · 해상도 없으면 멈추고 1080p 안내)", `${tDraft}\n----\n${tFinal}\n----\n${t4k}\n----\n${tNoRes}`);
+
+// 앱 읽기(read-local-apps) — 별표 · 이름 버전으로는 시댄스 계열 최고가 2.6 이어도, 추천표 1순위(2.5)를 기본이라고 같이 적는다(사용자 12/21)
+const rlaOut = await new Promise((done) => {
+  const p = spawn(process.execPath, [path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs")], {
+    env: { ...process.env, USERPROFILE: HOME, HOME, APPDATA: path.join(HOME, "AppData"), LOCALAPPDATA: path.join(HOME, "AppData", "Local"), TEMP: FAKE_TEMP, TMP: FAKE_TEMP, TMPDIR: FAKE_TEMP,
+      FREEWILL_NB_URL: "http://127.0.0.1:1", FREEWILL_SD_URL: SD, FREEWILL_CATALOG_FILE: catalog },
+  });
+  let o = ""; p.stdout.on("data", (c) => (o += c)); p.stderr.on("data", (c) => (o += c));
+  const t = setTimeout(() => p.kill(), 90000); p.on("close", () => { clearTimeout(t); done(o); });
+});
+const famLine = rlaOut.split("\n").find((l) => /계열 SOTA/.test(l) && /Seedance: `/.test(l)) || "";
+ok(famLine.includes(`Seedance: \`${S26}\``) && famLine.includes(`기본 추천은 \`${S25}\`(추천표 1순위`),
+  "앱 읽기: 계열 SOTA 줄이 2.6 이어도 기본 추천은 추천표 1순위 2.5 라고 같이 적음(사용자 12/21)", famLine || rlaOut.slice(0, 1500));
 
 // 본편 받기(--save-final) — 초안 꼬리가 480 이 아니어도(2.6) 본편 꼬리로 바꾼다. 앱 카드가 있어야 돌아서 원문으로 본다(동작은 final-board-test 가 2.5 꼴로 본다)
 const send = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "send-to-seedance.mjs"));
