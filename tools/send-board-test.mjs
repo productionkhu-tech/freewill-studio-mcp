@@ -173,6 +173,36 @@ ok("선택 카드: 선택지 2개 미만이면 거절", chBad.isError === true, 
   const sl = await L.callTool("freewill_send", { app: "nanobanana", jobs: { ...base, jobs: [{ name: "street", prompt: P2.replace("quiet", "quite") }] } });
   ok("견적 없이 보내도 지난 판과 다르면 확인 전엔 안 보냄", sl.isError && /보내지 않음/.test(sl.content[0].text) && /· street:/.test(sl.content[0].text) && !sl.structuredContent?.send, (sl.content[0].text.match(/· street:.*/) || [""])[0].slice(0, 80));
 }
+// 5k) 12/21 요구 R34 — 프롬프트는 파일로 한 번(사용자 "왜 직접 받아서 매번 2만 7천 자를 다시 써야 하고 … mcp 명령이야?" — 2.5 · 2.6 두 작업에 같은 1만 3천 자를 부를 때마다 두 번씩)
+{
+  const W = path.join(HOME, "work-r34"), D = path.join(W, "05_prompts", "원문"); fs.mkdirSync(D, { recursive: true });
+  const PF = path.join(D, "S080.txt"), want = "石桥夜景，保持水面反光。\n두 번째 줄 — 한글 그대로.";
+  fs.writeFileSync(PF, "\uFEFF" + want.replace(/\n/g, "\r\n") + "\r\n\r\n");   // BOM · CRLF · 끝 줄바꿈(메모장 · 편집기 흔한 꼴)
+  const pj = { defaults: jobs.defaults, work: W, jobs: [{ name: "S080_sd25", prompt_file: PF }, { name: "S080_sd26", prompt_file: PF }, { name: "other", prompt: "an inline prompt" }] };
+  const fr = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: pj }), f1 = fr.structuredContent || {};
+  const fj = f1.file ? JSON.parse(fs.readFileSync(f1.file, "utf8")) : { jobs: [] }, fp = (n) => fj.jobs.find((x) => x.name === n) || {};
+  const fs1 = await L.callTool("freewill_send", { app: "nanobanana", quote: f1.quote });
+  ok("프롬프트 파일: 두 작업이 한 파일을 글자 그대로 씀", !fr.isError && fp("S080_sd25").prompt === want && fp("S080_sd26").prompt === want && fp("other").prompt === "an inline prompt" &&
+    !fj.jobs.some((x) => "prompt_file" in x) && /프롬프트 파일 .*S080\.txt\(\d+자\) → S080_sd25, S080_sd26/.test(fr.content[0].text) && !fs1.isError && !!fs1.structuredContent?.send,
+    `${JSON.stringify(fp("S080_sd25").prompt)} · ${(fr.content[0].text.match(/프롬프트 파일 [^\n·]*→[^\n]*/) || ["(안내 없음)"])[0].slice(-40)} · 보냄 ${fs1.isError ? "멈춤" : "됨"}`);
+  const bad = path.join(D, "cp949.txt"); fs.writeFileSync(bad, Buffer.from([0xc7, 0xd1, 0xb1, 0xdb, 0x20, 0xb1, 0xdb]));   // "한글 글"(CP949) — UTF-8 로 읽으면 깨짐
+  const blank = path.join(D, "blank.txt"); fs.writeFileSync(blank, "  \r\n");
+  const tryF = async (x) => { const r = await L.callTool("freewill_estimate", { app: "nanobanana", jobs: { defaults: jobs.defaults, work: W, jobs: [{ name: "x", ...x }] } }); return { err: !!r.isError, t: r.content[0].text }; };
+  const r1 = await tryF({ prompt_file: bad }), r2 = await tryF({ prompt_file: "05_prompts/원문/S080.txt" }), r3 = await tryF({ prompt_file: path.join(D, "없음.txt") }), r4 = await tryF({ prompt: "p", prompt_file: PF }), r5 = await tryF({ prompt_file: blank });
+  ok("프롬프트 파일: UTF-8 아님 · 상대 경로 · 없음 · prompt 와 같이면 멈춤", r1.err && /UTF-8 이 아님/.test(r1.t) && r2.err && /절대 경로/.test(r2.t) && r3.err && /없음/.test(r3.t) && r4.err && /하나만/.test(r4.t) && r5.err && /비었음/.test(r5.t),
+    [r1, r2, r3, r4, r5].map((r) => `${r.err ? "멈춤" : "통과"}:${r.t.slice(0, 28)}`).join(" | "));
+  // 파일의 한 곳을 고치고 base 로 다시 견적 — 서버가 파일을 다시 읽고, 지난 견적과 다른 곳을 '바뀐 곳'으로(사용자가 카드에서 본 뒤에만 나감)
+  fs.writeFileSync(PF, want.replace("水面反光", "水面倒影"));
+  const gr = await L.callTool("freewill_estimate", { app: "nanobanana", base: f1.quote, jobs: { jobs: [{ name: "S080_sd25", prompt_file: PF }, { name: "S080_sd26", prompt_file: PF }] } }), g = gr.structuredContent || {};
+  const gj = g.file ? JSON.parse(fs.readFileSync(g.file, "utf8")) : { jobs: [] };
+  ok("프롬프트 파일을 고쳐 base 로 다시 견적: 바뀐 곳으로 보임", !gr.isError && g.changesNeedOk === true && (g.changes || []).map((c) => c.name).sort().join() === "S080_sd25,S080_sd26" &&
+    g.changes.every((c) => c.hunks.length === 1 && c.hunks[0].old === "反光" && c.hunks[0].new === "倒影") && gj.jobs.find((x) => x.name === "other")?.prompt === "an inline prompt" && gj.jobs.find((x) => x.name === "S080_sd26")?.prompt === want.replace("水面反光", "水面倒影"),
+    `${(g.changes || []).map((c) => `${c.name}:${c.hunks.map((h) => `${h.old}→${h.new}`).join("/")}`).join(", ")} · 확인 필요 ${g.changesNeedOk}`);
+  const W2 = path.join(HOME, "work-r34b"), PF2 = path.join(HOME, "r34b.txt"); fs.writeFileSync(PF2, "보내기에서 바로 읽는 프롬프트");
+  const sr = await L.callTool("freewill_send", { app: "nanobanana", jobs: { defaults: jobs.defaults, work: W2, jobs: [{ name: "direct", prompt_file: PF2 }] } });
+  const last = (() => { try { const a = JSON.parse(fs.readFileSync(path.join(W2, "05_prompts", "review", "보내기", "목록.json"), "utf8")); return JSON.parse(fs.readFileSync(a[a.length - 1].file, "utf8")); } catch { return { jobs: [] }; } })();
+  ok("프롬프트 파일: 견적 없이 보내기도 읽음", !sr.isError && !!sr.structuredContent?.send && last.jobs[0]?.prompt === "보내기에서 바로 읽는 프롬프트" && !("prompt_file" in (last.jobs[0] || {})), `${sr.isError ? sr.content[0].text.slice(0, 60) : "보냄"} · ${JSON.stringify(last.jobs[0]?.prompt)}`);
+}
 // 6) 다른 대화(세션)는 다른 기본 폴더 — 옛 서버(대화마다 프로세스)에선 프로세스가 따로라 저절로, 공유 서버는 세션 상태(autoWork)
 ok("작업 폴더 이름에 날짜", /\d{4}-\d{2}-\d{2}_강아지 시안$/.test(sc.work));
 process.chdir(os.tmpdir()); try { fs.rmSync(HOME, { recursive: true, force: true }); fs.rmSync(TMP_, { recursive: true, force: true }); } catch {}

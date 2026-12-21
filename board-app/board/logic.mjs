@@ -336,7 +336,8 @@ export const INSTRUCTIONS = [
   "5) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
   "6) 선택지는 어느 권한에서든 버튼으로 받는다 — 선택 창(freewill_ask)이 '바로 닫혔다 · 못 띄운다'고 돌아오거나 GPT 권한이 '전체 액세스'면 번호로 글로 묻지 말고 freewill_choose(같은 인자)로 채팅 안 버튼 카드를 띄우고 그 턴을 끝낸다. 사용자가 누르면 고른 답이 채팅 글로 온다.",
   "7) 프롬프트는 한 글자도 다시 옮겨 적지 않는다(12/21 — 통째로 다시 적다 한자가 바뀜). 카드에서 바꾼 게 있거나 일부만 다시 만들면 freewill_estimate(base=지난 견적 번호) + 바뀐 칸 · edits(고칠 곳)만. " +
-  "견적 결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 할 때만 freewill_send 의 set.changes_ok=true.",
+  "견적 결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 할 때만 freewill_send 의 set.changes_ok=true. " +
+  "긴 프롬프트(천 자 넘게) · 여러 작업이 같은 프롬프트(2.5 · 2.6 비교 등)면 파일(작업 폴더의 05_prompts\\원문\\<이름>.txt, UTF-8)에 한 번 적고 jobs 의 작업마다 prompt_file(절대 경로) — 도구 호출 안에 같은 프롬프트를 되풀이해 적지 않는다(12/21).",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -491,6 +492,8 @@ function topModel(a, app) {
 }
 async function estimate(app, jobs, title, o = {}) {
   let baseQ = null, rewrote = null;
+  // 프롬프트 파일(요구 R34)은 먼저 읽는다 — base 면 바뀐 칸 쪽이라, 지난 견적과 글자가 다르면 아래 대조가 '바뀐 곳'으로 보인다
+  const rf = readPromptFiles(jobs); if (rf.error) return rf; jobs = rf.jobs;
   if (o.base) {   // 다시 견적 — 프롬프트는 지난 견적 글자 그대로(요구 R33)
     baseQ = G.quotes?.get(String(o.base)) || savedQuote(String(o.base));
     if (!baseQ || Date.now() - baseQ.at > QUOTE_AGE) return { error: `지난 견적 번호를 모름: ${o.base} — 6시간 안에 낸 견적만. 지난 견적이 없으면 jobs 를 통째로(원문에서 글자 그대로 옮겨)` };
@@ -501,7 +504,7 @@ async function estimate(app, jobs, title, o = {}) {
   const broken = brokenNames(jobs); if (broken.length) return { error: brokenError(broken) };
   const docs = await docsDir(), cat = await catalogFile();
   // 모델을 안 말했으면 추천 1순위로 · 시댄스 2.5 출력 형식이 비면 저장된 취향으로 — 채운 것은 filled 에 적어 카드에 보이게(말한 값은 절대 안 바꿈)
-  const pre = [];
+  const pre = readLines(rf.read);
   let jj = jobs;
   if (jobs && typeof jobs === "object" && Array.isArray(jobs.jobs)) {
     jj = JSON.parse(JSON.stringify(jobs));
@@ -644,6 +647,37 @@ export function applyBase(baseJobs, o = {}) {
 }
 const brokenNames = (jobs) => (Array.isArray(jobs?.jobs) ? jobs.jobs : []).filter((x) => /\uFFFD/.test(String(x?.prompt ?? ""))).map((x) => x?.name || "(이름 없음)");
 const brokenError = (ns) => `프롬프트에 깨진 글자(�)가 있음 — ${ns.join(", ")}. 옮겨 적다 깨진 것이니 아무것도 안 보냄: 지난 견적이 있으면 freewill_estimate(base=지난 견적 번호)로 다시(프롬프트를 다시 적지 않음), 없으면 원문에서 그 글자를 바로잡아 다시`;
+// ---------- 프롬프트는 파일에서(12/21 사용자 "왜 직접 받아서 매번 2만 7천 자를 다시 써야 하고 … mcp 명령이야?", 요구 R34) ----------
+// 견적 도구가 프롬프트를 호출 안에 적어야만 받아서, 한 컷을 2.5 · 2.6 두 작업으로 견주는 대화가 같은 1만 3천 자를 두 번씩(2만 7천 자) 부를 때마다 다시 적었다(한 번에 1~2분).
+// 작업마다 prompt 대신 prompt_file(절대 경로 · UTF-8 글 파일)이면 서버가 글자 그대로 읽는다 — 파일에 한 번 적고 여러 작업이 같은 파일을 가리킨다. 고칠 땐 파일의 그곳만 고치고 다시 견적.
+// UTF-8 이 아닌 파일(예: 한글 윈도 기본 CP949)은 받지 않는다 — 읽으면 한글 · 한자가 깨진다. 줄 끝은 \n 으로, 파일 끝 빈칸 · 줄바꿈은 뺀다.
+const PROMPT_FILE_MAX = 256 * 1024;
+export function readPromptFiles(jobs) {
+  if (!jobs || typeof jobs !== "object" || !Array.isArray(jobs.jobs) || !jobs.jobs.some((x) => x && typeof x === "object" && "prompt_file" in x)) return { jobs, read: [] };
+  const j = JSON.parse(JSON.stringify(jobs)), texts = new Map(), read = new Map(), dec = new TextDecoder("utf-8", { fatal: true });
+  for (const x of j.jobs) {
+    if (!x || typeof x !== "object" || !("prompt_file" in x)) continue;
+    const nm = String(x.name || "").trim() || "(이름 없음)", f = String(x.prompt_file || "").trim();
+    if (typeof x.prompt === "string" && x.prompt.trim()) return { error: `${nm}: prompt 와 prompt_file 을 같이 주지 않는다 — 하나만` };
+    if (!f || !path.isAbsolute(f)) return { error: `${nm}: prompt_file 은 절대 경로로 — ${f || "(비어 있음)"}` };
+    const key = path.resolve(f).toLowerCase();
+    let t = texts.get(key);
+    if (t === undefined) {
+      let st; try { st = fs.statSync(f); } catch { return { error: `${nm}: 프롬프트 파일이 없음 — ${f} (아무것도 안 보냄)` }; }
+      if (!st.isFile()) return { error: `${nm}: prompt_file 이 파일이 아님 — ${f}` };
+      if (st.size > PROMPT_FILE_MAX) return { error: `${nm}: 프롬프트 파일이 너무 큼(${Math.round(st.size / 1024)}KB) — 프롬프트만 든 글 파일을 가리킨다: ${f}` };
+      try { t = dec.decode(fs.readFileSync(f)); } catch { return { error: `${nm}: 프롬프트 파일이 UTF-8 이 아님 — 읽으면 한글 · 한자가 깨진다. UTF-8 로 저장해서 다시(아무것도 안 보냄): ${f}` }; }
+      t = t.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").replace(/\s+$/, "");
+      if (!t.trim()) return { error: `${nm}: 프롬프트 파일이 비었음 — ${f}` };
+      texts.set(key, t);
+    }
+    x.prompt = t; delete x.prompt_file;
+    if (!read.has(key)) read.set(key, { file: f, chars: Array.from(t).length, names: [] });
+    read.get(key).names.push(x.name || nm);
+  }
+  return { jobs: j, read: [...read.values()] };
+}
+const readLines = (rd) => rd.map((r) => `프롬프트 파일 ${r.file}(${r.chars.toLocaleString("en-US")}자) → ${r.names.join(", ")}`);
 const showHunk = (h) => {
   const f = (t) => String(t ?? "").replace(/\r?\n/g, "⏎");
   if (h.whole) return `통째로 바뀜 「${short(f(h.old), 60)}」 → 「${short(f(h.new), 60)}」`;
@@ -869,9 +903,12 @@ export const TOOLS = [
       "결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 준다. 이 PC 에 이 도구가 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다.",
     inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "nanobanana = 이미지, seedance = 영상" },
       jobs: { type: "object", description: "jobs.json 내용 그대로 — { \"defaults\": {…}, \"jobs\": [ { \"name\", \"prompt\", \"refs\", … } ], \"tab\" · \"billing\" · \"manual\" … } (앱별 칸은 send-nanobanana · send-seedance 지침). " +
-        "같은 프롬프트 · 설정으로 여러 장(변형)이면 작업 하나에 count 를 늘린다 — 같은 작업을 여러 개로 나누지 않는다(12/6 — 매그니픽 방식)" },
+        "같은 프롬프트 · 설정으로 여러 장(변형)이면 작업 하나에 count 를 늘린다 — 같은 작업을 여러 개로 나누지 않는다(12/6 — 매그니픽 방식). " +
+        "프롬프트가 길거나(천 자 넘게) 여러 작업이 같은 프롬프트면(예: 2.5 · 2.6 비교) prompt 대신 prompt_file = 프롬프트만 든 UTF-8 글 파일의 절대 경로 — 파일 도구로 한 번 적고 여러 작업이 같은 파일을 가리킨다(서버가 글자 그대로 읽음, 12/21 — 같은 1만 3천 자를 두 번씩 부를 때마다 다시 적었다). " +
+        "자리는 작업 폴더의 05_prompts\\원문\\<이름>.txt(작업 폴더를 아직 모르면 아무 절대 경로)" },
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" },
-      base: { type: "string", description: "다시 견적할 때 — 지난 견적 번호(q…). 프롬프트 · 작업 폴더 · 씬/컷은 서버가 그 견적에서 글자 그대로 가져온다. 이때 jobs 엔 바뀐 칸만(작업마다 name + 그 칸 · 새 작업은 prompt 까지)" },
+      base: { type: "string", description: "다시 견적할 때 — 지난 견적 번호(q…). 프롬프트 · 작업 폴더 · 씬/컷은 서버가 그 견적에서 글자 그대로 가져온다. 이때 jobs 엔 바뀐 칸만(작업마다 name + 그 칸 · 새 작업은 prompt 나 prompt_file 까지). " +
+        "프롬프트 파일을 고쳤으면 그 작업에 prompt_file 을 다시 준다(파일을 다시 읽어 지난 견적과 다른 곳을 '바뀐 곳'으로 보임)" },
       edits: { type: "array", description: "base 와 함께 — 프롬프트 고칠 곳. find = 지난 견적 프롬프트에 있는 글 그대로(한 곳만 가리키게 앞뒤를 넉넉히), replace = 바꿀 글(덧붙이기면 find + 덧붙일 글). name 이 없으면 find 가 든 모든 작업",
         items: { type: "object", properties: { name: { type: "string" }, find: { type: "string" }, replace: { type: "string" } }, required: ["find", "replace"] } },
       only: { type: "array", items: { type: "string" }, description: "base 와 함께 — 이 작업들만(예: 실패한 것만 다시)" },
@@ -888,7 +925,7 @@ export const TOOLS = [
       quote: { type: "string", description: "freewill_estimate 결과의 견적 번호(q…) — 이걸 주면 jobs 는 안 준다" },
       set: { type: "object", description: "확인 카드 값 중 견적 jobs 에 없는 것만 — billing · tab · project · manual. changes_ok = 견적의 '바뀐 곳'(지난 판과 다른 프롬프트 글자)을 카드에서 사용자에게 보여 주고 일부러 바꾼 거라고 했을 때만 true",
         properties: { billing: { type: "string" }, tab: { type: "string" }, project: { type: "string" }, manual: { type: "string" }, changes_ok: { type: "boolean" } } },
-      jobs: { type: "object", description: "견적 번호가 없을 때만 — 보낼 jobs.json 내용(확인 카드 값까지 채운 것)" },
+      jobs: { type: "object", description: "견적 번호가 없을 때만 — 보낼 jobs.json 내용(확인 카드 값까지 채운 것, 작업마다 prompt 또는 prompt_file)" },
       title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제" },
       again: { type: "string", description: "24시간 안에 이미 보낸 작업을 또 보낼 때만, 사용자에게 물은 뒤 — 작업 이름을 쉼표로(돈이 또 든다)" } }, ["app"]),
     // 화면 없음(12/6 — 힉스필드도 여러 개는 generate_*_batch · jobs_wait 가 화면 없이 돈다). 12/8 부터 결과 보드도 없음 — 결과는 앱 화면 · 검수 페이지
@@ -993,7 +1030,10 @@ export async function callTool(name, args = {}) {
     if (!args.quote && !args.jobs) return fail("quote(freewill_estimate 가 준 견적 번호) 또는 jobs 를 준다 — 견적 번호면 jobs 를 다시 적지 않는다");
     const qj = quotedJobs(String(args.app || ""), args.jobs, args.quote, args.set); if (qj.error) return fail(qj.error);
     const okd = args.set?.changes_ok === true;
-    if (!args.quote) { const b = brokenNames(qj.jobs); if (b.length) return fail(brokenError(b)); }
+    if (!args.quote) {   // 견적 번호 없이 jobs 째로 — 프롬프트 파일(요구 R34)도 여기서 읽는다
+      const rf = readPromptFiles(qj.jobs); if (rf.error) return fail(rf.error); qj.jobs = rf.jobs;
+      const b = brokenNames(qj.jobs); if (b.length) return fail(brokenError(b));
+    }
     const drift = (qj.changes || []).filter((c) => !c.intended);   // 요구 R33 — 지난 판과 글자가 다른 프롬프트는 사용자가 카드에서 본 뒤에만
     if (drift.length && !okd) return fail(`보내지 않음 — 견적 ${args.quote} 의 프롬프트가 지난 판과 글자가 다르다(돈 안 나감):\n${changeLines(drift)}\n확인 카드에 이 바뀐 곳을 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 하면 set.changes_ok=true 로 다시. ${changesFix(qj.base)}`);
     let r; try { r = await send(String(args.app || ""), qj.jobs, args.title, args.again ? String(args.again) : "", { prev: !args.quote, ok: okd }); } catch (e) { return fail(String(e.message || e)); }
