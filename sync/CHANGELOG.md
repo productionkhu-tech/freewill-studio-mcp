@@ -2,6 +2,10 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-22
+
+- **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #17354cf8 → #72d8bd26 · 11472자
+
 ## 2026-12-21
 
 - **kling-ai-generate-video** (Kling(공식 Claude 플러그인 · MIT)) #3355110f → #5bc1af5f · 파일 1개, +2 −0줄
