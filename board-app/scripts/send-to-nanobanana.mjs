@@ -65,6 +65,9 @@
 //     "complexity": GPT Image 2.6 전용(low · medium · high) — defaults 또는 작업마다. 렌더링 전에 얼마나 계획할지, 요금은 같고 비우면 high. 다른 모델에 적으면 멈춘다.
 //              한 곳만 고치는 편집은 low(높으면 시키지 않은 곳까지 바꿀 수 있다), 글자 · 복잡한 구도는 high — references/image-prompting.md 1절
 //     "output_format": "gif" | "svg" — GPT 2.6 이상, 사용자가 시켰을 때만(앱 v2026-11-0502~). 안 적으면 PNG. GIF 는 "gif_size" · "gif_frames" · "gif_frame_ms", SVG 는 레퍼런스 불가 — references/image-prompting.md 9절
+//     FLUX · Recraft · Ideogram · Muse(앱 v2026-12-2501~) 전용 칸 — 그 모델 작업에만 적는다(references/image-prompting.md 11~14절): FLUX "grounding": "off" | "auto" | "force",
+//              Recraft "colors": ["#RRGGBB", …](10개까지) · "background_color": "#RRGGBB" · "style_match": "flexible" | "precise"(레퍼런스가 있을 때만), Ideogram "magic_prompt": true.
+//              FLUX · Ideogram 은 레퍼런스가 있으면 "resolution": "source"(첫 레퍼런스와 같은 크기). Recraft 벡터 모델은 늘 SVG — output_format 은 안 적는다
 //     그 밖의 설정도 앱에 있는 이름이면 그대로 넘어간다 — 앱에 새 옵션이 생겨도 이 스크립트를 안 고친다. 모델은 read-local-apps 의 "계열 SOTA" 표에서
 //     "jobs": [
 //       { "name": "char_01", "prompt": "...", "refs": [{ "path": "C:/path/a.png", "why": "her face and hair only — the outfit comes from the text" }] },
@@ -95,6 +98,9 @@ const SETTING_KEYS = ["model", "aspect", "resolution", "quality", "count", "cust
 // 작업 줄에서 스크립트가 쓰는 칸 — 나머지는 앱 설정으로 넘긴다(아래 extrasOf)
 const JOB_OWN = new Set(["name", "prompt", "refs", "refWhy", "key", "nth", "legacy", "same", "refSig", "prompt_language", "scene", "cut", "asset", "version", "covers"]);
 const gpt26Up = (m) => Number(String(m).match(/^gpt-image-(\d+(?:\.\d+)?)/)?.[1] || 0) >= 2.6;   // complexity · GIF · SVG 가 있는 GPT
+const isGpt = (m) => /^gpt-image/.test(String(m));
+// 회사마다 다른 전용 칸(앱 v2026-12-2501~ vendors.py) — 앱은 설정 답의 vendor_opts 안에 두지만 요청에는 다른 설정과 나란히 적는다
+const VENDOR_OPTS = ["grounding", "magic_prompt", "colors", "background_color", "style_match"];
 const GIF_DEFAULT = { size: "512x512", frames: 9, ms: 200 };   // 앱 기본과 같은 값 — 늘 적어 보내므로 앱 기본이 바뀌어도 카드와 실제는 같다
 // 탭에만 있는 칸 — 에이전트 요청에는 안 쓰인다. 적어 두면 시킨 폴더 · 이름으로 안 나오는데 아무도 모른다(앱은 보낸 뒤에야 ignored 로 알려 준다)
 const TAB_ONLY = /^(output_dir|fixed_prompt|prompt_sections|naming_\w+|gallery_columns|ref_limit|quality_chosen|gif_limits)$/;
@@ -657,6 +663,21 @@ function imageNotes(j, aspect, fmt) {
   return notes;
 }
 
+// 그림 파일 머리에서 가로 × 세로(PNG · JPEG) — '원본 크기'(source)의 값 구간을 어림할 때만 쓴다. 못 읽으면 NaN
+function imagePixels(p) {
+  try {
+    const b = fs.readFileSync(p);
+    if (b.readUInt32BE(0) === 0x89504e47) return b.readUInt32BE(16) * b.readUInt32BE(20);
+    if (b[0] === 0xff && b[1] === 0xd8) for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) { i++; continue; }
+      const m = b[i + 1];
+      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return b.readUInt16BE(i + 5) * b.readUInt16BE(i + 7);
+      i += m === 0xff ? 1 : m === 0x01 || (m >= 0xd0 && m <= 0xd9) ? 2 : 2 + b.readUInt16BE(i + 2);
+    }
+  } catch { /* 못 읽으면 어림하지 않는다 */ }
+  return NaN;
+}
+
 // 앱이 켜져 있는지, 보안 토큰
 async function connect() {
   let html = "";
@@ -692,7 +713,9 @@ async function readSpecs() {
     // 시작 해상도 — 맨 위가 너무 무거운 모델은 앱이 시작 값을 따로 둔다(앱 v2026-12-0901 나노바나나 3: 8K 까지 되지만 시작 4K, 사용자 12/9)
     const start = one.match(/\bstartResolution:\s*"([^"]+)"/)?.[1];
     out[m[1]] = { aspects: list("aspects"), resolutions: list("resolutions"), qualities: list("qualities"), complexities: list("complexities"),
-      formats: list("formats"), background: /\bshowBackground:\s*true/.test(one), refLimit, ...(start ? { start } : {}) };
+      formats: list("formats"), background: /\bshowBackground:\s*true/.test(one), refLimit, ...(start ? { start } : {}),
+      // 앱 v2026-12-2501~ 의 새 회사 모델: 전용 칸 · 원본 크기(source) 되는지
+      opts: list("opts"), source: /\bsource:\s*true/.test(one) };
   }
   return out;
 }
@@ -962,12 +985,13 @@ async function main() {
   // jobs.json 설정은 스크립트 칸을 뺀 전부를 앱으로 넘긴다 — 앱에 새 옵션이 생겨도 스크립트를 안 고치게(사용자 11/5, complexity 가 말없이 빠졌던 일).
   // 앱 설정에 없는 이름은 앱이 무시하므로 알린다(오타이거나 옛 앱)
   const extrasOf = (j) => [...new Set([...Object.keys(defaults), ...Object.keys(j)])].filter((k) => !JOB_OWN.has(k) && !SETTING_KEYS.includes(k) && (j[k] ?? defaults[k]) != null).sort();
-  const notInApp = [...new Set(jobs.flatMap(extrasOf))].filter((k) => !(k in (base || {})));
+  const notInApp = [...new Set(jobs.flatMap(extrasOf))].filter((k) => !(k in (base || {})) && !(k in (base?.vendor_opts || {})));
   if (notInApp.length) log(`  확인할 것: ${notInApp.map((k) => `"${k}"`).join(", ")} — 이 앱의 설정에 없어 앱이 무시한다. 오타면 고치고, 새 옵션이면 앱을 껐다 켜 업데이트, 아니면 뺄 것`);
   const countOf = (j) => Math.max(1, Math.round(Number(j.count ?? defaults.count ?? 1) || 1));
   // 이 작업으로 보낼 값 전부 — 카드 · 작업 페이지 · 사용 기록 · 전송이 모두 이것을 본다. 비운 칸은 탭이 아니라 그 모델의 맨 위 · 기본
   // (사용자 11/5 "앱에서 설정한 파라미터가 MCP 오염되는 건 별로", "미디엄으로 갇히는 건 너무 위험" — 앱 v2026-11-0503 의 규칙과 같다).
   // 값을 늘 적어 보내므로 탭 값을 쓰는 옛 앱에서도 카드와 실제가 같다. 장수는 한도 · 사용 기록과 맞아야 해서 표를 못 읽어도 늘 적는다.
+  const isVector = (m) => specs[m]?.resolutions?.join() === "SVG";   // Recraft 벡터 — 결과가 늘 .svg
   const settingsOf = (j) => {
     const s = {};
     for (const k of [...SETTING_KEYS, ...extrasOf(j)]) {
@@ -976,12 +1000,16 @@ async function main() {
     }
     s.count = countOf(j);
     if (s.openai_bg_transparent !== undefined) s.openai_bg_transparent = !["false", "0", "no", "off"].includes(String(s.openai_bg_transparent).trim().toLowerCase());
+    if (typeof s.magic_prompt === "string") s.magic_prompt = !["false", "0", "no", "off"].includes(s.magic_prompt.trim().toLowerCase());
+    if (typeof s.colors === "string") s.colors = s.colors.split(/[\s,]+/).filter(Boolean);
+    if (isVector(s.model)) delete s.output_format;   // 벡터 모델은 늘 SVG — 형식 칸이 없다
     if (s.output_format === "gif") { s.gif_size ??= GIF_DEFAULT.size; s.gif_frames ??= GIF_DEFAULT.frames; s.gif_frame_ms ??= GIF_DEFAULT.ms; }
     const sp = specs[s.model];
     if (!sp?.resolutions || !sp.aspects) return s;
     s.resolution ??= sp.start && sp.resolutions.includes(sp.start) ? sp.start : sp.resolutions.at(-1);   // 앱의 시작 값(startResolution), 없으면 맨 위
-    s.aspect ??= sp.qualities && !j.refs.length ? "1:1" : "auto";   // GPT 의 auto 는 레퍼런스가 없으면 크기를 OpenAI 에 맡겨 해상도가 버려진다
-    if (sp.qualities) s.quality ??= sp.qualities.includes("max") ? "max" : "high";
+    s.aspect ??= isGpt(s.model) && !j.refs.length ? "1:1" : "auto";   // GPT 의 auto 는 레퍼런스가 없으면 크기를 OpenAI 에 맡겨 해상도가 버려진다
+    // 품질을 비우면 맨 위(사용자 11/5 "미디엄으로 갇히는 건 너무 위험") — GPT max · high, Ideogram high, FLUX quality(목록의 끝). 앱도 v2026-12-2502 부터 같다
+    if (sp.qualities) s.quality ??= ["max", "high"].find((q) => sp.qualities.includes(q)) ?? sp.qualities.at(-1);
     else delete s.quality;   // 품질 칸이 없는 모델 — defaults 의 값이 기록에만 남아 고른 값처럼 보이지 않게
     if (sp.complexities) s.complexity ??= "high";
     if (sp.formats) s.output_format ??= "png";
@@ -991,7 +1019,10 @@ async function main() {
   // 사용 기록 · 보낸 줄의 크기 — GIF 는 프레임 크기, custom 은 픽셀이 곧 크기다(1K · 2K · 4K 가 아니다)
   const sizeOf = (s) => (s.output_format === "gif" ? String(s.gif_size) : s.aspect === "custom" ? `${s.custom_w}x${s.custom_h}` : String(s.resolution ?? ""));
   // GIF · SVG 는 시켰을 때만(사용자 11/5) — 안 적으면 PNG. 틀린 값은 카드 전에 멈춘다(한도는 앱이 알려 준 표로)
-  const fmtOf = (j) => j.output_format ?? defaults.output_format ?? "png";
+  // 벡터 모델은 형식 칸이 없어 여기서는 png 로 보고(GIF · SVG 점검에 안 걸리게), 파일 이름만 extOf 로 .svg
+  const modelOf = (j) => j.model ?? defaults.model;
+  const fmtOf = (j) => (isVector(modelOf(j)) ? "png" : j.output_format ?? defaults.output_format ?? "png");
+  const extOf = (j) => (isVector(modelOf(j)) ? "svg" : fmtOf(j));
   const namesOf = (list) => list.map((j) => j.name || "(이름 없음)").join(", ");
   const fancy = jobs.filter((j) => fmtOf(j) !== "png");
   if (fancy.length && !("output_format" in (base || {}))) fail(`${namesOf(fancy)}: 이 PC 나노바나나는 GIF · SVG 를 못 만든다(v2026-11-0502 전) — 앱을 껐다 켜면 새 버전이 깔린다. 그대로 보내면 PNG 로 나와 값만 치른다`);
@@ -1147,12 +1178,17 @@ async function main() {
     } else if (s.custom_w !== undefined || s.custom_h !== undefined) out.push(`custom_w · custom_h 를 적었는데 비율이 custom 이 아니다 — 크기가 안 쓰인다. "aspect": "custom" 을 적거나 크기를 뺄 것`);
     if (sp?.resolutions && sp.aspects) {
       if (!sp.aspects.includes(String(s.aspect))) bad("aspect", sp.aspects);
-      const seedreamCustom = s.aspect === "custom" && !sp.qualities;   // 시드림 custom 은 해상도를 보지 않는다
-      if (!seedreamCustom && !sp.resolutions.includes(s.resolution === "0.5K" ? "512px" : String(s.resolution))) bad("resolution", sp.resolutions);
+      const freeSize = s.aspect === "custom" && !isGpt(s.model);   // 시드림 · 새 회사 모델의 custom 은 해상도를 보지 않는다
+      if (s.resolution === "source" && sp.source && !freeSize) {
+        if (!j.refs.length) out.push(`해상도 source(원본 크기)는 레퍼런스가 있을 때만 — ${sp.resolutions.join(", ")} 중에서 고를 것`);
+        else if (s.aspect !== "auto") out.push(`해상도 source 는 첫 레퍼런스의 비율까지 따른다 — "aspect" 를 빼거나 auto 로(지금 ${s.aspect})`);
+      } else if (!freeSize && !sp.resolutions.includes(s.resolution === "0.5K" ? "512px" : String(s.resolution))) bad("resolution", [...sp.resolutions, ...(sp.source && j.refs.length ? ["source"] : [])]);
       if (sp.qualities && !sp.qualities.includes(String(s.quality))) bad("quality", sp.qualities);
       if (s.complexity !== undefined && !sp.complexities?.includes(String(s.complexity))) bad("complexity", sp.complexities);
       if (s.output_format !== undefined && !(sp.formats || ["png"]).includes(String(s.output_format))) bad("output_format", sp.formats || ["png"]);
       if (s.openai_bg_transparent && !sp.background) bad("openai_bg_transparent", []);
+      if (Object.values(specs).some((x) => x.opts)) for (const k of VENDOR_OPTS) if (s[k] !== undefined && !(Array.isArray(s[k]) && !s[k].length) && !sp.opts?.includes(k)) bad(k, []);
+      if (s.style_match !== undefined && sp.opts?.includes("style_match") && !j.refs.length) out.push(`style_match 는 레퍼런스 그림체를 얼마나 따를지다 — refs 가 없으면 뺄 것`);
       if (sp.refLimit && j.refs.length > sp.refLimit) out.push(`${s.model} 은 레퍼런스 ${sp.refLimit}장까지다(지금 ${j.refs.length}장)`);
     }
     const dup = j.refs.map((p) => win(path.resolve(p))).find((p, i, a) => a.indexOf(p) !== i);
@@ -1164,8 +1200,12 @@ async function main() {
     if (gr.needs_billing) return `"${tab.name}" 탭의 팀·프로젝트를 앱이 다시 골라 달라고 한다(${gr.error || ""}) — 이 스크립트 --choices 로 명단을 받아 사용자에게 물을 것`;
     if (gr.error === "no_such_tab") return `"${tab.name}" 탭이 그사이 닫혔다 — 사용자에게 물을 것`;
     if (gr.error === "svg_no_refs") return `${who}: SVG 는 레퍼런스를 넣을 수 없다 — refs 를 빼고 글로 쓰거나, 형식을 png · gif 로`;
-    // 숫자 칸(count · custom_w …)은 [최소, 최대]로 온다
-    if (/^bad_/.test(String(gr.error || ""))) return `${who}: ${gr.model} 에 안 맞는 ${gr.field} — ${gr.allowed?.length ? `고를 수 있는 값: ${gr.allowed.length === 2 && gr.allowed.every((x) => typeof x === "number") ? gr.allowed.join("~") : gr.allowed.join(", ")}` : "이 모델에는 없는 설정이다. 빼거나 그 설정이 있는 모델로"}`;
+    // 숫자 칸(count · custom_w …)은 [최소, 최대]로, 색은 글("1-10 colors as #RRGGBB")로, 레퍼런스 장수는 숫자로 온다. 까닭(detail)이 있으면 그 글이 가장 정확하다
+    if (/^bad_/.test(String(gr.error || ""))) {
+      const a = gr.allowed, list = Array.isArray(a) ? a : a || a === 0 ? [a] : [];
+      return `${who}: ${gr.model || ""} 에 안 맞는 ${gr.field}${gr.detail ? ` — ${gr.detail}` : ""} — ${list.length ? `고를 수 있는 값: ${list.length === 2 && list.every((x) => typeof x === "number") ? list.join("~") : list.join(", ")}` : gr.hint || (gr.detail ? "고쳐서 다시" : "이 모델에는 없는 설정이다. 빼거나 그 설정이 있는 모델로")}`;
+    }
+    if (gr.error === "prompt_too_long") return `${who}: 프롬프트가 ${gr.given}자 — ${gr.model || "이 모델"} 은 ${gr.limit}자까지다. 줄일 것`;
     if (gr.error === "unknown_model") return `${who}: 이 PC 나노바나나에 ${gr.model} 이 없다 — read-local-apps 의 계열 SOTA 표에서 고를 것. 새 모델이면 앱을 껐다 켜 업데이트`;
     if (gr.error === "ref_limit") return `${who}: 이 모델은 레퍼런스 ${gr.limit}장까지(${gr.given}장 보냄)`;
     if (gr.error === "ref_unreadable") return `${who}: 레퍼런스 ${gr.index}번을 앱이 못 읽음 — ${gr.path}`;
@@ -1220,11 +1260,11 @@ async function main() {
   const modeOf = (j) => {
     const s = settingsOf(j), g = s.output_format === "gif";
     const size = g ? `GIF ${s.gif_size} · ${s.gif_frames}프레임 · 프레임당 ${s.gif_frame_ms}ms(${((Number(s.gif_frames) * Number(s.gif_frame_ms)) / 1000).toFixed(1)}초)`
-      : s.aspect === "custom" ? `custom ${s.custom_w}x${s.custom_h}` : `${s.resolution ?? "해상도 앱 기본"} · ${s.aspect ?? "비율 앱 기본"}`;
+      : s.aspect === "custom" ? `custom ${s.custom_w}x${s.custom_h}` : `${s.resolution === "source" ? "원본 크기(첫 레퍼런스)" : s.resolution ?? "해상도 앱 기본"} · ${s.aspect ?? "비율 앱 기본"}`;
     const shown = new Set(["output_format", "gif_size", "gif_frames", "gif_frame_ms", "complexity"]);
     return [size, ...(s.output_format === "svg" ? ["SVG(레퍼런스 없음 · 배경 투명 · 약 1분 이상)"] : []), ...(s.quality ? [`품질 ${s.quality}`] : []),
       ...(s.complexity ? [`complexity ${s.complexity}`] : []), ...(s.openai_bg_transparent ? ["투명 배경"] : []),
-      ...extrasOf(j).filter((k) => !shown.has(k)).map((k) => `${k} ${j[k] ?? defaults[k]}`)].join(" · ");
+      ...extrasOf(j).filter((k) => !shown.has(k)).map((k) => `${k} ${[s[k] ?? j[k] ?? defaults[k]].flat().join(" ")}`)].join(" · ");
   };
   // 작업 페이지의 '보낼 것' — 작업마다 모델·레퍼런스(그림으로 뜬다)
   const planOf = () => ({ app: "nanobanana", tab: tab.name, billing: billLabel,
@@ -1238,7 +1278,7 @@ async function main() {
     if (!p) return { text: "값 정보 없음" };
     if (p.unit === "per_mtok") return { text: "공식 값은 토큰 단가만 공개 — 장당 값 없음", basis: p.basis };
     if (s.output_format === "gif" || s.output_format === "svg") return { text: `값 정보 없음 (${s.output_format} 는 장당 값표가 없다)` };
-    const ref = p.refImageUsd && j.refs.length ? Number(p.refImageUsd) * j.refs.length : 0;
+    const ref = j.refs.length ? Number(p.refImageUsd || 0) * j.refs.length + Number(p.refOnceUsd || 0) : 0;   // refOnceUsd — 장수와 상관없이 한 번(Recraft 그림체)
     const refTxt = ref ? ` + 레퍼런스 ${j.refs.length}장` : "";
     if (p.unit === "per_image" && p.pixelTiers) {
       // 출력 총 픽셀 구간으로 값이 갈린다 — custom 은 가로 × 세로, 그 밖은 해상도(1K = 1024² 면적)에서 어림
@@ -1252,10 +1292,22 @@ async function main() {
     }
     if (p.unit !== "per_image") return { text: "값 정보 없음" };
     if (p.perImageUsd != null && !p.byResolution) { const one = Number(p.perImageUsd) + ref; return { usd: one * n, text: `약 ${usd(one * n)} (장당 ${usd(Number(p.perImageUsd))} × ${n}장${refTxt})`, basis: p.basis }; }   // 해상도와 무관한 장당 값
-    const rate = rateOf(p.byResolution, s.resolution);
-    if (!(rate >= 0)) return { text: `값 정보 없음 (${s.resolution ?? "해상도 없음"} 값이 표에 없다)`, basis: p.basis };
+    // 품질마다 값이 다른 표(FLUX fast · quality, Ideogram low · medium · high — 레퍼런스가 있으면 다른 표). custom · 원본 크기는 총 픽셀로 구간을 고른다
+    const byQ = (j.refs.length && p.withRefByQuality) || p.byQuality, tbl = byQ ? byQ[s.quality] : p.byResolution;
+    if (byQ && !tbl) return { text: `값 정보 없음 (품질 ${s.quality ?? "없음"} 값이 표에 없다)`, basis: p.basis };
+    let res = s.resolution, guess = "";
+    if (p.tierPixels && (s.aspect === "custom" || res === "source")) {
+      const sent = /^(\d+)x(\d+)$/.exec(String(checked.get(j.name)?.sends?.size || ""));
+      const px = sent ? sent[1] * sent[2] : s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : imagePixels(j.refs[0]);
+      if (!(px > 0)) return { text: "값 어림 불가 (첫 레퍼런스 크기를 못 읽어 구간을 모른다)", basis: p.basis };
+      const t = Object.entries(p.tierPixels).filter(([k]) => rateOf(tbl, k) >= 0).sort((a, b) => a[1] - b[1]);
+      res = (p.tierPick === "nearest" ? [...t].sort((a, b) => Math.abs(a[1] - px) - Math.abs(b[1] - px))[0] : t.find(([, m]) => px <= m) || t.at(-1))?.[0];
+      guess = ` 구간 · 약 ${(px / 1e6).toFixed(1)}백만 화소`;
+    }
+    const rate = rateOf(tbl, res);
+    if (!(rate >= 0)) return { text: `값 정보 없음 (${res ?? "해상도 없음"} 값이 표에 없다)`, basis: p.basis };
     const one = rate + ref;
-    return { usd: one * n, text: `약 ${usd(one * n)} (${s.resolution} ${n}장${refTxt})${p.approx ? " — 어림" : ""}`, basis: p.basis };
+    return { usd: one * n, text: `약 ${usd(one * n)} (${byQ ? `${s.quality} · ` : ""}${res}${guess} ${n}장${refTxt})${p.approx || guess ? " — 어림" : ""}`, basis: p.basis };
   };
   if (DRY) {
     log(Object.values(specs).some((x) => x.resolutions) ? "  설정: 아래 줄의 값을 그대로 보낸다 — 앱 탭의 값은 쓰지 않는다. 비운 칸은 그 모델의 시작 값(해상도 — 앱이 정한 시작 값, 대개 맨 위 · 품질은 맨 위) · 기본(비율 GPT 1:1 · 그 밖 auto, 레퍼런스가 있으면 그 비율 · 1장)"
@@ -1269,14 +1321,17 @@ async function main() {
     // 적은 값이 안 먹히거나 앱이 고치는 조합 — 틀린 값은 아니라서 멈추지 않고 알린다
     for (const j of toSend) {
       const s = settingsOf(j), asked = j.aspect ?? defaults.aspect, say = (t) => log(`  확인할 것: ${j.name} — ${t}`);
-      if (specs[s.model]?.qualities && s.aspect === "auto" && !j.refs.length && s.output_format !== "gif") say(`비율 auto · 레퍼런스 없음이면 크기를 OpenAI 가 정해 해상도(${s.resolution})가 무시된다. 크기가 중요하면 비율을 적을 것`);
+      if (/^muse-image/.test(s.model) && s.aspect === "auto" && !j.refs.length) say("비율 auto · 레퍼런스 없음이면 크기도 모델이 정한다(값은 같다). 크기가 중요하면 비율을 적을 것");
+      if (/^recraft/.test(s.model) && j.refs.length) say("Recraft 는 레퍼런스의 그림체만 따라간다 — 인물 · 제품을 그대로 옮기지 않으니 무엇을 그릴지 프롬프트에 다 적을 것. 그대로 옮겨야 하면 다른 모델로");
+      if (/^ideogram/.test(s.model) && /"[^"\n]*[^\u0000-\u024f\u2000-\u206f"][^"\n]*"/.test(String(j.prompt)) ) say("Ideogram 은 영어 밖 글자(한글 등)를 틀리거나 빠뜨릴 수 있다(공식 문서). 짧은 제목은 받은 뒤 한 글자씩 볼 것, 한글이 많으면 GPT 계열이 먼저다");
+      if (isGpt(s.model) && s.aspect === "auto" && !j.refs.length && s.output_format !== "gif") say(`비율 auto · 레퍼런스 없음이면 크기를 OpenAI 가 정해 해상도(${s.resolution})가 무시된다. 크기가 중요하면 비율을 적을 것`);
       if (s.output_format === "gif" && asked && asked !== "auto") {
         const [w, h] = String(s.gif_size).split("x").map(Number), [a, b] = String(asked).split(":").map(Number);
         if (Math.abs(w / h - a / b) > 0.05) say(`GIF 는 비율 설정을 안 쓴다 — ${asked} 라고 적어도 ${s.gif_size} 로 나간다. 그 비율이면 gif_size 로`);
       }
       const c = checked.get(j.name);
       if (c?.custom_changed) say(`custom ${s.custom_w}x${s.custom_h} — 앱이 ${c.sends?.size} 로 고쳐 보낸다(모델 한도). 비율이 달라질 수 있으니 카드에 보여 줄 것`);
-      else if (s.aspect === "custom" && !c) say(`custom ${s.custom_w}x${s.custom_h} — 모델 한도(16의 배수 · 픽셀 범위, references/app-rules.md)를 벗어나면 앱이 말없이 크기를 고친다. 한도 안인지 볼 것`);
+      else if (s.aspect === "custom" && !c) say(`custom ${s.custom_w}x${s.custom_h} — 모델 한도(배수 · 픽셀 범위, references/app-rules.md)를 벗어나면 앱이 말없이 크기를 고친다. 한도 안인지 볼 것`);
       if (c?.ignored?.length) say(`앱이 쓰지 않는 칸: ${c.ignored.join(", ")} — 오타거나 이 앱에 없는 옵션이다. 그 값 없이 나간다`);
     }
     for (const [i, j] of toSend.entries()) {
@@ -1287,7 +1342,7 @@ async function main() {
       j.refs.forEach((p, k) => log(`     [Image ${k + 1}] ${path.basename(p)} — ${j.refWhy[k]}`));   // 확인 카드에 그대로 옮긴다
       if (WORKDIR) {
         const pl = placeOf(spec, j, WORKDIR);
-        log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "I", `.${fmtOf(j)}`, j.name)}${countOf(j) > 1 ? ` 부터 ${countOf(j)}장` : ""}${pl.range ? ` · 범위 ${pl.range}` : ""}${pl.version ? ` · ${pl.version}안` : ""}`);
+        log(`     → 놓을 곳 ${pl.rel}/${placeName(WORKDIR, pl, "I", `.${extOf(j)}`, j.name)}${countOf(j) > 1 ? ` 부터 ${countOf(j)}장` : ""}${pl.range ? ` · 범위 ${pl.range}` : ""}${pl.version ? ` · ${pl.version}안` : ""}`);
       }
     }
     if (PRICING && costs.size) {

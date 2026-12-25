@@ -238,7 +238,12 @@ function priceText(id, withBasis) {
   if (!p) return "값 미확인";
   const suf = p.unit === "per_second" ? "/초" : "";
   const parts = [];
-  if (p.byResolution) parts.push(...Object.entries(p.byResolution).map(([k, v]) => `${k} $${v}${suf}`));
+  // 품질마다 값이 다르면(FLUX · Ideogram) 앱에서 고르는 해상도(1K · 2K · 4K)만 품질별로
+  const mains = (o) => Object.entries(o).filter(([k]) => !/\./.test(k)).map(([k, v]) => `${k} $${v}`).join(" · ");
+  if (p.byQuality) parts.push(...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}`));
+  else if (p.byResolution) parts.push(...Object.entries(p.byResolution).map(([k, v]) => `${k} $${v}${suf}`));
+  if (p.withRefByQuality) parts.push(`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}`);
+  if (p.refOnceUsd) parts.push(`레퍼런스 쓰면 +$${p.refOnceUsd}(장수와 상관없이)`);
   if (p.pixelTiers?.length) parts.push(...p.pixelTiers.map((t) => `${t.maxPixels ? `~${+(t.maxPixels / 1e6).toFixed(1)}MP` : "그 위"} $${t.usd}`));
   if (p.perImageUsd != null) parts.push(`장당 $${p.perImageUsd}`);
   if (p.refImageUsd) parts.push(`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`);
@@ -257,7 +262,7 @@ function priceText(id, withBasis) {
 function nbLine(m) {
   const res = m.block.match(/resolutions:\s*\[([^\]]*)\]/)?.[1].match(/[\w.]+/g);
   const ref = m.block.match(/refLimit:\s*(\d+)/)?.[1], start = m.block.match(/\bstartResolution:\s*"([^"]+)"/)?.[1];   // 시작 해상도(앱 v2026-12-0901~ — 비우면 이 값)
-  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}${start ? `(비우면 ${start})` : ""}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""} · ${priceText(m.id)}`;
+  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}${start ? `(비우면 ${start})` : ""}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""}${listOf(m.block, "opts")?.length ? ` · 전용 칸 ${listOf(m.block, "opts").join("/")}` : ""} · ${priceText(m.id)}`;
 }
 // 시댄스 설명서: '## 모델' 앞이 공통 규칙 · 설정 키 · 명령, 뒤가 '### 이름 · `id`' 모델별 절
 function seedanceSplit(body) {
@@ -278,7 +283,7 @@ const strOf = (b, k) => b.match(new RegExp(`\\b${k}:\\s*"([^"]*)"`))?.[1];
 function nbSpecs(m) {
   const b = m.block, ref = b.match(/\brefLimit:\s*(\d+)/)?.[1];
   return { aspects: listOf(b, "aspects"), resolutions: listOf(b, "resolutions"), counts: listOf(b, "counts")?.map(Number), refLimit: ref ? Number(ref) : undefined,
-    formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), complexities: listOf(b, "complexities"),
+    formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), options: listOf(b, "opts"), sourceSize: /\bsource:\s*true/.test(b) || undefined, complexities: listOf(b, "complexities"),
     defaultAspect: strOf(b, "defaultAspect"), defaultResolution: strOf(b, "defaultResolution"), startResolution: strOf(b, "startResolution"), defaultQuality: strOf(b, "defaultQuality"), defaultComplexity: strOf(b, "defaultComplexity"),
     hint: strOf(b, "hint"), fields: m.fields };
 }
@@ -410,9 +415,10 @@ function asarVersion(file) {
 
 // 계열 SOTA — 그 계열에서 가장 좋은 모델을 추천한다(사용자 11/5 "계열 최신이 아니라 계열 SOTA"). 모델이 늘어도 문서를 안 고치게 이름으로 고른다:
 // 등급이 먼저, 같은 등급이면 높은 버전. 날짜로 고르면 안 된다 — Seedream 은 9월에 나온 Flash 가 6월에 나온 Pro 보다 새것이다.
-const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Kling", /^kling/i], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/]];
+const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Kling", /^kling/i], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/],
+  ["FLUX", /^flux/], ["Recraft", /^recraft/], ["Ideogram", /^ideogram/], ["Muse Image", /^muse-image/]];
 // 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안", 12/14 MiniMax 도)
-const LATER = new Set(["HappyWan", "MiniMax", "Kling"]);
+const LATER = new Set(["HappyWan", "MiniMax", "Kling", "FLUX", "Recraft", "Ideogram", "Muse Image"]);
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
 // 등급 낱말은 대소문자를 안 가린다(MiniMax 는 'MiniMax-H3-Highspeed' 처럼 대문자 — Highspeed = 빠른 것)
 const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };
@@ -435,7 +441,8 @@ function sotaLines(ids, pinned = []) {
 }
 
 // 사내 문서가 아는 앱 사양 칸 — 여기 없는 칸이 생기면 에이전트에게 알린다
-const KNOWN_SPEC_FIELDS = new Set(["formats", "refLimit", "aspects", "resolutions", "counts", "showQuality", "qualities", "showBackground", "complexities", "defaultAspect", "defaultResolution", "startResolution", "defaultQuality", "defaultComplexity", "hint", "refHint"]);
+const KNOWN_SPEC_FIELDS = new Set(["formats", "refLimit", "aspects", "resolutions", "counts", "showQuality", "qualities", "showBackground", "complexities", "defaultAspect", "defaultResolution", "startResolution", "defaultQuality", "defaultComplexity", "hint", "refHint",
+  "vendor", "opts", "source", "custom", "align", "grid", "min_px", "max_px", "min_side", "max_side", "ratio", "showResolution"]);   // 앱 v2026-12-2501~ FLUX · Recraft · Ideogram · Muse
 // MODEL_SPECS 에서 모델 이름과 칸 이름만 글로 뽑는다(코드를 실행하지 않는다)
 function parseSpecs(specs) {
   const out = [], head = /"([a-z0-9][\w.-]*)"\s*:\s*\{/g;

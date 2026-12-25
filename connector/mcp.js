@@ -174,10 +174,13 @@ function catalogText(c) {
     if (!p) return "값 미확인";
     if (p.unit === "per_mtok") return `토큰 값만 공개(입력 $${p.inputPerMTok}/출력 $${p.outputPerMTok} — 백만 토큰당) — 장당 어림`;
     const per = p.unit === "per_second" ? "/초" : "/장";
-    const by = Object.entries(p.byResolution || {}).map(([r, v]) => `${r} $${v}${per}`);
+    // 품질마다 값이 다른 모델(FLUX · Ideogram) — 앱에서 고르는 해상도만 품질별로
+    const mains = (o) => Object.entries(o).filter(([r]) => !r.includes(".")).map(([r, v]) => `${r} $${v}`).join(" · ");
+    const by = p.byQuality ? [...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}`), ...(p.withRefByQuality ? [`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}`] : [])]
+      : Object.entries(p.byResolution || {}).map(([r, v]) => `${r} $${v}${per}`);
     const tiers = (p.pixelTiers || []).map((t) => `${t.maxPixels ? `~${Math.round(t.maxPixels / 1e4) / 100}MP` : "그 위"} $${t.usd}/장`);
     const one = p.perImageUsd != null ? [`장당 $${p.perImageUsd}`] : [];
-    return [...by, ...tiers, ...one, ...(p.refImageUsd ? [`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`] : [])].join(" · ") || "값 미확인";
+    return [...by, ...tiers, ...one, ...(p.refOnceUsd ? [`레퍼런스 쓰면 +$${p.refOnceUsd}(장수와 상관없이)`] : []), ...(p.refImageUsd ? [`레퍼런스 그림 +$${p.refImageUsd}${p.refNote ? `(${p.refNote})` : ""}`] : [])].join(" · ") || "값 미확인";
   };
   const order = { sota: 0, recommended: 1, other: 2 };
   const ids = [...new Set([...Object.keys(c.recommend), ...Object.keys(c.pricing)])];

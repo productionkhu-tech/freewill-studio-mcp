@@ -150,7 +150,7 @@ const sd25 = { id: "dreamina-seedance-2-5-260628", name: "Seedance 2.5", provide
   modes: [mode("text_to_video", 0, 0, 0)], tasks: null, notes: [] };
 const FEATURES = ["send-any-project", "agent_model_defaults", "asset_refs", "wait_reason", "card_flags"];
 const manual = { app: "seedance", appVersion: "26.12.1501", version: VERSION, features: FEATURES, ratios: { seedance: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], omni: ["16:9", "9:16"] },
-  outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format", "dynamic_range"].map((k) => [k, k])),
+  outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format", "dynamic_range", "audio_mode", "multi_shot"].map((k) => [k, k])),
   models: [sd25, kModel(K4, "Kling 4.0", ["720p", "1080p", "4k"], 30), kModel(KF, "Kling 4.0 Flash", ["720p"], 20), kModel("kling-v3-omni", "Kling 3.0 Omni", ["720p", "1080p"], 15), kModel("kling-video-o1", "Kling O1", ["720p", "1080p"], 10)] };
 const ALLOWED = [sd25.id, K4, KF, "kling-v3-omni", "kling-video-o1"];
 const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: false, current: true, shown: true });
@@ -225,10 +225,21 @@ ok(!/클링 편집은 첫 문장을|편집인데 지킬 것이 없다|편집 원
 const P3 = (extra = {}) => kJob({ name: "k3", model: "kling-v3-omni", ...extra });
 t = await dry([P3({ generate_audio: false })]);
 ok(t.includes(`약 ${cost(0.112 * 5)} (1080p 5초 × 1편 · 소리 끔)`), "값: 3세대 — 소리를 끄면 낮은 초당 값", t);
-t = await dry([P3({ mode: "multimodal_reference", ratio: "adaptive", refs: [...files("img", 1), ...files("vid", 1)], prompt: REF })]);
-ok(t.includes(`약 ${cost(0.168 * 5)} (1080p 5초 × 1편) · 레퍼런스 영상이 있어 초당 ${cost(0.168)}`) && !/부터/.test(t.split("예상 값")[1] || ""), "값: 3.0 Omni 레퍼런스 영상 — 그 줄의 초당 값 그대로(2배 아님)", t);
+t = await dry([P3({ generate_audio: false, mode: "multimodal_reference", ratio: "adaptive", refs: [...files("img", 1), ...files("vid", 1)], prompt: REF })]);
+ok(t.includes(`약 ${cost(0.168 * 5)} (1080p 5초 × 1편 · 소리 끔) · 레퍼런스 영상이 있어 초당 ${cost(0.168)}`) && !/부터/.test(t.split("예상 값")[1] || ""), "값: 3.0 Omni 레퍼런스 영상 — 그 줄의 초당 값 그대로(2배 아님)", t);
 t = await dry([P3({ prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` }), kJob({ name: "o1", model: "kling-video-o1", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(70)}` }), kJob({ name: "k4ok", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` })]);
 ok(/k3: 클링 3\.0 프롬프트는 3,072자까지다/.test(t) && /o1: 클링 O1 프롬프트는 2,500자까지다/.test(t) && !/k4ok: 클링/.test(t), "점검: 세대마다 프롬프트 한도(3.0 3,072자 · O1 2,500자 · 4.0 은 글자 비율)", t);
+
+// 앱에 든 3.0 · 3.0 Omni 의 소리(audio_mode) · 멀티샷(multi_shot) — 앱 src/lib/kling.ts 규칙 그대로(12/25)
+t = await dry([P3({ generate_audio: undefined, audio_mode: "off", multi_shot: true })]);
+ok(t.includes(`약 ${cost(0.112 * 5)} (1080p 5초 × 1편 · 소리 끔)`) && /audio_mode=off/.test(t) && /multi_shot=true/.test(t) && !STOP.test(t), "점검: 3.0 은 audio_mode 만 적어도 되고(generate_audio 없이) 끄면 낮은 값 · 멀티샷은 카드에 보인다", t);
+const VREF = { mode: "multimodal_reference", ratio: "16:9", refs: [...files("img", 1), ...files("vid", 1)], prompt: REF };
+t = await dry([P3({ ...VREF, name: "vOn" }), P3({ ...VREF, name: "vOff", audio_mode: "off" }), P3({ ...VREF, name: "vMs", audio_mode: "off", multi_shot: false })]);
+ok(/vOn: 클링 3\.0 은 레퍼런스 영상이 있으면 소리를 못 만든다/.test(t) && !/vOff: 클링/.test(t) && /vMs: 클링 3\.0 은 레퍼런스 영상이 있으면 멀티샷을 끌 수 없다/.test(t) && STOP.test(t),
+  "점검: 3.0 Omni 레퍼런스 영상 — 소리 만들기 · 멀티샷 끄기는 보내기 전 멈춤, 무음은 통과", t);
+const E3 = (extra) => P3({ mode: "edit_video", ratio: "adaptive", refs: files("vid", 1), prompt: "Edit [Video 1]. Change the rain to snow. Keep everything else unchanged. No background music. No subtitles.", ...extra });
+t = await dry([E3({ name: "eNew", audio_mode: "native" }), E3({ name: "eKeep", audio_mode: "original" }), E3({ name: "eMs", audio_mode: "off", multi_shot: true })]);
+ok(/eNew: 클링 3\.0 편집은 새 소리를 못 만든다/.test(t) && !/eKeep: 클링 3/.test(t) && /eMs: 클링 3\.0 편집은 멀티샷이 안 된다/.test(t), "점검: 3.0 Omni 편집 — 원본 소리 유지는 통과, 새 소리 · 멀티샷은 보내기 전 멈춤", t);
 
 server.close();
 fs.rmSync(TMP, { recursive: true, force: true });

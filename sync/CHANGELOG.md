@@ -7,6 +7,17 @@
 - **seed-audio-1-5-pe** (BytePlus) 0.0.1 → 1.7.0 · 파일 5개, +315 −60줄
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 - **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 31개, 못 찾음 8)
+- **flux-image** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #d7c293f2 · 13954자
+- **flux-image-text** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #ac048b85 · 4446자
+- **flux-image-edit** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #4c00614f · 13749자
+- **recraft** (Recraft 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #a1b57d04 · 34427자
+- **ideogram** (Ideogram 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #165a3f68 · 8495자
+- **ideogram-text** (Ideogram 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #a19e34a1 · 3977자
+- **ideogram-json** (Ideogram 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #42e069a5 · 8560자
+- **muse-image** (Meta 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #38d7a663 · 4459자
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 38개, 못 찾음 1)
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 
 ## 2026-12-23
 

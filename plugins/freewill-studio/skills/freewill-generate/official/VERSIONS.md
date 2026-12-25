@@ -18,6 +18,14 @@
 | `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #72d8bd26 · 2026-12-22 |
 | `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #ed0242f7 · 2026-12-17 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #30e30850 · 2026-12-15 |
+| `flux-.*image` | `official:flux-image` | Black Forest Labs 공식 문서(원문에서 바로) | 프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색을 문장으로(FLUX 3 기준, 3.1 도 같은 방식). image-prompting 11절과 같이 | 코드 · 상자 좌표(앱에 없음) | #d7c293f2 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-text` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 속 글자(따옴표 · 자리 · 서체) · 색 코드 지정 — 글자나 정해진 색이 있을 때 | 상자 표 | #ac048b85 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-edit` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 한 장 고치기 — 무엇을 어떻게 · 그대로 둘 것 | 상자 행 · 코드 | #4c00614f · 2026-12-25 |
+| `recraft` | `official:recraft` | Recraft 공식 문서(원문에서 바로) | 전체 → 부분 순서, 벡터 · 로고 6요소, 포스터 글자, 일러스트 — 만들 것에 맞는 절만. image-prompting 12절과 같이 | 앱 화면 안내 | #a1b57d04 · 2026-12-25 |
+| `ideogram` | `official:ideogram` | Ideogram 공식 문서(원문에서 바로) | 프롬프트 8부분과 순서 · 길이. image-prompting 13절과 같이 | Ideogram 웹 화면 안내 | #165a3f68 · 2026-12-25 |
+| `ideogram` | `official:ideogram-text` | Ideogram 공식 문서(원문에서 바로) | 글자 넣기 — 따옴표 · 앞쪽에 · 자리 · 짧게, 한계(영어 밖 글자) | Studio 편집 | #a19e34a1 · 2026-12-25 |
+| `ideogram` | `official:ideogram-json` | Ideogram 공식 문서(원문에서 바로) | JSON 프롬프트 — 포스터 · 정해진 색 · 글자 자리를 좌표로 잡을 때만 | Ideogram 웹 화면 안내 | #42e069a5 · 2026-12-25 |
+| `muse-image` | `official:muse-image` | Meta 공식 문서(원문에서 바로) | 레퍼런스에서 가져올 것 이름 붙이기 · 사실은 먼저 찾아 적기 · 실사(노출 · 물리 관계). image-prompting 14절과 같이 | API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로 | #38d7a663 · 2026-12-25 |
 | `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static]) | API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다 | #d8ce8da0 · 2026-12-17 |
 | `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
 | `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 작업 종류(옴니 레퍼런스 · 편집 · 키프레임 · 글→영상)와 한도 · 출력 설정 · 프롬프트 쓰는 법(역할 → 전체 설정 → 시간 순 사건 → 소리) — seedance-prompting 15절과 같이 | API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다 | #d9252e75 · 2026-12-15 |

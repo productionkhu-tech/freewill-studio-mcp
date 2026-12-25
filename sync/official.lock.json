@@ -759,6 +759,142 @@
       "appliedAt": "2026-12-15",
       "chars": 12854,
       "files": []
+    },
+    "flux-image": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_unified_building.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*image"
+      ],
+      "version": null,
+      "hash": "d7c293f2022c9f47094e37599e02cb166e7cee2eadcd6fe11c574c1a97f8f755",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 13954,
+      "files": []
+    },
+    "flux-image-text": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_unified_style.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*image"
+      ],
+      "version": null,
+      "hash": "ac048b8584c38b5befd0560b15520228f825fbd71bf53851e2f3e8fb8a050b96",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 4446,
+      "files": []
+    },
+    "flux-image-edit": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_editing_single_reference.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*image"
+      ],
+      "version": null,
+      "hash": "4c00614f1fb254ab0b35458158e1b58541102d83382b6257b570b4d7dfd8bfc3",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 13749,
+      "files": []
+    },
+    "recraft": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Recraft",
+      "source": "https://www.recraft.ai/docs/prompt-engineering-guide/prompting-with-recraft-v4.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "recraft"
+      ],
+      "version": null,
+      "hash": "a1b57d04f6d209c6ecf2d9af08187d315ec3daf99fc6ebc26a09509bca571298",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 34427,
+      "files": []
+    },
+    "ideogram": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Ideogram",
+      "source": "https://docs.ideogram.ai/prompting/prompt-structure.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "ideogram"
+      ],
+      "version": null,
+      "hash": "165a3f68d21a0171c35e707f46e48587dca220cc58d3a5886e30cd80c8a1bb74",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 8495,
+      "files": []
+    },
+    "ideogram-text": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Ideogram",
+      "source": "https://docs.ideogram.ai/prompting/text-in-images.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "ideogram"
+      ],
+      "version": null,
+      "hash": "a19e34a18fe8c9d4729ffd6fef7e6e205cccef05c0466b6e117514ac1f235bf2",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 3977,
+      "files": []
+    },
+    "ideogram-json": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Ideogram",
+      "source": "https://docs.ideogram.ai/prompting/json-prompting.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "ideogram"
+      ],
+      "version": null,
+      "hash": "42e069a545c766d24b0b35e31e1f958c3fc2f254bb0826635ec295bad4ab439d",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 8560,
+      "files": []
+    },
+    "muse-image": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Meta",
+      "source": "https://dev.meta.ai/docs/skills/image-generation.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "muse-image"
+      ],
+      "version": null,
+      "hash": "38d7a6632ebdfb9575088a88f510262a0fd7dac65253944c5a523b72f06aeb89",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 4459,
+      "files": []
     }
   },
   "held": {},
@@ -966,7 +1102,7 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingAlert": "[[\"flux-3.1-image\",\"recraftv4_1\",\"recraftv4_1_pro\",\"recraftv4_1_vector\",\"recraftv4_1_pro_vector\",\"ideogram-4-6\",\"muse-image-2.0\",\"magi-2\"],[],[],[]]",
+  "pricingAlert": "[[\"magi-2\"],[],[],[]]",
   "watchFiles": {
     "h3-prompt-writing": {
       "hash": "c26ee28ea07e9cfee43ca93f5c24821dadb7ff6772ca02cae39116aca1d86bc7",

@@ -1553,6 +1553,16 @@ async function main() {
         if (load > 1) out.push(`클링 프롬프트가 한도(8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000 ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
       } else if (g.major === 3 && !g.o1 && chars.length > 3072) out.push(`클링 3.0 프롬프트는 3,072자까지다(2,500자 이하 권장, 지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
       else if ((g.o1 || (g.major > 0 && g.major < 3)) && chars.length > 2500) out.push(`클링 ${g.o1 ? "O1" : `${g.major}.${g.minor}`} 프롬프트는 2,500자까지다(지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
+      // 3.0 · 3.0 Omni 의 소리 · 멀티샷(앱 src/lib/kling.ts 규칙, 12/25) — 앱도 거절하지만 확인 카드 앞에서 먼저 알린다
+      if (g.major === 3 && !g.o1) {
+        const hasVideo = st.mode === "multimodal_reference" && j.refs.some((r) => KINDS.Video.test(r.path || "")), isEdit = st.mode === "edit_video";
+        const am = st.audio_mode !== undefined && st.audio_mode !== "" ? String(st.audio_mode) : st.generate_audio === true ? "native" : "off";
+        const can = isEdit ? ["off", "original"] : hasVideo ? ["off"] : ["off", "native"];
+        if (!can.includes(am)) out.push(`클링 3.0 ${isEdit ? "편집은 새 소리를 못 만든다" : hasVideo ? "은 레퍼런스 영상이 있으면 소리를 못 만든다" : "의 소리는 켬 · 끔뿐이다"} — ${can.map((x) => `audio_mode "${x}"`).join(" 또는 ")} 로`);
+        if (st.multi_shot !== undefined && typeof st.multi_shot !== "boolean") out.push("multi_shot 은 true / false 다(따옴표 없이)");
+        else if (isEdit && st.multi_shot === true) out.push("클링 3.0 편집은 멀티샷이 안 된다 — multi_shot 을 뺄 것");
+        else if (hasVideo && st.multi_shot === false) out.push("클링 3.0 은 레퍼런스 영상이 있으면 멀티샷을 끌 수 없다 — multi_shot 을 뺄 것");
+      }
       const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
       if (hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
     }
@@ -1627,7 +1637,8 @@ async function main() {
     }
     const oc = manual.manual?.outputCount || { min: 1, max: PER_REQUEST };
     if (!blank("output_count") && !(Number.isInteger(Number(st.output_count)) && Number(st.output_count) >= oc.min && Number(st.output_count) <= oc.max)) out.push(`개수는 ${oc.min}~${oc.max} 이다(지금 ${st.output_count})`);
-    if (!omni && (st.return_last_frame !== true || hwModel)) need("generate_audio", "소리를 낼지 true / false 로");
+    // 클링은 audio_mode(native · off · original)로도 적는다(앱 26.12.15~) — 그때는 generate_audio 를 안 적어도 된다
+    if (!omni && (st.return_last_frame !== true || hwModel) && !(KLING(st.model) && st.audio_mode !== undefined && st.audio_mode !== "")) need("generate_audio", "소리를 낼지 true / false 로");
     if (!omni && !blank("generate_audio") && st.generate_audio !== undefined && typeof st.generate_audio !== "boolean") out.push("generate_audio 는 true / false 다(따옴표 없이)");
     if (st.draft !== undefined && typeof st.draft !== "boolean") out.push("draft 는 true / false 다(따옴표 없이)");
     if (st.return_last_frame === true && (omni || !mo?.returnLastFrame)) out.push("이 모드에서는 마지막 프레임을 따로 받을 수 없다 — return_last_frame 을 뺄 것");
@@ -1893,7 +1904,8 @@ async function main() {
     if (!p || p.unit !== "per_second") return { text: "값 정보 없음" };
     const res = st.draft === true ? draftRes(st.model) : String(st.resolution ?? "").toLowerCase();
     // 소리를 끄면 낮은 값인 표(클링 3.0 · 2.6 — silentByResolution)
-    const silent = st.generate_audio === false ? rateOf(p.silentByResolution, res) : undefined;
+    const soundOff = KLING(st.model) && st.audio_mode ? st.audio_mode === "off" : st.generate_audio === false;
+    const silent = soundOff ? rateOf(p.silentByResolution, res) : undefined;
     const rate = silent >= 0 ? silent : rateOf(p.byResolution, res);
     if (!(rate >= 0)) return { text: `값 정보 없음 (${res || "해상도 없음"} 값이 표에 없다)` };
     const n = videosOf(j), dur = Number(st.duration);

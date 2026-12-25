@@ -46,6 +46,10 @@
       "pixelTiers": [ { "maxPixels": 2600000, "usd": 0.020 } ],
       "refImageUsd": 0.008, "refNote": "첫 장 무료 · 둘째 장부터",
       "perImageUsd": 0.018,
+      "byQuality": { "fast": { "1K": 0.015, "2K": 0.04 }, "quality": { "1K": 0.03, "2K": 0.06 } },
+      "withRefByQuality": { "high": { "2K": 0.22 } },
+      "tierPixels": { "1K": 1000000, "2K": 4000000 }, "tierPick": "nearest" | "up",
+      "refOnceUsd": 0.005,
       "inputPerMTok": 8, "outputPerMTok": 30, "cachedInputPerMTok": 2,
       "approx": true,
       "basis": "16:9 · 레퍼런스 영상 없음 기준",
@@ -61,6 +65,9 @@
 - `inputVideoByResolution` 은 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금하는 모델(알리바바 HappyWan)의 그 값 — 출력 해상도 줄의 값. 알리바바는 모델마다 문서 한 장(모델 스튜디오 `help/en/model-studio/<모델 ID>`)이라 sources.json pricing 에 `"vendor": "Alibaba", "model", "region"` 으로 한 줄씩(지역은 우리 키가 쓰는 곳 — 기본 Singapore 국제).
 - `pixelTiers` 는 시드림처럼 출력 총 픽셀 구간으로 값이 갈릴 때(작은 것부터). 마지막 구간의 `maxPixels: null` = 상한 없음.
 - `perImageUsd` 는 해상도와 무관하게 장당 값이 하나뿐일 때(시드림 Flash · 4.5). `refNote` 는 레퍼런스 값의 조건(첫 장 무료 등).
+- `byQuality`(12/25) 는 품질마다 장당 값이 다를 때(FLUX fast · quality, Ideogram low · medium · high) — 품질 → 해상도 → 값. 이때 `byResolution` 에는 앱 시작 품질의 값을 둔다(`byQuality` 를 모르는 옛 스크립트 · 커넥터용). 레퍼런스가 있으면 값이 달라지는 모델은 `withRefByQuality`.
+- `tierPixels` · `tierPick` 은 custom 크기 · 원본 크기(source)의 값 구간을 고를 때 — `nearest` 는 가까운 구간(FLUX), `up` 은 그 픽셀을 넘으면 다음 구간(Ideogram).
+- `refOnceUsd` 는 레퍼런스 장수와 상관없이 한 장 만들 때 한 번 붙는 값(Recraft 그림체).
 - 값을 받는 모델 = 앱 코드의 모델 + 추천표(models.json)에 적은 모델(앱 추가 예정인 것도 미리 — 12/9 나노바나나 3).
 - `per_mtok` 는 토큰 값만 공개된 모델(OpenAI 이미지) — 장당 값은 `approx: true` 로 어림.
 - 문서 이름과 앱 모델 ID 는 대응표 없이 이름 열쇠(`modelKey`)로 잇는다 — 대소문자 · 마크다운 탈출 · 날짜 꼬리 · `dola-` 앞머리 · 구분 기호를 지운 것이 같으면 같은 모델(12/8).

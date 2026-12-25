@@ -353,7 +353,68 @@ export function parseKling(md) {
   }
   return out;
 }
-const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling };
+// ---------------------------------------------------------------- 이미지 새 회사 넷(12/25 — 앱 v2026-12-2501: FLUX · Recraft · Ideogram · Muse)
+// 품질마다 값이 다른 표는 byQuality(그 안이 해상도별 장당 값). byResolution 에는 앱 시작 품질의 값을 같이 둔다 — byQuality 를 모르는 옛 스크립트 · 커넥터도 맞는 값을 보게.
+const perImage = (vendor, more) => ({ vendor, kind: "image", unit: "per_image", currency: "USD", ...more });
+
+// BFL(FLUX) — docs 의 마크다운 표는 칸이 비어 있어 값 페이지(HTML) 안의 자료(imageTierRates)를 읽는다. 단위는 크레딧, 1크레딧 = $0.01.
+// 카드마다 apiEndpoint("/v1/flux-3.1-image") · 구간 값 · 제목("FLUX 3.1 Image Fast"). 행사 할인은 빼고 정가를 쓴다 — 할인 문구는 값 기준에.
+export function parseBfl(html) {
+  const u = String(html).replace(/\\+"/g, '"').replace(/\\+n/g, " "), out = {};
+  const cards = [...u.matchAll(/"apiEndpoint":"\/v1\/([\w.-]+)"/g)];
+  cards.forEach((c, i) => {
+    const s = u.slice(c.index, cards[i + 1]?.index ?? c.index + 8000), id = c[1];
+    const rates = /"imageTierRates":\{([^}]*)\}/.exec(s)?.[1];
+    if (!rates) return;
+    const at = s.indexOf('"title":['), title = at < 0 ? "" : /"text":"([^"]+)"/.exec(s.slice(at))?.[1] || "";
+    const tbl = Object.fromEntries([...rates.matchAll(/"tier(\d+)(?:_(\d+))?k":([\d.]+)/g)].map((m) => [`${m[1]}${m[2] ? `.${m[2]}` : ""}K`, round4(num(m[3]) / 100)]).sort((a, b) => parseFloat(a[0]) - parseFloat(b[0])));
+    if (!Object.keys(tbl).length) return;
+    const q = /\b(fast|quality)\s*$/i.exec(title)?.[1].toLowerCase();
+    const mp = Object.fromEntries([...(/"footnotes":\[([^\]]*)\]/.exec(s)?.[1] || "").matchAll(/(\d+(?:\.\d+)?K)≈(\d+(?:\.\d+)?) MP/g)].map((m) => [m[1], num(m[2]) * 1e6]));
+    const badge = new RegExp(`"/v1/${id.replace(/[.]/g, "\\.")}":\\{[^}]*"badge":"([^"]+)"`).exec(u)?.[1];
+    const m = (out[id] ??= perImage("Black Forest Labs", { byResolution: tbl, ...(Object.keys(mp).length ? { tierPixels: mp, tierPick: "nearest" } : {}),
+      basis: `장당 · 출력 크기가 구간 사이면 가까운 구간 · 레퍼런스 값 없음${badge ? ` · 행사 할인(${badge}) 전 정가` : ""}` }));
+    if (q) { (m.byQuality ??= {})[q] = tbl; if (q === "quality") m.byResolution = tbl; }
+  });
+  return out;
+}
+
+// Recraft — 값 문서의 "| [V4.1](…) | \$0.035 | 35 |" 줄. 이름 → 앱 모델 ID 는 규칙(recraft + 이름의 점 · 빈칸을 _ 로): V4.1 Pro Vector → recraftv4_1_pro_vector.
+export function parseRecraft(md) {
+  const text = unescape(md), out = {};
+  // 앱은 레퍼런스를 그림체로 보낸다 — 요청마다 그림체를 만드는 값이 한 번 붙는다(장수와 상관없음)
+  const once = num(/style references?[^.\n]*creates a style, which adds \$([\d.]+) per request/i.exec(text)?.[1] ?? NaN);
+  for (const m of text.matchAll(/^\|\s*\[?(V\d+(?:\.\d+)?(?: [\w ]+?)?)\]?(?:\([^)]*\))?\s*\|\s*\$([\d.]+)\s*\|/gm)) {
+    const id = `recraft${m[1].trim().toLowerCase().replace(/[. ]+/g, "_")}`;
+    out[id] ??= perImage("Recraft", { perImageUsd: num(m[2]), ...(once > 0 ? { refOnceUsd: once, refNote: "그림체로 — 장수와 상관없이 한 번" } : {}), basis: "장당 · 크기와 상관없음" });
+  }
+  return out;
+}
+
+// Ideogram — 값 페이지(HTML)의 줄마다 data-pricing-price="US $0.06" data-pricing-search="ideogram 4.6 generate medium 2k [with source images] /v2/image/generate/ideogram-4-6".
+// 레퍼런스가 있으면 'with source images' 값(high 는 두 배가 넘는다). 크기는 1024² · 2048² · 4096² 을 넘을 때마다 다음 구간.
+export function parseIdeogram(html) {
+  const out = {};
+  for (const m of String(html).matchAll(/data-pricing-price="US \$([\d.]+)"\s+data-pricing-search="ideogram [\d.]+ generate (low|medium|high) (\d)k( with source images)? \/v\d+\/image\/generate\/([\w.-]+)"/gi)) {
+    const [, usd, q, k, ref, id] = m;
+    const o = (out[id] ??= perImage("Ideogram", { byResolution: {}, byQuality: {}, tierPixels: { "1K": 1024 ** 2, "2K": 2048 ** 2, "4K": 4096 ** 2 }, tierPick: "up",
+      basis: "장당 · 품질과 레퍼런스가 있는지에 따라 다름" }));
+    const t = ref ? (o.withRefByQuality ??= {}) : o.byQuality;
+    (t[q.toLowerCase()] ??= {})[`${k}K`] = num(usd);
+  }
+  for (const o of Object.values(out)) o.byResolution = o.byQuality.medium || Object.values(o.byQuality)[0] || {};
+  return out;
+}
+
+// Meta — "| `muse-image-2.0` | Generated image | $0.01 per image |"
+export function parseMeta(md) {
+  const out = {};
+  for (const m of unescape(md).matchAll(/^\|\s*`?(muse-image-[\w.-]+)`?\s*\|[^|\n]*\|\s*\$([\d.]+) per image/gim)) out[m[1]] = perImage("Meta", { perImageUsd: num(m[2]), basis: "장당 · 크기와 상관없음" });
+  return out;
+}
+
+const PARSERS = { byteplus: parseBytePlus, google: parseGoogle, openai: parseOpenAI, minimax: parseMiniMax, "kling-video": parseKling,
+  bfl: parseBfl, recraft: parseRecraft, ideogram: parseIdeogram, meta: parseMeta };
 // 알리바바는 모델마다 문서가 따로라 sources.json 의 pricing 항목(vendor "Alibaba", model, region)마다 파서를 만든다 — 키 "alibaba-<모델 ID>"
 const parserFor = (name, sources = []) => PARSERS[name] || (() => {
   const s = sources.find((x) => x.vendor === "Alibaba" && `alibaba-${x.model}` === name);

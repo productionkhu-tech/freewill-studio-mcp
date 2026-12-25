@@ -194,6 +194,8 @@ const MODEL_NAME = [
   // 시드림은 버전 · 등급을 이름에서 그대로(5.0 Pro · 5.0 Flash · 4.5 · 새로 들어올 5.5 도 고치지 않고)
   [/seedream-(\d+)[-.](\d+)(?:-(pro|flash|lite))?/i, (h) => `Seedream ${h[1]}.${h[2]}${h[3] ? ` ${h[3][0].toUpperCase()}${h[3].slice(1).toLowerCase()}` : ""}`],
   [/seedream/i, "Seedream"],
+  [/flux-(\d+(?:\.\d+)?)/i, "FLUX $1 Image"], [/ideogram-(\d+)-(\d+)/i, (h) => `Ideogram ${h[1]}.${h[2]}`], [/muse-image-(\d+)/i, "Muse Image $1"],
+  [/recraftv(\d+)_(\d+)(_pro)?(_vector)?/i, (h) => `Recraft V${h[1]}.${h[2]}${h[3] ? " Pro" : ""}${h[4] ? " Vector" : ""}`],
   [/seedance-2-5|seedance-2\.5/i, "Seedance 2.5"], [/seedance-2-0|seedance-2\.0/i, "Seedance 2.0"],
 ];
 const prettyModel = (m) => { for (const [re, n] of MODEL_NAME) { const hit = String(m).match(re); if (hit) return typeof n === "function" ? n(hit) : n.replace("$1", hit[1] ?? ""); } return m; };

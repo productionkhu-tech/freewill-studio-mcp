@@ -19,7 +19,7 @@ Nano Banana 2.1 은 Nano Banana 2 의 후속 — 구글이 새 작업에 권장.
 
 **계열 SOTA(그 계열에서 가장 좋은 모델 — 앱이 켜져 있으면 `read-local-apps` 표가 우선. 기본 추천은 추천표(models.json)의 sota 1순위가 먼저라 별표와 다를 수 있다 — 12/21 시댄스)**:
 <!-- AUTO:sota — sync/sync.mjs 가 매일 앱 코드(SOTA_MODELS 별표 · 모델 이름)에서 다시 쓴다. 손으로 고치지 말 것 -->
-Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · flux `flux-3.1-image` · recraftv4_1 `recraftv4_1` · recraftv4_1_pro `recraftv4_1_pro` · recraftv4_1_vector `recraftv4_1_vector` · recraftv4_1_pro_vector `recraftv4_1_pro_vector` · ideogram `ideogram-4-6` · muse `muse-image-2.0` · magi `magi-2` · Seedance `dreamina-seedance-2-6-261215`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`) · MiniMax `MiniMax-H3`(빠른 것 `MiniMax-H3-Highspeed`) · Kling `kling-3.0`
+Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · FLUX `flux-3.1-image` · Recraft `recraftv4_1_pro` · Ideogram `ideogram-4-6` · Muse Image `muse-image-2.0` · magi `magi-2` · Seedance `dreamina-seedance-2-6-261215`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`) · MiniMax `MiniMax-H3`(빠른 것 `MiniMax-H3-Highspeed`) · Kling `kling-3.0`
 <!-- /AUTO:sota -->
 
 <!-- AUTO:nanobanana-models — sync/sync.mjs 가 매일 나노바나나 앱 코드(static/app.js 의 MODEL_SPECS)에서 다시 쓴다. 손으로 고치지 말 것 -->
@@ -32,7 +32,7 @@ Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장
 | `gemini-3.1-flash-image` | 512px / 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-nano-banana-3` ★ | 1K / 2K / 4K / 8K (4K) | — | 최대 14장 | 배경(투명) | Nano Banana 3 — thinking high, up to 8K (8K can take minutes). 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-nano-banana-2.1` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | Nano Banana 2.1 — thinking high. 10 RPM limit — auto-throttled to ~8 RPM |
-| `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite: ultra-fast & low-cost. 1K only (2K/4K unsupported). |
+| `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite — thinking high, low-cost. 1K only (2K/4K unsupported). |
 | `seedream-5-5-261028` ★ | 1K / 1.5K / 2K / 4K (4K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K/4K (4K = 3840x2160 at 16:9), png. Can return a transparent background. |
 | `seedream-5-0-pro-260628` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Pro - high precision. 1K/1.5K/2K, png. 1.5K costs the same as 1K. |
 | `seedream-5-0-flash-260915` | 1K / 1.5K / 2K (2K) | — | 최대 10장 | — | BytePlus Seedream 5.0 Flash - faster and cheaper than Pro. 1K/1.5K/2K, png. |
@@ -42,12 +42,12 @@ Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장
 | `gpt-image-2.5-sunburst` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명) | GPT Image 2.5 Heavy — editing precision. Starts at max quality. |
 | `gpt-image-2.6-flare` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Fast — quick iteration. Starts at max quality. |
 | `gpt-image-2.6-sunburst` ★ | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Heavy — detailed visual work. Starts at max quality. |
-| `flux-3.1-image` ★ | 1K / 2K / 4K (2K) | fast / quality (quality) | 최대 10장 | — | FLUX 3.1 Image — 4K까지, 레퍼런스 10장. fast는 빠르고 싸고, quality는 더 꼼꼼해요. |
-| `recraftv4_1` | 1K (1K) | — | 최대 10장 | — | Recraft V4.1 — 디자인·일러스트용, 1K. 쓸 색을 정해 줄 수 있어요. |
-| `recraftv4_1_pro` ★ | 2K (2K) | — | 최대 10장 | — | Recraft V4.1 Pro — 디자인·일러스트용, 2K. 쓸 색을 정해 줄 수 있어요. |
-| `recraftv4_1_vector` | SVG (SVG) | — | 최대 10장 | — | Recraft V4.1 Vector — 크기를 키워도 깨지지 않는 SVG 파일로 나와요. |
-| `recraftv4_1_pro_vector` | SVG (SVG) | — | 최대 10장 | — | Recraft V4.1 Pro Vector — 더 정교한 SVG 파일로 나와요. |
-| `ideogram-4-6` ★ | 1K / 2K / 4K (2K) | low / medium / high (medium) | 최대 5장 | 배경(투명) | Ideogram 4.6 — 글자가 들어가는 포스터·로고용, 4K까지. 배경을 투명하게 받을 수 있어요. |
+| `flux-3.1-image` ★ | 1K / 2K / 4K (2K) | fast / quality (quality) | 최대 10장 | 원본 크기(source), grounding | FLUX 3.1 Image — 4K까지, 레퍼런스 10장. fast는 빠르고 싸고, quality는 더 꼼꼼해요. |
+| `recraftv4_1` | 1K (1K) | — | 최대 10장 | colors · background_color · style_match | Recraft V4.1 — 디자인·일러스트용, 1K. 쓸 색을 정해 줄 수 있어요. |
+| `recraftv4_1_pro` ★ | 2K (2K) | — | 최대 10장 | colors · background_color · style_match | Recraft V4.1 Pro — 디자인·일러스트용, 2K. 쓸 색을 정해 줄 수 있어요. |
+| `recraftv4_1_vector` | SVG (SVG) | — | 최대 10장 | colors · background_color · style_match | Recraft V4.1 Vector — 크기를 키워도 깨지지 않는 SVG 파일로 나와요. |
+| `recraftv4_1_pro_vector` | SVG (SVG) | — | 최대 10장 | colors · background_color · style_match | Recraft V4.1 Pro Vector — 더 정교한 SVG 파일로 나와요. |
+| `ideogram-4-6` ★ | 1K / 2K / 4K (2K) | low / medium / high (high) | 최대 5장 | 배경(투명), 원본 크기(source), magic_prompt | Ideogram 4.6 — 글자가 들어가는 포스터·로고용, 4K까지. 배경을 투명하게 받을 수 있어요. |
 | `muse-image-2.0` ★ | 1K / 2K (2K) | — | 최대 10장 | — | Muse Image 2 — 2K까지, 1K와 2K 값이 같아요. Auto는 레퍼런스가 없으면 크기도 모델이 정해요. |
 
 비율:
@@ -79,9 +79,16 @@ Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장
   공식대로 프롬프트에도 떨어진 대상 + 투명 배경을 적는다. 여러 번 이어 고칠 때는 투명을 끄고 넣는 그림도 알파 없는 것으로(공식 권장). 쓰는 법은 `official:seedream-5-5`.
 - **Gemini**: 분당 10회 제한 — 앱이 알아서 8회 정도로 늦춘다. 많이 뽑으면 오래 걸린다고 미리 말해 줄 것.
   레퍼런스 14장 안에서 2.1 · 3.1 Flash 는 인물 일관성 4명 · 물체 10개까지, 3 Pro 는 인물 5명 · 물체 6개 · 스타일 3장까지(구글 문서).
+- **FLUX · Recraft · Ideogram · Muse**(앱 `v2026-12-2501`~ · 회사 키가 있어야 열린다 — 앱에 "키 준비 중"이면 못 쓴다): 프롬프트와 전용 칸은 `image-prompting.md` 11~14절.
+  - FLUX — 전용 칸 `grounding`(off · auto · force), 레퍼런스가 있으면 `resolution: "source"`(비율은 auto 로만). 투명 배경 없음.
+  - Recraft — 전용 칸 `colors` · `background_color` · `style_match`(레퍼런스가 있을 때만). 레퍼런스는 그림체로만, 짧은 변 256px 이상. 벡터 두 모델은 결과가 늘 SVG 라 `output_format` 을 적지 않는다. 1만 자까지.
+  - Ideogram — 전용 칸 `magic_prompt`, 투명 배경 · `source` 가 된다. 레퍼런스 5장 · 한 장의 비율 6:1 이내. 1만 자까지.
+  - Muse — 전용 칸 없음. 비율 auto 에 레퍼런스도 없으면 크기를 모델이 정한다.
 - **custom 픽셀**: GPT 는 16의 배수 · 긴 변 3840 이하 · 비율 3:1 이내 · 655,360~8,294,400 픽셀.
   Seedream 은 16의 배수 · 비율 16 이내 · 5.5 921,600~8,294,400(앱 `v2026-11-2701`~, 그 전 4,624,220) · 5.0 Pro · Flash 921,600~4,624,220 /
   4.5 3,686,400~16,777,216 픽셀.
+  FLUX 는 한 변 177~11,600 · 0.25~16.82백만 화소 · 8:1 이내. Ideogram 은 32의 배수 · 한 변 256~8,192 · 65,536~16,777,216 픽셀 · 6:1 이내.
+  Muse 는 16의 배수 · 한 변 256~4,288 · 262,144~4,608,000 픽셀 · 4:1 이내. Recraft 는 custom 이 없다.
   벗어나면 앱이 말없이 크기를 고친다(GPT 640x480 → 816x816 처럼 모양까지 바뀐다). `"aspect": "custom"` 없이 적은 크기는 안 쓰이므로 스크립트가 멈춘다.
 
 ## 시댄스 (영상)

@@ -561,6 +561,183 @@
       "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript"
     },
     {
+      "name": "flux-image",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_unified_building.md",
+      "sections": [
+        "Prompt length",
+        "Structure helps",
+        "Add specific details",
+        "The prompt components",
+        "Image type",
+        "Subject",
+        "Location",
+        "Style",
+        "Camera settings",
+        "Lighting",
+        "Colors",
+        "Additional elements",
+        "Detail and realism",
+        "Build one prompt",
+        "Practical advice"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*image"
+      ],
+      "use": "프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색을 문장으로(FLUX 3 기준, 3.1 도 같은 방식). image-prompting 11절과 같이",
+      "skip": "코드 · 상자 좌표(앱에 없음)"
+    },
+    {
+      "name": "flux-image-text",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_unified_style.md",
+      "sections": [
+        "Exact colors with hex codes",
+        "Text in Images"
+      ],
+      "drop": "How the FLUX 3 examples specify text",
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*image"
+      ],
+      "use": "그림 속 글자(따옴표 · 자리 · 서체) · 색 코드 지정 — 글자나 정해진 색이 있을 때",
+      "skip": "상자 표"
+    },
+    {
+      "name": "flux-image-edit",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_editing_single_reference.md",
+      "sections": [
+        "Write the instruction",
+        "Specify colors, text, and positions",
+        "Make several changes in one prompt",
+        "Edit types",
+        "Checklist"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*image"
+      ],
+      "use": "그림 한 장 고치기 — 무엇을 어떻게 · 그대로 둘 것",
+      "skip": "상자 행 · 코드"
+    },
+    {
+      "name": "recraft",
+      "vendor": "Recraft",
+      "url": "https://www.recraft.ai/docs/prompt-engineering-guide/prompting-with-recraft-v4.md",
+      "sections": [
+        "Short Prompts",
+        "Why this works",
+        "Structured Prompts",
+        "Vector & Logo Design Strength",
+        "Graphic Design",
+        "Illustration Strength",
+        "3D & Dimensional Visual Strength",
+        "Working with Text",
+        "Designer Photorealism"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "recraft"
+      ],
+      "use": "전체 → 부분 순서, 벡터 · 로고 6요소, 포스터 글자, 일러스트 — 만들 것에 맞는 절만. image-prompting 12절과 같이",
+      "skip": "앱 화면 안내"
+    },
+    {
+      "name": "ideogram",
+      "vendor": "Ideogram",
+      "url": "https://docs.ideogram.ai/prompting/prompt-structure.md",
+      "sections": [
+        "A reusable image prompt template",
+        "The parts of a prompt",
+        "Putting it together",
+        "How long to make it",
+        "Literal, loose or both"
+      ],
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "ideogram"
+      ],
+      "use": "프롬프트 8부분과 순서 · 길이. image-prompting 13절과 같이",
+      "skip": "Ideogram 웹 화면 안내"
+    },
+    {
+      "name": "ideogram-text",
+      "vendor": "Ideogram",
+      "url": "https://docs.ideogram.ai/prompting/text-in-images.md",
+      "sections": [
+        "Write the text into the prompt",
+        "Describe the lettering",
+        "More than one block of text",
+        "Limits"
+      ],
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "ideogram"
+      ],
+      "use": "글자 넣기 — 따옴표 · 앞쪽에 · 자리 · 짧게, 한계(영어 밖 글자)",
+      "skip": "Studio 편집"
+    },
+    {
+      "name": "ideogram-json",
+      "vendor": "Ideogram",
+      "url": "https://docs.ideogram.ai/prompting/json-prompting.md",
+      "sections": [
+        "When to use JSON",
+        "How Magic Prompt and JSON work together",
+        "The schema",
+        "Example"
+      ],
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "ideogram"
+      ],
+      "use": "JSON 프롬프트 — 포스터 · 정해진 색 · 글자 자리를 좌표로 잡을 때만",
+      "skip": "Ideogram 웹 화면 안내"
+    },
+    {
+      "name": "muse-image",
+      "vendor": "Meta",
+      "url": "https://dev.meta.ai/docs/skills/image-generation.md",
+      "sections": [
+        "Use style and character references",
+        "Gather web context",
+        "Realistic image prompts",
+        "Output size and framing"
+      ],
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "muse-image"
+      ],
+      "use": "레퍼런스에서 가져올 것 이름 붙이기 · 사실은 먼저 찾아 적기 · 실사(노출 · 물리 관계). image-prompting 14절과 같이",
+      "skip": "API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로"
+    },
+    {
       "name": "minimax-video",
       "vendor": "MiniMax",
       "url": "https://platform.minimax.io/docs/guides/video-generation.md",
@@ -797,6 +974,27 @@
       "vendor": "Kling",
       "key": "kling-video",
       "url": "https://kling.ai/document-api/pricing/base/video.md"
+    },
+    {
+      "name": "Black Forest Labs 값표",
+      "vendor": "Black Forest Labs",
+      "key": "bfl",
+      "url": "https://bfl.ai/pricing"
+    },
+    {
+      "name": "Recraft API 값표",
+      "vendor": "Recraft",
+      "url": "https://www.recraft.ai/docs/api-reference/pricing.md"
+    },
+    {
+      "name": "Ideogram API 값표",
+      "vendor": "Ideogram",
+      "url": "https://ideogram.ai/pricing/api"
+    },
+    {
+      "name": "Meta 모델 API 값표",
+      "vendor": "Meta",
+      "url": "https://dev.meta.ai/docs/pricing-rate-limits.md"
     }
   ],
   "watchFiles": [

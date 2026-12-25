@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · install-name · happywan · price-follow · nano-banana · minimax · kling · seedance26) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · install-name · happywan · price-follow · nano-banana · minimax · kling · seedance26 · image-vendors) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -104,7 +104,8 @@
   쓰는 법은 `seedance-prompting.md` 14절 = MiniMax 공식 프롬프트 스킬(MiniMax-H3 저장소 `h3-prompt-writing`)의 구조를 우리 말로 옮긴 것 — 그 저장소 라이선스(H3 Community License)가
   **대한민국을 적용 지역에서 빼서 저장소에 복사 · 커넥터로 배포하지 않는다**(tracked · docs 에 넣지 말 것). 원문이 바뀌면 sync 의 `watchFiles`(지문만)가 알린다 → 사람이 14절 · 구조 점검을 맞춘다.
   공식 문서 `official:minimax-video` · `official:minimax-video-prompts`(플랫폼 문서 — 원문에서 바로, 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
-- **Kling(4.0 · 4.0 Flash — 12/15 도입 준비, 앱 클링 판 전)** — 같은 작업함 · 같은 `[Image N]` 표기로 나갈 것으로 보고 준비했다(앱이 클링 표기 `@image_N` 등으로 바꿔 보낼 것 — 첫 실측에서 확인).
+- **Kling — 지금 앱(26.12.2101)에 든 것은 `kling-3.0` · `kling-3.0-omni` 둘이고 '출시 예정'으로 잠겨 있다**(4.0 · Flash 는 앱에서 뺌, 12/25 앱 코드로 확인). 전용 칸 `audio_mode` · `multi_shot` 은 앱 `src/lib/kling.ts` · `agent-inbox.ts` 규칙대로 보내기 점검이 먼저 본다.
+  아래는 12/15 에 4.0 기준으로 준비한 것 — 세대 표로 3.0 도 덮는다. 같은 작업함 · 같은 `[Image N]` 표기로 나갈 것으로 보고 준비했다(앱이 클링 표기 `@image_N` 등으로 바꿔 보낼 것 — 첫 실측에서 확인).
   설명서의 provider 이름을 아직 몰라 보내기 점검은 **모델 ID `kling-`** 로 가른다(`KLING`). 클링 전용: 프롬프트 한도(영어/26000 + 그 밖/11000 ≤ 1) · 720p HDR · 에셋 ID · 편집 첫 문장 'Edit' · 자막 · 음악 말 · 카드 '초안 없음'.
   값은 클링 영상 값표(`parseKling` — 표 머리로 읽음, sources.json pricing 의 `key` — 한 회사 값표가 여러 장일 때 쓰는 칸): 영상은 `withVideoByResolution`(넣은 영상이 있으면 바뀌는 초당 값 · 과금 초 출력 2배 이상) · `hdrByResolution`(더하는 값).
   쓰는 법은 `seedance-prompting.md` 15절 + 공식 `official:kling-video` · `-prompts`(원문에서 바로 — 라이선스 표시 없음, 문서 뽑기 `html:"strip"` 으로 화면 틀 HTML 을 걷음 · 커넥터 docs.js 는 배포해야 먹는다).
@@ -114,6 +115,11 @@
   세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 공식 설명서가 없어 API 문서 칸 설명을 원문에서 바로.
   클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬(`kling-ai-generate-video`)은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
   ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
+- **FLUX · Recraft · Ideogram · Muse(이미지 — 앱 v2026-12-2501~, 12/25 · 요구 R35)** — 앱 사양의 새 칸 `vendor` · `opts`(전용 칸 이름) · `source`(원본 크기) · `custom`(크기 한도)을 읽는다 — 모델 이름이 아니라 칸으로 가른다.
+  전용 칸은 앱의 `/api/settings` 답에서는 `vendor_opts` 묶음 안에 있지만 **보낼 때는 다른 설정과 나란히** 적는다. 벡터 모델은 해상도 목록이 `SVG` 하나뿐인 것으로 알아본다. GPT 전용 규칙(비율 1:1 기본 · 크기를 OpenAI 가 정함)은 `isGpt` 로만.
+  값은 `byQuality` · `withRefByQuality` · `tierPixels` · `refOnceUsd`(`sync/catalog-schema.md`). BFL · Ideogram 은 값 페이지 HTML 안의 자료를 읽는다(마크다운 표가 비어 있음) — 모양이 바뀌면 지난 값이 남고 알림이 온다.
+  앱이 바뀌면 두 앱 저장소(나노바나나 `vendors.py` · `static/app.js`, 시댄스 `src/store.ts` · `src/lib/agent-inbox.ts`)의 최신 main 과 대조한다 — 이 PC 에 깔린 판만 보면 새 판을 놓친다(12/25 — 2501 로 맞추는 사이 2502 가 나왔다).
+  쓰는 법은 `image-prompting.md` 11~14절 + 공식 문서 8개(원문에서 바로 — 라이선스 표시 없음). 영상(FLUX 3.1 Video · Muse Video 등)은 앱에 없어 넣지 않았다. 시험 `node tools/image-vendors-test.mjs`.
 - **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — 2.6 전용 공식 스킬은 아직, 앱 26.12.2001 부터 2.6 · Flash 는 아직)** — **영상 기본 추천은 2.5(추천표 sota 1 — 초안 → 본편), 2.6 은 사용자가 콕 집었을 때만 · 해상도 말 없으면 1080p 바로 최종**(사용자 12/21, 요구 R29 —
   해상도 없는 2.6 은 보내기 점검이 멈추고 1080p 를 알림 · 앱 읽기의 계열 SOTA 줄은 별표대로 2.6 이되 '기본 추천은 추천표 1순위'를 덧붙임 `sotaLines`). 2.6 은 480p 가 없고
   **앱 설명서에 초안이 없다(바로 최종 — 12/21 실제 앱)**. 스크립트는 그래도 설명서의 `draft.resolution`(`DRAFT_RES` · `draftRes` — 카드 · 예상 값 · 파일 꼬리)을 따르게 해 두었다(앱이 2.6 초안을 열면 저절로), 초안 폴더는 꼬리가 아니라 draft 로, 본편 받기는 초안 꼬리(_480 · _720 …)를 바꾼다.

@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T05:58:51Z",
+  "updated": "2026-12-25T09:49:37Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -7,7 +7,11 @@
     "alibaba-happywan": "https://www.alibabacloud.com/help/en/model-studio/happywan",
     "alibaba-happywan-prime": "https://www.alibabacloud.com/help/en/model-studio/happywan-prime",
     "minimax": "https://platform.minimax.io/docs/pricing/overview.md",
-    "kling-video": "https://kling.ai/document-api/pricing/base/video.md"
+    "kling-video": "https://kling.ai/document-api/pricing/base/video.md",
+    "bfl": "https://bfl.ai/pricing",
+    "recraft": "https://www.recraft.ai/docs/api-reference/pricing.md",
+    "ideogram": "https://ideogram.ai/pricing/api",
+    "meta": "https://dev.meta.ai/docs/pricing-rate-limits.md"
   },
   "models": {
     "gemini-2.5-flash-image": {
@@ -215,6 +219,148 @@
       "approx": true,
       "basis": "이미지 토큰 100만 개당 값 — 장당 값은 공개 안 됨(어림)",
       "source": "openai"
+    },
+    "flux-3.1-image": {
+      "vendor": "Black Forest Labs",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.03,
+        "1.5K": 0.042,
+        "2K": 0.06,
+        "2.5K": 0.13,
+        "3.5K": 0.203,
+        "4K": 0.28
+      },
+      "tierPixels": {
+        "1K": 1000000,
+        "1.5K": 2000000,
+        "2K": 4000000,
+        "2.5K": 8000000,
+        "3.5K": 12000000,
+        "4K": 16000000
+      },
+      "tierPick": "nearest",
+      "basis": "장당 · 출력 크기가 구간 사이면 가까운 구간 · 레퍼런스 값 없음 · 행사 할인(25% off until 31 Dec) 전 정가",
+      "byQuality": {
+        "fast": {
+          "1K": 0.015,
+          "1.5K": 0.024,
+          "2K": 0.04,
+          "2.5K": 0.066,
+          "3.5K": 0.089,
+          "4K": 0.11
+        },
+        "quality": {
+          "1K": 0.03,
+          "1.5K": 0.042,
+          "2K": 0.06,
+          "2.5K": 0.13,
+          "3.5K": 0.203,
+          "4K": 0.28
+        }
+      }
+    },
+    "recraftv4_1": {
+      "vendor": "Recraft",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.035,
+      "refOnceUsd": 0.005,
+      "refNote": "그림체로 — 장수와 상관없이 한 번",
+      "basis": "장당 · 크기와 상관없음"
+    },
+    "recraftv4_1_pro": {
+      "vendor": "Recraft",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.21,
+      "refOnceUsd": 0.005,
+      "refNote": "그림체로 — 장수와 상관없이 한 번",
+      "basis": "장당 · 크기와 상관없음"
+    },
+    "recraftv4_1_vector": {
+      "vendor": "Recraft",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.08,
+      "refOnceUsd": 0.005,
+      "refNote": "그림체로 — 장수와 상관없이 한 번",
+      "basis": "장당 · 크기와 상관없음"
+    },
+    "recraftv4_1_pro_vector": {
+      "vendor": "Recraft",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.3,
+      "refOnceUsd": 0.005,
+      "refNote": "그림체로 — 장수와 상관없이 한 번",
+      "basis": "장당 · 크기와 상관없음"
+    },
+    "ideogram-4-6": {
+      "vendor": "Ideogram",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "byResolution": {
+        "1K": 0.06,
+        "2K": 0.06,
+        "4K": 0.12
+      },
+      "byQuality": {
+        "low": {
+          "1K": 0.03,
+          "2K": 0.03,
+          "4K": 0.06
+        },
+        "medium": {
+          "1K": 0.06,
+          "2K": 0.06,
+          "4K": 0.12
+        },
+        "high": {
+          "1K": 0.1,
+          "2K": 0.1,
+          "4K": 0.2
+        }
+      },
+      "tierPixels": {
+        "1K": 1048576,
+        "2K": 4194304,
+        "4K": 16777216
+      },
+      "tierPick": "up",
+      "basis": "장당 · 품질과 레퍼런스가 있는지에 따라 다름",
+      "withRefByQuality": {
+        "low": {
+          "1K": 0.03,
+          "2K": 0.03,
+          "4K": 0.06
+        },
+        "medium": {
+          "1K": 0.06,
+          "2K": 0.06,
+          "4K": 0.2
+        },
+        "high": {
+          "1K": 0.22,
+          "2K": 0.22,
+          "4K": 0.6
+        }
+      }
+    },
+    "muse-image-2.0": {
+      "vendor": "Meta",
+      "kind": "image",
+      "unit": "per_image",
+      "currency": "USD",
+      "perImageUsd": 0.01,
+      "basis": "장당 · 크기와 상관없음"
     },
     "happywan": {
       "vendor": "Alibaba",
@@ -481,13 +627,6 @@
     }
   },
   "missing": [
-    "flux-3.1-image",
-    "recraftv4_1",
-    "recraftv4_1_pro",
-    "recraftv4_1_vector",
-    "recraftv4_1_pro_vector",
-    "ideogram-4-6",
-    "muse-image-2.0",
     "magi-2"
   ]
 }
