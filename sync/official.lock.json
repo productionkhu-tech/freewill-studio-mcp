@@ -582,9 +582,9 @@
       "mode": "auto",
       "models": [],
       "families": [],
-      "version": "1.7.0",
-      "hash": "57906123110ed7c25d702f5321248b365467429b9b299f9b2886d7b2945e0a46",
-      "digest": "sha256:2e8bed116652050a774068ce6887fb690ca0ad7b7d6519c72821e89f1cb31864",
+      "version": "0.0.2",
+      "hash": "18898b00755f43ca5a0a6197b6532680ef6ec828e84a351a141d181ad2ca5c68",
+      "digest": "sha256:a389684a2f6f26ac11bd0d07248f0ba6f5103099ba836612c1904a9767a51f62",
       "appliedAt": "2026-12-25",
       "files": [
         "SKILL.md",

@@ -2,7 +2,7 @@
 name: seed-audio-1-5-pe
 description: Optimize users' original audio prompts for SeedAudio. Use for brief sound ideas, text to synthesize, or existing prompts that need clearer sound descriptions, polishing, organization, or improved generation guidance; also covers converting Seedance or other visual prompts into sound scripts, voice references, video dubbing and scoring, timing, and source-mix stem separation/track extraction requests. Normally output the optimized prompt; when clarification is necessary, explain the issue and provide a draft awaiting confirmation. Do not generate audio or call APIs.
 metadata:
-  skill_version: "1.7.0"
+  skill_version: "0.0.2"
 ---
 
 # SeedAudio Prompt Optimizer Skill

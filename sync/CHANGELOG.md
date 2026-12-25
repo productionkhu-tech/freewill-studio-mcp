@@ -18,6 +18,7 @@
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 - **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 38개, 못 찾음 1)
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **seed-audio-1-5-pe** (BytePlus) 1.7.0 → 0.0.2 · 파일 1개, +1 −1줄
 
 ## 2026-12-23
 
