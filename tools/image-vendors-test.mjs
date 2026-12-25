@@ -56,7 +56,7 @@ const rc = parseRecraft("| [V4.1](https://x) | \\$0.035 | 35 |\n| [V4.1 Pro Vect
 ok(rc[RC]?.perImageUsd === 0.035 && rc[RCPV]?.perImageUsd === 0.3 && rc[RC].refOnceUsd === 0.005, "값: Recraft — 표 이름이 앱 모델 ID 로, 그림체 값은 요청마다 한 번", JSON.stringify(rc));
 const idl = (q, k, usd, ref = "") => `<tr data-pricing-price="US $${usd}" data-pricing-search="ideogram 4.6 generate ${q} ${k}${ref} /v2/image/generate/ideogram-4-6">`;
 const ideo = parseIdeogram(idl("medium", "2k", "0.06") + idl("high", "2k", "0.10") + idl("high", "2k", "0.22", " with source images"))[IDEO];
-ok(ideo?.byQuality.high["2K"] === 0.1 && ideo.withRefByQuality.high["2K"] === 0.22 && ideo.byResolution["2K"] === 0.06, "값: Ideogram — 레퍼런스가 있으면 다른 값", JSON.stringify(ideo));
+ok(ideo?.byQuality.high["2K"] === 0.1 && ideo.withRefByQuality.high["2K"] === 0.22 && ideo.byResolution["2K"] === 0.1, "값: Ideogram — 대표 값은 우리 기본 품질(high) · 레퍼런스가 있으면 다른 값", JSON.stringify(ideo));
 ok(parseMeta("| `muse-image-2.0` | Generated image | $0.01 per image |")[MUSE]?.perImageUsd === 0.01, "값: Muse — 장당 하나");
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json"))).models;
 ok(ALL.every((id) => pricing[id]?.currency === "USD" && (pricing[id].perImageUsd > 0 || pricing[id].byResolution?.["2K"] > 0)), "값: 공식 값 파일에 새 모델 7개가 모두 있음", JSON.stringify(ALL.map((id) => pricing[id])));

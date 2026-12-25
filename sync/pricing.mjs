@@ -402,7 +402,7 @@ export function parseIdeogram(html) {
     const t = ref ? (o.withRefByQuality ??= {}) : o.byQuality;
     (t[q.toLowerCase()] ??= {})[`${k}K`] = num(usd);
   }
-  for (const o of Object.values(out)) o.byResolution = o.byQuality.medium || Object.values(o.byQuality)[0] || {};
+  for (const o of Object.values(out)) o.byResolution = o.byQuality.high || Object.values(o.byQuality).at(-1) || {};   // 대표 값 = 우리 기본 품질(비우면 high) — medium 으로 두면 목록 값이 실제보다 싸게 보인다(12/25)
   return out;
 }
 
