@@ -12,6 +12,7 @@ on:
       - "tools/**"
       - "plugins/freewill-studio/skills/**"
       - "sync/**"
+      - "connector/**"
       - ".github/workflows/check-requirements.yml"
   workflow_dispatch:
 

@@ -66,7 +66,8 @@ const INSTRUCTIONS = [
   "지침 안의 파일 경로는 freewill_guide·freewill_script 로 받는다. 지침의 프롬프트 쓰는 법은 사용자가 아무 말 안 했을 때의 기본값이다 —",
   "사용자가 자기 프롬프트·다른 형식을 주거나, 같은 일을 하는 개인 스킬이 설치돼 있으면(이름을 안 불러도) 프롬프트는 그걸 따른다. 그래도 팀·프로젝트는 사람이 고르고(에이전트가 짐작해 넣지 않는다), 보내기 전 확인 카드를 받고,",
   "생성은 사용자가 띄워 둔 앱으로 보낸다는 규칙은 그대로다.",
-  "질문 도구(AskUserQuestion 등)가 없는 클라이언트(Codex)는 확인 카드·선택지 질문의 답을 freewill_ask 선택 창으로 받는다.",
+  "질문 도구(AskUserQuestion 등)가 없는 클라이언트(Codex)는 확인 카드·선택지 질문의 답을 freewill_ask 선택 창으로 받는다(창이 바로 닫히거나 안 뜨면 freewill_choose 버튼 카드).",
+  "글 맨 위에 '(1/2 부분' 처럼 적혀 있으면 나눠 준 것이다 — 시작 지침은 끝 부분까지 받은 뒤에 시작하고, 한 번에 한 부분씩만 받는다.",
 ].join(" ");
 
 const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub 최신본, ${REPO_URL}).
@@ -91,8 +92,8 @@ const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub �
 const START_STEPS = [
   { step: 1, what: "무엇을 만드는지 파악", tools: [] },
   { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "프리윌 도구(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
-  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex)", "freewill_billing(list · set · create_tab) — 탭 · 과금 명단과 사용자가 고른 값"] },
-  { step: 4, what: "프롬프트", tools: ["freewill_models(model)", "freewill_guide(topic)"] },
+  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex) · 창이 안 뜨면 freewill_choose", "freewill_billing(list · set · create_tab) — 탭 · 과금 명단과 사용자가 고른 값"] },
+  { step: 4, what: "프롬프트", tools: ["freewill_models(model, guide=\"need\") — 그 모델에 필요한 절만"], where: "프리윌 도구", fallback: "freewill_guide(\"seedance-prompting\" · \"image-prompting\") 에서 쓸 모델의 부분만" },
   { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "프리윌 도구", fallback: "send-to-*.mjs --dry-run" },
   { step: 6, what: "보내기 · 기다리기 → 알리기(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 ★)", tools: ["freewill_send", "freewill_wait"], where: "프리윌 도구", fallback: "send-to-*.mjs(도구가 없을 때만)" },
   { step: 7, what: "고르기 · 정리 · 저장(원할 때) · 고치기 · 본편", tools: ["freewill_review(검수 페이지)", "freewill_works(지난 작업)", "freewill_final(💰 시댄스 본편)", "freewill_seedance(앱 기능 명령 · 💰 재생성)"], where: "프리윌 도구", fallback: "make-review.mjs --serve" },
@@ -115,7 +116,8 @@ const TOOLS = [
     title: "프리윌 스튜디오 지침",
     description:
       "나노바나나·시댄스 생성/프롬프트 작업 지침과 모델별 공식 프롬프트 가이드(BytePlus·Google·OpenAI 공식 스킬·문서, 없으면 Higgsfield)를 " +
-      "GitHub 최신본으로 받는다. 처음에는 topic=\"start\" 를 받아 그 절차를 따른다 — 어느 모델에 어느 가이드인지는 start 4단계 표.",
+      "GitHub 최신본으로 받는다. 처음에는 topic=\"start\" 를 받아 그 절차를 따른다 — 어느 모델에 어느 가이드인지는 start 4단계 표. " +
+      "긴 문서는 나눠 준다 — 글 끝에 다음 part 번호가 적혀 있으면 part 로 이어서 받는다(기본 1).",   // topic 목록이 길어 Codex 가 칸 설명을 지운다 — 그래서 여기에도
     inputSchema: {
       type: "object",
       properties: {
@@ -136,7 +138,7 @@ const TOOLS = [
       "make-review(작업 페이지 — 작업마다 HTML 하나·목차, --serve 로 검수 저장이 바로 되는 주소, 보낼 것 레퍼런스 미리보기, OK·보류·탈락 폴더 분류), " +
       "install-board(프리윌 도구 설치 — 이 PC 도구 서버, PowerShell, 쓰는 법은 freewill_guide(\"board\")). " +
       "PC 에서 명령을 돌릴 수 있을 때만 쓸모 있다: 받은 원문을 임시 폴더에 " +
-      ".mjs 로 저장해 node 로 실행. node 가 없으면 freewill_guide(\"read-apps-without-node\") 의 PowerShell 절차.",
+      ".mjs 로 저장해 node 로 실행(Codex 는 답을 화면에 찍지 말고 exec 안에서 코드 블록만 뽑아 파일로 — 길어서 찍으면 가운데가 잘린다). node 가 없으면 freewill_guide(\"read-apps-without-node\") 의 PowerShell 절차.",
     inputSchema: {
       type: "object",
       properties: {
@@ -314,6 +316,72 @@ function paginate(text, part) {
   return { body: parts[i - 1], total: parts.length, index: i };
 }
 
+// GPT(Codex)는 도구 답이 UTF-8 40,000바이트(1만 토큰)를 넘으면 앞뒤 20,000바이트만 남기고 가운데를 지운다(12/25 확인, 요구 R44).
+// 그래서 클로드(claude.ai · 데스크톱은 "Claude-User", Claude Code 는 "claude-code/…")에게만 위의 36,000자씩 주고,
+// 그 밖(GPT · 모르는 프로그램)에는 바이트로 재서 작게 나눈다. JSON 에 담긴 크기로 잰다 — 답을 통째로 찍어도 안 잘리게.
+const PART_BYTES = 35000;
+const roomy = (request) => /claude/i.test(request.headers.get("User-Agent") || "");
+const wire = (s) => new TextEncoder().encode(JSON.stringify(s)).length - 2;
+
+function splitBytes(text) {
+  if (wire(text) <= PART_BYTES) return [text];
+  const lines = text.split("\n").flatMap((l) => (wire(l) > PART_BYTES ? l.match(/.{1,8000}/gsu) : [l])), size = lines.map((l) => wire(l) + 2);
+  const parts = [];
+  let left = size.reduce((a, b) => a + b, 0);
+  for (let at = 0; at < lines.length;) {
+    let end = at, sum = 0;
+    while (end < lines.length && sum + size[end] <= PART_BYTES) sum += size[end++];
+    // 되도록 절이 시작하는 곳, 없으면 글머리 · 빈 줄에서 끊는다(문장 가운데서 안 끊기게) — 부분 수가 늘지 않을 때만
+    if (end < lines.length) {
+      const more = Math.ceil(left / PART_BYTES) - 1, stop = end, full = sum;
+      for (const seam of [/^(#{1,3} |\*\*\d+-\d+\. )/, /^(- |\d+[.)] |\*\*|$)/]) {
+        for (let i = stop, s = full; i > at && s > PART_BYTES / 2 && left - s <= more * PART_BYTES * 0.97; s -= size[--i]) {
+          if (seam.test(lines[i])) { end = i; sum = s; break; }
+        }
+        if (end !== stop) break;
+      }
+    }
+    parts.push(lines.slice(at, end).join("\n"));
+    left -= sum; at = end;
+  }
+  return parts;
+}
+
+// 부분마다 든 절 — 문서의 '읽을 곳' 표에 적힌 부분 번호는 36,000자 기준이라, 작게 나눠 줄 때는 이 번호를 대신 적어 준다
+function partMap(parts) {
+  const seen = parts.map(() => []);
+  let cur = null;
+  parts.forEach((p, i) => {
+    if (cur !== null && !/^## \d+\. /.test(p)) seen[i].push({ n: cur, subs: [], from: false });
+    for (const line of p.split("\n")) {
+      const h = line.match(/^## (\d+)\. /), sub = line.match(/^\*\*(\d+-\d+)\. /);
+      if (h) { cur = +h[1]; seen[i].push({ n: cur, subs: [], from: true }); }
+      else if (sub && seen[i].length) seen[i].at(-1).subs.push(sub[1]);
+    }
+  });
+  return seen.map((list, i) => {
+    const words = [];
+    for (const s of list) {
+      const to = seen[i + 1]?.[0], whole = s.from && !(s === list.at(-1) && to && !to.from), last = words.at(-1);
+      if (whole && !s.subs.length && last?.whole && last.b === s.n - 1) { last.b = s.n; continue; }
+      words.push({ a: s.n, b: s.n, whole: whole && !s.subs.length, note: (s.subs.length ? `(${s.subs[0]}${s.subs.length > 1 ? `~${s.subs.at(-1)}` : ""})` : "") + (whole ? "" : s.from ? " 앞" : to && !to.from && s === list.at(-1) ? " 가운데" : " 뒤") });
+    }
+    return `${i + 1} = ${i ? "" : "머리 · "}${words.map((w) => (w.a === w.b ? `${w.a}절${w.note}` : `${w.a}~${w.b}절`)).join(" · ")}`;
+  }).join(" / ");
+}
+
+function paginateSmall(text, part, topic) {
+  const parts = splitBytes(text), n = parts.length;
+  if (n === 1) return text;
+  const i = Math.min(Math.max(1, part | 0 || 1), n), table = text.includes("**읽을 곳");
+  const head = `(${i}/${n} 부분 — 이 앱은 한 번에 1만 토큰까지만 보여서 나눠 준다. 한 번에 한 부분씩만 찍는다)\n` +
+    (table ? `부분(part) 번호 — 글 안 '읽을 곳' 표의 부분 번호 대신 이걸로 찾는다: ${partMap(parts)}\n` : "") + "\n";
+  const next = topic === "start" ? `아직 다 안 왔다. 시작하기 전에 freewill_start(part=${i + 1}) 를 반드시 받는다`
+    : table ? `다 읽지 않는다. 쓸 모델의 절이 있는 부분만 freewill_guide(topic="${topic}", part=번호) 로 받는다`
+    : `이어서 freewill_guide(topic="${topic}", part=${i + 1}) 를 받아 끝까지 읽는다`;
+  return `${head}${parts[i - 1]}\n\n---\n(${i}/${n} 부분 — ${i < n ? next : "끝"})`;
+}
+
 async function callTool(name, args, env, props) {
   if (name === "freewill_start") {
     const r = await callTool("freewill_guide", { topic: "start", ...(args?.part ? { part: args.part } : {}) }, env, props);
@@ -331,6 +399,7 @@ async function callTool(name, args, env, props) {
     else if (topic === "start") {
       text = `${START_PREAMBLE.trimEnd()}\n${versionLine(await guideVersion())}\n${await withModelGuides(stripFrontmatter(await fromRepo(entry)))}`;
     } else text = await fromRepo(entry);
+    if (props?.small) return toolText(paginateSmall(text, args?.part, topic));
     const p = paginate(text, args?.part);
     if (p.total === 1) return toolText(p.body);
     const tail = p.index < p.total
@@ -433,7 +502,7 @@ const json = (body, status = 200) =>
 
 export const mcpHandler = {
   async fetch(request, env, ctx) {
-    const props = ctx?.props || {};
+    const props = { ...(ctx?.props || {}), small: !roomy(request) };
     rawBase = env.REPO_RAW || RAW;
     if (request.method === "GET") return new Response("SSE 스트림은 없다 — POST 로 보낼 것", { status: 405, headers: { Allow: "POST" } });
     if (request.method === "DELETE") return new Response(null, { status: 204 });

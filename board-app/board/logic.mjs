@@ -340,7 +340,7 @@ export const INSTRUCTIONS = [
   "긴 프롬프트(천 자 넘게) · 여러 작업이 같은 프롬프트(2.5 · 2.6 비교 등)면 파일(작업 폴더의 05_prompts\\원문\\<이름>.txt, UTF-8)에 한 번 적고 jobs 의 작업마다 prompt_file(절대 경로) — 도구 호출 안에 같은 프롬프트를 되풀이해 적지 않는다(12/21).",
   "8) 프롬프트를 쓰기 전에, 그리고 일 · 모델 · 모드가 바뀔 때마다 freewill_models(model, guide=\"need\") 로 쓰는 법을 받는다(시댄스는 mode 도) — 이 대화에서 아직 안 준 절만 와서 자주 불러도 느려지지 않는다. 영상이면 처음 한 번 guide=\"quality\" 도. 앞 모델의 틀 · 표기를 새 모델에 옮기지 않는다. " +
   "시작 지침 · 같은 문서를 freewill_guide 로 되풀이해 받지 않는다(12/25).",
-  "9) GPT(Codex)만: 답이 4만 바이트를 넘으면 가운데가 '…tokens truncated…' 로 사라진다 — 지침은 한 번에 하나씩 찍는다. 시작 지침의 빠진 3~5단계는 freewill_models(guide=\"start\"), 앱 규칙은 \"app-rules\", 쓰는 법은 절 번호로 다시.",
+  "9) GPT(Codex)만: 답이 4만 바이트를 넘으면 가운데가 '…tokens truncated…' 로 사라진다 — 지침은 하나씩 찍고, '(1/2 부분' 이면 part=2 도. 잘린 시작 지침은 freewill_models(guide=\"start\"), 앱 규칙은 \"app-rules\", 쓰는 법은 절 번호로 다시.",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -1160,7 +1160,7 @@ export async function callTool(name, args = {}) {
     const { models: _m, rules: _r, ...lean } = a;   // 모델 목록은 freewill_models 로(이 결과를 가볍게)
     const prefs = readPrefs();   // 저장된 취향(12/6) — 있으면 그 항목은 다시 묻지 않는다
     const sc = { ...lean, concurrency: CONCURRENCY, modelCount: (a.models || []).length, chat: { work: G.work || null, autoWork: G.autoWork || null, sending: sends.length ? sends.map((s) => ({ id: s.id, app: s.app, jobs: s.jobs.length })) : undefined },
-      prefs, prefsNote: Object.keys(prefs).length ? "저장된 취향 — 이 항목(둘 자리 · 출력 형식)은 다시 묻지 않는다. 바꾸라면 freewill_prefs" : "저장된 취향 없음 — 새 작업 때 둘 자리 · 출력 형식을 묻고, '앞으로 늘'이면 freewill_prefs(set)", next: { tool: "freewill_models", ...(isCodex() && !G.guideDocRead ? { args: { guide: "start" }, then: "GPT 는 freewill_start 답의 가운데(3~5단계 — 묻기 · 프롬프트 · 확인 카드)가 '…tokens truncated…' 로 잘려 있다. 이걸로 먼저 받아 읽은 뒤 모델을 고른다(대화에 한 번)" } : {}) } };
+      prefs, prefsNote: Object.keys(prefs).length ? "저장된 취향 — 이 항목(둘 자리 · 출력 형식)은 다시 묻지 않는다. 바꾸라면 freewill_prefs" : "저장된 취향 없음 — 새 작업 때 둘 자리 · 출력 형식을 묻고, '앞으로 늘'이면 freewill_prefs(set)", next: { tool: "freewill_models", ...(isCodex() && !G.guideDocRead && (G.guideDocRead = true) ? { then: "GPT: 시작 지침을 끝 부분(part=2)까지 받아 읽었으면 바로 모델을 고른다. 아직이거나 가운데가 '…tokens truncated…' 로 잘려 있으면(3~5단계 — 묻기 · 프롬프트 · 확인 카드) freewill_models(guide=\"start\") 를 먼저 받아 읽는다(대화에 한 번)" } : {}) } };
     const nb = a.apps?.nanobanana, sd = a.apps?.seedance;
     const line = [`나노바나나 ${nb?.running ? `켜짐 ${nb.version || ""}${nb.updateAvailable ? " ⬆" : ""}` : "꺼짐"}`, `시댄스 ${sd?.running ? `켜짐 ${sd.version || ""}${sd.updateAvailable ? " ⬆" : ""}` : "꺼짐"}`].join(" · ");
     return text(`${line}\n${JSON.stringify(sc)}`, { structuredContent: sc });

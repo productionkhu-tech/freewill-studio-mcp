@@ -59,8 +59,9 @@
 - Cloudflare 워커 `freewill-mcp` (`https://freewill-mcp.production-khu.workers.dev/mcp`). 상태 없는 MCP(Streamable HTTP, JSON 응답).
 - 도구 두 개: `freewill_guide(topic, part)` 지침·공식 스킬, `freewill_script(name)` 앱 스크립트 원문. **GitHub main 의 raw 파일을
   5분 캐시로 그대로** 내려준다 — 그래서 저장소만 고치면 커넥터는 손댈 일이 없다.
-- 손대야 하는 경우: 파일을 새로 추가하거나 경로가 바뀌면 `worker.js` 의 `GUIDES`·`SCRIPTS` 표를 고치고 `connector/` 에서 `npx wrangler deploy`.
-- 긴 문서(시댄스 2.5 공식 스킬 9만 자)는 3.6만 자씩 `part` 로 나눈다 — 클라이언트 도구 응답 한도 때문.
+- 손대야 하는 경우: 파일을 새로 추가하거나 경로가 바뀌면 `mcp.js` 의 `GUIDES`·`SCRIPTS` 표를 고치고 `connector/` 에서 `npx wrangler deploy`.
+- 긴 문서(시댄스 2.5 공식 스킬 9만 자)는 3.6만 자씩 `part` 로 나눈다 — 클라이언트 도구 응답 한도 때문. 이건 클로드 기준이고, 그 밖(GPT · 모르는 프로그램 — User-Agent 로 가린다)은
+  35,000바이트씩 더 잘게 나누고 글 맨 위에 부분마다 든 절을 적는다(요구 R44). 바꾸면 `node tools/two-clients-test.mjs`.
   쓰는 법 두 문서는 프리윌 도구 `freewill_models(model, guide="need")` 가 절로 나눠, 그 모델에 필요한 것 가운데 이 대화에서 아직 안 준 절만 준다(요구 R42 — `logic.mjs` 의 `guidePieces` · `guideNeed`).
   절 제목(`## N. `)과 영상 8절의 모드 머리(`**8-N. `)가 나누는 자리다 — 모양을 바꾸면 시험 `node tools/guide-read-test.mjs` 에 걸린다.
 - 도구를 더하거나 설명을 늘리면 `node tools/mcp-shape-test.mjs` — 도구 수 · 글 양 · 동시 한도 · 기다리기가 타사 MCP 와 견준 기준(R43) 안인지 본다.

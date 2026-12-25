@@ -1,4 +1,4 @@
-// GPT(Codex)와 클로드 둘 다 지침을 다 받는가(요구 R44) — Codex 는 도구 답이 UTF-8 40,000바이트를 넘으면 앞뒤 20,000바이트만 남기고 가운데를 지운다.
+// GPT(Codex)와 클로드 둘 다 지침을 다 받는가 — 도구 서버로도, 커넥터로도(요구 R44) — Codex 는 도구 답이 UTF-8 40,000바이트를 넘으면 앞뒤 20,000바이트만 남기고 가운데를 지운다.
 // 가짜 홈 · 가짜 앱, 문서는 이 저장소 파일로(네트워크 없음).   node tools/two-clients-test.mjs
 import fs from "node:fs"; import path from "node:path"; import os from "node:os"; import { fileURLToPath, pathToFileURL } from "node:url";
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), ROOT = path.join(REPO, "board-app"), GEN = path.join(REPO, "plugins", "freewill-studio", "skills", "freewill-generate"), CUT = 40000;
@@ -33,8 +33,44 @@ ok(st.max <= CUT && gone.length > 50 && !hole.length, "GPT: 시작 지침에서 
 const ar = await all(GPT, { guide: "app-rules" }), AR = read(path.join(GEN, "references", "app-rules.md")).split("\n").map((l) => l.trim()).filter(Boolean), arGot = new Set(lines(ar.ts));
 ok(ar.max <= CUT && AR.filter((l) => l !== "---").every((l) => arGot.has(l)), "GPT: 앱 규칙도 잘리지 않고 다 옴", `${ar.max} · ${AR.find((l) => !arGot.has(l))}`);
 
-as(GPT); const n1 = (await L.callTool("freewill_apps", {})).structuredContent.next; await L.callTool("freewill_models", { guide: "start" }); const n2 = (await L.callTool("freewill_apps", {})).structuredContent.next; as(CLAUDE); const n3 = (await L.callTool("freewill_apps", {})).structuredContent.next;
-ok(n1.args?.guide === "start" && !n2.args && !n3.args && /tokens truncated/.test(L.INSTRUCTIONS), "첫 도구가 GPT 에게만, 대화에 한 번 빠진 단계를 받으라고 알림", JSON.stringify([n1, n2, n3]));
+as(GPT); const n1 = (await L.callTool("freewill_apps", {})).structuredContent.next; const n2 = (await L.callTool("freewill_apps", {})).structuredContent.next; as(CLAUDE); const n3 = (await L.callTool("freewill_apps", {})).structuredContent.next;
+ok(/guide=\"start\"/.test(n1.then || "") && /part=2/.test(n1.then) && !n2.then && !n3.then && /tokens truncated/.test(L.INSTRUCTIONS), "첫 도구가 GPT 에게만, 대화에 한 번 빠진 단계를 받으라고 알림", JSON.stringify([n1, n2, n3]));
+
+// ------------------------------------------------------------------ 도구 서버가 없는 곳(맥 · 웹) — 커넥터에서 바로 받을 때. Cloudflare 패키지는 빈 껍데기로
+const CONN = path.join(HOME, "conn"), STUB = path.join(CONN, "node_modules", "@cloudflare", "workers-oauth-provider"); fs.mkdirSync(STUB, { recursive: true });
+for (const f of fs.readdirSync(path.join(REPO, "connector"))) if (/\.m?js$/.test(f)) fs.copyFileSync(path.join(REPO, "connector", f), path.join(CONN, f));
+fs.writeFileSync(path.join(CONN, "package.json"), '{"type":"module"}'); fs.writeFileSync(path.join(STUB, "package.json"), '{"type":"module","main":"index.js"}');
+fs.writeFileSync(path.join(STUB, "index.js"), "export class OAuthProvider {}\nexport class AuthorizationError extends Error {}\n");
+const { mcpHandler } = await import(pathToFileURL(path.join(CONN, "mcp.js")).href);
+const UA = { gpt: "codex-mcp-client/0.173.0", web: "openai-mcp/1.0.0", none: "", chat: "Claude-User", code: "claude-code/2.1.355 (cli)" };
+const rpc = async (ua, method, params) => (await (await mcpHandler.fetch(new Request("https://x/mcp", { method: "POST", headers: { "content-type": "application/json", "user-agent": UA[ua] }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), {}, { props: {} })).json()).result;
+const pages = async (ua, topic) => { const ts = []; let max = 0; for (let p = 1; p < 40; p++) { const r = await rpc(ua, "tools/call", topic ? { name: "freewill_guide", arguments: { topic, part: p } } : { name: "freewill_start", arguments: { part: p } }); if (r.isError) return { err: r.content[0].text }; max = Math.max(max, bytes(r)); ts.push(r.content[0].text); const m = r.content[0].text.match(/\((\d+)\/(\d+) 부분[^\n]*\)$/); if (!m || m[1] === m[2]) break; } return { ts, max }; };
+const plain = (ts) => ts.map((t) => t.replace(/^\(\d+\/\d+ 부분 — 이 앱은[^\n]*\n(?:부분\(part\) 번호[^\n]*\n)?\n/, "").replace(/\n\n---\n\(\d+\/\d+ 부분[^\n]*\)$/, "")).join("\n");
+const live = new Set(Object.entries(JSON.parse(read(path.join(REPO, "sync", "official.lock.json"))).skills).filter(([, v]) => v.live).map(([n]) => `official:${n}`));   // 원문에서 바로 받는 공식 문서는 네트워크가 있어야 해서 뺀다
+const topics = (await rpc("gpt", "tools/list", {})).tools.find((t) => t.name === "freewill_guide").inputSchema.properties.topic.enum.filter((t) => !live.has(t)), fat = [], gap = [], old = [], bigC = [];
+for (const t of ["", ...topics]) {
+  const g = await pages("gpt", t), c = await pages("chat", t); if (g.err || c.err) { gap.push(`${t}: ${g.err || c.err}`); continue; }
+  if (g.max > CUT) fat.push(`${t || "freewill_start"}: ${g.max}`);
+  if (t !== "models" && plain(g.ts) !== plain(c.ts)) gap.push(`${t || "freewill_start"}: 이어 붙인 글이 다르다`);   // models 는 받은 시각이 적힌다
+  if (c.ts.some((x) => x.length > 36300) || c.ts.some((x) => /이 앱은 한 번에/.test(x))) old.push(t);
+  if (g.ts.length > Math.ceil(bytes(plain(c.ts)) / 35000) + 1) bigC.push(`${t}: ${g.ts.length}부분`);
+}
+ok(topics.length > 100 && !fat.length, "커넥터 GPT: 모든 지침의 모든 부분이 잘리지 않는 크기", `${topics.length}개 · ${fat.slice(0, 8).join("\n")}`);
+ok(!gap.length && !bigC.length, "커넥터 GPT: 나눈 부분을 이으면 클로드가 받는 글과 똑같고 쓸데없이 잘게 나누지 않음", [...gap, ...bigC].slice(0, 8).join("\n"));
+const s1 = await pages("gpt", ""), s2 = await pages("chat", ""), s3 = await pages("code", ""), s4 = await pages("web", ""), s5 = await pages("none", "");
+ok(!old.length && s2.ts.length === 1 && s3.ts.length === 1 && s1.ts.length === 2 && s4.ts.length === 2 && s5.ts.length === 2 && /freewill_start\(part=2\) 를 반드시/.test(s1.ts[0]),
+  "커넥터 클로드: 시작 지침을 한 번에 그대로, GPT · 모르는 프로그램은 두 부분으로(끝까지 받으라고 적음)", `${old.slice(0, 5)} · ${[s1, s2, s3, s4, s5].map((x) => x.ts.length)}`);
+// 맨 위에 적어 준 부분 번호가 그 절이 정말 든 부분인가 — 문서의 '읽을 곳' 표는 36,000자 기준 번호라 GPT 에게는 이것이 대신한다
+const nope = [];
+for (const t of ["seedance-prompting", "image-prompting", "seedance-quality"]) {
+  const { ts } = await pages("gpt", t), map = (ts[0].match(/부분\(part\) 번호 — [^:]*: ([^\n]*)/) || [])[1] || "", at = map.split(" / ").map((x) => x.replace(/^\d+ = /, ""));
+  if (at.length !== ts.length || ts.some((x) => !x.includes(map))) { nope.push(`${t}: 부분 ${ts.length} · 안내 ${at.length}`); continue; }
+  ts.forEach((x, i) => { const b = plain([x]), said = new Set(); for (const m of at[i].replace(/\([^)]*\)/g, "").matchAll(/(\d+)(?:~(\d+))?절/g)) for (let k = +m[1]; k <= +(m[2] || m[1]); k++) said.add(k);
+    const heads = [...b.matchAll(/^## (\d+)\. /gm)].map((m) => +m[1]); for (const h of heads) if (!said.has(h)) nope.push(`${t} ${i + 1}부분: ${h}절이 안내에 없다`);
+    for (const k of said) if (!heads.includes(k) && !(i && Math.min(...heads, 99) > k)) nope.push(`${t} ${i + 1}부분: 안내의 ${k}절이 없다`);
+    const subs = [...b.matchAll(/^\*\*(\d+-\d+)\. /gm)].map((m) => m[1]); if (subs.length && !(at[i].includes(subs[0]) && at[i].includes(subs.at(-1)))) nope.push(`${t} ${i + 1}부분: ${subs[0]}~${subs.at(-1)} 이 안내에 없다`); });
+}
+ok(!nope.length, "커넥터 GPT: 맨 위 부분 번호 안내가 실제로 그 절이 든 부분과 같음", nope.slice(0, 8).join("\n"));
 
 process.chdir(os.tmpdir()); fs.rmSync(HOME, { recursive: true, force: true });
 console.log(out.join("\n")); const pass = out.filter((l) => l.startsWith("✓")).length; console.log(`${pass} / ${out.length}`); process.exit(pass === out.length ? 0 : 1);
