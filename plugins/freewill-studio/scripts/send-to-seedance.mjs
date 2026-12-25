@@ -527,6 +527,7 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
 const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first frame)|lead(?:s|ing)? into|pick(?:s|ing)? up from|continu(?:e|es|ing)\b[^.\n]{0,40}\bafter|both (?:ends|directions|sides)|between the end of|extend(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:forwards?|backwards?))\b/i;
 // 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
 const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", ""), "i");
+const KLING3_RATIOS = ["16:9", "9:16", "1:1"];   // 앱 src/lib/kling.ts 의 3.0 · 3.0 Omni 비율 — 설명서에 모델별 비율 칸이 없어 여기 둔다
 const KLING = (id) => /^kling-/i.test(String(id ?? ""));   // 클링(12/15) — 앱 설명서의 provider 이름을 아직 몰라 모델 ID 로 가른다
 // 시댄스 2.5 이후 세대(2.5 · 2.5 Flash · 2.6 · 2.6 Flash …, 12/16) — 공식 프롬프트 스킬 sd25-pe 의 틀(목표 문장 · 끝 상태 · 연장 '같은 대상 하나')을 쓰는 세대.
 // 2.6 전용 공식 스킬(sd26-pe)이 나오면 동기화가 저절로 붙인다 — 그 틀이 2.5 와 다르면 여기서 나눈다
@@ -1563,9 +1564,16 @@ async function main() {
         else if (isEdit && st.multi_shot === true) out.push("클링 3.0 편집은 멀티샷이 안 된다 — multi_shot 을 뺄 것");
         else if (hasVideo && st.multi_shot === false) out.push("클링 3.0 은 레퍼런스 영상이 있으면 멀티샷을 끌 수 없다 — multi_shot 을 뺄 것");
       }
+      // 3.0 은 HDR 칸이 없고(앱이 거절), 글→영상 · 레퍼런스 비율이 셋뿐이다 — 다른 비율은 앱이 말없이 16:9 로 바꿔 보내 그대로 과금된다(앱 코드 전수 대조 12/25)
+      if (g.major === 3 && !g.o1) {
+        if (st.dynamic_range !== undefined && st.dynamic_range !== "") out.push(`${st.model} 에는 HDR 칸(dynamic_range)이 없다 — 뺄 것(앱도 거절)`);
+        if (["text_to_video", "multimodal_reference"].includes(st.mode) && st.ratio && !KLING3_RATIOS.includes(String(st.ratio))) out.push(`클링 3.0 비율은 ${KLING3_RATIOS.join(" · ")} 뿐이다(지금 ${st.ratio}) — 앱은 거절하지 않고 16:9 로 바꿔 보낸다`);
+        if (KINDS_OF(j, "Video") && KINDS_OF(j, "Image") > 4) out.push(`클링 3.0 Omni 는 영상이 있으면 사진 4장까지다(지금 ${KINDS_OF(j, "Image")}장) — 사진을 줄일 것`);
+      }
       const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
-      if (hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
+      if (g.major !== 3 && hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
     }
+    else for (const k of ["audio_mode", "multi_shot"]) if (st[k] !== undefined && st[k] !== "") out.push(`${k} 는 클링에만 있는 칸이다(지금 ${st.model}) — 뺄 것(앱도 거절)${k === "audio_mode" && !omni ? ". 소리는 generate_audio 로" : ""}`);
     // 시댄스 한도(길이 · 레퍼런스 수)를 넘는 작업 — 이 과금 코드에 HappyWan 계열이 있고 그쪽 한도 안이면 그걸로 된다고 같이 알린다
     // (사용자 12/8 "기본은 시댄스 초안 · 30초 넘는 영상처럼 해피완 장점이 부각될 곳에"). 모델을 바꾸는 건 사용자에게 물은 뒤.
     // 기본은 시댄스 — 같은 계열의 다른 모델(예: 2.0 → 2.5)로 되면 그것을 먼저 말하고, 시댄스로 안 될 때만 HappyWan.
@@ -1624,6 +1632,7 @@ async function main() {
       const dr = String(st.dynamic_range).toLowerCase();
       const hdrNames = modelsTable.filter((x) => fourKRule(x)?.hdr).map((x) => `${x.name || x.id} 4K`).join(" · ");
       if (!["sdr", "hdr"].includes(dr)) out.push(`dynamic_range 는 sdr(기본) · hdr 중 하나다(지금 ${st.dynamic_range})`);
+      else if (dr === "sdr" && !rule4k?.hdr) out.push(`${st.model} 에는 dynamic_range 칸이 없다 — 뺄 것(안 적어도 SDR 이다 · 앱도 거절)`);
       else if (dr === "hdr" && !rule4k?.hdr) out.push(`${st.model} 에는 HDR 이 없다 — dynamic_range 를 뺄 것(HDR 은 ${hdrNames || "이 앱에 없음"} 만 — 앱은 SDR 로 바꿔 보낸다)`);
       else if (dr === "hdr" && !res4k) out.push(`HDR 은 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — resolution 을 "4k" 로 하거나 dynamic_range 를 뺄 것(앱은 SDR 로 바꿔 보낸다)`);
     }
@@ -1671,8 +1680,21 @@ async function main() {
         hwAlt((x) => KINDS_OF(j, kind) <= ((x.modes || []).find((o) => o.id === st.mode)?.refs?.[key] ?? 0)));
     }
     // 꼭 있어야 하는 레퍼런스 — 앱이 그 작업에서 거절해, 뒤쪽 작업이면 앞 작업은 이미 나간 뒤다
-    const least = { image_to_video_first: ["Image", 1], image_to_video_first_last: ["Image", 2], edit_video: ["Video", 1], extend_video: ["Video", 1], edit: ["Video", 1], extend: ["Video", 1] }[omni ? st.omniTask : st.mode];
-    if (least && KINDS_OF(j, least[0]) < least[1]) out.push(`이 ${omni ? "작업" : "모드"}는 ${least[0]} 레퍼런스가 ${least[1]}개 필요하다(지금 ${KINDS_OF(j, least[0])}개)`);
+    const least = { image_to_video_first: ["Image", 1], image_to_video_first_last: ["Image", 2], edit_video: ["Video", 1], extend_video: ["Video", 1], edit: ["Video", 1], extend: ["Video", 1], image_to_video: ["Image", 1], reference_to_video: ["Image", 1] }[omni ? st.omniTask : st.mode];
+    const byName = /@\{[^}\n]+\}/.test(String(j.prompt));   // 엘리먼트 @{이름} 도 보낼 때 그림을 붙인다
+    if (least && KINDS_OF(j, least[0]) < least[1] && !(byName && ["reference_to_video"].includes(st.omniTask))) out.push(`이 ${omni ? "작업" : "모드"}는 ${least[0]} 레퍼런스가 ${least[1]}개 필요하다(지금 ${KINDS_OF(j, least[0])}개)`);
+    if (!omni && st.mode === "multimodal_reference" && !byName) {
+      const n = { i: KINDS_OF(j, "Image"), v: KINDS_OF(j, "Video"), a: KINDS_OF(j, "Audio") };
+      if (n.a && !n.i && !n.v && m.audioOnly === false) out.push(`${st.model} 은 오디오만으로는 못 만든다 — 그림이나 영상을 하나 이상 같이 넣을 것(오디오만으로 되는 건 ${modelsTable.filter((x) => x.audioOnly).map((x) => x.name || x.id).join(" · ") || "이 앱에 없음"})`);
+      if (!n.a && !n.i && !n.v && !j.refs.length && (m.provider === "minimax" || KLING(st.model))) out.push("레퍼런스 모드인데 레퍼런스가 없다 — 넣거나 mode 를 text_to_video 로(앱도 거절)");
+    }
+    // Omni 1.2(앱 실측 규칙): 첫 · 끝 프레임 두 장이면 10초까지, 결과가 10초를 넘으면 참조 영상 1개, 편집 · 연장은 그림을 안 쓴다
+    if (omni && /omni-1\.2/.test(st.model)) {
+      const d = Number(st.duration);
+      if (st.omniTask === "image_to_video" && KINDS_OF(j, "Image") >= 2 && d > 10) out.push(`첫 · 끝 프레임 두 장이면 10초까지다(지금 ${d}초) — 앱도 거절`);
+      if (st.omniTask === "reference_to_video" && KINDS_OF(j, "Video") > 1 && d > 10) out.push(`결과가 10초를 넘으면 참조 영상은 1개까지다(지금 ${d}초 · ${KINDS_OF(j, "Video")}개) — 앱도 거절`);
+      if (st.omniTask === "extend" && Number.isFinite(d) && (d < 3 || d > 10)) out.push(`Omni 연장은 한 번에 3~10초를 덧붙인다(지금 ${st.duration}) — 앱은 거절하지 않고 그 안으로 줄여 보낸다`);
+    }
     return out;
   };
   // dry-run 에서 먼저 걸리게 — 확인 카드 전에 고친다
@@ -1708,13 +1730,14 @@ async function main() {
   // 보여 주고, 프롬프트의 @{이름} 이 거기 있는지 보내기 전에 본다(없으면 앱이 보낼 때 막는다). 프로젝트 하나에 컬렉션은 하나.
   const modeOf = (j) => j.mode ?? defaults.mode;
   // 앱과 같은 판정 — 레퍼런스 · 편집, 그리고 연장은 그 모드가 그림을 받는 모델(2.5)만. 이름은 대소문자 · 공백을 안 가린다(앱의 mentionKey)
-  const elementMode = (j) => ["multimodal_reference", "edit_video"].includes(modeOf(j)) || (modeOf(j) === "extend_video" && (modeInfo(j)?.refs?.image ?? 0) > 0);
+  const omniJob = (j) => /^gemini-omni/.test(j.model ?? defaults.model ?? "");
+  const elementMode = (j) => omniJob(j) ? (j.omniTask ?? defaults.omniTask) === "reference_to_video" : ["multimodal_reference", "edit_video"].includes(modeOf(j)) || (modeOf(j) === "extend_video" && (modeInfo(j)?.refs?.image ?? 0) > 0);
   const elementKey = (n) => String(n).toLowerCase().replace(/\s+/g, "");
   const mentions = (j) => [...new Set([...String(j.prompt).matchAll(/@\{([^}\n]+)\}/g)].map((m) => m[1].trim()))];
-  // 엘리먼트(@{이름})는 앱 기능이라 모드로 갈린다 — 시댄스와 같은 모드를 쓰는 HappyWan 도 같이 본다(Omni 만 따로)
-  const seedanceJob = (j) => /seedance|happywan/.test(j.model ?? defaults.model ?? "");
+  // 엘리먼트(@{이름})는 앱 기능이라 모드로 갈린다 — 시댄스와 같은 모드를 쓰는 HappyWan · MiniMax · 클링도 같이 본다. Omni 는 작업(omniTask) 으로 — 레퍼런스→영상에서만
+  const seedanceJob = (j) => /seedance|happywan|minimax|^kling-/i.test(j.model ?? defaults.model ?? "");
   let library = null;
-  if (jobs.some((j) => seedanceJob(j) && (elementMode(j) || mentions(j).length))) {
+  if (jobs.some((j) => (seedanceJob(j) && (elementMode(j) || mentions(j).length)) || (omniJob(j) && mentions(j).length))) {
     try {
       const raw = await sendCommand(spec.manual, "collections.list", {});
       const bound = (Array.isArray(raw) ? raw : raw?.collections || []).filter((c) => (c.boundTo || []).includes(project));
@@ -1735,6 +1758,7 @@ async function main() {
   }
   for (const j of jobs) {
     const names = mentions(j);
+    if (names.length && omniJob(j) && !elementMode(j)) problems.push(`${nameOf(j)}: 엘리먼트 @{${names[0]}} 는 Omni 에선 레퍼런스→영상(reference_to_video)에서만 된다 — 이 작업에선 그림 파일(refs)로`);
     if (names.length && seedanceJob(j) && !elementMode(j)) {
       problems.push(`${nameOf(j)}: 엘리먼트 @{${names[0]}} 는 레퍼런스→영상 · 영상 편집(2.5 는 연장도) 모드에서만 된다 — 이 모드에선 그림 파일(refs)로`);
     }

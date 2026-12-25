@@ -225,7 +225,7 @@ ok(!/클링 편집은 첫 문장을|편집인데 지킬 것이 없다|편집 원
 const P3 = (extra = {}) => kJob({ name: "k3", model: "kling-v3-omni", ...extra });
 t = await dry([P3({ generate_audio: false })]);
 ok(t.includes(`약 ${cost(0.112 * 5)} (1080p 5초 × 1편 · 소리 끔)`), "값: 3세대 — 소리를 끄면 낮은 초당 값", t);
-t = await dry([P3({ generate_audio: false, mode: "multimodal_reference", ratio: "adaptive", refs: [...files("img", 1), ...files("vid", 1)], prompt: REF })]);
+t = await dry([P3({ generate_audio: false, mode: "multimodal_reference", ratio: "16:9", refs: [...files("img", 1), ...files("vid", 1)], prompt: REF })]);
 ok(t.includes(`약 ${cost(0.168 * 5)} (1080p 5초 × 1편 · 소리 끔) · 레퍼런스 영상이 있어 초당 ${cost(0.168)}`) && !/부터/.test(t.split("예상 값")[1] || ""), "값: 3.0 Omni 레퍼런스 영상 — 그 줄의 초당 값 그대로(2배 아님)", t);
 t = await dry([P3({ prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` }), kJob({ name: "o1", model: "kling-video-o1", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(70)}` }), kJob({ name: "k4ok", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` })]);
 ok(/k3: 클링 3\.0 프롬프트는 3,072자까지다/.test(t) && /o1: 클링 O1 프롬프트는 2,500자까지다/.test(t) && !/k4ok: 클링/.test(t), "점검: 세대마다 프롬프트 한도(3.0 3,072자 · O1 2,500자 · 4.0 은 글자 비율)", t);

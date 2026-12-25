@@ -68,9 +68,9 @@ ok(route && route.guides.join() === "official:sd25-pe/<앱 mode>" && route.famil
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
 const P = pricing.models || pricing.pricing || pricing;
 const res = (id) => Object.keys(P[id]?.byResolution || {}).map((r) => r.toLowerCase()).sort().join(",");
-ok(P[S26]?.unit === "per_second" && res(S26) === "1080p,4k,720p" && res(F26) === "1080p,720p" && P[S26].byResolution["720p"] > P[S25].byResolution["720p"] &&
+ok(P[S26]?.unit === "per_second" && res(S26) === "1080p,4k,720p" && /^1080p(,480p)?,720p$/.test(res(F26)) && P[S26].byResolution["720p"] > P[S25].byResolution["720p"] &&
   P[F26].byResolution["720p"] < P[S26].byResolution["720p"],
-  "값: 2.6 · 2.6 Flash 값이 추천표만으로 미리 붙음(480p 없음 · Flash 4K 없음 · 2.6 이 2.5 보다 조금 비쌈)", JSON.stringify({ [S26]: P[S26]?.byResolution, [F26]: P[F26]?.byResolution }));
+  "값: 2.6 · 2.6 Flash 값이 추천표만으로 미리 붙음(2.6 은 480p 없음 · Flash 는 4K 없음, 480p 는 12/25 값표에 새로 생김 · 2.6 이 2.5 보다 조금 비쌈)", JSON.stringify({ [S26]: P[S26]?.byResolution, [F26]: P[F26]?.byResolution }));
 
 const sp = read(path.join(GEN, "references", "seedance-prompting.md"));
 const s16 = sp.slice(sp.indexOf("## 16. 시댄스 2.6"));
