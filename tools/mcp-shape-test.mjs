@@ -26,9 +26,11 @@ ok(by("freewill_send").inputSchema.properties.quote && no.isError && /견적 번
 
 // GitHub 가 막힌 때 — 사본을 낡게 만들고 두 번 부른다
 const ask = () => L.callTool("freewill_models", { model: "kling-4.0", guide: "15" }), dir = path.join(HOME, ".freewill-studio", "board");
-const a = await ask(), old = Date.now() / 1000 - 3600; for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".md"))) fs.utimesSync(path.join(dir, f), old, old);
+const a = await ask(), old = Date.now() / 1000 - 3600; for (const f of fs.readdirSync(dir).filter((f) => /\.md$|^catalog\.json$/.test(f))) fs.utimesSync(path.join(dir, f), old, old);
 offline = true; tries = 0; const b = await ask(), t1 = tries, d = await ask(), t2 = tries - t1, body = (r) => r.content[0].text.includes("## 15. ");
 ok(body(a) && body(b) && body(d) && t1 > 0 && t2 === 0, "막힘: GitHub 가 안 되면 옛 사본으로 바로 답하고 1분은 다시 안 감", `${body(a)} ${body(b)} ${body(d)} · 간 횟수 ${t1} → ${t2}`);
+tries = 0; await L.callTool("freewill_apps", {}); const c1 = tries; await L.callTool("freewill_apps", {}); const c2 = tries - c1;
+ok(c1 > 0 && c2 === 0, "막힘: 추천표 · 값도 1분은 다시 안 감(도구마다 5초씩 기다리지 않게)", `간 횟수 ${c1} → ${c2}`);
 
 process.chdir(os.tmpdir()); fs.rmSync(HOME, { recursive: true, force: true });
 console.log(out.join("\n")); const n = out.filter((l) => l.startsWith("✓")).length; console.log(`${n} / ${out.length}`); process.exit(n === out.length ? 0 : 1);

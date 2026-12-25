@@ -63,6 +63,7 @@ ok(ALL.every((id) => pricing[id]?.currency === "USD" && (pricing[id].perImageUsd
 
 // 5) 앱 표 — 계열이 모델마다 쪼개지지 않고 전용 칸이 보인다
 const SPECS = `const MODEL_SPECS = {
+  "seedream-5-5-261028": { resolutions: ["1K","1.5K","2K","4K"], aspects: ["auto","1:1","16:9"], showQuality: false, refLimit: 10 },
   "gemini-3-pro-image": { resolutions: ["1K","2K","4K"], aspects: ["auto","1:1","16:9"], refLimit: 14 },
   "gpt-image-2.6-sunburst": { resolutions: ["1K","2K","4K"], qualities: ["low","medium","high","xhigh","max"], showQuality: true, aspects: ["auto","1:1","16:9","custom"], refLimit: 16, showBackground: true, formats: ["png"] },
   "${FLUX}": { vendor: "bfl", opts: ["grounding"], source: true, custom: { align: 1, min_px: 250000 }, aspects: ["auto","1:1","16:9","custom"], resolutions: ["1K","2K","4K"], showQuality: true, qualities: ["fast","quality"], startResolution: "2K", defaultQuality: "quality", refLimit: 10 },
@@ -110,7 +111,8 @@ const dry = (jobs, more = {}) => new Promise((done) => {
       FREEWILL_FROM_BOARD: "", FREEWILL_STATUS_FILE: "", FREEWILL_CATALOG_FILE: catalog } }, (e, so, se) => done(`${so}${se}`));
 });
 const JSONP = JSON.stringify({ high_level_description: "A jazz poster.", compositional_deconstruction: { background: "Deep navy.", elements: [{ type: "text", bbox: [30, 50, 140, 950], text: "BLUE HOUR", desc: "Bold headline." }] } });
-const [good, refs, placed, ...bads] = await Promise.all([
+const [four, good, refs, placed, ...bads] = await Promise.all([
+  dry([{ model: "seedream-5-5-261028", resolution: "4K", aspect: "16:9" }, { model: "seedream-5-5-261028", resolution: "2K", aspect: "1:1", prompt: `SCENE CONTEXT\n${P}\n\nOPTICS: 50mm` }, { model: MUSE, prompt: `${P} <point>500 500</point>` }]),
   dry([{ model: FLUX }, { model: FLUX, quality: "fast", grounding: "auto", aspect: "16:9" }, { model: RC, colors: ["#0B3D91", "#F5C46B"], background_color: "#FFFFFF" }, { model: RCV },
     { model: IDEO, prompt: JSONP, aspect: "2:3" }, { model: IDEO, quality: "low", magic_prompt: "false" }, { model: MUSE, count: 4, aspect: "3:2" }, { model: "gpt-image-2.6-sunburst" }, { model: FLUX, aspect: "custom", custom_w: 3000, custom_h: 2600 }]),
   dry([{ model: FLUX, refs: REF, resolution: "source" }, { model: IDEO, refs: REF, quality: "high" }, { model: RC, refs: REF, style_match: "precise" }]),
@@ -130,6 +132,9 @@ ok(/\$0\.03/.test(line(good, 6)) && /\$0\.04/.test(line(good, 7)), "보내기: �
 ok(/\$0\.13/.test(line(good, 9)) && /2\.5K 구간/.test(line(good, 9)), "보내기: custom 크기는 총 픽셀로 값 구간을 고름(FLUX 7.8백만 화소 → 2.5K)", line(good, 9));
 ok(/원본 크기/.test(line(refs, 1)) && /\$0\.06/.test(line(refs, 1)) && /\$0\.22/.test(line(refs, 2)) && /\$0\.040/.test(line(refs, 3)) && /j3 — Recraft 는 레퍼런스의 그림체만/.test(refs),
   "보내기: 레퍼런스가 있을 때 값 — 원본 크기는 첫 장의 픽셀로 · Ideogram high $0.22 · Recraft +$0.005 와 그림체 안내", refs);
+// 12/25 순회 점검 — 4K 를 1:1 로 셈해 값 표를 넘겨 '값 모름'이던 것 · 시키지 않은 4K · 남의 표기
+ok(/\$0\.079/.test(line(four, 1)) && /j1 — 4K 다/.test(four) && !/j2[^\n]*4K 다/.test(four), "보내기: 시드림 4K 도 값이 나오고, 4K 를 시켰는지 되짚음", four);
+ok(/j2 — 다른 모델의 틀이 섞였다: SCENE CONTEXT/.test(four) && /j3 — 다른 모델의 틀이 섞였다: <point>/.test(four) && !/틀이 섞였다/.test(good), "보내기: 이미지에 남의 표기가 섞이면 알림(막지 않음)", four);
 const STOP = [/source\(원본 크기\)는 레퍼런스가 있을 때만/, /첫 레퍼런스의 비율까지 따른다/, /grounding/, /colors/, /style_match/, /fast, quality/, /5장/];
 ok(bads.every((t, i) => STOP[i].test(t) && !/예상 값\(공식 달러\)/.test(t)), "보내기: 모델에 없는 칸 · 레퍼런스 없는 source · 없는 품질 · 상한 넘는 레퍼런스는 보내기 전에 멈춤", bads.map((t, i) => `[${i}] ${STOP[i].test(t)} ${t.slice(0, 350)}`).join("\n"));
 

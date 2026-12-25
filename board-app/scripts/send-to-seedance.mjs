@@ -513,7 +513,8 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   const bare = (/^minimax-/i.test(model || "") ? p.replace(/<d>[\s\S]*?<\/d>/g, "") : p).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
   // 대사 표시 { } 안(엘리먼트 @{이름} 은 빼고) · 화면 글자 【 】 안도 그 언어 그대로 둔다 — She whispers {괜찮아} in Korean.
   if (lang !== "ko" && /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1").replace(/【[^】\n]*】/g, ""))) {
-    out.push("본문이 한국어다 — 영어로 쓴다(대사는 { } · 화면 글자는 【 】 나 따옴표 안에만 그 언어로). 사용자용 한국어 요약은 확인 카드에");
+    const id = String(model || ""), own = !id || /seedance/i.test(id) ? "대사는 { } · 화면 글자는 【 】 나 따옴표" : /^minimax-/i.test(id) ? "대사는 <d>[Korean] …</d> · 화면 글자는 따옴표" : "대사 · 화면 글자는 따옴표";   // 모델마다 되는 표기로 — { } 로 고치라고 해 놓고 '섞인 틀'로 또 멈추지 않게(12/25)
+    out.push(`본문이 한국어다 — 영어로 쓴다(${own} 안에만 그 언어로). 사용자용 한국어 요약은 확인 카드에`);
   }
   // @image_1(클링 API 표기)도 같이 — 앱 표기는 [Image N] 하나(앱이 모델마다 바꿔 보낸다)
   if (/@(?:Image|Video|Audio|Element)[ _]?\d+\b/i.test(p)) out.push("@Image1 · @image_1 은 공식 문서의 표기다 — 앱에서는 [Image 1] · [Video 1] · [Audio 1] (대괄호, 띄어 씀)");
@@ -682,19 +683,19 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       house.push("연장인데 방향이 없다 — 끝 뒤면 'Continue the action after the end of [Video 1].', 시작 앞이면 'Lead into the first frame of [Video 1].', 양쪽이면 앞뒤 사건을 둘 다, 클립 사이면 'Add a connecting shot between the end of [Video 1] and the start of [Video 2].'(공식 happywan-pe-en — 양쪽 연장은 원본까지 합친 길이가 결과)");
     }
   }
-  if (lang !== "ko") house.push(...foreignMarks(p, model));
+  if (lang !== "ko") house.push(...foreignMarks(bare, model));   // 따옴표 안 글자(간판 【営業中】 · 화면의 <title>)는 그대로 나올 글이라 안 본다
   return { hard: [...new Set(out)], house: [...new Set(house)] };
 }
 // 다른 모델의 틀이 섞였나(12/25 사용자 "모델끼리 안 꼬이니?") — 한 대화에서 모델을 바꾸면 앞 모델의 쓰는 법이 남아 그 표기로 쓰기 쉽다. seedance-prompting 13~19절의 '쓰지 않는 것' 그대로다.
-const SD_BLOCKS = /^[ \t]*(?:SCENE CONTEXT|ACTIVE REFERENCES|DECISIVE RULES|POSITIVE LOCKS|LOCATION MAP|FIRST FRAME \/ BLOCKING|FORMAT MODE|OPTICS|PERFORMANCE|FINAL FRAME)[ \t]*:?[ \t]*$/gm;
+const SD_BLOCKS = /^[ \t]*(?:\*\*)?(?:SCENE CONTEXT|ACTIVE REFERENCES|DECISIVE RULES|POSITIVE LOCKS|LOCATION MAP|FIRST FRAME \/ BLOCKING|FORMAT MODE|OPTICS|PERFORMANCE|FINAL FRAME)(?:\*\*)?[ \t]*(?::.*)?$/gm;
 function foreignMarks(p, model) {
   const id = String(model || ""), out = []; if (!id) return out;
   const sd = /seedance/i.test(id), mm = /^minimax-/i.test(id), kl = KLING(id);
   const [who, sec, talk] = sd ? ["시댄스", 3, "{ }"] : mm ? ["MiniMax", 14, "<d>[English] …</d>"] : kl ? ["클링", 15, "따옴표"] : /happywan/i.test(id) ? ["해피완", 13, "따옴표"] : FLUXV(id) ? ["FLUX 비디오", 17, "따옴표"] : MUSEV(id) ? ["Muse 비디오", 18, "따옴표"] : /omni/i.test(id) ? ["Omni", 19, "따옴표"] : [];
   if (!who) return out;
-  const say = (what, how) => out.push(`다른 모델의 틀이 섞였다 — ${what}. ${who} 는 ${how}(seedance-prompting ${sec}절)`);
+  const say = (what, how) => out.push(`다른 모델의 틀이 섞였다 — ${what}. ${who} 는 ${how}(seedance-prompting ${sec}절). 화면에 그대로 보일 글자면 따옴표 안에 넣는다`);
   if (!sd) {
-    const brace = p.match(/(?:^|[^@$])(\{[^{}\n]{2,}\})/)?.[1], fx = mm ? "" : p.replace(/<\/?d>|<(?:Picture|Subject|Video|Audio) \d+>|<[A-Z_\d]+>/g, "").match(/<[a-z][^<>\n]{2,}>/i)?.[0];
+    const brace = p.match(/(?:^|[^@$])(\{(?!\s*:)[^{}\n]{2,}\})/)?.[1], fx = mm ? "" : p.replace(/<\/?d>|<(?:Picture|Subject|Video|Audio) \d+>|<[A-Z_\d]+>/g, "").match(/<[a-z][^<>\n]{2,}>/i)?.[0];
     if (brace) say(`${brace.slice(0, 40)} 는 시댄스의 대사 표기다`, `대사를 ${talk} 로 쓴다`);
     if (fx) say(`${fx.slice(0, 40)} 는 시댄스의 효과음 표기다`, "소리를 문장으로 쓴다");
     if (/【[^】\n]*】/.test(p)) say("【 】 는 시댄스 공식 틀의 표기다", "쓰지 않는다");
@@ -1213,11 +1214,13 @@ async function staleStop(notice) {
 
 // 앱 기능 명령 — 결과가 올 때까지 기다린다(서버가 60초 붙들고, 더 걸리면 이어서 묻는다).
 async function runCommand(name, cargs) {
-  const manual = rememberedManual();
+  // 보기만 하는 명령은 설명서를 안 읽었어도 지금 버전으로 — 목록 하나 보려고 8만 자를 받게 하지 않는다(12/25)
+  const reading = /\.(?:list|get)$/.test(name);
+  let manual = rememberedManual() || (reading ? (await readManual()).version : null);
   if (!manual) fail("설명서를 먼저 읽을 것 — node send-to-seedance.mjs --manual (그때 버전을 기억해 둔다)");
   const s = await appStatus(manual);
   if (!s.screenAlive) fail("시댄스 서버는 켜져 있지만 앱 화면이 응답하지 않는다 — 앱 창이 열려 있는지 확인해 달라고 할 것");
-  if (s.manualStale) await staleStop(s.notice || "앱이 업데이트됐다");
+  if (s.manualStale) { if (!reading) await staleStop(s.notice || "앱이 업데이트됐다"); manual = (await readManual()).version; }
   return sendCommand(manual, name, cargs);
 }
 
@@ -1744,7 +1747,7 @@ async function main() {
     const blank = (k) => keys.includes(k) && (st[k] === undefined || st[k] === "");
     const need = (k, why = "") => { if (blank(k)) out.push(`${k} 를 안 적었다 — 앱 설정을 따르지 않는다${why ? `. ${why}` : ""}`); };
     const allowed = (k, list) => { if (!blank(k) && st[k] !== undefined && list && !list.map(String).includes(String(st[k]))) out.push(`${st.model} 에 안 맞는 ${k} ${st[k]} — 고를 수 있는 값: ${list.join(", ") || "(없음)"}`); };
-    for (const k of Object.keys({ ...defaults, ...j })) if (!keys.includes(k) && !OWN.has(k)) out.push(`${k} 는 앱이 받지 않는 칸이다 — 빼거나 프롬프트로(설명서 '설정 키')`);
+    for (const k of Object.keys({ ...defaults, ...j })) if (!keys.includes(k) && !OWN.has(k) && (j[k] ?? defaults[k]) != null) { const as = { count: "output_count", audio: "generate_audio", aspect: "ratio" }[k]; out.push(`${k} 는 앱이 받지 않는 칸이다 — ${as && keys.includes(as) ? `시댄스는 ${as} 로 적는다` : "빼거나 프롬프트로(설명서 '설정 키')"}`); }
     need("model");
     if (!st.model) return out;
     if (Array.isArray(allowedModels) && allowedModels.length && !allowedModels.includes(st.model)) out.push(`모델 ${st.model} 은 이 과금 프로젝트에 권한이 없다 — 앱이 막는다. 다른 모델을 사용자에게 물을 것(쓸 수 있는 모델: ${allowedModels.join(", ")})`);
@@ -1951,7 +1954,7 @@ async function main() {
   // dry-run 에서 먼저 걸리게 — 확인 카드 전에 고친다
   // 사용자가 개인 스킬·자기 프롬프트·다른 형식을 주면(지침 0절) "user_format": true — 사내 쓰는 법 점검은 막지 않고 확인할 것으로만.
   // 앱·BytePlus 가 실패하는 것(표기·바인딩·레퍼런스 수·소수 초)은 그래도 멈춘다.
-  const userFormat = (j) => Boolean(j.user_format ?? defaults.user_format);
+  const userFormat = (j) => Boolean(j.user_format ?? defaults.user_format ?? spec.user_format);
   const nameOf = (j) => j.name || "(이름 없음)";
   const lints = jobs.map((j) => lintPrompt(j, { mode: j.mode ?? defaults.mode, omniTask: j.omniTask ?? defaults.omniTask, lang: j.prompt_language ?? defaults.prompt_language, model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration) }));
   const problems = jobs.flatMap((j, i) => [...lints[i].hard, ...(userFormat(j) ? [] : lints[i].house)].map((p) => `${nameOf(j)}: ${p}`));

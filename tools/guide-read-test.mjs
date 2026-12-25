@@ -124,9 +124,21 @@ changed.set("VERSIONS.md", (s) => s.split("\n").map((l) => (/^\|.*sd25-pe/.test(
 const st = (await L.callTool("freewill_models", { model: SD })).structuredContent, tail = (await whole(SD)).at(-1); changed.clear(); dropCache();
 ok(/★ 공식 가이드도 읽고/.test(st.next.then) && /공식이 바뀌었으니 이번엔 freewill_guide\("official:sd25-pe/.test(tail), "공식이 바뀐 모델: 이번엔 읽으라고 두 곳에서 알림", `${st.next.then}\n${tail.slice(-400)}`);
 
+// 7-1) 12/25 순회 점검 — 나눠 받는 사이 다른 모델 · 문서가 바뀜 · 이상한 답 · 모르는 이름
+fresh(); await ask(SD); const other2 = T(await ask("kling-4.0", "need", 2));
+ok(!/이어서[^\n]*seedance-2-5/.test(other2) && (await whole("kling-4.0")).concat(other2).join("\n").includes(headOf(docs.video, 15)), "이어 받기: 다른 모델의 나눠 받기를 이어 쓰지 않음", other2.slice(0, 300));
+fresh(); dropCache(); await ask(SD); changed.set("seedance-prompting.md", (s) => s.replace(headOf(docs.video, 12), (h) => `${h}\n\n(받는 사이 바뀐 줄)`)); dropCache(); for (let p = 2; p < 9; p++) if (!/이어서 freewill_models/.test(T(await ask(SD, "need", p)))) break;
+const mid = (await whole(SD)).join("\n"); changed.clear(); dropCache();
+ok(mid.includes("(받는 사이 바뀐 줄)"), "글이 받는 사이 바뀌면 다음에 새 절을 줌", mid.slice(0, 300));
+fresh(); await whole("kling-4.0"); const cf = path.join(HOME, ".freewill-studio", "board", "seedance-prompting.md"), odds = [];
+for (const body of ["", "<!DOCTYPE html><html><body>" + "로그인 ".repeat(100) + "</body></html>"]) { const old = Date.now() / 1000 - 3600; fs.utimesSync(cf, old, old); changed.set("seedance-prompting.md", () => body); fresh(); const r = await ask("kling-4.0", "15"); if (r.isError || !T(r).includes(headOf(docs.video, 15)) || fs.readFileSync(cf, "utf8").length < 1000) odds.push(T(r).slice(0, 120)); }
+changed.clear(); dropCache(); ok(!odds.length, "이상한 답: 빈 글 · 웹 화면이 와도 옛 사본을 지킴", odds.join("\n"));
+fresh(); const unk = await ask("시댄스 2.5"), spaced = T(await ask(" kling-4.0", "15")), newbie = T(await L.callTool("freewill_models", { model: "brand-new-video", guide: "need", app: "seedance" })), ctor = await L.callTool("freewill_models", { model: SD, guide: "8-5", mode: "constructor" });
+ok(unk.isError && /앱 모델 ID/.test(T(unk)) && spaced.includes(headOf(docs.video, 15)) && newbie.includes(headOf(docs.video, 1)) && !ctor.isError, "모르는 이름: 이미지 쓰는 법으로 넘기지 않고 앱 모델 ID 를 물음", `${T(unk).slice(0, 200)}\n${newbie.slice(0, 200)}`);
+
 // 8) 확인할 때 한 번만 짚기
 fresh(); const est = (jobs) => L.callTool("freewill_estimate", { app: "seedance", title: "시험", jobs }), J = (x = {}) => ({ project: "p", billing: "b", defaults: { model: SD }, jobs: [{ name: "a", prompt: "x" }], ...x });
-const n1 = T(await est(J())), n2 = T(await est(J())); fresh(); const n3 = T(await est(J({ user_format: true }))); fresh(); await whole(SD); const n4 = T(await est(J()));
+const n1 = T(await est(J())), n2 = T(await est(J())); fresh(); const n3 = [T(await est(J({ user_format: true }))), T(await est(J({ defaults: { model: SD, user_format: true } }))), T(await est(J({ jobs: [{ name: "a", prompt: "x", user_format: true }] })))].join("\n"); fresh(); await whole(SD); const n4 = T(await est(J()));
 const hit = (t) => /쓰는 법 — 이 도구로 .* 준 적이 없다/.test(t);
 ok(/확인 끝/.test(n1) && hit(n1) && !hit(n2) && !hit(n3) && !hit(n4), "확인: 쓰는 법을 안 받은 모델은 한 번만 짚고, 사용자 프롬프트 그대로면 안 짚음", [n1, n2, n3, n4].map((t) => hit(t)).join(" ") + "\n" + n1.slice(0, 600));
 

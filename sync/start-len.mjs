@@ -42,7 +42,7 @@ export async function startGuideLength(repo = REPO) {
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     const m = await import(pathToFileURL(path.join(tmp, "mcp.js")).href);
     const text = await m.__startText(`http://127.0.0.1:${srv.address().port}`);
-    return { length: text.length, limit };
+    return { length: text.length, limit, text };
   } finally {
     srv.close();
     fs.rmSync(tmp, { recursive: true, force: true });

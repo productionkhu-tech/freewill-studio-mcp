@@ -604,7 +604,7 @@ if (ONLY_MODEL !== null) {
   let set = {};
   {
     try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
-    const pick = (v, on, off) => (typeof v === "boolean" ? (v ? on : off) : "아직 안 정함 — 처음 질문에 같이 묻고 답을 freewill_prefs(set)로 남긴다(답이 없거나 '추천대로'면 남기지 않고 이번만 검수 켬 · 북 끔)");
+    const pick = (v, on, off) => (typeof v === "boolean" ? (v ? on : off) : "아직 안 정함 — 처음 질문에 같이 묻고 답을 freewill_prefs(set)로 남긴다('추천대로'면 검수 늘 씀 · 북 만들지 않음으로 남긴다 · 답이 없으면 남기지 않고 이번만 그렇게)");
     J.userSettings = { review: pick(set.review, "늘 씀", "안 씀"), book: pick(set.book, "OK 한 것만", "만들지 않음") };
     sections.push([
       "## 검수 화면 · 프롬프트 북",

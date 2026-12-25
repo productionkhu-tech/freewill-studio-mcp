@@ -96,7 +96,7 @@ const DRY = flag("--dry-run"); // 앱 연결·탭·팀/프로젝트만 확인하
 const TAB = opt("--tab");
 const SETTING_KEYS = ["model", "aspect", "resolution", "quality", "count", "custom_w", "custom_h", "openai_bg_transparent"];
 // 작업 줄에서 스크립트가 쓰는 칸 — 나머지는 앱 설정으로 넘긴다(아래 extrasOf)
-const JOB_OWN = new Set(["name", "prompt", "refs", "refWhy", "key", "nth", "legacy", "same", "refSig", "prompt_language", "scene", "cut", "asset", "version", "covers"]);
+const JOB_OWN = new Set(["name", "prompt", "refs", "user_format", "refWhy", "key", "nth", "legacy", "same", "refSig", "prompt_language", "scene", "cut", "asset", "version", "covers"]);
 const gpt26Up = (m) => Number(String(m).match(/^gpt-image-(\d+(?:\.\d+)?)/)?.[1] || 0) >= 2.6;   // complexity · GIF · SVG 가 있는 GPT
 const isGpt = (m) => /^gpt-image/.test(String(m));
 // 회사마다 다른 전용 칸(앱 v2026-12-2501~ vendors.py) — 앱은 설정 답의 vendor_opts 안에 두지만 요청에는 다른 설정과 나란히 적는다
@@ -1036,6 +1036,15 @@ async function main() {
   const extrasOf = (j) => [...new Set([...Object.keys(defaults), ...Object.keys(j)])].filter((k) => !JOB_OWN.has(k) && !SETTING_KEYS.includes(k) && (j[k] ?? defaults[k]) != null).sort();
   const notInApp = [...new Set(jobs.flatMap(extrasOf))].filter((k) => !(k in (base || {})) && !(k in (base?.vendor_opts || {})));
   if (notInApp.length) log(`  확인할 것: ${notInApp.map((k) => `"${k}"`).join(", ")} — 이 앱의 설정에 없어 앱이 무시한다. 오타면 고치고, 새 옵션이면 앱을 껐다 켜 업데이트, 아니면 뺄 것`);
+  const fourK = jobs.filter((j) => /^4k$/i.test(String(j.resolution ?? defaults.resolution ?? ""))).map((j) => j.name);
+  if (fourK.length) log(`  확인할 것: ${fourK.slice(0, 6).join(", ")}${fourK.length > 6 ? ` 외 ${fourK.length - 6}개` : ""} — 4K 다. 사용자가 4K 라고 말한 게 아니면 2K 로(send-nanobanana 1번)`);
+  // 다른 모델의 표기가 섞였나 — 이미지는 막지 않고 알림만(따옴표 안 글자는 그대로 나올 글이라 안 본다)
+  for (const j of jobs) {
+    const id = String(j.model ?? defaults.model ?? ""), p = String(j.prompt ?? "").replace(/"[^"\n]*"|“[^”\n]*”|「[^」\n]*」/g, ""), mix = [];
+    if (id && !/^seedream/i.test(id) && /<(?:point|bbox)>/i.test(p)) mix.push("<point> · <bbox> 는 시드림의 표기다");
+    if ((p.match(/^[ \t]*(?:\*\*)?(?:SCENE CONTEXT|ACTIVE REFERENCES|DECISIVE RULES|POSITIVE LOCKS|LOCATION MAP|FIRST FRAME \/ BLOCKING|OPTICS|PERFORMANCE)(?:\*\*)?[ \t]*(?::.*)?$/gm) || []).length >= 2) mix.push("SCENE CONTEXT · OPTICS 같은 머리말은 시댄스(영상)의 틀이다");
+    if (mix.length && !(j.user_format ?? defaults.user_format ?? spec.user_format)) log(`  확인할 것: ${j.name} — 다른 모델의 틀이 섞였다: ${mix.join(" · ")}. 이 모델의 절대로 고친다(image-prompting)`);
+  }
   const countOf = (j) => Math.max(1, Math.round(Number(j.count ?? defaults.count ?? 1) || 1));
   // 이 작업으로 보낼 값 전부 — 카드 · 작업 페이지 · 사용 기록 · 전송이 모두 이것을 본다. 비운 칸은 탭이 아니라 그 모델의 맨 위 · 기본
   // (사용자 11/5 "앱에서 설정한 파라미터가 MCP 오염되는 건 별로", "미디엄으로 갇히는 건 너무 위험" — 앱 v2026-11-0503 의 규칙과 같다).
@@ -1343,7 +1352,9 @@ async function main() {
     if (p.unit === "per_image" && p.pixelTiers) {
       // 출력 총 픽셀 구간으로 값이 갈린다 — custom 은 가로 × 세로, 그 밖은 해상도(1K = 1024² 면적)에서 어림
       const m = /^(\d+(?:\.\d+)?)k$/i.exec(String(s.resolution ?? "")), px512 = /^512/.test(String(s.resolution ?? ""));
-      const px = s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : m ? (Number(m[1]) * 1024) ** 2 : px512 ? 512 ** 2 : NaN;
+      // 앱이 실제로 보낼 크기를 알면 그것으로. 4K 는 1:1 로 셈하면 표를 넘는다 — 앱은 3840×2160(8.3백만 화소) 안에서 보낸다(12/25)
+      const real = /^(\d+)x(\d+)$/.exec(String(checked.get(j.name)?.sends?.size || ""));
+      const px = s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : real ? real[1] * real[2] : m ? Math.min((Number(m[1]) * 1024) ** 2, Number(m[1]) === 4 ? 3840 * 2160 : Infinity) : px512 ? 512 ** 2 : NaN;
       if (!(px > 0)) return { text: "값 어림 불가 (출력 픽셀 수를 모른다)", basis: p.basis };
       const cap = (t) => (t.maxPixels == null ? Infinity : Number(t.maxPixels));   // null = 마지막 구간(상한 없음)
       const tier = [...p.pixelTiers].sort((a, b) => cap(a) - cap(b)).find((t) => px <= cap(t));

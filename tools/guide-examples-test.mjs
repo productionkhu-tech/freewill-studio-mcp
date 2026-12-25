@@ -363,6 +363,10 @@ vid(K4, T, "클링 4.0 은 블록 이름이 된다", blocks, {}, { duration: 15 
 vid(MV, T, "【 】", `【Scene】${potter}${close}`, {}, {}, { stop: /【 】 는 시댄스 공식 틀의 표기다/ });
 for (const m of [SD25, K4, HW]) vid(m, T, "MiniMax <d>", `${potter} The potter says <d>[English] It held together.</d> No music. No subtitles.`, {}, {}, { stop: /MiniMax 의 표기다/ });
 vid(MV, T, "사용자 형식이면 알림만", `${potter} She whispers {It held together.} No music.`, {}, { user_format: true }, { note: /틀이 섞였다/ });
+// 12/25 순회 점검 — 화면에 나올 글자는 따옴표 안이면 무엇이든 된다 · 멈춤 글이 시킨 대로 고치면 또 멈추지 않는다
+for (const m of [HW, K4, F31, MV]) { vid(m, T, "따옴표 안 간판 글자", `${potter} The sign reads "【営業中】" and the screen shows "<title>Hello</title> { ok: 1 }".${close}`, {}, {}, { quiet: /틀이 섞였다/ }); vid(m, T, "한국어 대사 멈춤 글은 따옴표로", `${potter} She whispers 괜찮아 softly. No music. No subtitles.`, {}, {}, { stop: /본문이 한국어다 — 영어로 쓴다\(대사 · 화면 글자는 따옴표 안에만/ }); }
+vid(H3, T, "MiniMax 한국어 대사 멈춤 글은 <d>", `${potter} She whispers 괜찮아 softly. No music.`, {}, {}, { stop: /대사는 <d>\[Korean\]/ });
+vid(HW, T, "한 줄 블록 이름도 잡음", `**SCENE CONTEXT**: a workshop.\nOPTICS: 50mm lens.\n${potter}${close}`, {}, {}, { stop: /시댄스 블록이다/ });
 for (const m of [HW, K4, F31, MV]) vid(m, T, "맞는 표기는 안 막음", `${potter} She says softly, "It held together." No music. No subtitles.`, {}, {}, { quiet: /틀이 섞였다/ });
 group = "이미지 10절 시드림 — <point> · <bbox> · 배치 · 칠하기";
 img([SE, SP], "<point> 바꾸기", p10("Replace the object at Image 1 <point>"), 1);

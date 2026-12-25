@@ -35,4 +35,5 @@ jobs:
       - run: node tools/guide-read-test.mjs
       # 타사 MCP 와 견준 모양 — 도구 수 · 글 양 · 동시 한도 · 기다리기(R43)
       - run: node tools/mcp-shape-test.mjs
+      - run: node tools/two-clients-test.mjs   # GPT(Codex)는 4만 바이트가 넘는 답의 가운데를 지운다(R44)
       - run: node tools/sync-follow-test.mjs
