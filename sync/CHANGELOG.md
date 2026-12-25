@@ -20,6 +20,11 @@
 - **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
 - **seed-audio-1-5-pe** (BytePlus) 1.7.0 → 0.0.2 · 파일 1개, +1 −1줄
 - **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 38개, 못 찾음 1)
+- **flux-video** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #2683be26 · 10154자
+- **flux-video-refs** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #9339d037 · 4690자
+- **flux-video-audio** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #8eb1ef5e · 11703자
+- **flux-video-edit** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #9efe15ea · 3629자
+- **muse-video** (Meta 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #5463dc6a · 41720자
 
 ## 2026-12-23
 

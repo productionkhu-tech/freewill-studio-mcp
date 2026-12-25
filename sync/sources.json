@@ -635,6 +635,105 @@
       "skip": "상자 행 · 코드"
     },
     {
+      "name": "flux-video",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_video_text_to_video.md",
+      "sections": [
+        "Before you prompt",
+        "Short vs long prompt",
+        "Prompt schema",
+        "Prompt formats",
+        "Iterate on your ideas",
+        "If you want audio"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*video"
+      ],
+      "use": "영상 틀 — 한 줄 · 칸 · 시간표 · 여섯 칸. seedance-prompting 17절과 같이",
+      "skip": "API"
+    },
+    {
+      "name": "flux-video-refs",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_video_omni_reference.md",
+      "sections": [
+        "Assign every reference a role",
+        "Multi-image references",
+        "Motion transfer",
+        "Audio, voice, and dialogue",
+        "Video editing with references",
+        "Troubleshooting"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*video"
+      ],
+      "use": "레퍼런스 역할 · 동작 옮기기 · 목소리 · 편집(3.1)",
+      "skip": "API"
+    },
+    {
+      "name": "flux-video-audio",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_video_audio.md",
+      "sections": [
+        "Name the sound you want",
+        "Dialogue and voiceover",
+        "Direct the speaker",
+        "Leave room for the line",
+        "Build the mix",
+        "Languages and accents",
+        "Keeping a voice",
+        "Troubleshooting"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*video"
+      ],
+      "use": "대사 · 내레이션 · 소리",
+      "skip": "API"
+    },
+    {
+      "name": "flux-video-edit",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_video_editing.md",
+      "sections": [
+        "Describe the change",
+        "Add placement",
+        "Fit dialogue",
+        "Turn a rough animation",
+        "Apply another edit",
+        "Change the setting",
+        "Restyle a clip"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*video"
+      ],
+      "use": "영상 고치기 · 블록아웃 → 완성",
+      "skip": "API"
+    },
+    {
       "name": "recraft",
       "vendor": "Recraft",
       "url": "https://www.recraft.ai/docs/prompt-engineering-guide/prompting-with-recraft-v4.md",
@@ -736,6 +835,19 @@
       ],
       "use": "레퍼런스에서 가져올 것 이름 붙이기 · 사실은 먼저 찾아 적기 · 실사(노출 · 물리 관계). image-prompting 14절과 같이",
       "skip": "API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로"
+    },
+    {
+      "name": "muse-video",
+      "vendor": "Meta",
+      "url": "https://dev.meta.ai/docs/skills/muse-video-2-guide.md",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "muse-video"
+      ],
+      "use": "모드별 쓰는 법 · 증상표. seedance-prompting 18절과 같이",
+      "skip": "API"
     },
     {
       "name": "minimax-video",

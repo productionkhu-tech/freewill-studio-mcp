@@ -895,6 +895,91 @@
       "appliedAt": "2026-12-25",
       "chars": 4459,
       "files": []
+    },
+    "flux-video": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_video_text_to_video.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*video"
+      ],
+      "version": null,
+      "hash": "2683be26ad3dc81e0f3585f2b27bca8335434a547a4145d5555af215e5d4fb91",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 10154,
+      "files": []
+    },
+    "flux-video-refs": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_video_omni_reference.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*video"
+      ],
+      "version": null,
+      "hash": "9339d0370d77ae7d55c3fcc1c7230ebedf1309a38a964f7fd391c83bd27bd141",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 4690,
+      "files": []
+    },
+    "flux-video-audio": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_video_audio.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*video"
+      ],
+      "version": null,
+      "hash": "8eb1ef5ee7bae7010408212dc69f4966b8a9ff0f853649310f26729f77ce30f7",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 11703,
+      "files": []
+    },
+    "flux-video-edit": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Black Forest Labs",
+      "source": "https://docs.bfl.ml/guides/prompting_video_editing.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "flux-.*video"
+      ],
+      "version": null,
+      "hash": "9efe15eaeab1cdf645d4108ab9e8ec6500c507b65d0b3208763fb9baf4714fc7",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 3629,
+      "files": []
+    },
+    "muse-video": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Meta",
+      "source": "https://dev.meta.ai/docs/skills/muse-video-2-guide.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "muse-video"
+      ],
+      "version": null,
+      "hash": "5463dc6a05700aac520ec32894c8d421d3cc1eacf65e6f9acddafd26091117ce",
+      "digest": null,
+      "appliedAt": "2026-12-25",
+      "chars": 41720,
+      "files": []
     }
   },
   "held": {},

@@ -119,7 +119,7 @@
   전용 칸은 앱의 `/api/settings` 답에서는 `vendor_opts` 묶음 안에 있지만 **보낼 때는 다른 설정과 나란히** 적는다. 벡터 모델은 해상도 목록이 `SVG` 하나뿐인 것으로 알아본다. GPT 전용 규칙(비율 1:1 기본 · 크기를 OpenAI 가 정함)은 `isGpt` 로만.
   값은 `byQuality` · `withRefByQuality` · `tierPixels` · `refOnceUsd`(`sync/catalog-schema.md`). BFL · Ideogram 은 값 페이지 HTML 안의 자료를 읽는다(마크다운 표가 비어 있음) — 모양이 바뀌면 지난 값이 남고 알림이 온다.
   앱이 바뀌면 두 앱 저장소(나노바나나 `vendors.py` · `static/app.js`, 시댄스 `src/store.ts` · `src/lib/agent-inbox.ts`)의 최신 main 과 대조한다 — 이 PC 에 깔린 판만 보면 새 판을 놓친다(12/25 — 2501 로 맞추는 사이 2502 가 나왔다).
-  쓰는 법은 `image-prompting.md` 11~14절 + 공식 문서 8개(원문에서 바로 — 라이선스 표시 없음). 영상(FLUX 3.1 Video · Muse Video 등)은 앱에 없어 넣지 않았다. 시험 `node tools/image-vendors-test.mjs`.
+  쓰는 법은 `image-prompting.md` 11~14절 + 공식 문서 8개(원문에서 바로 — 라이선스 표시 없음). **영상(FLUX 3.1 Video · Muse Video 2)은 앱에 없어 프롬프트만**(요구 R37 — `seedance-prompting.md` 17 · 18절 + 공식 문서 5개, 추천표엔 없음. 앱에 들어오면 추천표 · 값 · 보내기 점검을 더하고 두 절의 '앱에 없다'를 고친다. 시험 `node tools/video-prompt-only-test.mjs`). 시험 `node tools/image-vendors-test.mjs`.
 - **모든 모델 · 모드 · 설정 대조(12/25 · 요구 R36)** — 앱 코드(시댄스 `src/lib/send-request.ts` · `kling.ts` · `minimax.ts` · `store.ts`, 나노바나나 `app.py _agent_batch`)를 정답으로 두고 스크립트 dry-run 판정과 견준다. 앱이 거절하지 않고 바꿔 보내는 값을 먼저 찾는다.
   설명서(`/api/agent/manual`)에 없는 규칙(클링 3.0 비율 · 사진 4장 · Omni 10초)은 `settingProblems` 에 따로 적혀 있다 — 앱이 바뀌면 여기도. 시험 `node tools/all-settings-test.mjs`.
 - **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — 2.6 전용 공식 스킬은 아직, 앱 26.12.2001 부터 2.6 · Flash 는 아직)** — **영상 기본 추천은 2.5(추천표 sota 1 — 초안 → 본편), 2.6 은 사용자가 콕 집었을 때만 · 해상도 말 없으면 1080p 바로 최종**(사용자 12/21, 요구 R29 —

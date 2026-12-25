@@ -23,7 +23,7 @@ const rows = [...versions.matchAll(/^\| (`[^|]+`) \| `(official:[\w-]+)` \|/gm)]
 const topics = (id) => rows.filter((r) => r.pats.some((p) => new RegExp(p).test(id))).map((r) => r.topic).sort().join(" ");
 const WANT = { [FLUX]: "official:flux-image official:flux-image-edit official:flux-image-text", [IDEO]: "official:ideogram official:ideogram-json official:ideogram-text", [MUSE]: "official:muse-image" };
 for (const r of [RC, RCP, RCV, RCPV]) WANT[r] = "official:recraft";
-const NEW = /official:(flux|recraft|ideogram|muse)/;
+const NEW = /official:(flux-image|recraft|ideogram|muse-image)/;   // 이미지 문서 — FLUX · Muse 영상 문서(R37)는 video-prompt-only-test 가 본다
 ok(ALL.every((id) => topics(id) === WANT[id]) && ["gpt-image-2.6-sunburst", "seedream-5-5-261028", "gemini-3-pro-image", "flux-3.1-video", "muse-video-2.0"].every((id) => !NEW.test(topics(id))),
   "공식 가이드: 새 이미지 모델 7개가 제 회사 문서로 이어지고 다른 모델 · 영상 모델에는 안 붙음", JSON.stringify(ALL.map((id) => [id, topics(id)])));
 

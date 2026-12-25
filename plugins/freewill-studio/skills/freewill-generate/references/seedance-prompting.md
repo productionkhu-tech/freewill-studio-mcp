@@ -3,7 +3,7 @@
 시댄스(2.0 · 2.5 · 2.6) 영상 프롬프트의 **사내 기본 형식** — 사용자가 따로 말하지 않았을 때 쓴다. 공식 템플릿만 따라 쓴 프롬프트는 카메라·렌즈·빛이 비어 화면이
 덤덤했고, 레퍼런스 그림을 카메라 구도로 착각했다(사용자 지적 10/14 — "멀티모달 이해가 딸린다, 외주 프롬프트와 품질 차이가 너무 크다").
 그래서 시댄스는 이 형식으로 **자세하고 정성스럽게** 쓴다. 5초 한 컷도 블록을 채우면 보통 2,500~6,000자다 — 짧게 줄이지 않는다.
-Omni(구글)는 해당 없다 — 그 공식 가이드대로. **해피완(HappyWan · 알리바바)은 13절**이 먼저다 — 틀은 공식 4단, 영어 본문 · 감독의 연출 · 레퍼런스 따지기는 이 문서 그대로. **MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스킬 구조(세 칸 · 레퍼런스 여섯 칸), 연출은 이 문서 그대로. **시댄스 2.6 은 16절** — 틀은 2.5 그대로, 다른 점(480p 없음 · 초안 해상도)만.
+Omni(구글)는 해당 없다 — 그 공식 가이드대로. **FLUX Video(17절) · Muse Video(18절)는 앱에 없어 프롬프트만** 써 준다. **해피완(HappyWan · 알리바바)은 13절**이 먼저다 — 틀은 공식 4단, 영어 본문 · 감독의 연출 · 레퍼런스 따지기는 이 문서 그대로. **MiniMax(H3 · H3 Highspeed)는 14절** — 틀은 공식 스킬 구조(세 칸 · 레퍼런스 여섯 칸), 연출은 이 문서 그대로. **시댄스 2.6 은 16절** — 틀은 2.5 그대로, 다른 점(480p 없음 · 초안 해상도)만.
 
 ## 0. 무엇이 먼저인가
 
@@ -821,3 +821,93 @@ BytePlus 가 12/16 모델 페이지 · 값표로 공개했고, **앱 시댄스 2
   2.6 에서 그림 구도를 따르는지는 실측 전이라 점검은 그대로 둔다. 첫 실측에서 따르면 2.6 만 풀지 사용자에게 묻는다.
 - 레퍼런스 개수 · 편집 원본 · 넣는 영상 한도는 2절처럼 앱 설명서의 모드 표가 정답이다(2.6 공식 수치는 아직 없다 — 2.5 수치로 말하지 않는다).
 - **아직 실측 전** — 첫 작업은 짧게(5초 한 컷), 같은 프롬프트를 2.5 로도 한 번 보내 비교해 본 뒤 길게 쓴다(비교는 돈이 드니 사용자에게 묻고).
+
+## 17. FLUX 3.1 Video 일 때 — 우리 앱에 없는 모델, 프롬프트만
+
+**17 · 18절 공통 — FLUX Video 와 Muse Video 는 아직 두 앱(시댄스 · 나노바나나)에 없다**(12/25 확인). 사용자가 모델 이름을 말했을 때만 **프롬프트만** 써 준다(사용자 12/25 "공식 가이드 안 넣었어…?").
+
+- 먼저 한 줄로 알린다 — "이 모델은 우리 앱에 없어 여기서 만들 수는 없고, 프롬프트를 써 드립니다." 같은 일을 앱으로 하고 싶어 하면 앱에 있는 모델을 권한다(기본은 시댄스 2.5).
+- 보내기 도구 · jobs.json · 확인 카드는 쓰지 않는다. 공식 문서에 나오는 API 호출 · 키 만들기 · 파일 올리기도 하지 않는다. 먼저 권하지도 않는다.
+- 건네는 것 셋 — ① 그대로 복사할 프롬프트 한 덩어리 ② 설정 한 줄(모델 · 길이 · 비율 · 해상도) ③ 넣을 파일 순서(1번 그림 = 무엇, 1번 영상 = 무엇). 설정은 본문에 쓰지 않는다.
+- **표기는 그 회사 것 그대로** — 앱이 바꿔 주지 않으니 `[Image N]` · `@{이름}` · 대사 `{ }` · 효과음 `< >` · 3절 블록 이름 · 【】 틀을 쓰지 않는다. 엘리먼트는 그 이미지 파일로 풀어 순서표에 적는다.
+- 사내에서 그대로 가져오는 것 — 영어 본문(대사 · 화면 글자만 원어), 카메라 · 빛 · 색 · 연기를 감독으로서 정해 쓰기(4~7 · 11절), 레퍼런스는 넣을 때마다 따지기, 컷 잇기(`seedance-quality.md` 7절), `prompt-logic.md` 논리 점검.
+- 앱 모델 목록에 나오면 그때부터는 평소 절차다 — 한도 · 표기는 앱 설명서가 정답이고, 이 절은 틀만 쓴다. 우리 작업으로 만들어 본 적은 없다.
+
+**공식 문서** — `official:flux-video`(틀) · `official:flux-video-refs`(레퍼런스 · 목소리) · `official:flux-video-audio`(대사 · 소리) · `official:flux-video-edit`(편집). 쓰기 전에 하려는 일에 맞는 것을 읽는다.
+
+| (12/25 공식) | FLUX 3.1 Video | FLUX 3 Video |
+|---|---|---|
+| 하는 일 | 글→영상 · 시작 그림 1장 · 레퍼런스 · 편집 | 글→영상 · 키프레임 10장까지(시간 지정) · 클립 이어 만들기 · 초안 → 본편 |
+| 길이 | 5~20초 정수 · 자동 | 5~20초 정수 · 자동 |
+| 해상도 | hd · fhd · qhd · uhd(4K) — 24fps | 같음(초안은 hd) |
+| 비율 | 21:9 · 2:1 · 16:9 · 4:3 · 1:1 · 3:4 · 9:16 · 9:21 · auto | 같음 |
+| 소리 | **늘 켜짐** | 켬/끔 |
+| 레퍼런스 | 그림 · 영상 · 소리 **합쳐 8개**, 영상 · 소리는 앞 20초만 — 시작 그림과 같이 못 넣음 | 없음 |
+
+중간 키프레임 · 끝 프레임 · 이어 만들기가 필요하면 3, 레퍼런스 · 편집이면 3.1. 빨리 볼 때는 3.1 `fast` + hd, 최종은 `quality`.
+
+**틀** — 컷이 하나면 문장으로: `[camera] shot of [subject] [action] in [environment]. [visual and motion details]`. 짧게 시작해 필요한 것만 더한다(너무 채우면 움직임이 흐트러진다).
+시간이 맞아야 하면 시간표로(`0–3s: … 3–6s: …`, 5초에 두세 박자, 각도가 바뀌면 `hard cut`). 여러 컷에 인물 · 색이 이어져야 하면 공식 여섯 칸:
+
+```
+Core summary: A night baker finishes the last tray as the first tram of the morning passes her window.
+Scene:
+  Shot 1: A narrow tiled bakery before dawn, one tungsten lamp over the bench, blue street light behind the glass. Shallow depth of field.
+  Shot 2: The same bench seen from the doorway, steam crossing the lamp light. Deep depth of field.
+Subject description: A woman in her fifties, grey hair tied back, flour on both forearms, a faded green apron.
+Dynamic narrative:
+  Shot 1 [0s-4s]: Close on her hands sliding the tray out; slow push-in as she taps the crust and listens.
+  Shot 2 [4s-8s]: Hard cut to the wide. She looks up; the tram's light sweeps across the wall and she smiles with one corner of her mouth.
+Audio:
+  Shot 1: The tray scrapes on steel, crust crackling.
+  Shot 2: A tram bell outside, wheels passing, a low oven fan underneath.
+Style and color: Realistic 35mm look, amber lamp against blue dawn, fine grain.
+```
+
+- `Subject description` 은 한 번 정하면 컷마다 같은 말로. 카메라 말은 프레이밍 하나 · 움직임 하나 · 동작 하나로 시작한다.
+
+**레퍼런스(3.1)** — `image 1` · `video 1` · `audio 1` 로 부른다(**@ 를 붙이지 않는다**). 종류별로 1부터 센다. 섞어 넣으면 맨 앞에서 역할부터 정하고, 영상에서 **가져오지 않을 것**을 적는다:
+`Image 1 is the dancer. Video 1 is the footwork and timing only, not its person or stage.` 그림 한 장에 사람 하나, 여럿이면 화면 자리(`woman on the left from image 1`). 제품은 3~4각도, 인물은 시트.
+
+**대사 · 소리** — 넷으로 나눠 적는다(말 · 현장 소리 · 효과음 · 음악), 다 채울 필요는 없다.
+- 대사는 따옴표 + 화면에서 말하는 사람. 화면 밖 목소리면 `voiceover` 라고 적는다 — 안 적으면 글자로 그려질 수 있다(`No on-screen text or subtitles.` 를 붙인다).
+- 한 사람 한 번에 영어 12단어 안쪽 · 초당 2단어쯤. 언어를 이름으로 적는다(`says in Korean: "…"`).
+- 조용함을 요구하지 말고 소리 나는 것을 적는다 — `quiet room tone` 은 잡음이 될 수 있다, `rain against the window` 로.
+- 녹음을 그대로 틀기는 `Use audio 1 as the voiceover`, 목소리만 따오기는 `in the same voice as audio 1` + 새 대사.
+
+**편집 · 블록아웃** — 장면을 다시 설명하지 말고 **바꿀 것만** 짧게, 더하는 것은 자리 · 크기 · 생김새까지. 지킬 것은 한 줄(`Keep video 1's camera, framing, lighting, and timing unchanged.`), 사람을 바꾸면 `replace the whole person, not just the face`.
+두 번 고칠 일은 한 번씩 나눠서. 블록아웃은 상자마다 무엇이 되는지와 그대로 둘 것(경로 · 속도 · 카메라)을 적는다. 새 대사는 원래 말 길이만큼만.
+
+## 18. Muse Video 2 일 때 — 우리 앱에 없는 모델, 프롬프트만
+
+앱에 없는 모델이라 **17절 앞머리의 '공통'을 그대로 따른다**(프롬프트만 · 건네는 것 셋 · 그 회사 표기). 공식 가이드 `official:muse-video` 를 끝까지(part 이어서) 읽고, 하려는 일의 절대로 쓴다.
+
+| (12/25 공식) | Muse Video 2 |
+|---|---|
+| 하는 일 | 글→영상 · 그림 레퍼런스(첫 · 중간 · 끝 장면 지정 포함) · 편집 · 동작 따라 하기 · 블록아웃 → 완성 · 이어 만들기 |
+| 길이 | 4~30초 정수(기본 10초) — **10초 안팎이 가장 좋다** |
+| 해상도 · 비율 | **720p 뿐** · 24fps · 16:9 · 9:16 · 4:3 · 3:4 · 1:1 · 21:9 |
+| 레퍼런스 | 그림 20 · 영상 5 · 소리 5. 넣는 영상은 24fps · 결과와 같은 크기 · 한 편 4초 이상 · 합계 30초까지 |
+| 막히는 것 | 유명인 · 정치인 · 큰 스튜디오 캐릭터(그림으로 넣어도) — 고쳐 우회하지 말고 사용자에게 알린다 |
+
+**틀** — 칸 없이 이어지는 문장. **한 클립에 한 가지 일**: 누가 · 어디서 · 무엇을 하고 · 카메라가 무엇을 하는지. 할 일이 많으면 늘리지 말고 10초쯤으로 나눈다.
+사용자가 이미 쓴 프롬프트는 크게 고쳐 쓰지 않는다 — 공식이 고쳐 쓸수록 나빠진다고 한다. 화면에 보이고 들리는 것만 쓴다(메모 · 편집 지시도 화면에 그려진다).
+
+```
+Maya from @Image1 stands behind the counter of the bakery in @Image2, the setting for the whole clip.
+She slides a tray of bread onto the bench, taps one crust and leans in to listen. The camera pushes in
+slowly from waist height to a close-up. She looks up and says, "Five more minutes." Tray scraping on steel,
+crust crackling, a tram passing outside. No music. One continuous shot, no cuts.
+```
+
+- **표기** — `@Image1` · `@Video1` · `@Audio1`(대소문자 구분, 넣은 순서대로 종류별로 1부터). 처음 나올 때 `이름 from @ImageN`, 그 뒤는 이름으로. 장소 그림은 "전체가 이 장소에서"라고 적는다 — 안 적으면 포스터나 화면으로 나온다.
+- **소리** — 말이 없어야 하면 `No speech.`, 음악이 없어야 하면 `No music.`(가끔 무시된다). 대사는 말하는 사람 옆에 따옴표로 한 번만. 원할 때만 적고 금지 목록을 쌓지 않는다.
+- **목소리 맞추기** — `Maya speaks with the voice of @Audio1 and says, "…"`. 목소리 설명(굵은 · 맑은)은 쓰지 않는다 — 레퍼런스 대신 그 말을 따른다. 샘플은 10~12초. 비슷한 두 목소리는 클립을 나눈다.
+- **녹음 그대로** — 맨 끝 줄에 공식 문장 하나: `Copy the audio from @Audio1 exactly without any changes.` 이어 만들기에서는 안 된다.
+- **글자** — 보일 글자를 한 자도 빼지 않고 따옴표로, 어느 면에 있는지와 함께.
+- **편집** — 바꿀 것을 평범하게(`make the jacket red`). `ONLY change …` · `preserve 100%` 를 쌓으면 그대로 돌아올 수 있다. 그림을 같이 넣으면 `restyle @Video1, do not continue it`.
+- **블록아웃** — 한 편 10초 안쪽, 컷마다 3초 이상. 도형마다 색을 달리해 누구인지 정하고(`the red capsule is Maya from @Image1`), 카메라 · 시간은 영상이 맡으니 글은 생김새 · 표정 · 대사 · 소리에 쓴다.
+  배치 그림은 `a layout` 이라 부른다 — `render` · `mannequin` · `placeholder` 라고 쓰면 마네킹 같은 사람이 나온다.
+- **동작 따라 하기** — 프롬프트는 짧게, 넣는 영상은 온몸이 화면 안에.
+- **이어 만들기** — 앞 클립은 `the previous video` 라고 부르고(`@Video1` 아님) 다음에 일어날 일만 쓴다. 인물 시트는 이어 만들 때마다 다시 넣고 비율은 바꾸지 않는다. 컷으로 시작하면 `Hard cut to …`.
+- 어둡고 대비가 강한 장면은 모델이 밝히는 버릇이 있다 — 그 룩의 그림을 먼저 만들어 레퍼런스로.
