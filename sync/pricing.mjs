@@ -364,6 +364,8 @@ export function parseBfl(html) {
   const cards = [...u.matchAll(/"apiEndpoint":"\/v1\/([\w.-]+)"/g)];
   cards.forEach((c, i) => {
     const s = u.slice(c.index, cards[i + 1]?.index ?? c.index + 8000), id = c[1];
+    const v = /"videoRates":\[\{([^}]*)\}/.exec(s)?.[1];
+    if (v) return bflVideo(out, s, v, new RegExp(`"/v1/${id.replace(/[.]/g, "\\.")}":\\{[^}]*"badge":"([^"]+)"`).exec(u)?.[1]);
     const rates = /"imageTierRates":\{([^}]*)\}/.exec(s)?.[1];
     if (!rates) return;
     const at = s.indexOf('"title":['), title = at < 0 ? "" : /"text":"([^"]+)"/.exec(s.slice(at))?.[1] || "";
@@ -377,6 +379,25 @@ export function parseBfl(html) {
     if (q) { (m.byQuality ??= {})[q] = tbl; if (q === "quality") m.byResolution = tbl; }
   });
   return out;
+}
+
+// FLUX 영상(12/25) — 카드의 videoRates 한 줄이 초당 크레딧: t2v = 글 · 시작 그림, r2v = 레퍼런스 · 편집(3.1), v2v = 이어 만들기(3).
+// 모델 ID 는 분류 이름에서("FLUX 3.1 Video" → flux-3.1-video — 3 은 apiEndpoint 가 /v1/flux-3 이라 모델 이름과 다르다). effort: quality · fast(3.1) / standard · draft(3).
+const BFL_RES = { 720: "720p", 1080: "1080p", 1440: "1440p", 2160: "4k" };
+function bflVideo(out, s, row, badge) {
+  const name = /"category":\{[^}]*?"name":"(FLUX [\d.]+ Video)"/.exec(s)?.[1];
+  if (!name) return;
+  const id = name.toLowerCase().replace(/ /g, "-"), effort = /"effort":"(\w+)"/.exec(row)?.[1].toLowerCase() || "";
+  const tbl = (k) => { const o = Object.fromEntries([...row.matchAll(new RegExp(`"${k}(\\d+)":([\\d.]+)`, "g"))].filter((m) => BFL_RES[m[1]]).sort((a, b) => a[1] - b[1]).map((m) => [BFL_RES[m[1]], round4(num(m[2]) / 100)])); return Object.keys(o).length ? o : null; };
+  const base = tbl("t2v"), refs = tbl("r2v"), ext = tbl("v2v");
+  if (!base) return;
+  const m = (out[id] ??= { vendor: "Black Forest Labs", kind: "video", unit: "per_second", currency: "USD", byResolution: {}, basis: "" });
+  if (effort === "draft") { m.draftByResolution = base; return; }
+  if (effort === "fast" || effort === "quality") { (m.byQuality ??= {})[effort] = base; if (refs) (m.withRefByQuality ??= {})[effort] = refs; }
+  if (effort !== "fast" || !Object.keys(m.byResolution).length) Object.assign(m, { byResolution: base, ...(refs ? { withRefByResolution: refs } : {}), ...(ext ? { extendByResolution: ext } : {}) });
+  m.basis = `출력 초당${refs ? " · 레퍼런스 · 편집이면 그 줄의 초당 값(넣은 파일 값은 따로 없음)" : ""}${ext ? " · 이어 만들기는 그 줄의 초당 값" : ""}${badge ? ` · 행사 할인(${badge}) 전 정가` : ""}`;
+  // 앱(시댄스 26.12.2501~)은 빠른 판을 다른 모델로 둔다 — flux-3.1-video-fast. 값도 그 이름으로 하나 더(같은 줄의 fast)
+  if (effort === "fast") out[`${id}-fast`] = { vendor: m.vendor, kind: "video", unit: "per_second", currency: "USD", byResolution: base, ...(refs ? { withRefByResolution: refs } : {}), basis: m.basis };
 }
 
 // Recraft — 값 문서의 "| [V4.1](…) | \$0.035 | 35 |" 줄. 이름 → 앱 모델 ID 는 규칙(recraft + 이름의 점 · 빈칸을 _ 로): V4.1 Pro Vector → recraftv4_1_pro_vector.
@@ -410,6 +431,11 @@ export function parseIdeogram(html) {
 export function parseMeta(md) {
   const out = {};
   for (const m of unescape(md).matchAll(/^\|\s*`?(muse-image-[\w.-]+)`?\s*\|[^|\n]*\|\s*\$([\d.]+) per image/gim)) out[m[1]] = perImage("Meta", { perImageUsd: num(m[2]), basis: "장당 · 크기와 상관없음" });
+  // 영상(12/25) — 표에 모델 이름이 없다: "Model: `muse-video-2.0`." 다음 표의 Generated video · Input video 줄. 720p 하나뿐
+  const v = /Model:\s*`(muse-video-[\w.-]+)`([\s\S]*?)(?=\n#{2,3} |$)/.exec(unescape(md));
+  const usdOf = (k) => num(new RegExp(`^\\|\\s*${k}\\s*\\|\\s*\\$([\\d.]+) per second`, "im").exec(v?.[2] || "")?.[1] ?? NaN);
+  if (usdOf("Generated video") > 0) out[v[1]] = { vendor: "Meta", kind: "video", unit: "per_second", currency: "USD", byResolution: { "720p": usdOf("Generated video") },
+    ...(usdOf("Input video") > 0 ? { inputVideoByResolution: { "720p": usdOf("Input video") } } : {}), basis: "출력 초당 · 넣은 영상(편집 · 이어 만들기)도 초당 · 소리와 그림은 무료" };
   return out;
 }
 

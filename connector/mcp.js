@@ -13,7 +13,7 @@ import { checkScript } from "./script-check.mjs";
 import { ASK_TOOL, askResponse, deliverAnswer, isAnswer } from "./ask.js";
 import { TICKET_TOOL, approveTicket } from "./ticket.js";
 import { pickSections } from "./sections.js";
-import { extractDoc } from "./docs.js";
+import { extractDoc, brokenDoc } from "./docs.js";
 
 const RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main";
 const PLUGIN = "plugins/freewill-studio";
@@ -176,7 +176,7 @@ function catalogText(c) {
     const per = p.unit === "per_second" ? "/초" : "/장";
     // 품질마다 값이 다른 모델(FLUX · Ideogram) — 앱에서 고르는 해상도만 품질별로
     const mains = (o) => Object.entries(o).filter(([r]) => !r.includes(".")).map(([r, v]) => `${r} $${v}`).join(" · ");
-    const by = p.byQuality ? [...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}`), ...(p.withRefByQuality ? [`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}`] : [])]
+    const by = p.byQuality ? [...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}${p.unit === "per_second" ? per : ""}`), ...(p.withRefByQuality ? [`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}${p.unit === "per_second" ? per : ""}`] : [])]
       : Object.entries(p.byResolution || {}).map(([r, v]) => `${r} $${v}${per}`);
     const tiers = (p.pixelTiers || []).map((t) => `${t.maxPixels ? `~${Math.round(t.maxPixels / 1e4) / 100}MP` : "그 위"} $${t.usd}/장`);
     const one = p.perImageUsd != null ? [`장당 $${p.perImageUsd}`] : [];
@@ -238,8 +238,10 @@ async function guideMap() {
 // 원문에서 바로 받는 공식 문서 — sync 와 같은 방식(docs.js)으로 프롬프트 가이드 부분만. 원문은 한 시간 캐시.
 async function liveDoc(def) {
   const r = await fetch(def.url, { headers: { "User-Agent": "freewill-mcp" }, cf: { cacheTtl: 3600, cacheEverything: true } });
-  if (!r.ok) throw new Error(`${def.vendor} 문서를 못 받음 (${r.status}) — ${def.url}`);
-  return `> ${def.vendor} 공식 문서(${def.url})에서 커넥터가 방금 받아 프롬프트 가이드 부분만 뽑은 것.\n\n${extractDoc(await r.text(), def)}`;
+  if (!r.ok) throw new Error(`${def.vendor} 문서를 못 받음 (${r.status}) — ${def.url} · 사내 쓰는 법의 그 모델 절로 쓴다`);
+  const body = extractDoc(await r.text(), def), bad = brokenDoc(body);
+  if (bad) throw new Error(`${def.vendor} 공식 문서 모양이 바뀌어 지금은 못 뽑음(${bad}) — 사내 쓰는 법의 그 모델 절로 쓴다`);
+  return `> ${def.vendor} 공식 문서(${def.url})에서 커넥터가 방금 받아 프롬프트 가이드 부분만 뽑은 것.\n\n${body}`;
 }
 
 // official:<스킬>/<mode> — 공통 원칙 + 그 모드 템플릿만. 원본에서 절을 못 찾으면 전체를 읽으라고 덧붙인다.

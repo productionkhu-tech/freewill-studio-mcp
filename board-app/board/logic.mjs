@@ -330,7 +330,7 @@ export function selfUpdate() {
 export const INSTRUCTIONS = [
   "프리윌 도구 — 이 PC 의 나노바나나(이미지) · 시댄스(영상) 앱으로 만든다. 단계마다 도구 하나: freewill_apps(앱 상태) → freewill_models(모델) → freewill_estimate(확인 · 돈 안 듦) → 확인 카드 → freewill_send(💰) → freewill_wait. 결과마다 '다음 도구'(next)가 온다.",
   "1) 결과는 채팅 안 보드로 띄우지 않는다(12/8 에 뺐다). 다 되면 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게 알리고, 결과는 앱 화면에서 보라고 한 줄 — 고를 것은 나노바나나 즐겨찾기 · 시댄스 카드의 ★(컷 채택)로. 결과를 링크 목록으로 늘어놓지 않는다.",
-  "2) 사용자가 결과를 고르기 · 정리 · 저장(OK · 보류 · 탈락 · 프롬프트 북)하려 하면 freewill_review(work) — 예전 검수 페이지를 사용자 브라우저에 연다. 결과가 나올 때마다 저절로 열지 않는다. '지난번 · 다른 작업'인데 작업 폴더를 모르면 freewill_works 로 최근 작업을 보고 고른다.",
+  "2) 사용자가 결과를 고르기 · 정리 · 저장(OK · 보류 · 탈락 · 프롬프트 북)하려 하면 freewill_review(work) — 예전 검수 페이지를 사용자 브라우저에 연다. 결과가 나올 때마다 저절로 열지 않는다(보내기 전에 레퍼런스를 그림으로 보여 줄 때는 연다 — 같은 레퍼런스면 한 번). '지난번 · 다른 작업'인데 작업 폴더를 모르면 freewill_works 로 최근 작업을 보고 고른다.",
   "3) 보내기 · 본편(💰)은 확인 카드에서 사용자가 하라고 한 뒤에만. 이 PC 에 이 도구들이 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다(스크립트가 막는다).",
   "4) 이 안내가 플러그인 스킬 · 옛 지침 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다) — 옛 글에 나오는 freewill_board · '결과 보드 띄우기'는 따르지 않는다. 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "5) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
@@ -446,7 +446,12 @@ function prepJobs(app, jobs, title, docs) {
     // 없는 절대 경로면 만든다(12/6 GPT 실사용 — "작업 폴더가 없음"에 막혀 셸로 폴더를 만들다 또 오류). 못 만들면 그때 오류
     if (!fs.existsSync(work)) { try { fs.mkdirSync(work, { recursive: true }); filled.push(`작업 폴더를 새로 만듦 ${work}`); } catch (e) { return { error: `작업 폴더를 못 만듦: ${j.work} (${e.code || e.message}) — 비우면 이 도구가 기본 자리에 만든다` }; } }
     fs.mkdirSync(path.join(work, "05_prompts", "review"), { recursive: true });
-  } else { work = autoWork(title || j.title || j.jobs[0]?.name, docs); filled.push(`작업 폴더 ${work}`); }
+  } else {
+    const had = G.autoWork, name = title || j.title || j.jobs[0]?.name; work = autoWork(name, docs);
+    // 같은 대화는 같은 폴더(요구 R14) — 다른 일을 시켰는데 말없이 앞 폴더에 섞이지 않게 알린다(12/25 LLM 시험, 세 대화가 다 걸렸다)
+    const fresh = path.join(workRootOf(docs), `${today()}_${slug(name)}`);
+    filled.push(`작업 폴더 ${work}${had && work === had && fresh !== work ? `(이 대화의 앞 작업 폴더를 이어 쓴다 — 다른 일이면 jobs.work 에 "${fresh}" 를 적어 다시)` : ""}`);
+  }
   j.work = work;
   if (!j.code) { const c = readJson(path.join(work, "05_prompts", "review", "settings.json")).code; j.code = c || "FW"; if (!c) filled.push(`코드 ${j.code}`); }
   const names = new Set();   // 이름이 없거나 겹치면 붙인다(진행 기록 · 카드가 이름으로 맞춰진다)
@@ -805,19 +810,44 @@ async function waitSends(work, id, timeoutSec) {
     await new Promise((r) => setTimeout(r, 1500));
   }
 }
-// 모델 → 읽을 프롬프트 지침(topic): 사내 형식(이미지 image-prompting · 영상 seedance-prompting) + 공식 가이드 표(official/VERSIONS.md — 매일 동기화)의 맞는 줄
+// 모델 → 사내 쓰는 법에서 그 모델 절. 앱의 모든 모델이 여기 있어야 한다(요구 R38 — 시험이 추천표 · 앱 표의 모델 전부와 맞춰 본다).
+// base = 그 모델도 앞의 공통 절을 함께 읽는가(시댄스는 0~12절이 본문이고 절은 다른 점만).
+export const GUIDE_SECTIONS = {
+  image: [[/^gpt-image/i, 15], [/^gemini-.*image|nano-banana/i, 16], [/^seedream/i, 10], [/^flux-.*image/i, 11], [/^recraft/i, 12], [/^ideogram/i, 13], [/^muse-image/i, 14]],
+  video: [[/seedance-2-6/i, 16, "0~12절"], [/seedance/i, 8, "0~12절"], [/^happywan/i, 13], [/^minimax/i, 14], [/^kling/i, 15], [/^flux-.*video/i, 17], [/^muse-video/i, 18], [/^gemini-omni/i, 19]],
+};
+export const guideSection = (id, kind) => (GUIDE_SECTIONS[kind === "video" ? "video" : "image"].find(([re]) => re.test(String(id))) || []).slice(1);
+// 긴 문서는 커넥터가 36,000자씩 나눠 준다(connector/mcp.js paginate) — 그 절이 몇 번째 부분인지 같은 규칙으로 센다
+export function partsOf(text, n, size = 36000) {
+  const parts = []; let buf = "";
+  for (const line of String(text).split("\n")) { if (buf.length + line.length + 1 > size && buf) { parts.push(buf); buf = ""; } buf += (buf ? "\n" : "") + line; }
+  if (buf) parts.push(buf);
+  const has = (p, i) => new RegExp(`^## ${i}\\. `, "m").test(p), from = parts.findIndex((p) => has(p, n));
+  if (from < 0) return [];
+  const next = parts.findIndex((p) => has(p, n + 1)), to = next < 0 ? parts.length - 1 : Math.max(from, parts[next].search(new RegExp(`^## ${n + 1}\\. `, "m")) > 0 ? next : next - 1);
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i + 1);
+}
+// 저장소 글을 한 시간 두고 쓴다(못 받으면 옛 사본)
+async function repoText(rel, name) {
+  const f = path.join(STATE, name);
+  let s = "";
+  try { if (Date.now() - fs.statSync(f).mtimeMs < 3600e3) s = fs.readFileSync(f, "utf8"); } catch {}
+  if (!s) try { const r = await fetch(`${RAW_BASE}${rel}?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) { s = await r.text(); fs.mkdirSync(STATE, { recursive: true }); writeAtomic(f, s); } } catch { try { s = fs.readFileSync(f, "utf8"); } catch {} }
+  return s;
+}
+// 모델 → 읽을 프롬프트 지침(topic): 사내 쓰는 법의 그 모델 절(어느 part 인지까지) + 공식 가이드 표(official/VERSIONS.md — 매일 동기화)의 맞는 줄
 async function guideTopicsFor(id, kind) {
-  const f = path.join(STATE, "versions.md");
-  let md = "";
-  try { if (Date.now() - fs.statSync(f).mtimeMs < 3600e3) md = fs.readFileSync(f, "utf8"); } catch {}
-  if (!md) try { const r = await fetch(`${RAW_BASE}official/VERSIONS.md?v=${Math.floor(Date.now() / 300e3)}`, { signal: AbortSignal.timeout(5000) }); if (r.ok) { md = await r.text(); fs.mkdirSync(STATE, { recursive: true }); writeAtomic(f, md); } } catch { try { md = fs.readFileSync(f, "utf8"); } catch {} }
-  const out = [{ topic: kind === "video" ? "seedance-prompting" : "image-prompting", why: "사내 형식(먼저 — 사용자가 다른 형식을 말하면 그쪽)" }];
+  const topic = kind === "video" ? "seedance-prompting" : "image-prompting", [n, base] = guideSection(id, kind);
+  const [md, doc] = await Promise.all([repoText("official/VERSIONS.md", "versions.md"), n ? repoText(`references/${topic}.md`, `${topic}.md`) : ""]);
+  const parts = n && doc ? partsOf(doc, n) : [];
+  const out = [{ topic, ...(n ? { section: n } : {}), ...(parts.length && !base ? { part: parts[0] } : {}),
+    why: `사내 쓰는 법 — ${n ? `이 모델은 ${base ? `${base} + ` : ""}${n}절${parts.length ? `(part ${parts.join(" · ")})` : ""} · 고른 모드의 줄까지` : "먼저"}. 사용자가 다른 형식을 말하면 그쪽` }];
   const rows = md.split("\n"); const start = rows.findIndex((l) => /^\| 앱 모델 ID/.test(l));
   for (const l of start < 0 ? [] : rows.slice(start + 2)) {
     if (!l.startsWith("|")) break;
     const [pat, top] = l.split("|").slice(1, 3).map((c) => [...c.matchAll(/`([^`]+)`/g)].map((m) => m[1]));
     if ((pat || []).some((p) => /^[\w.*-]{1,60}$/.test(p) && (() => { try { return new RegExp(p, "i").test(id); } catch { return id.includes(p); } })()))
-      for (const t of top || []) if (/^official:/.test(t)) out.push({ topic: t, why: /<앱 mode>/.test(t) ? "<앱 mode> 를 고른 모드 id 로(그 모드 절만)" : "공식 가이드" });
+      for (const t of top || []) if (/^official:/.test(t)) out.push({ topic: t, why: (/<앱 mode>/.test(t) ? "<앱 mode> 를 고른 모드 id 로(그 모드 절만)" : "공식 가이드") + (/★\s*$/.test(l.split("|").at(-2) || "") ? " — 사내 절을 맞춘 뒤 바뀌었다, 이번엔 꼭 읽기" : "") });
   }
   return out;
 }
@@ -863,16 +893,17 @@ export const TOOLS = [
   // 검수 페이지(12/8 — 채팅 안 보드 대신 예전 검수 페이지. 사용자 "원래 우리 진짜 검수 보드(로컬 서버 띄우는 거) 있었으니까"). 화면 없음 — 사용자 브라우저에 연다
   { name: "freewill_review", title: "검수 페이지 열기(고르기 · 정리 · 저장)",
     description: "작업의 결과를 고르고 정리 · 저장하는 검수 페이지(이 PC 의 로컬 페이지)를 사용자 브라우저에 연다 — OK · 보류 · 탈락을 고르고 '저장'을 누르면 그 자리에서 파일이 정리되고(OK 제자리 · 보류 hold/ · 탈락은 우리 사본만 지움 — 앱 원본은 남음) 회차가 남는다. " +
-      "사용자가 고르기 · 정리 · 저장 · 검수 · 프롬프트 북을 원할 때만 — 결과가 나왔다고 저절로 열지 않는다(결과는 앱 화면에서 보고 나노바나나 즐겨찾기 · 시댄스 카드 ★ 로 고른다). 돈 안 듦 · 채팅 안 화면 없음.",
+      "사용자가 고르기 · 정리 · 저장 · 검수 · 프롬프트 북을 원할 때, 그리고 보내기 전에 레퍼런스를 그림으로 보여 줄 때('보낼 것' 칸)만 — 결과가 나왔다고 저절로 열지 않는다(결과는 앱 화면에서 보고 나노바나나 즐겨찾기 · 시댄스 카드 ★ 로 고른다). 돈 안 듦 · 채팅 안 화면 없음.",
     inputSchema: obj({ work: { type: "string", description: "작업 폴더 절대 경로(freewill_send · freewill_wait 결과의 work) — 모르면 freewill_works 로" },
       open: { type: "boolean", description: "사용자 브라우저에 바로 열기(기본 true). false 면 주소만" } }, ["work"]),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
   // 취향(12/6 타사 비교 검수 — 매그니픽 account_defaults_get/set 처럼). 화면 없음
   { name: "freewill_prefs", title: "취향 저장(다시 안 묻게)",
-    description: "기본값 기억하기('앞으로 · 늘 · 기본으로 …') — 대화마다 다시 묻던 것을 이 PC 사용자 설정으로 저장 · 읽는다: 새 작업을 둘 자리(workRoot) · 시댄스 2.5 출력 형식(videoFormat mov · mp4). 다른 메모리 기능 말고 이것으로. " +
+    description: "기본값 기억하기('앞으로 · 늘 · 기본으로 …') — 대화마다 다시 묻던 것을 이 PC 사용자 설정으로 저장 · 읽는다: 새 작업을 둘 자리(workRoot) · 시댄스 2.5 출력 형식(videoFormat mov · mp4) · 검수 화면 늘 쓰기(review) · 프롬프트 북 OK 한 것만(book). 다른 메모리 기능 말고 이것으로. " +
       "저장된 값은 freewill_apps 결과의 prefs 에도 실리니 그게 있으면 다시 묻지 않는다. 사용자가 '앞으로 늘 …' 하고 정하면 set 으로 저장, '다시 물어 줘'면 clear. " +
       "과금 · 탭은 저장하지 않는다(사람이 매번 고름). set · clear 없이 부르면 지금 값만. 돈 안 듦 · 화면 없음.",
-    inputSchema: obj({ set: { type: "object", description: "저장할 값만", properties: { workRoot: { type: "string", description: "새 작업 폴더를 만들 자리(절대 경로)" }, videoFormat: { type: "string", enum: ["mov", "mp4"] } } },
+    inputSchema: obj({ set: { type: "object", description: "저장할 값만", properties: { workRoot: { type: "string", description: "새 작업 폴더를 만들 자리(절대 경로)" }, videoFormat: { type: "string", enum: ["mov", "mp4"] },
+        review: { type: "boolean", description: "검수 화면 — true 늘 쓰기 · false 안 쓰기" }, book: { type: "boolean", description: "프롬프트 북 — true OK 한 것만 · false 만들지 않음" } } },
       clear: { type: "array", items: { type: "string", enum: ["workRoot", "videoFormat"] }, description: "지울 것(다시 묻게)" } }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
   // 단계 도구(12/3 — 힉스필드 get_preferences · models_explore · jobs_wait, 매그니픽 account_defaults · models_list · creations_wait 처럼). 결과는 데이터 + 다음 도구.
@@ -906,8 +937,8 @@ export const TOOLS = [
         "같은 프롬프트 · 설정으로 여러 장(변형)이면 작업 하나에 count 를 늘린다 — 같은 작업을 여러 개로 나누지 않는다(12/6 — 매그니픽 방식). " +
         "프롬프트가 길거나(천 자 넘게) 여러 작업이 같은 프롬프트면(예: 2.5 · 2.6 비교) prompt 대신 prompt_file = 프롬프트만 든 UTF-8 글 파일의 절대 경로 — 파일 도구로 한 번 적고 여러 작업이 같은 파일을 가리킨다(서버가 글자 그대로 읽음, 12/21 — 같은 1만 3천 자를 두 번씩 부를 때마다 다시 적었다). " +
         "자리는 작업 폴더의 05_prompts\\원문\\<이름>.txt(작업 폴더를 아직 모르면 아무 절대 경로)" },
-      title: { type: "string", description: "작업 폴더가 없을 때 새로 만들 폴더의 짧은 주제(예: 강아지 시안)" },
-      base: { type: "string", description: "다시 견적할 때 — 지난 견적 번호(q…). 프롬프트 · 작업 폴더 · 씬/컷은 서버가 그 견적에서 글자 그대로 가져온다. 이때 jobs 엔 바뀐 칸만(작업마다 name + 그 칸 · 새 작업은 prompt 나 prompt_file 까지). " +
+      title: { type: "string", description: "이 대화의 첫 작업에서 새로 만들 폴더의 짧은 주제(예: 강아지 시안). 같은 대화의 다음 작업은 title 을 달리 줘도 같은 폴더에 이어진다 — 다른 일이면 jobs.work 에 새 폴더 절대 경로를 적는다" },
+      base: { type: "string", description: "다시 견적할 때 — 지난 견적 번호(q…). 프롬프트 · 작업 폴더 · 씬/컷은 서버가 그 견적에서 글자 그대로 가져온다. 이때 jobs 엔 바뀐 칸만(작업마다 name + 그 칸 · 있던 칸을 빼려면 그 칸을 null · 새 작업은 prompt 나 prompt_file 까지). " +
         "프롬프트 파일을 고쳤으면 그 작업에 prompt_file 을 다시 준다(파일을 다시 읽어 지난 견적과 다른 곳을 '바뀐 곳'으로 보임)" },
       edits: { type: "array", description: "base 와 함께 — 프롬프트 고칠 곳. find = 지난 견적 프롬프트에 있는 글 그대로(한 곳만 가리키게 앞뒤를 넉넉히), replace = 바꿀 글(덧붙이기면 find + 덧붙일 글). name 이 없으면 find 가 든 모든 작업",
         items: { type: "object", properties: { name: { type: "string" }, find: { type: "string" }, replace: { type: "string" } }, required: ["find", "replace"] } },
@@ -966,8 +997,16 @@ const text = (t, extra = {}) => {
 };
 const fail = (t) => text(t, { isError: true });
 // 결과를 알리는 법(12/8 — 채팅 안 결과 보드를 빼며, 사용자 "나노바나나 앱에서 즐겨찾기로 · 원래 검수 보드(로컬 서버) 있었으니까")
-const SHOW = "알리는 법 — 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게, 결과는 앱 화면에서 보라고 한 줄" +
+const SHOW = "알리는 법 — 먼저 받은 파일을 직접 열어 보고 요청과 다르면 그것부터 한 줄(열어 보지 않고 잘 나왔다고 하지 않는다 · 도구의 '완료'는 앱이 파일을 줬다는 뜻일 뿐이다). 다를 때 묻지 않고 다시 만들지 않는다 — 값은 이미 나갔으니 무엇이 다른지와 고칠 곳(내 문장부터)을 말하고 다시 할지 묻고, 크기 · 길이 · 형식까지 딴판이면 앱 카드의 설정과 견줘 앱 담당에게 알리라고 한다. 그다음 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게, 결과는 앱 화면에서 보라고 한 줄" +
   "(고를 것은 나노바나나 즐겨찾기 · 시댄스 카드 ★ — 채팅 안 보드는 없다). 링크 목록으로 늘어놓지 않는다. 사용자가 고르기 · 정리 · 저장을 원하면 freewill_review(work)";
+// 보낼 때 꼭 있어야 하는데 jobs 에 없는 카드 값(과금 · 영상 앱 프로젝트) — 확인 출력에 찍힌 이름 그대로 set 으로 채워 준다.
+// 12/25 LLM 시험: '견적 번호만'이라고 적어 놓고 첫 보내기를 늘 billing 없음으로 막았다. 그사이 앱에서 과금이 바뀌면 스크립트가 이 이름과 대조해 멈춘다.
+const cardSet = (app, jobs, out) => {
+  const g = (app === "seedance" ? /프로젝트 "([^"\n]+)" · 과금 "([^"\n]+)" 로 \d+건 보낼 예정/ : /탭 "([^"\n]+)" · 과금 (.+?) 로 \d+건 보낼 예정/).exec(String(out || "")), set = {};
+  if (g && !jobs?.billing) set.billing = g[2];
+  if (g && app === "seedance" && !jobs?.project && !jobs?.projectId) set.project = g[1];
+  return Object.keys(set).length ? set : null;
+};
 const reviewNext = (work) => ({ tool: "freewill_review", args: { work }, when: "사용자가 고르기 · 정리 · 저장(OK · 보류 · 탈락 · 프롬프트 북)을 원할 때만 — 저절로 열지 않는다" });
 
 export async function callTool(name, args = {}) {
@@ -978,12 +1017,13 @@ export async function callTool(name, args = {}) {
     let r; try { r = await estimate(String(args.app || ""), args.jobs, args.title, { base: args.base, edits: args.edits, only: args.only, drop: args.drop }); } catch (e) { return fail(String(e.message || e)); }
     if (r.error) return fail(r.error);
     const needOk = r.changes.some((c) => !c.intended), told = r.changes.filter((c) => c.intended);
-    const chg = [needOk ? `⚠ 지난 판과 글자가 다른 프롬프트 — 확인 카드에 아래 바뀐 곳을 그대로 보여 준다. 사용자가 일부러 바꾼 거라고 하면 보낼 때 set.changes_ok=true(안 주면 안 나감). ${changesFix(r.base)}\n${changeLines(r.changes.filter((c) => !c.intended))}` : "",
+    const chg = [needOk ? `⚠ 지난 판과 글자가 다른 프롬프트 — 확인 카드에 아래 바뀐 곳을 그대로 보여 준다. 사용자가 일부러 바꾼 거라고 하면 보낼 때 set.changes_ok=true(안 주면 안 나감 · 견적이 짚어서 네가 고친 것도 똑같이 카드에 보여 주고, 그 카드로 보내라고 하면 true). ${changesFix(r.base)}\n${changeLines(r.changes.filter((c) => !c.intended))}` : "",
       told.length ? `고친 곳(edits — 나머지 글자는 지난 견적 그대로) — 확인 카드에 보여 준다:\n${changeLines(told)}` : ""].filter(Boolean).join("\n");
-    const head = [`작업 폴더: ${r.work}`, `견적 번호: ${r.quote} — 보낼 땐 freewill_send(app, quote="${r.quote}") 만(jobs 를 다시 적지 않는다 · 카드에서 바꾼 게 있으면 base="${r.quote}" 로 이 도구를 다시 — 프롬프트는 다시 적지 않고 바뀐 칸 · edits 만)`,
+    const card = r.ok ? cardSet(String(args.app || ""), r.jobs, r.out) : null;
+    const head = [`작업 폴더: ${r.work}`, `견적 번호: ${r.quote} — 보낼 땐 freewill_send(app, quote="${r.quote}"${card ? `, set=${JSON.stringify(card)}` : ""}) 만(${card ? "set 은 확인 카드에 보여 준 이름 그대로 · " : ""}jobs 를 다시 적지 않는다 · 카드에서 바꾼 게 있으면 base="${r.quote}" 로 이 도구를 다시 — 프롬프트는 다시 적지 않고 바뀐 칸 · edits 만)`,
       r.filled.length ? `이 도구가 채움 — ${r.filled.join(" · ")}` : "", chg].filter(Boolean).join("\n");
     const recovery = r.ok ? null : ticketRecovery(r.out);
-    const next = r.ok ? { tool: "freewill_send", when: needOk ? "확인 카드에 '바뀐 곳'까지 보여 주고 사용자가 보내라고 하면(일부러 바꾼 것이라고 했을 때만 set.changes_ok=true)" : "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote },
+    const next = r.ok ? { tool: "freewill_send", when: needOk ? "확인 카드에 '바뀐 곳'까지 보여 주고 사용자가 보내라고 하면(일부러 바꾼 것이라고 했을 때만 set.changes_ok=true)" : "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote, ...(card ? { set: card } : {}) },
       set: "카드에서 정한 과금 · 탭 · 프로젝트 · 설명서 버전이 jobs 에 없으면 set 에(billing · tab · project · manual)" } : null;
     return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${boardTalk(r.out)}`,
       { structuredContent: { ok: r.ok, quote: r.quote, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled, ...(r.changes.length ? { changes: r.changes, changesNeedOk: needOk } : {}), ...(next ? { next } : {}), ...(recovery ? { recovery } : {}) } });
@@ -1003,7 +1043,9 @@ export async function callTool(name, args = {}) {
     const a = await readApps(args.model ? ["--model", String(args.model)] : []); if (a.error) return fail(a.error);
     if (args.model) {
       const guides = a.model?.app ? await guideTopicsFor(String(args.model), a.model.kind) : [];
-      const sc = { ...a, ...(guides.length ? { promptGuides: guides } : {}), next: { tool: "freewill_guide", args: { topic: guides[1]?.topic || guides[0]?.topic || "start" }, then: "프롬프트를 쓰고 freewill_estimate" } };
+      // 앱 설명서가 아직 모르는 모델이라도 우리 쪽엔 공식 문서가 있다 — '없음'이라는 앱 글이 promptGuides 와 부딪히지 않게(12/25 LLM 시험)
+      if (a.model?.detail && guides.some((g) => /^official:/.test(g.topic))) a.model.detail = a.model.detail.replace(/\(연결된 공식 가이드 없음[^)\n]*\)/, "promptGuides 의 official 문서");
+      const sc = { ...a, ...(guides.length ? { promptGuides: guides } : {}), next: { tool: "freewill_guide", args: { topic: guides[0]?.topic || "start", ...(guides[0]?.part ? { part: guides[0].part } : {}) }, then: a.inApp === false ? "앱에 없는 모델 — 사용자에게 먼저 알리고 프롬프트만(freewill_estimate · 보내기 없음)" : `${guides.length > 1 ? "promptGuides 의 공식 가이드도 읽고 " : ""}프롬프트를 쓴 뒤 freewill_estimate` } };
       return text(JSON.stringify(sc), { structuredContent: sc });
     }
     let ms = (a.models || []).filter((m) => (!args.app || m.app === args.app) && (!args.kind || m.kind === args.kind));
@@ -1115,11 +1157,20 @@ export async function callTool(name, args = {}) {
       cur.workRoot = path.resolve(r);
     }
     if (set.videoFormat !== undefined) { const f = String(set.videoFormat).toLowerCase(); if (!["mov", "mp4"].includes(f)) return fail("videoFormat 은 mov 또는 mp4"); cur.videoFormat = f; }
+    // 검수 화면 · 북은 make-review 가 쓰는 사용자 설정(~/.freewill-studio/settings.json)에 — 저장하는 길은 그 스크립트 하나로
+    const picked = [];
+    for (const [k, on, off] of [["review", "검수 화면: 늘 씀", "검수 화면: 안 씀"], ["book", "프롬프트 북: OK 한 것만", "프롬프트 북: 만들지 않음"]]) {
+      if (set[k] === undefined) continue;
+      if (typeof set[k] !== "boolean") return fail(`${k} 는 true 나 false`);
+      const r = await runAsync([MR, `--${k}`, set[k] ? "on" : "off"], { cwd: os.homedir(), timeout: 60000 });
+      if (r.status !== 0) return fail(`${k} 를 저장 못 함: ${tail(`${r.stdout || ""}\n${r.stderr || ""}`.trim(), 600)}`);
+      picked.push(set[k] ? on : off);
+    }
     for (const k of clear) delete cur[k];
     const changed = set.workRoot !== undefined || set.videoFormat !== undefined || clear.length;
     if (changed) { fs.mkdirSync(STATE, { recursive: true }); writeAtomic(prefsFile(), JSON.stringify(cur, null, 1)); }
-    const lines = Object.keys(PREF_KEYS).map((k) => `${PREF_KEYS[k]}: ${cur[k] ?? "(저장 안 됨 — 새 작업 때 묻는다)"}`);
-    return text(`${changed ? "저장함" : "지금 취향"}\n${lines.join("\n")}`, { structuredContent: { prefs: cur, saved: !!changed } });
+    const lines = [...Object.keys(PREF_KEYS).map((k) => `${PREF_KEYS[k]}: ${cur[k] ?? "(저장 안 됨 — 새 작업 때 묻는다)"}`), ...picked], saved = !!(changed || picked.length);
+    return text(`${saved ? "저장함" : "지금 취향"}\n${lines.join("\n")}`, { structuredContent: { prefs: cur, saved, ...(picked.length ? { userSettings: picked } : {}) } });
   }
   if (name === "freewill_works") {
     const docs = await docsDir(), seen = new Set(), list = [];

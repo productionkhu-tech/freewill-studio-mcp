@@ -12,7 +12,7 @@
 1. 작업 목록을 JSON 파일로 쓴다 (임시 폴더). 형식은 스크립트 머리말에 있다:
    `{"guide", "tab", "defaults": {"model", "resolution", "aspect", "quality", "complexity", "count"}, "jobs": [{"name", "prompt", "refs": [{"path", "why"}], ...}]}`
    레퍼런스는 PC 의 파일 경로 그대로. `guide` 는 이 지침 맨 위의 **지침 버전** 그대로(send-seedance 와 같다).
-   모델은 꼭 적는다. 비운 칸은 탭 값이 아니라 모델 맨 위 · 1장 — dry-run 줄이 실제 값.
+   모델은 꼭 적는다. 해상도 · 품질도 늘 적는다 — 비우면 탭 값이 아니라 대개 맨 위(GPT 는 4K · max)로, 1장 나간다. 해상도를 안 말했으면 2K(룩 확인은 1K)를 적고, 4K 는 사용자가 말했을 때만 — 인쇄 · 최종 납품이면 카드에는 2K 로 적고 '인쇄면 4K 로 바꿀 수 있다'를 한 줄 붙인다. dry-run 줄이 실제 값.
    **FLUX · Recraft · Ideogram · Muse** 는 그 모델 작업에만 전용 칸을 적는다 — FLUX `grounding`, Recraft `colors` · `background_color` · `style_match`, Ideogram `magic_prompt`. FLUX · Ideogram 은 레퍼런스가 있으면 `"resolution": "source"`(원본 크기)도 된다.
    모델에 없는 칸이면 보내기 전에 멈춘다. 쓰는 때는 `image-prompting.md` 11~14절. 품질을 비우면 맨 위(FLUX `quality` · Ideogram `high`) — 시안이면 `fast` · `low` 를 적는다.
    GPT 2.6 이상은 `complexity` 도 적는다(한 곳 편집 `low`, 그 밖 `high` — `image-prompting.md` 1절). GIF·SVG 는 시켰을 때만(같은 문서 9절).
@@ -37,6 +37,9 @@
    진행되게 스크립트가 앞의 것이 끝나길 기다렸다가 다음 작업을 넣으므로(하루 1,000장까지 — 사내 규칙 2), 10장이 넘으면
    처음부터 백그라운드로 돌리고 진행만 알린다.
 5. 끝나면 출력된 새 파일(작업별로 나온다)을 직접 열어 보고 짧게 보고한다 — 요청과 다른 점, 깨진 곳, 다음에 고칠 만한 것.
+   **밖으로 보낼 파일** — 앱이 저장한 PNG 안에는 **프롬프트 전문과 모델 이름**이 들어 있다(FLUX · Muse · GIF · SVG 는 앱이 넣지 않는다). 클라이언트에게 줄 때는 원본을 두고 사본을 만든다:
+   PNG 는 `ffmpeg -v error -y -i <원본.png> -vf "sidedata=mode=delete" -map_metadata -1 -update 1 <전달.png>`(화질 그대로 — `-map_metadata -1` 만으로는 프롬프트가 남는다),
+   JPG 는 `ffmpeg -v error -y -i <원본.png> -map_metadata -1 -q:v 2 -update 1 <전달.jpg>`. 앱은 PNG(시키면 GIF · SVG)로만 주니 jpg · webp 도 이렇게 바꾼다. 투명 그림은 jpg 로 바꾸면 투명이 사라진다 — png 나 webp 로.
    에셋이면 `references/assets.md` 의 "받은 뒤 점검" 대로 형식부터 본다.
 
 `node` 가 없으면 `references/read-apps-without-node.md` 의 "Node 없이 보내기" 대로 한다.

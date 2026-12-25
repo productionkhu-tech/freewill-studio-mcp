@@ -10,6 +10,8 @@ on:
       - "board-app/**"
       - "plugins/freewill-studio/scripts/**"
       - "tools/**"
+      - "plugins/freewill-studio/skills/**"
+      - "sync/**"
       - ".github/workflows/check-requirements.yml"
   workflow_dispatch:
 
@@ -25,3 +27,8 @@ jobs:
         with:
           node-version: 22
       - run: node tools/req-check.mjs
+      # 앱 모델마다 쓰는 법 절 · 모드별 예문 · 추천표가 다 있는지(R38) — 네트워크를 안 쓴다
+      - run: node tools/guide-coverage-test.mjs
+      # 찾아보기 · 읽을 곳 표가 낡지 않았는지(절 번호 · 부분 번호 · 첫 문장)
+      - run: node tools/guide-tables-test.mjs
+      - run: node tools/sync-follow-test.mjs

@@ -318,7 +318,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // 프롬프트 점검 — 앱 표기·모드와 어긋나는 쓰기를 글로 돌려준다(10/8: GPT 가 한국어 본문, 첫 프레임 모드에 [Image 1]).
 // 따옴표 안(대사·화면 글자)은 한국어여도 된다. 첫·끝 프레임은 앱이 role 로 묶고 알약(바인딩 표시)으로 안 바꾼다.
-const KINDS = { Image: /\.(png|jpe?g|webp|gif|bmp|tiff?|heic|heif)$/i, Video: /\.(mp4|mov|m4v|webm)$/i, Audio: /\.(wav|mp3)$/i };
+const KINDS = { Image: /\.(png|jpe?g|webp|gif|bmp|tiff?)$/i, Video: /\.(mp4|mov|m4v|webm)$/i, Audio: /\.(wav|mp3)$/i };
 const FRAME_MODES = ["image_to_video_first", "image_to_video_first_last"];
 // BytePlus 에셋 레퍼런스(앱 26.11.2601~) — 파일이 아니라 type 으로만 종류를 안다. [Image N] 같은 번호에는 넘긴 순서대로 파일과 같이 센다.
 // 에셋 ID 모양은 앱과 같게(asset-YYYYMMDDhhmmss-xxxxx, 앞에 asset:// 가 붙어도) — 'asset-01.png' 같은 파일 이름은 에셋으로 보지 않는다.
@@ -327,6 +327,156 @@ const looksAsset = (p) => /^\s*asset:\/\//i.test(String(p ?? "")) || ASSET_ID.te
 const ASSET_TYPE = { image: "Image", image_url: "Image", video: "Video", video_url: "Video", audio: "Audio", audio_url: "Audio" };
 const isAsset = (r) => r?.asset !== undefined && r?.asset !== null;
 const refKind = (r) => (isAsset(r) ? ASSET_TYPE[r.type] : Object.keys(KINDS).find((k) => KINDS[k].test(String(r?.path || ""))));
+// 레퍼런스 파일의 머리만 읽는다(다른 프로그램 없이) — 속 형식 · 크기 · 길이 · 방향 · 투명 · fps · HDR. 못 읽으면 그 칸은 비고 앱 판정에 맡긴다
+function mediaInfo(p) {
+  const fd = fs.openSync(p, "r"), size = fs.fstatSync(fd).size, o = { mb: size / 1048576 };
+  const read = (at, n) => { const b = Buffer.alloc(Math.max(0, Math.min(n, size - at))); return b.subarray(0, fs.readSync(fd, b, 0, b.length, at)); };
+  try {
+    const b = read(0, 1 << 20), s = (a, z) => b.toString("latin1", a, z);
+    const tiff = (t, want) => {   // EXIF · TIFF 0번 묶음
+      const le = t[0] === 0x49, u16 = (x) => (le ? t.readUInt16LE(x) : t.readUInt16BE(x)), u32 = (x) => (le ? t.readUInt32LE(x) : t.readUInt32BE(x)), at = u32(4), r = {};
+      for (let i = 0; i < u16(at); i++) { const e = at + 2 + i * 12, tag = u16(e); if (want.includes(tag)) r[tag] = u16(e + 2) === 3 ? u16(e + 8) : u32(e + 8); }
+      return r;
+    };
+    if (b[0] === 0xff && b[1] === 0xd8) {
+      o.kind = "jpeg";
+      for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1], len = b.readUInt16BE(i + 2);
+        if (m === 0xff) { i++; continue; }
+        if (m === 0xe1 && s(i + 4, i + 8) === "Exif") { try { o.turned = (tiff(b.subarray(i + 10, i + 2 + len), [0x112])[0x112] || 1) > 1; } catch { /* 깨진 EXIF */ } }
+        if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { o.h = b.readUInt16BE(i + 5); o.w = b.readUInt16BE(i + 7); break; }
+        i += 2 + len;
+      }
+    } else if (b.length > 25 && b.readUInt32BE(0) === 0x89504e47) { o.kind = "png"; o.w = b.readUInt32BE(16); o.h = b.readUInt32BE(20); o.alpha = [4, 6].includes(b[25]) || s(0, 4096).includes("tRNS"); }
+    else if (s(0, 4) === "RIFF" && s(8, 12) === "WEBP") {
+      o.kind = "webp"; const c = s(12, 16);
+      if (c === "VP8X") { o.alpha = !!(b[20] & 16); o.w = 1 + b.readUIntLE(24, 3); o.h = 1 + b.readUIntLE(27, 3); }
+      else if (c === "VP8L") { const v = b.readUInt32LE(21); o.w = 1 + (v & 0x3fff); o.h = 1 + ((v >>> 14) & 0x3fff); o.alpha = !!((v >>> 28) & 1); }
+      else { o.w = b.readUInt16LE(26) & 0x3fff; o.h = b.readUInt16LE(28) & 0x3fff; }
+    } else if (s(0, 4) === "GIF8") { o.kind = "gif"; o.w = b.readUInt16LE(6); o.h = b.readUInt16LE(8); }
+    else if (s(0, 2) === "BM") { o.kind = "bmp"; o.w = b.readInt32LE(18); o.h = Math.abs(b.readInt32LE(22)); }
+    else if (/^(II\*\0|MM\0\*)/.test(s(0, 4))) { o.kind = "tiff"; const t = tiff(size <= 64 << 20 ? read(0, size) : b, [256, 257, 0x112]); o.w = t[256]; o.h = t[257]; o.turned = (t[0x112] || 1) > 1; }
+    else if (s(0, 4) === "8BPS") o.kind = "psd";
+    else if (s(0, 4) === "%PDF") o.kind = "pdf";
+    else if (/<svg[\s>]/i.test(s(0, 1024))) o.kind = "svg";
+    else if (s(0, 4) === "RIFF" && s(8, 12) === "WAVE") {
+      o.kind = "wav"; let rate = 0;
+      for (let i = 12; i + 8 <= b.length;) { const id = s(i, i + 4), n = b.readUInt32LE(i + 4); if (id === "fmt ") rate = b.readUInt32LE(i + 16); if (id === "data") { if (rate) o.sec = Math.min(n, size - i - 8) / rate; break; } i += 8 + n + (n & 1); }
+    } else if (s(4, 8) === "ftyp") {
+      const brand = s(8, 12), all = s(8, Math.min(64, b.readUInt32BE(0)));
+      if (/avi[fs]/.test(all)) o.kind = "avif";
+      else if (/hei[cxms]|hev[cx]|mif1/.test(all)) o.kind = "heic";
+      else if (/^M4[AB]/.test(brand)) o.kind = "m4a";
+      else { o.kind = brand === "qt  " ? "mov" : "mp4"; mp4Info(o, read, size); }
+    } else if (["moov", "mdat", "wide", "free"].includes(s(4, 8))) { o.kind = "mov"; mp4Info(o, read, size); }   // 옛 QuickTime — ftyp 없음
+    else if (b.length > 4 && b.readUInt32BE(0) === 0x1a45dfa3) o.kind = /webm/.test(s(0, 64)) ? "webm" : "mkv";
+    else if (s(0, 4) === "fLaC") o.kind = "flac";
+    else if (s(0, 4) === "OggS") o.kind = "ogg";
+    else if (s(0, 3) === "ID3" || (b[0] === 0xff && (b[1] & 0xe0) === 0xe0)) {
+      if (b[0] === 0xff && (b[1] & 0xf6) === 0xf0) o.kind = "aac"; else { o.kind = "mp3"; mp3Info(o, read, size, b); }
+    }
+  } catch { /* 머리가 이상한 파일은 앱이 본다 */ } finally { fs.closeSync(fd); }
+  return o;
+}
+function mp4Info(o, read, size) {
+  let moov = null;
+  for (let at = 0, n = 0; at + 8 <= size && n < 1000; n++) {
+    const h = read(at, 16); let len = h.readUInt32BE(0); const t = h.toString("latin1", 4, 8);
+    if (len === 1) len = Number(h.readBigUInt64BE(8)); else if (len === 0) len = size - at;
+    if (t === "moov" && len < 64 << 20) { moov = read(at, len); break; }
+    if (len < 8) return; at += len;
+  }
+  if (!moov) return;
+  const kids = (b, a, z) => { const r = []; for (let i = a; i + 8 <= z;) { const n = b.readUInt32BE(i); if (n < 8 || i + n > z) break; r.push([b.toString("latin1", i + 4, i + 8), i + 8, i + n]); i += n; } return r; };
+  const one = (b, a, z, t) => kids(b, a, z).find((x) => x[0] === t);
+  const mv = one(moov, 8, moov.length, "mvhd");
+  if (mv) { const v = moov[mv[1]], at = mv[1] + (v ? 20 : 12); o.sec = (v ? Number(moov.readBigUInt64BE(at + 4)) : moov.readUInt32BE(at + 4)) / moov.readUInt32BE(at); }
+  for (const [t, a, z] of kids(moov, 8, moov.length)) {
+    if (t !== "trak") continue;
+    const md = one(moov, a, z, "mdia"), hd = md && one(moov, md[1], md[2], "hdlr"), type = hd && moov.toString("latin1", hd[1] + 8, hd[1] + 12);
+    if (type === "soun") o.sound = true;
+    if (type !== "vide" || o.w) continue;
+    const tk = one(moov, a, z, "tkhd"), m = tk[1] + (moov[tk[1]] ? 52 : 40), fx = (x) => moov.readInt32BE(x);
+    const w = Math.round(moov.readUInt32BE(tk[2] - 8) / 65536), h = Math.round(moov.readUInt32BE(tk[2] - 4) / 65536);
+    o.turned = fx(m) === 0 && fx(m + 4) !== 0;   // 90 · 270도 — 화면에 보이는 크기는 가로세로가 바뀐다(앱도 이 크기로 잰다)
+    [o.w, o.h] = o.turned ? [h, w] : [w, h];
+    const mh = one(moov, md[1], md[2], "mdhd"), v = moov[mh[1]], at = mh[1] + (v ? 20 : 12), dur = (v ? Number(moov.readBigUInt64BE(at + 4)) : moov.readUInt32BE(at + 4)) / moov.readUInt32BE(at);
+    const mi = one(moov, md[1], md[2], "minf"), sb = mi && one(moov, mi[1], mi[2], "stbl"), sd = sb && one(moov, sb[1], sb[2], "stsd"), sz = sb && one(moov, sb[1], sb[2], "stsz");
+    if (sd) { o.codec = moov.toString("latin1", sd[1] + 12, sd[1] + 16); const c = moov.toString("latin1", sd[1], sd[2]).search(/colrncl[cx]/); if (c >= 0) o.hdr = [16, 18].includes(moov.readUInt16BE(sd[1] + c + 10)); }
+    if (sz && dur) o.fps = moov.readUInt32BE(sz[1] + 8) / dur;
+  }
+}
+function mp3Info(o, read, size, b) {
+  let at = b.toString("latin1", 0, 3) === "ID3" ? 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)) : 0;
+  const f = read(at, 8192); let i = 0; while (i + 4 < f.length && !(f[i] === 0xff && (f[i + 1] & 0xe0) === 0xe0)) i++;
+  const v1 = (f[i + 1] >> 3 & 3) === 3, rate = [44100, 48000, 32000][f[i + 2] >> 2 & 3] / (v1 ? 1 : (f[i + 1] >> 3 & 3) === 2 ? 2 : 4), per = v1 ? 1152 : 576;
+  const kb = (v1 ? [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320] : [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160])[f[i + 2] >> 4];
+  const x = Math.max(f.indexOf("Xing", i), f.indexOf("Info", i));
+  if (x > 0 && x < i + 60 && f[x + 7] & 1) o.sec = f.readUInt32BE(x + 8) * per / rate; else if (kb) o.sec = (size - at - i) * 8 / (kb * 1000);
+}
+
+// 이 모델 · 모드에 넣을 수 있는 파일인지 — 한도는 앱 설명서의 값(files · mediaShape · refSeconds · refVideoMaxPx · minRefVideoSec · extendMaxSourceSec)
+const FILE_EXT = { Image: ["png", "jpg", "jpeg", "webp", "gif", "bmp", "tif", "tiff"], Video: ["mp4", "mov", "m4v", "webm"], Audio: ["wav", "mp3"] };
+const FILE_FIX = { Image: "JPG · PNG 로 바꿔 넣을 것", Video: "MP4(H.264)로 바꿔 넣을 것", Audio: "WAV · MP3 로 바꿔 넣을 것" };
+const FILE_LIKE = { Image: /^(avif|heic|heif|svg|psd|pdf|ai|eps|ico|jfif|dng|cr2|nef|arw|raw|exr|tga|jxl)$/, Video: /^(mkv|avi|mpe?g|wmv|flv|3gpp?|mxf|mts|ts|ogv)$/, Audio: /^(m4a|aac|flac|ogg|opus|wma|aiff?|amr)$/ };
+const FILE_IN = { jpeg: "Image", png: "Image", webp: "Image", gif: "Image", bmp: "Image", tiff: "Image", heic: "Image", avif: "Image", svg: "Image", psd: "Image", pdf: "Image", mp4: "Video", mov: "Video", webm: "Video", mkv: "Video", wav: "Audio", mp3: "Audio", m4a: "Audio", aac: "Audio", flac: "Audio", ogg: "Audio" };
+const FILE_OK = new Set(["jpeg", "png", "webp", "gif", "bmp", "tiff", "mp4", "mov", "webm", "wav", "mp3"]);
+function refFileProblems(refs, { m, mo, files, omniTask }) {
+  const stop = [], note = [], sum = { Video: 0, Audio: 0 }, cnt = { Video: 0, Audio: 0 }, omni = m.provider === "gemini", who = m.name || m.id, n1 = (x) => +x.toFixed(1);
+  const sh = m.mediaShape, F = files || {};
+  for (const r of refs) {
+    const f = path.basename(r.path), ext = path.extname(f).slice(1).toLowerCase(), kind = Object.keys(FILE_EXT).find((k) => FILE_EXT[k].includes(ext));
+    if (!kind) { const k = Object.keys(FILE_LIKE).find((x) => FILE_LIKE[x].test(ext)); stop.push(`${f} — 앱이 .${ext || "(확장자 없음)"} 파일을 받지 않는다. ${k ? FILE_FIX[k] : "그림은 JPG · PNG, 영상은 MP4 · MOV, 소리는 WAV · MP3 로"}`); continue; }
+    const i = mediaInfo(r.path);
+    if (i.kind && (FILE_IN[i.kind] !== kind || !FILE_OK.has(i.kind))) { stop.push(`${f} — 이름은 .${ext} 인데 속은 ${i.kind} 다(앱은 이름만 보고 받아 회사 쪽에서 거절된다). ${FILE_FIX[FILE_IN[i.kind]] || FILE_FIX[kind]}`); continue; }
+    const real = i.kind || { jpg: "jpeg", tif: "tiff", m4v: "mp4" }[ext] || ext;   // 머리를 못 읽었으면 이름대로
+    if (!i.kind) note.push(`${f} — 파일 머리를 못 읽어 형식 · 크기 · 길이를 못 쟀다. 열리는 파일인지 보고, 안 열리면 ${FILE_FIX[kind]}`);
+    const S = i.w && i.h ? `${i.w}×${i.h}` : "", lo = Math.min(i.w, i.h), hi = Math.max(i.w, i.h), lim = sh?.[kind.toLowerCase()] || F[kind.toLowerCase()] || {};
+    const maxMB = omni ? (kind === "Image" ? 20 : F.video?.omniMaxMB ?? 50) : sh?.[kind.toLowerCase()]?.maxMB ?? F[kind.toLowerCase()]?.maxMB;
+    if (maxMB && i.mb > maxMB) stop.push(`${f} — ${n1(i.mb)}MB, ${who} 는 ${maxMB}MB 까지다`);
+    if (kind === "Image") {
+      if (omni && !["jpeg", "png", "webp"].includes(real)) stop.push(`${f} — Omni 그림은 PNG · JPG · WebP 만이다(앱도 거절). ${FILE_FIX.Image}`);
+      if (!omni && S && lim.minPx && (lo < lim.minPx || hi > lim.maxPx)) stop.push(`${f} — ${S}, ${who} 그림은 한 변 ${lim.minPx}~${lim.maxPx}px 다`);
+      if (!omni && S && lim.maxRatio && hi / lo > lim.maxRatio) stop.push(`${f} — ${S}, ${who} 그림은 긴 변이 짧은 변의 ${lim.maxRatio}배까지다 — 잘라 넣을 것`);
+      if (i.alpha) note.push(`${f} — 투명 칸이 있는 그림이다. 빈 곳이 무슨 색으로 읽힐지 정해지지 않았다 — 원하는 배경색 위에 합쳐 투명 없는 PNG 로 넣는다`);
+      if (i.turned) note.push(`${f} — 방향 정보로만 세운 휴대폰 사진이다(앱은 그대로 보낸다) — 바로 세워 다시 저장한 파일로 넣는다`);
+      if (m.provider === "kling" && !["jpeg", "png"].includes(real)) note.push(`${f} — 클링 공식은 JPG · PNG 만 적는다(앱은 통과) — 바꿔 넣는 편이 안전하다`);
+      if (m.provider === "minimax" && ["bmp", "tiff"].includes(real)) note.push(`${f} — MiniMax 공식 목록에 ${real} 가 없다(앱은 통과) — 바꿔 넣는 편이 안전하다`);
+      if (i.kind === "gif") note.push(`${f} — 움직이는 그림은 한 장으로만 쓰인다. 움직임이 필요하면 MP4 로`);
+    }
+    if (kind === "Video") {
+      if (!omni && S) {
+        if (lim.minPx && (lo < lim.minPx || hi > lim.maxPx)) stop.push(`${f} — ${S}, ${who} 영상은 한 변 ${lim.minPx}~${lim.maxPx}px 다`);
+        if (sh?.video?.maxRatio ? hi / lo > sh.video.maxRatio : F.video?.ratio && (i.w / i.h < F.video.ratio[0] || i.w / i.h > F.video.ratio[1])) stop.push(`${f} — ${S}, ${who} 영상은 긴 변이 짧은 변의 ${sh?.video?.maxRatio ?? F.video.ratio[1]}배까지다`);
+        if (!sh && m.refVideoMaxPx && i.w * i.h > m.refVideoMaxPx) stop.push(`${f} — ${S}, ${who} 영상은 화소 합 ${m.refVideoMaxPx.toLocaleString()} 까지다 — 줄여 넣을 것`);
+        if (!sh && i.w * i.h < 407696) stop.push(`${f} — ${S}, 너무 작다(614×664 상당 이상)`);
+      }
+      // Muse 는 넣는 영상도 여섯 비율뿐(앱 mtRatioFor — 5% 안쪽만 맞춰 준다). 설명서 글에만 있고 칸은 없어 여기 적는다
+      if (m.provider === "meta" && S) {
+        const six = [16 / 9, 9 / 16, 4 / 3, 3 / 4, 1, 21 / 9], sr = i.w / i.h;
+        if (!six.some((x) => Math.max(sr / x, x / sr) <= 1.05)) stop.push(`${f} — ${S}, ${who} 는 비율이 16:9 · 9:16 · 4:3 · 3:4 · 1:1 · 21:9 인 영상만 받는다 — 자르거나 여백을 넣어 맞출 것(어느 쪽인지 사용자에게)`);
+      }
+      // 클링은 레퍼런스 영상도 3초부터(앱 kling.ts vidSec) — 앱 설명서는 편집에만 최소 길이를 적어 준다
+      const min = mo?.minRefVideoSec ?? (omni ? 0 : m.provider === "kling" ? 3 : F.video?.minSec ?? 0), max = omni ? (omniTask === "extend" ? m.extendMaxSourceSec : omniTask === "edit" ? 15.05 : 0) : m.refSeconds?.video;
+      if (i.sec && min && i.sec < min) stop.push(`${f} — ${n1(i.sec)}초, 이 모드의 영상은 ${min}초 이상이다`);
+      if (i.sec && max && i.sec > max) stop.push(`${f} — ${n1(i.sec)}초, ${who} 는 하나에 ${Math.floor(max)}초까지다 — 쓸 구간만 잘라 넣을 것`);
+      if (i.sec) { sum.Video += i.sec; cnt.Video++; }
+      if (i.fps && ["alibaba", "kling"].includes(m.provider) && (i.fps < 23.5 || i.fps > 60.5)) note.push(`${f} — ${n1(i.fps)}fps, 공식은 24~60fps 다(앱은 안 본다) — 24fps 로 바꿔 넣는다`);
+      if (i.hdr) note.push(`${f} — HDR 영상이다(휴대폰 기본). 색이 뜨거나 바랠 수 있다 — SDR(Rec.709) MP4 로 바꿔 넣는다`);
+      if (/^ap|^dvh/.test(i.codec || "")) note.push(`${f} — 코덱 ${i.codec}(ProRes · 방송용)은 앱이 길이 · 크기를 못 재고 그대로 보낸다 — H.264 MP4 로 바꿔 넣는다`);
+      if (i.turned) note.push(`${f} — 회전 정보로만 세운 휴대폰 영상이다 — 바로 세워 다시 뽑은 MP4 로 넣는다`);
+      if (i.kind === "webm" && ["alibaba", "kling", "minimax"].includes(m.provider)) note.push(`${f} — ${who} 공식은 MP4 · MOV 만 적는다(앱은 통과) — MP4 로 바꿔 넣는다`);
+    }
+    if (kind === "Audio" && i.sec) {
+      const max = m.refSeconds?.audio, min = F.audio?.minSec ?? 2; sum.Audio += i.sec; cnt.Audio++;
+      if (i.sec < min) stop.push(`${f} — ${n1(i.sec)}초, 소리는 ${min}초 이상이다`);
+      if (max && i.sec > max) stop.push(`${f} — ${n1(i.sec)}초, ${who} 는 하나에 ${Math.floor(max)}초까지다 — 쓸 구간만 잘라 넣을 것`);
+    }
+  }
+  for (const [k, w] of [["Video", "영상"], ["Audio", "소리"]]) { const max = m.provider === "bfl" ? 0 : m.refSeconds?.[k.toLowerCase()];   /* FLUX 는 합계 한도가 없다(앱 refSumSec 0) */ if (max && cnt[k] > 1 && sum[k] > max) stop.push(`${w} 합계 ${n1(sum[k])}초 — ${who} 는 합쳐 ${Math.floor(max)}초까지다`); }
+  return { stop, note };
+}
 const refName = (r) => (isAsset(r) ? `에셋 ${String(r.asset).replace(/^asset:\/\//i, "")}` : path.basename(String(r?.path || "")));
 // 타임코드 구간 — "0–2s", "2 to 5s", "0:00 to 0:03" → [[0, 2], [2, 5], [0, 3]]
 function timecodes(s) {
@@ -360,10 +510,10 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   // hard = 앱·BytePlus 가 실패하거나 바인딩이 깨지는 것(사용자 형식이어도 멈춤) · house = 사내 쓰는 법 점검(user_format 이면 확인할 것으로만)
   const out = [];
   const house = [];
-  const bare = p.replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
-  // 대사 표시 { } 안(엘리먼트 @{이름} 은 빼고)도 그 언어 그대로 둔다 — She whispers {괜찮아} in Korean.
-  if (lang !== "ko" && /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1"))) {
-    out.push("본문이 한국어다 — 영어로 쓴다(대사·화면 글자만 따옴표나 대사 표시 { } 안에 그 언어로). 사용자용 한국어 요약은 확인 카드에");
+  const bare = (/^minimax-/i.test(model || "") ? p.replace(/<d>[\s\S]*?<\/d>/g, "") : p).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
+  // 대사 표시 { } 안(엘리먼트 @{이름} 은 빼고) · 화면 글자 【 】 안도 그 언어 그대로 둔다 — She whispers {괜찮아} in Korean.
+  if (lang !== "ko" && /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1").replace(/【[^】\n]*】/g, ""))) {
+    out.push("본문이 한국어다 — 영어로 쓴다(대사는 { } · 화면 글자는 【 】 나 따옴표 안에만 그 언어로). 사용자용 한국어 요약은 확인 카드에");
   }
   // @image_1(클링 API 표기)도 같이 — 앱 표기는 [Image N] 하나(앱이 모델마다 바꿔 보낸다)
   if (/@(?:Image|Video|Audio|Element)[ _]?\d+\b/i.test(p)) out.push("@Image1 · @image_1 은 공식 문서의 표기다 — 앱에서는 [Image 1] · [Video 1] · [Audio 1] (대괄호, 띄어 씀)");
@@ -375,7 +525,9 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   } else {
     const have = { Image: 0, Video: 0, Audio: 0 };
     for (const r of j.refs) { const k = refKind(r); if (k) have[k]++; }
-    for (const [m, k, n] of marks) if (Number(n) > have[k]) out.push(`${m} — 넘긴 레퍼런스 중 ${k} 는 ${have[k]}개뿐이다`);
+    // 못 받는 형식(HEIC · MKV · M4A …)은 세지 않으니 까닭을 같이 적는다 — 안 그러면 '0개뿐이다'만 보고 번호를 고치려 든다
+    const odd = (k) => j.refs.filter((r) => !isAsset(r) && !refKind(r) && FILE_LIKE[k].test(path.extname(String(r?.path || "")).slice(1).toLowerCase())).map((r) => path.basename(r.path));
+    for (const [m, k, n] of marks) if (Number(n) > have[k]) out.push(`${m} — 넘긴 레퍼런스 중 ${k} 는 ${have[k]}개뿐이다${odd(k).length ? `(${odd(k).join(" · ")} 은 앱이 받지 않는 형식이다 — ${FILE_FIX[k]})` : ""}`);
     // MiniMax(12/14) — 공식 프롬프트 스킬(h3-prompt-writing)의 표기 <Picture N> · <Video N> · <Audio N>(종류마다 refs 순서, 그림 = Picture).
     // 앱은 이 표기를 그대로 보낸다([Image N] 만 'reference image N' 으로 바꾼다). 엘리먼트 @{이름} 그림은 파일 레퍼런스 뒤에 붙으므로 그만큼 더 허용
     const mm = /^minimax-/i.test(model || "");
@@ -421,7 +573,8 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     const cuts = [...p.matchAll(/\bAt (\d{2}):(\d{2})\.(\d{3})\b/g)].map((m) => Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 1000);
     if (cuts.some((c, i) => i && c <= cuts[i - 1])) house.push("컷 시각은 샷마다 늘어나야 한다(At 00:03.000 → At 00:06.500 …)");
     if (duration > 0 && cuts.some((c) => c >= duration)) house.push(`컷 시각이 길이 ${duration}초 안에 있어야 한다(지금 ${cuts.filter((c) => c >= duration).map((c) => `${c}초`).join(", ")})`);
-    const late = [...p.matchAll(/\[Shot (\d+)\](?!\s*At \d\d:\d\d\.\d{3})/g)].filter((m) => Number(m[1]) > 1).map((m) => m[0].trim());
+    const shots = /^(?:integrated_multimodal_description|detailed_description):([\s\S]*?)(?=^overall_soundscape:|(?![\s\S]))/m.exec(p)?.[1] ?? p;
+    const late = [...shots.matchAll(/\[Shot (\d+)\](?!\s*At \d\d:\d\d\.\d{3})/g)].filter((m) => Number(m[1]) > 1).map((m) => m[0].trim());
     if (late.length) house.push(`두 번째 샷부터는 컷 시각으로 시작한다 — '[Shot 2] At 00:04.500, the camera cuts to …'(분:초.밀리초): ${[...new Set(late)].join(", ")}`);
     if (/\bsays?\b[^.\n]{0,60}"[^"\n]{3,}"/.test(p) && !/<d>\[[^\]]+\]/.test(p)) house.push("대사는 <d>[English] …</d> 안에(말하는 사람은 (S1) 같은 고정 번호) — 따옴표는 화면에 보이는 글자에만");
   }
@@ -512,6 +665,13 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     else if (vids > 1 && !/\[Video \d+\]/.test(first) && !editLead) house.push(`편집 영상이 ${vids}개다 — 편집 원본은 하나뿐이라 첫 문장에서 'Edit [Video N].' 으로 지목한다(나머지 영상은 가져올 것 — 동작 · 카메라 — 만 한 줄씩)`);
     if (!SCOPE_CLOSE.test(bare)) house.push("편집인데 지킬 것이 없다 — 끝에 'Keep everything else unchanged.' 또는 지킬 것(구도 · 동작 · 카메라 · 길이)을 이름으로(공식 kling-video 8.4)");
   }
+  // FLUX Video · Muse Video(12/25) — 편집은 바꿀 것 + 지킬 것 한 줄. 시댄스 전용 점검(소수 초 · { } · 【】 · 블록)은 걸지 않는다
+  if (mode === "edit_video" && lang !== "ko" && (FLUXV(model) || MUSEV(model))) {
+    if (!EDIT_VERB.test(bare) && !/\b(?:make|restyle|relight|dress|becomes?|(?:is|are) now|keep only)\b/i.test(bare)) house.push("편집인데 무엇을 바꾸는지가 없다 — 장면을 다시 설명하지 말고 바꿀 것만 편집 동사(make · replace · add · remove · restyle)로");
+    if (FLUXV(model) && !SCOPE_CLOSE.test(bare) && !/\bstays? as filmed\b|\bkeep only\b|\bsame (?:paint|position|paths?|speeds?|camera|framing|crop)\b/i.test(bare)) house.push("편집인데 지킬 것이 없다 — 'Keep the camera, framing, lighting and timing of [Video 1] unchanged.' 한 줄(공식 flux-video-edit · seedance-prompting 17절)");
+    // 공식 muse-video 5절 — 지키라는 말을 쌓으면 바뀌지 않은 원본이 돌아온다
+    if (MUSEV(model) && /\bonly change\b|\bchange only\b|\bpreserve (?:100 ?%|everything)|\b100 ?% (?:identical|unchanged|the same)/i.test(bare)) house.push("Muse 편집에 'ONLY change …' · 'preserve 100%' 를 쓰면 원본이 그대로 돌아올 수 있다 — 바꿀 것만 평범하게(make the jacket red) 쓴다(공식 muse-video 5절 · seedance-prompting 18절)");
+  }
   // HappyWan — 공식 happywan-pe-en 3 · 4절. 시댄스 전용 점검(소수 초 · { } 대사 표기 · 【】 틀)은 걸지 않는다(소수 초는 싱크 신호에 쓴다)
   if (/happywan/.test(model || "") && EDIT_LIKE(mode, omniTask) && lang !== "ko") {
     const vids = j.refs.filter((r) => refKind(r) === "Video").length;
@@ -526,8 +686,11 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
 }
 const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first frame)|lead(?:s|ing)? into|pick(?:s|ing)? up from|continu(?:e|es|ing)\b[^.\n]{0,40}\bafter|both (?:ends|directions|sides)|between the end of|extend(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:forwards?|backwards?))\b/i;
 // 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
-const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", ""), "i");
+const KL_MUSIC = new RegExp(MUSIC_WORDS.source.replace("|ambient", "").replace("|beats?", "").replace("|hum(?:s|ming)?", ""), "i");
 const KLING3_RATIOS = ["16:9", "9:16", "1:1"];   // 앱 src/lib/kling.ts 의 3.0 · 3.0 Omni 비율 — 설명서에 모델별 비율 칸이 없어 여기 둔다
+// FLUX Video · Muse Video — 앱 시댄스 26.12.2501~(provider bfl · meta). 모델 ID 로 가른다(flux-3.1-video · flux-3.1-video-fast · muse-video-2.0 — flux-3-video 는 앱에 없음)
+const FLUXV = (id) => /^flux-.*video/i.test(String(id ?? ""));
+const MUSEV = (id) => /^muse-video/i.test(String(id ?? ""));
 const KLING = (id) => /^kling-/i.test(String(id ?? ""));   // 클링(12/15) — 앱 설명서의 provider 이름을 아직 몰라 모델 ID 로 가른다
 // 시댄스 2.5 이후 세대(2.5 · 2.5 Flash · 2.6 · 2.6 Flash …, 12/16) — 공식 프롬프트 스킬 sd25-pe 의 틀(목표 문장 · 끝 상태 · 연장 '같은 대상 하나')을 쓰는 세대.
 // 2.6 전용 공식 스킬(sd26-pe)이 나오면 동기화가 저절로 붙인다 — 그 틀이 2.5 와 다르면 여기서 나눈다
@@ -539,7 +702,7 @@ const klingGen = (id) => {
 };
 // 4K 에서만 달라지는 것(HappyWan Prime 4K, 앱 26.12.2001~): 형식(mp4 만) · HDR(dynamic_range "hdr" — 4K 에서만) · 비율 더하기("DCI" 17:9 — 글→영상 · 레퍼런스만).
 // 앱 코드엔 모델마다 formats4k · hdr4k · ratios4k 가 있지만 설명서 JSON 엔 아직 안 나오고 설명 글(notes)로만 나온다 — 칸이 생기면 그 칸을, 없으면 알리바바 4K 규칙(설명서 글과 같은 것).
-// 앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다(비율 → 16:9 · HDR → SDR · mov → mp4) — 그래서 보내기 전에 여기서 멈춘다.
+// 어긋난 값(DCI 비율 · HDR · 4K mov)은 앱도 거절한다(26.12.18~ — 그 전 앱은 조용히 바꿔 보냈다). 앞 작업이 이미 나간 뒤에 걸리지 않게 여기서 먼저 멈춘다.
 const fourKRule = (m) => {
   if (!(m?.resolutions || []).some((r) => String(r).toLowerCase() === "4k")) return null;
   if (m.formats4k || m.hdr4k !== undefined || m.ratios4k) return { formats: m.formats4k || null, hdr: !!m.hdr4k, ratios: m.ratios4k || null };
@@ -555,12 +718,21 @@ const SINGLE_INSTANCE = /\bsame continuous (?:object|subject|instance)|\bwithout
 
 // 논리 점검(references/prompt-logic.md) 중 글로 짚을 수 있는 것 — 막지 않고 "확인할 것"으로 보여 준다
 // (발에서 얼굴로 틸트업하는 컷, 박자 맞춘 빠른 편집처럼 맞는 경우가 있다).
-function logicNotes(j, { model, duration, ratio }) {
+function logicNotes(j, { model, duration, ratio, sound }) {
   // Kling(12/15) — 공식 kling-video 8.7: 자막 · 배경 음악을 저절로 붙일 수 있다(소리는 끌 수 없음). 원치 않으면 적으라고만 — 막지 않는다
   if (/^kling-/i.test(model || "")) {
     const p = String(j.prompt), notes = [];
-    if (/"[^"\n]+"|“[^”\n]+”/.test(p) && !/\bsubtitles?\b|\bcaptions?\b/i.test(p)) notes.push("대사가 있는데 자막 말이 없다 — 클링은 자막을 저절로 넣을 수 있다. 원치 않으면 'No subtitles.' 를 적는다(공식 kling-video 8.7)");
-    if (!KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — 클링은 배경 음악을 저절로 붙일 수 있다. 원치 않으면 'No background music.', 원하면 어떤 음악인지 적는다(4.0 은 소리를 끌 수 없다)");
+    const spoken = p.replace(/\b(?:reads?|says on it|label(?:led)?|sign|title|logo|lettering)\s+(?:"[^"\n]*"|“[^”\n]*”)/gi, "");
+    if (/"[^"\n]+"|“[^”\n]+”/.test(spoken) && !/\bsubtitles?\b|\bcaptions?\b/i.test(p)) notes.push("대사가 있는데 자막 말이 없다 — 클링은 자막을 저절로 넣을 수 있다. 원치 않으면 'No subtitles.' 를 적는다(공식 kling-video 8.7)");
+    if (sound && !KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — 클링은 배경 음악을 저절로 붙일 수 있다. 원치 않으면 'No background music.', 원하면 어떤 음악인지 적는다(4.0 은 소리를 끌 수 없다)");
+    return notes;
+  }
+  // Muse Video — 공식 muse-video 1절: 대사가 없어도 말을 할 수 있고 음악도 저절로 붙는다. 원치 않으면 적으라고만
+  if (MUSEV(model)) {
+    const p = String(j.prompt), notes = [];
+    if (/\boriginal audio\b[^.\n]{0,20}\bunchanged\b|\bcopy the audio from\b/i.test(p)) return notes;
+    if (!/"[^"\n]+"|“[^”\n]+”/.test(p) && !/\bno (?:speech|dialogue|talking|narration)\b/i.test(p)) notes.push("대사도 'No speech.' 도 없다 — Muse 는 시키지 않아도 말을 할 수 있다. 말이 없어야 하면 적는다(공식 muse-video 1절)");
+    if (!KL_MUSIC.test(p) && !SILENT.test(p)) notes.push("음악 말이 없다 — Muse 는 음악을 저절로 붙일 수 있다. 원치 않으면 'No music.'(가끔 무시되니 꼭 없어야 하면 편집에서)");
     return notes;
   }
   // HappyWan — 대사 밀도만(공식 happywan-pe-en: 말하는 초당 영어 5단어 · 중국어 10자 이하). 따옴표 안이 화면 글자일 수도 있어 막지 않는다
@@ -635,7 +807,7 @@ function logicNotes(j, { model, duration, ratio }) {
   const lines = [...String(j.prompt).matchAll(/(?:^|[^@])\{([^{}\n]+)\}/g)].map((m) => m[1]);
   if (lines.length && cuts <= 1 && duration >= 4 && !/\bsilen(?:t|ce)\b/i.test(prose)) {
     const words = lines.reduce((a, l) => a + (/[가-힣]/.test(l) ? Math.ceil((l.match(/[가-힣]/g) || []).length / 3) : l.split(/\s+/).filter((w) => /\w/.test(w)).length), 0);
-    if (words <= 6) notes.push(`대사가 ${words}단어 남짓인데 한 컷 ${duration}초다 — 남는 시간을 지어낸 웅얼거림으로 채우기 쉽다. 대사를 늘리거나, 길이를 줄이거나, 말 뒤 침묵을 행동으로 적는다(seedance-quality 3절)`);
+    if (words <= 6) notes.push(`대사가 ${words}단어 남짓인데 한 컷 ${duration}초다 — 남는 시간을 지어낸 웅얼거림으로 채우기 쉽다. 길이를 줄이거나(사용자가 준 대사는 늘리지 않는다), 말 뒤 침묵을 행동으로 적는다(seedance-quality 3절)`);
   }
   return [...new Set(notes)];
 }
@@ -797,7 +969,9 @@ const PRICING = (() => {
 })();
 const usd = (n) => `$${n.toFixed(n < 0.1 ? 3 : 2)}`;
 // 해상도 표기(4K · 4k · 480p)는 대소문자를 가리지 않고 표에서 찾는다
-const rateOf = (tbl, res) => { const k = Object.keys(tbl || {}).find((x) => x.toLowerCase() === String(res ?? "").toLowerCase()); return k === undefined ? undefined : Number(tbl[k]); };
+// 값표의 칸은 720p · 1080p · 1440p · 4k — 앱 FLUX 는 2k(26.12.2501), 공식 이름은 hd · fhd · qhd · uhd. 어느 이름이든 같은 칸을 본다
+const RES_ALIAS = { hd: "720p", fhd: "1080p", qhd: "1440p", uhd: "4k", "2160p": "4k", "2k": "1440p" };
+const rateOf = (tbl, res) => { const want = String(res ?? "").toLowerCase(), k = Object.keys(tbl || {}).find((x) => x.toLowerCase() === want) ?? Object.keys(tbl || {}).find((x) => x.toLowerCase() === RES_ALIAS[want]); return k === undefined ? undefined : Number(tbl[k]); };
 const GUIDE_STALE = (had) => `지침이 바뀌었다 (이 대화가 읽은 지침 ${had || "버전 없음"} → 지금 ${FREEWILL_GUIDE}) — ` +
   `freewill_guide("start") 를 다시 받아 읽고 바뀐 규칙대로 프롬프트·확인 카드를 고친 뒤, jobs.json 에 "guide": "${FREEWILL_GUIDE}" 를 ` +
   "적어 다시 실행할 것. 프롬프트·설정이 달라졌으면 확인 카드부터 다시. 사용자에게 지침 버전 얘기는 하지 않는다";
@@ -1216,7 +1390,7 @@ function writePlan(spec, plan, { sent = false, jobsFile = "" } = {}) {
     const now = new Date().toISOString();
     fs.writeFileSync(path.join(dir, "보낼것.json"), JSON.stringify({ ...plan, at: now, sent, ...(sent ? { sentAt: now } : {}) }, null, 1));
     if (sent && jobsFile) keepJobs(work, jobsFile);
-    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : (plan.jobs || []).some((j) => (j.refs || []).length) ? "에 레퍼런스를 올렸다 — 페이지에서 그림으로 보여 준 뒤 확인 카드로" : "을 적었다"}: ${path.join(dir, "보낼것.json")}`);
+    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : (plan.jobs || []).some((j) => (j.refs || []).length) ? "에 레퍼런스를 올렸다 — 확인 카드 전에 freewill_review(work) 로 열어 그림으로 보여 준다(같은 레퍼런스면 한 번만 · 검수 화면을 '안 씀'으로 정한 사용자면 카드에 파일 이름과 why 로)" : "을 적었다"}: ${path.join(dir, "보낼것.json")}`);
   } catch (e) { log(`  참고: 보낼 것을 못 남김 — ${e.message}`); }
 }
 
@@ -1508,8 +1682,10 @@ async function main() {
     // 시댄스만 — HappyWan(알리바바)은 소리와 마지막 프레임을 같이 받는다(앱 설명서 26.12.801)
     if (st.return_last_frame === true && st.generate_audio !== false && m?.provider !== "alibaba") shown.generate_audio = "false(마지막 프레임을 켜면 무음)";
     // 2.5 이후 세대에서 초안이 없는 모델(2.6 · Flash — 앱 26.12.2001 설명서 draft 없음)도 — 2.5 처럼 초안으로 보는 줄 알지 않게
-    if (m?.provider === "alibaba" || m?.provider === "minimax" || KLING(st.model) || (m && !m.draft && SD25UP(st.model))) shown["초안"] = "없음(바로 최종)";
+    if (m?.provider === "alibaba" || m?.provider === "minimax" || KLING(st.model) || (m && !m.draft && (SD25UP(st.model) || FLUXV(st.model) || MUSEV(st.model)))) shown["초안"] = "없음(바로 최종)";
+    if (KLING(st.model) && klingGen(st.model).major === 3 && st.multi_shot === undefined && st.mode !== "edit_video") shown.multi_shot = "true(기본 — 컷을 스스로 나눔)";
     if (m?.provider === "gemini") {
+      shown.generate_audio = "true(늘 들어감 — 못 끈다)";
       delete shown.mode;   // Omni 는 mode 를 쓰지 않는다
       if (["edit", "extend"].includes(st.omniTask)) shown.ratio = "원본 기준";
       if (st.omniTask === "edit") shown.duration = "원본 기준";
@@ -1520,6 +1696,29 @@ async function main() {
   // 앱 설정은 과금만 따른다(사용자 11/6) — 안 적은 칸은 프로젝트에 남아 있는 값으로 나가, 같은 카드 줄이 480p 5초가 되기도 1080p 30초가 되기도 한다.
   // 틀린 값도 여기서 멈춘다 — 앱은 작업을 받을 때 하나씩 거절해, 뒤쪽 작업이 걸리면 앞 작업은 이미 나간 뒤다. 이미 보낸 작업은 보지 않는다(값을 적게 하면 키가 바뀌어 또 나간다)
   const OWN = new Set(["name", "prompt", "refs", "prompt_language", "user_format", "scene", "cut", "asset", "covers", "version", "key", "legacy", "nth", "same", "refSig", "final"]);
+  // 넣는 파일 — 형식 · 용량 · 크기 · 길이. 앱은 작업을 하나씩 보며 거절해 뒤쪽이 걸리면 앞 작업은 이미 나간 뒤다. 한도는 앱 설명서(files · mediaShape · refSeconds)대로
+  const fileProblems = (j) => (modelOf(j) ? refFileProblems(j.refs.filter((r) => !isAsset(r)), { m: modelOf(j), mo: modeInfo(j), files: manual.manual?.files, omniTask: settingsOf(j).omniTask }) : { stop: [], note: [] });
+  // 앱이 거절하지 않고 바꾸거나 무시하는 값 — 막지 않고 카드 전에 알린다
+  const settingNotes = (j) => {
+    const st = settingsOf(j), m = modelOf(j), mo = modeInfo(j), n = [], p = String(j.prompt);
+    if (!m) return n;
+    const omni = m.provider === "gemini", set = (k) => st[k] !== undefined && st[k] !== "", ratioFixed = mo?.ratioLocked || (omni && ["edit", "extend"].includes(st.omniTask));
+    if (ratioFixed && set("ratio") && String(st.ratio) !== "adaptive") n.push(`비율 ${st.ratio} 를 적었지만 이 모드는 넣은 그림 · 영상의 비율로 나온다 — 다른 비율이 필요하면 원본을 그 비율로 먼저 만든다`);
+    if ((mo?.durationLocked || (omni && st.omniTask === "edit")) && set("duration") && Number(st.duration) !== -1) n.push(`길이 ${st.duration}초를 적었지만 편집은 원본 길이로 나온다 — 짧게 하려면 원본을 먼저 자른다`);
+    if (/^image_to_video/.test(st.mode || "") && mo && !mo.ratioLocked && set("ratio") && String(st.ratio) !== "adaptive") n.push(`첫 프레임인데 비율을 ${st.ratio} 로 정했다 — 그림 비율이 다르면 잘릴 수 있다. 그림을 따르려면 adaptive`);
+    if (KLING(st.model) && klingGen(st.model).major === 3) {
+      if (!set("multi_shot") && st.mode !== "edit_video") n.push("multi_shot 을 안 적어 켠 채로 나간다 — 모델이 컷을 스스로 나눌 수 있다. 한 컷이면 false(레퍼런스 영상이 있으면 못 끈다)");
+      if (st.mode === "edit_video" && st.audio_mode !== "original") n.push("클링 편집에서 audio_mode 가 original 이 아니면 결과에 소리가 없다 — 원본 소리를 살리려면 original");
+      if (st.mode === "edit_video") n.push("클링 편집은 duration 을 그대로 보낸다 — 원본 길이(3~15초 정수)에 맞춘다");
+    }
+    const near = [...new Set([...p.matchAll(/\[\s*(?:image|video|audio)\s*#?\d+\s*\]/gi)].map((x) => x[0]).filter((t) => !/^\[(?:Image|Video|Audio) \d+\]$/.test(t)))];
+    if (near.length) n.push(`${near.join(" · ")} 는 앱이 레퍼런스 표기로 못 알아본다 — 대문자 · 한 칸 띄움 그대로 [Image 1] 꼴로`);
+    if (["multimodal_reference", "reference_to_video"].includes(omni ? st.omniTask : st.mode)) {
+      const miss = ["Image", "Video", "Audio"].flatMap((k) => Array.from({ length: KINDS_OF(j, k) }, (_, i) => `[${k} ${i + 1}]`).filter((t) => !p.includes(t) && !(m.provider === "minimax" && p.includes(`<${k === "Image" ? "Picture" : k} ${/\d+/.exec(t)[0]}>`))));
+      if (miss.length) n.push(`넣었는데 본문에서 안 부른 레퍼런스 — ${miss.join(" ")}. 무엇을 가져올지 한 줄씩 쓰거나 뺀다(안 부르면 무시되거나 엉뚱하게 섞인다)`);
+    }
+    return n;
+  };
   const settingProblems = (j) => {
     const st = settingsOf(j), out = [];
     const blank = (k) => keys.includes(k) && (st[k] === undefined || st[k] === "");
@@ -1542,6 +1741,19 @@ async function main() {
       if (j.refs.some(isAsset)) out.push("MiniMax 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다(앱도 거절) — 그 그림 · 영상 파일을 경로로(실사 얼굴 인증 없이 원본 그대로 나간다)");
       const sent = String(j.prompt).replace(/\[(Image|Video|Audio) (\d+)\]/g, (_, k, n) => `reference ${k.toLowerCase()} ${n}`).replace(/\[Start Frame\]/g, "the first frame").replace(/\[End Frame\]/g, "the last frame");
       if (sent.length > 7000) out.push(`MiniMax 프롬프트는 7,000자까지다(앱이 레퍼런스 표기를 바꾼 뒤 ${sent.length.toLocaleString()}자) — 줄일 것`);
+    }
+    // FLUX Video · Muse Video(12/25 — 앱 26.12.2501 agent-inbox · flux.ts · meta.ts) — 앱이 거절하는 것만. 나머지 한도(길이 · 비율 · 종류마다 개수)는 앱 설명서의 표로 위아래에서 본다
+    if (FLUXV(st.model) || MUSEV(st.model)) {
+      const who = FLUXV(st.model) ? "FLUX Video" : "Muse Video";
+      if (j.refs.some(isAsset)) out.push(`${who} 는 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로`);
+      if (/^flux-3\.1-/i.test(st.model) && !m.refTotalMax && j.refs.length > 8) out.push(`FLUX 3.1 Video 레퍼런스는 그림 · 영상 · 소리 합쳐 8개까지다(지금 ${j.refs.length}개 · 공식)`);
+      // 없는 모드 — 무엇으로 대신하는지까지(앱은 이 모델에 없는 모드라고만 한다)
+      const frames = /^image_to_video/.test(st.mode || ""), noMode = !(m.modes || []).some((x) => x.id === st.mode);
+      if (noMode && MUSEV(st.model) && frames) out.push("Muse Video 에는 첫 · 끝 프레임 모드가 없다 — mode 를 multimodal_reference 로 하고 그림을 role 없이 넣은 뒤 본문에 'The shot opens on [Image 1].' 처럼 적는다(seedance-prompting 18절). 화소까지 같은 첫 장면이면 FLUX 3.1 이나 시댄스로");
+      else if (noMode && FLUXV(st.model) && (frames || st.mode === "extend_video")) out.push(`FLUX 3.1 Video 에는 ${frames ? "끝 프레임" : "연장"}이 없다 — ${frames ? "첫 프레임만(image_to_video_first) 되거나 시댄스 첫 · 끝 프레임으로" : "시댄스 · 해피완 · Muse 의 연장으로"}`);
+      // 편집 길이는 원본(앱이 맞춰 적는다) · 소리는 끌 수 없다 — 다른 값을 적으면 앱이 거절한다
+      if (mo?.durationLocked && st.duration !== undefined && st.duration !== "" && Number(st.duration) !== -1) out.push(`${who} 편집은 길이를 정할 수 없다 — 원본 길이를 따른다. duration 을 빼거나 -1 로 적을 것(앱도 거절)`);
+      if (st.generate_audio === false) out.push(`${who} 는 소리가 늘 들어간다 — generate_audio 를 true 로 적고, 무음이 필요하면 받은 뒤 소리를 지운다(앱도 거절)`);
     }
     // Kling(4.0 · 4.0 Flash, 12/15 — 앱 클링 판 전) — 프롬프트 한도 8,000토큰을 공식은 글자로 잰다: 영어(ASCII) 글자 / 26000 + 그 밖 글자 / 11000 <= 1(공식 kling-video 10.1).
     // HDR 은 1080p · 4K 에서만(720p 는 SDR). 설정 칸 이름은 앱이 정한다 — 공식 이름 dynamic_range 와 hdr(참/거짓) 둘 다 본다
@@ -1569,6 +1781,16 @@ async function main() {
         if (st.dynamic_range !== undefined && st.dynamic_range !== "") out.push(`${st.model} 에는 HDR 칸(dynamic_range)이 없다 — 뺄 것(앱도 거절)`);
         if (["text_to_video", "multimodal_reference"].includes(st.mode) && st.ratio && !KLING3_RATIOS.includes(String(st.ratio))) out.push(`클링 3.0 비율은 ${KLING3_RATIOS.join(" · ")} 뿐이다(지금 ${st.ratio}) — 앱은 거절하지 않고 16:9 로 바꿔 보낸다`);
         if (KINDS_OF(j, "Video") && KINDS_OF(j, "Image") > 4) out.push(`클링 3.0 Omni 는 영상이 있으면 사진 4장까지다(지금 ${KINDS_OF(j, "Image")}장) — 사진을 줄일 것`);
+      }
+      // 3.0 여러 컷 — "shot 1, 4, 장면; shot 2, 6, 장면;"(공식: 1~6컷 · 컷마다 1초 이상 · 합 = 길이 · 컷마다 512자). 앱은 안 본다
+      if (g.major === 3 && !g.o1) {
+        const cuts = [...String(j.prompt).matchAll(/\bshot\s+\d+\s*,\s*(\d+(?:\.\d+)?)\s*,\s*([^;]*)/gi)].map((x) => ({ sec: +x[1], len: x[2].trim().length }));
+        const total = +cuts.reduce((a, x) => a + x.sec, 0).toFixed(2);
+        if (cuts.length > 6) out.push(`클링 컷은 6개까지다(지금 ${cuts.length}개)`);
+        if (cuts.length && Number(st.duration) > 0 && total !== Number(st.duration)) out.push(`클링 컷 길이의 합이 ${total}초인데 duration 은 ${st.duration}초다 — 둘을 맞출 것(공식)`);
+        if (cuts.some((x) => x.sec < 1)) out.push("클링 컷은 하나에 1초 이상이다");
+        if (cuts.some((x) => x.len > 512)) out.push(`클링 컷 설명은 하나에 512자까지다(가장 긴 컷 ${Math.max(...cuts.map((x) => x.len))}자)`);
+        if (cuts.length > 1 && st.multi_shot === false) out.push("컷을 나눠 적었는데 multi_shot 이 false 다 — 그러면 컷이 나뉘지 않는다. true 로 하거나 한 컷으로 쓴다");
       }
       const hdrOn = String(st.dynamic_range ?? "").toLowerCase() === "hdr" || st.hdr === true;
       if (g.major !== 3 && hdrOn && !/^(1080p|4k)$/i.test(String(st.resolution ?? ""))) out.push(`HDR 은 1080p · 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — 해상도를 올리거나 HDR 을 끈다`);
@@ -1619,35 +1841,36 @@ async function main() {
     // Omni 편집은 비율 · 길이, 연장은 비율을 원본에서 가져온다(앱이 지워 보낸다)
     // 비워도 되는 칸이어도 적은 값은 본다 — 앱은 작업 · 모드와 상관없이 검사해 거절한다
     if (!mo?.ratioLocked && !["edit", "extend"].includes(omni ? st.omniTask : "")) need("ratio");
-    // 4K 전용 비율(HappyWan Prime 4K 의 DCI 17:9) — 그 모델 · 4K · 그 모드일 때만 더한다. 다른 데서 적으면 앱이 16:9 로 바꿔 보내므로 멈춘다
+    // 4K 전용 비율(HappyWan Prime 4K 의 DCI 17:9) — 그 모델 · 4K · 그 모드일 때만 더한다. 다른 데서 적으면 앱이 거절하므로 먼저 멈춘다
     const extraRatios = !omni && rule4k?.ratios && res4k && (rule4k.ratios.modes || []).includes(st.mode) ? rule4k.ratios.ratios : [];
     if (!omni && RATIO_4K_ONLY.includes(String(st.ratio)) && !extraRatios.includes(String(st.ratio))) {
       const has = modelsTable.filter((x) => fourKRule(x)?.ratios?.ratios?.includes(String(st.ratio)));
       const where = has.length ? `${has.map((x) => x.name || x.id).join(" · ")} 4K 의 ${(fourKRule(has[0]).ratios.modes || []).join(" · ")} 에서만 된다` : "이 앱의 어느 모델 · 모드에도 없다";
-      out.push(`비율 ${st.ratio} 는 ${where}(지금 ${st.model} · ${st.resolution || "해상도 없음"} · ${st.mode || "모드 없음"}) — 앱은 거절하지 않고 16:9 로 바꿔 보낸다. ` +
+      out.push(`비율 ${st.ratio} 는 ${where}(지금 ${st.model} · ${st.resolution || "해상도 없음"} · ${st.mode || "모드 없음"}) — 앱도 거절한다. ` +
         "16:9(4K 면 UHD 3840×2160) 같은 비율로 정할 것");
     } else allowed("ratio", [...((omni ? manual.manual?.ratios?.omni : manual.manual?.ratios?.seedance) || []), ...extraRatios]);
-    // HDR(클링 밖 — 앱 26.12.2001~ HappyWan Prime 4K 만). 앱은 거절하지 않고 SDR 로 바꿔 보내므로 보내기 전에 멈춘다. 클링 HDR 은 위 클링 점검이 본다
+    // HDR(클링 밖 — 앱 26.12.2001~ HappyWan Prime 4K 만). 앱도 거절하지만 보내기 전에 먼저 멈춘다. 클링 HDR 은 위 클링 점검이 본다
     if (!KLING(st.model) && st.dynamic_range !== undefined && st.dynamic_range !== "") {
       const dr = String(st.dynamic_range).toLowerCase();
       const hdrNames = modelsTable.filter((x) => fourKRule(x)?.hdr).map((x) => `${x.name || x.id} 4K`).join(" · ");
       if (!["sdr", "hdr"].includes(dr)) out.push(`dynamic_range 는 sdr(기본) · hdr 중 하나다(지금 ${st.dynamic_range})`);
       else if (dr === "sdr" && !rule4k?.hdr) out.push(`${st.model} 에는 dynamic_range 칸이 없다 — 뺄 것(안 적어도 SDR 이다 · 앱도 거절)`);
-      else if (dr === "hdr" && !rule4k?.hdr) out.push(`${st.model} 에는 HDR 이 없다 — dynamic_range 를 뺄 것(HDR 은 ${hdrNames || "이 앱에 없음"} 만 — 앱은 SDR 로 바꿔 보낸다)`);
-      else if (dr === "hdr" && !res4k) out.push(`HDR 은 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — resolution 을 "4k" 로 하거나 dynamic_range 를 뺄 것(앱은 SDR 로 바꿔 보낸다)`);
+      else if (dr === "hdr" && !rule4k?.hdr) out.push(`${st.model} 에는 HDR 이 없다 — dynamic_range 를 뺄 것(HDR 은 ${hdrNames || "이 앱에 없음"} 만 — 앱도 거절)`);
+      else if (dr === "hdr" && !res4k) out.push(`HDR 은 4K 에서만 된다(지금 ${st.resolution || "해상도 없음"}) — resolution 을 "4k" 로 하거나 dynamic_range 를 뺄 것(앱도 거절)`);
     }
     // 그 모드에서 adaptive 를 안 받는 모델(설명서 modes[].noAdaptive — MiniMax 글→영상, 앱 26.12.12~) — 앱이 거절한다
     if (mo?.noAdaptive && String(st.ratio) === "adaptive") out.push(`${st.model} 의 ${st.mode} 는 비율 adaptive 를 받지 않는다 — 16:9 처럼 정할 것(앱도 거절)`);
     if (!mo?.durationLocked && !(omni && st.omniTask === "edit")) need("duration");
     if (st.duration !== undefined && st.duration !== "") {
       const d = Number(st.duration), r = m.duration || {};
-      if (!(d === -1 && r.auto) && !(Number.isInteger(d) && d >= r.min && d <= r.max)) out.push(`${st.model} 길이는 ${r.min}~${r.max}초${r.auto ? " 또는 -1(자동)" : ""}이다(지금 ${st.duration})` +
+      if (!(d === -1 && (r.auto || mo?.durationLocked)) && !(Number.isInteger(d) && d >= r.min && d <= r.max)) out.push(`${st.model} 길이는 ${r.min}~${r.max}초${r.auto ? " 또는 -1(자동)" : ""}이다(지금 ${st.duration})` +
         (Number.isInteger(d) && d > r.max ? hwAlt((x) => d >= (x.duration?.min ?? Infinity) && d <= (x.duration?.max ?? 0)) : ""));
     }
     const oc = manual.manual?.outputCount || { min: 1, max: PER_REQUEST };
     if (!blank("output_count") && !(Number.isInteger(Number(st.output_count)) && Number(st.output_count) >= oc.min && Number(st.output_count) <= oc.max)) out.push(`개수는 ${oc.min}~${oc.max} 이다(지금 ${st.output_count})`);
     // 클링은 audio_mode(native · off · original)로도 적는다(앱 26.12.15~) — 그때는 generate_audio 를 안 적어도 된다
     if (!omni && (st.return_last_frame !== true || hwModel) && !(KLING(st.model) && st.audio_mode !== undefined && st.audio_mode !== "")) need("generate_audio", "소리를 낼지 true / false 로");
+    if (omni && st.generate_audio === false) out.push("Omni 는 소리가 늘 들어간다 — generate_audio 칸을 뺄 것(앱은 이 값을 무시하고 소리를 넣는다). 무음이 필요하면 받은 뒤 소리를 지운다");
     if (!omni && !blank("generate_audio") && st.generate_audio !== undefined && typeof st.generate_audio !== "boolean") out.push("generate_audio 는 true / false 다(따옴표 없이)");
     if (st.draft !== undefined && typeof st.draft !== "boolean") out.push("draft 는 true / false 다(따옴표 없이)");
     if (st.return_last_frame === true && (omni || !mo?.returnLastFrame)) out.push("이 모드에서는 마지막 프레임을 따로 받을 수 없다 — return_last_frame 을 뺄 것");
@@ -1657,7 +1880,7 @@ async function main() {
       need("output_format", hwModel ? "HappyWan 은 mp4 가 기본 — mov(ProRes 4444 편집용 원본, 1080p 30초 약 1GB)는 사용자가 mov · 편집용 원본을 콕 집어 말했을 때만"
         : "mov(편집용)가 기본, 사용자가 mp4 라고 했을 때만 mp4 — 작업을 시작할 때 한 번 물어 defaults 에 적는다(지침 3단계)");
       allowed("output_format", formats);
-      // 4K 에서 형식이 좁아지는 모델(HappyWan Prime 4K 는 mp4 만 — 앱이 mov 를 mp4 로 바꿔 보낸다 → 받을 파일 이름 · 목록과 어긋남)
+      // 4K 에서 형식이 좁아지는 모델(HappyWan Prime 4K 는 mp4 만 — 앱도 거절)
       if (res4k && rule4k?.formats?.length && st.output_format !== undefined && st.output_format !== "" && !rule4k.formats.includes(String(st.output_format)))
         out.push(`${m.name || st.model} 4K 는 ${rule4k.formats.join(" · ")} 로만 나온다(지금 ${st.output_format}) — output_format 을 ${rule4k.formats[0]} 로 할 것`);
     }
@@ -1670,6 +1893,7 @@ async function main() {
     const frameMode = omni ? st.omniTask === "image_to_video" : FRAME_MODES.includes(st.mode);
     if (roles.length && !frameMode) out.push(`refs 의 role(${roles.join(", ")})은 첫·끝 프레임 모드에서만 쓰인다 — 지금 ${omni ? st.omniTask : st.mode}. 모드를 바꾸거나 role 을 뺄 것`);
     if (frameMode && !omni && st.mode === "image_to_video_first" && roles.includes("last_frame")) out.push("첫 프레임 모드에 last_frame 을 넣었다 — 앱은 그 그림을 첫 프레임으로 쓴다. image_to_video_first_last 로 바꾸거나 first_frame 으로");
+    if (omni && st.omniTask === "image_to_video" && roles.includes("last_frame") && !roles.includes("first_frame")) out.push("Omni 첫 프레임 작업에 last_frame 만 넣었다 — 앱은 그 그림을 첫 프레임으로 쓴다. first_frame 과 같이 두 장으로 하거나 role 을 first_frame 으로");
     if (frameMode && !omni && st.mode === "image_to_video_first_last" && roles.length && !(roles.includes("first_frame") && roles.includes("last_frame"))) out.push("첫·끝 프레임 모드는 first_frame 과 last_frame 을 하나씩 적는다");
     // 레퍼런스 수 — 엘리먼트 @{이름} 도 그림을 붙이므로 그림 수는 넘을 때만 본다
     // 모두 합친 한도(설명서 refTotalMax — MiniMax 12, 앱 26.12.12~) — 종류마다 한도 안이어도 합이 넘으면 앱이 거절한다
@@ -1679,6 +1903,13 @@ async function main() {
       if (KINDS_OF(j, kind) > (caps[key] ?? 0)) out.push(`이 ${omni ? "작업" : "모드"}는 ${kind} 레퍼런스 ${caps[key] ?? 0}개까지다(지금 ${KINDS_OF(j, kind)}개)` +
         hwAlt((x) => KINDS_OF(j, kind) <= ((x.modes || []).find((o) => o.id === st.mode)?.refs?.[key] ?? 0)));
     }
+    // 엘리먼트 @{이름} 도 그림 칸을 쓴다 — 파일 그림과 합쳐 한도를 넘으면 앱이 막는다(library 는 아래에서 읽고, 이 점검은 그 뒤에 불린다)
+    if (library && caps) {
+      const el = mentions(j).map((n) => library.get(elementKey(n))).filter(Boolean).reduce((a, e) => a + (Number(e.images) || 0), 0), filesN = KINDS_OF(j, "Image");
+      if (el && filesN + el > (caps.image ?? 0)) out.push(`그림이 모두 ${filesN + el}장이다(파일 ${filesN} + 엘리먼트 ${el}) — 이 모드는 ${caps.image ?? 0}장까지다. 파일을 줄이거나 엘리먼트 그림을 줄인다`);
+    }
+    if (hwModel && String(j.prompt).length > 25000) out.push(`HappyWan 프롬프트는 25,000자까지다(지금 ${String(j.prompt).length.toLocaleString()}자 · 공식) — 줄일 것`);
+    out.push(...fileProblems(j).stop);
     // 꼭 있어야 하는 레퍼런스 — 앱이 그 작업에서 거절해, 뒤쪽 작업이면 앞 작업은 이미 나간 뒤다
     const least = { image_to_video_first: ["Image", 1], image_to_video_first_last: ["Image", 2], edit_video: ["Video", 1], extend_video: ["Video", 1], edit: ["Video", 1], extend: ["Video", 1], image_to_video: ["Image", 1], reference_to_video: ["Image", 1] }[omni ? st.omniTask : st.mode];
     const byName = /@\{[^}\n]+\}/.test(String(j.prompt));   // 엘리먼트 @{이름} 도 보낼 때 그림을 붙인다
@@ -1686,7 +1917,7 @@ async function main() {
     if (!omni && st.mode === "multimodal_reference" && !byName) {
       const n = { i: KINDS_OF(j, "Image"), v: KINDS_OF(j, "Video"), a: KINDS_OF(j, "Audio") };
       if (n.a && !n.i && !n.v && m.audioOnly === false) out.push(`${st.model} 은 오디오만으로는 못 만든다 — 그림이나 영상을 하나 이상 같이 넣을 것(오디오만으로 되는 건 ${modelsTable.filter((x) => x.audioOnly).map((x) => x.name || x.id).join(" · ") || "이 앱에 없음"})`);
-      if (!n.a && !n.i && !n.v && !j.refs.length && (m.provider === "minimax" || KLING(st.model))) out.push("레퍼런스 모드인데 레퍼런스가 없다 — 넣거나 mode 를 text_to_video 로(앱도 거절)");
+      if (!n.a && !n.i && !n.v && !j.refs.length && (m.provider === "minimax" || KLING(st.model) || FLUXV(st.model) || MUSEV(st.model))) out.push("레퍼런스 모드인데 레퍼런스가 없다 — 넣거나 mode 를 text_to_video 로(앱도 거절)");
     }
     // Omni 1.2(앱 실측 규칙): 첫 · 끝 프레임 두 장이면 10초까지, 결과가 10초를 넘으면 참조 영상 1개, 편집 · 연장은 그림을 안 쓴다
     if (omni && /omni-1\.2/.test(st.model)) {
@@ -1735,7 +1966,7 @@ async function main() {
   const elementKey = (n) => String(n).toLowerCase().replace(/\s+/g, "");
   const mentions = (j) => [...new Set([...String(j.prompt).matchAll(/@\{([^}\n]+)\}/g)].map((m) => m[1].trim()))];
   // 엘리먼트(@{이름})는 앱 기능이라 모드로 갈린다 — 시댄스와 같은 모드를 쓰는 HappyWan · MiniMax · 클링도 같이 본다. Omni 는 작업(omniTask) 으로 — 레퍼런스→영상에서만
-  const seedanceJob = (j) => /seedance|happywan|minimax|^kling-/i.test(j.model ?? defaults.model ?? "");
+  const seedanceJob = (j) => /seedance|happywan|minimax|^kling-|^flux-.*video|^muse-video/i.test(j.model ?? defaults.model ?? "");
   let library = null;
   if (jobs.some((j) => (seedanceJob(j) && (elementMode(j) || mentions(j).length)) || (omniJob(j) && mentions(j).length))) {
     try {
@@ -1756,6 +1987,7 @@ async function main() {
       log(`  참고: 어셋 라이브러리를 못 읽음 — ${e.message} (앱 26.10.305 이상이면 --do collections.list)`);
     }
   }
+  const mmJob = (j) => /^minimax-/i.test(settingsOf(j).model || "");
   for (const j of jobs) {
     const names = mentions(j);
     if (names.length && omniJob(j) && !elementMode(j)) problems.push(`${nameOf(j)}: 엘리먼트 @{${names[0]}} 는 Omni 에선 레퍼런스→영상(reference_to_video)에서만 된다 — 이 작업에선 그림 파일(refs)로`);
@@ -1767,7 +1999,7 @@ async function main() {
     }
     // 이미 엘리먼트로 등록된 그림을 파일 [Image N] 으로 또 붙이지 않는다(사용자 10/22 "등록했으면 써먹어야지") — 파일 이름에서
     // 끝의 _A · _B 를 뗀 것이 연결된 컬렉션의 엘리먼트 이름이면 @{이름} 으로. 엘리먼트와 다른 그림을 일부러 쓰면 그 ref 에 "as_file": "이유".
-    if (library && elementMode(j)) {
+    if (library && elementMode(j) && !mmJob(j)) {
       const byLower = new Map([...library.values()].map((e) => [e.name.toLowerCase(), e]));
       for (const r of j.refs.filter((x) => !x.role && !isAsset(x) && KINDS.Image.test(x.path) && !String(x.as_file ?? "").trim())) {
         const stem = path.basename(r.path).replace(/\.[^.]+$/, "").toLowerCase();
@@ -1781,31 +2013,36 @@ async function main() {
     }
   }
   const notes = jobs.flatMap((j, i) => [
-    ...logicNotes(j, { model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration), ratio: j.ratio ?? defaults.ratio }),
+    ...logicNotes(j, { model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration), ratio: j.ratio ?? defaults.ratio,
+      sound: klingGen(settingsOf(j).model).major >= 4 || (settingsOf(j).audio_mode ? settingsOf(j).audio_mode === "native" : settingsOf(j).generate_audio === true) }),
     ...(userFormat(j) ? lints[i].house.map((h) => `(사내 형식 기준) ${h}`) : []),
+    ...settingNotes(j), ...fileProblems(j).note,
     // HappyWan mov = ProRes 4444 편집 원본(1080p 30초 약 1GB, 앱 화면은 재생 사본이 생길 때까지 검게) — 사용자 12/13 'mp4 가 기본'
     ...(/happywan/.test(j.model ?? defaults.model ?? "") && settingsOf(j).output_format === "mov"
       ? ["HappyWan mov 는 ProRes 4444 편집용 원본이다(1080p 30초 약 1GB · 앱 화면에선 재생 사본이 생길 때까지 검게 보인다) — 사용자가 mov · 편집용 원본을 콕 집어 말한 게 아니면 mp4"] : []),
     // MiniMax 는 아직 실측 전(12/14) — 같은 묶음의 첫 MiniMax 작업에 한 번만
     ...(modelOf(j)?.provider === "minimax" && jobs.find((x) => modelOf(x)?.provider === "minimax") === j
-      ? ["MiniMax 는 아직 우리 작업으로 실측 전이다 — 처음엔 짧게(4~5초) 하나 보내 결과를 보고 이어 갈지 사용자와 정한다(seedance-prompting 14절)"] : []),
+      ? ["MiniMax 는 아직 우리 작업으로 실측 전이다 — 사용자가 말한 길이는 줄이지 않는다. 안 말했으면 처음엔 짧게(4~5초) 하나 보내 결과를 보고 이어 갈지 사용자와 정한다(seedance-prompting 14절)"] : []),
     // 클링도 실측 전(12/15) — 같은 묶음의 첫 클링 작업에 한 번만
     ...(KLING(settingsOf(j).model) && jobs.find((x) => KLING(settingsOf(x).model)) === j
-      ? ["클링은 아직 우리 작업으로 실측 전이다 — 처음엔 짧게(5초 안팎) 하나 보내 결과 · 레퍼런스 표기가 맞게 갔는지 보고 이어 갈지 사용자와 정한다(seedance-prompting 15절)"] : []),
-    ...(seedanceJob(j) && modeOf(j) === "multimodal_reference" && j.refs.some((r) => !r.role && KINDS.Image.test(r.path))
+      ? ["클링은 아직 우리 작업으로 실측 전이다 — 사용자가 말한 길이는 줄이지 않는다. 안 말했으면 처음엔 짧게(5초 안팎) 하나 보내 결과 · 레퍼런스 표기가 맞게 갔는지 보고 이어 갈지 사용자와 정한다(seedance-prompting 15절)"] : []),
+    // FLUX Video · Muse Video 도 실측 전(12/25) — 회사마다 첫 작업에 한 번만
+    ...[[FLUXV, "FLUX Video", "17절"], [MUSEV, "Muse Video", "18절"]].filter(([is]) => is(settingsOf(j).model) && jobs.find((x) => is(settingsOf(x).model)) === j)
+      .map(([, who, sec]) => `${who} 는 아직 우리 작업으로 실측 전이다 — 사용자가 말한 길이는 줄이지 않는다. 안 말했으면 처음엔 짧게(5초 안팎) 하나 보내 결과 · 레퍼런스 표기가 맞게 갔는지 보고 이어 갈지 사용자와 정한다(seedance-prompting ${sec})`),
+    ...(seedanceJob(j) && !mmJob(j) && modeOf(j) === "multimodal_reference" && j.refs.some((r) => !r.role && KINDS.Image.test(r.path))
       ? [`그림 파일 ${j.refs.filter((r) => !r.role && KINDS.Image.test(r.path)).length}장을 [Image N] 으로 붙였다 — 다시 쓸 인물·장소·소품이면 어셋 라이브러리 엘리먼트로 등록해 @{이름} 으로 부른다(send-seedance 0단계)`]
       : []),
     // 레퍼런스 블록(머리 줄 바로 아래, 빈 줄 전까지)의 줄마다 무엇을 가리키는지 묶여 있어야 한다 — 묶지 않은 줄은 그림이 안 붙는다(언급 누락)
     ...(seedanceJob(j) && elementMode(j)
       ? String((blocksOf(j.prompt)["ACTIVE REFERENCES"] ?? blocksOf(j.prompt)["REFERENCES"]) || "").replace(/^\s*\n/, "").split(/\n\s*\n/)[0]
         .split("\n").map((l) => l.trim())
-        .filter((l) => l.length > 12 && !/^(?:SHOT|CUT|SEGMENT|Shot|Cut|Segment)\b/.test(l) && !/\[(?:Image|Video|Audio) \d+\]|@\{[^}\n]+\}/.test(l))
+        .filter((l) => l.length > 12 && !/^(?:SHOT|CUT|SEGMENT|Shot|Cut|Segment)\b/.test(l) && !/^The references supply\b/i.test(l) && !/\[(?:Image|Video|Audio) \d+\]|@\{[^}\n]+\}/.test(l))
         .map((l) => `레퍼런스 줄 "${l.slice(0, 50)}…" 이 어떤 그림·엘리먼트인지 묶여 있지 않다 — 엘리먼트면 @{이름}, 파일이면 [Image N] 으로 시작(안 묶으면 그림이 안 붙는다)`)
       : []),
   ].map((n) => `${nameOf(j)}: ${n}`));
   // 같은 그림을 여러 작업에 붙였으면 그건 다시 쓰는 것 — 엘리먼트로(한 번만 알린다)
   const fileUse = new Map();
-  for (const j of jobs) for (const r of j.refs) if (!r.role && KINDS.Image.test(r.path)) fileUse.set(path.resolve(r.path), (fileUse.get(path.resolve(r.path)) || 0) + 1);
+  for (const j of jobs) if (!mmJob(j)) for (const r of j.refs) if (!r.role && KINDS.Image.test(r.path)) fileUse.set(path.resolve(r.path), (fileUse.get(path.resolve(r.path)) || 0) + 1);
   const reused = [...fileUse].filter(([, n]) => n > 1);
   if (reused.length) {
     notes.push(`여러 작업에 같은 그림 파일 — ${reused.map(([f, n]) => `${path.basename(f)}(${n}개 작업)`).join(" · ")}: ` +
@@ -1930,7 +2167,13 @@ async function main() {
     // 소리를 끄면 낮은 값인 표(클링 3.0 · 2.6 — silentByResolution)
     const soundOff = KLING(st.model) && st.audio_mode ? st.audio_mode === "off" : st.generate_audio === false;
     const silent = soundOff ? rateOf(p.silentByResolution, res) : undefined;
-    const rate = silent >= 0 ? silent : rateOf(p.byResolution, res);
+    // FLUX Video(12/25) — 레퍼런스 · 편집이면 그 줄, 이어 만들기(3)면 그 줄, 초안(3)이면 초안 줄. 빠른 판은 앱에서 다른 모델(flux-3.1-video-fast)이고 값표에도 따로 있다. 칸으로 고르는 앱이면 값이 fast · quality 인 칸을 본다(안 적혔으면 quality 값 — 낮게 어림하지 않는다)
+    const qual = p.byQuality ? Object.keys(p.byQuality).find((q) => [st.quality, st.speed, st.render_mode].some((v) => String(v ?? "").toLowerCase() === q)) : undefined;
+    const special = st.draft === true && p.draftByResolution ? rateOf(p.draftByResolution, res) ?? Number(Object.values(p.draftByResolution)[0])
+      : st.mode === "extend_video" && p.extendByResolution ? rateOf(p.extendByResolution, res)
+      : p.withRefByResolution && (st.mode === "edit_video" || (st.mode === "multimodal_reference" && j.refs.length)) ? rateOf(p.withRefByQuality?.[qual] || p.withRefByResolution, res)
+      : qual ? rateOf(p.byQuality[qual], res) : undefined;
+    const rate = silent >= 0 ? silent : special >= 0 ? special : rateOf(p.byResolution, res);
     if (!(rate >= 0)) return { text: `값 정보 없음 (${res || "해상도 없음"} 값이 표에 없다)` };
     const n = videosOf(j), dur = Number(st.duration);
     // 넣은 영상 값 — HappyWan(알리바바)은 넣은 영상도 해상도 표의 초당 값으로(inputVideoByResolution), 시댄스는 최소 소비량 규칙
@@ -1944,10 +2187,16 @@ async function main() {
     const hdr = hdrOn ? rateOf(p.hdrByResolution, res) : undefined;
     const tail = [...(st.draft === true ? ["초안 값만 — 본편으로 올리면 따로"] : []),
       ...(wv >= 0 ? [p.withVideoSeconds ? `넣은 영상이 있어 초당 ${usd(wv)} × 출력의 2배(넣은 영상이 출력보다 길면 넣은+출력 — 그만큼 더)` : `레퍼런스 영상이 있어 초당 ${usd(wv)}`]
-        : KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
+        : KINDS_OF(j, "Video") ? [inRate >= 0 ? `넣은 영상도 초당 ${usd(inRate)}(길이만큼 더)` : p.withRefByResolution || p.extendByResolution ? "넣은 영상 값은 따로 없음" : "레퍼런스 영상 길이만큼 더(최소 소비량 규칙 있음)"] : []),
       ...(hdr >= 0 ? [`HDR 초당 ${usd(hdr)} 포함`] : []),
       ...(extraImg ? [`그림 ${p.freeImages}장 넘는 ${extraImg}장 × ${usd(p.refImageUsd)}${n > 1 ? ` × ${n}편` : ""} 포함`] : [])].map((t) => ` · ${t}`).join("");
     if (mo?.durationLocked || (omni && st.omniTask === "edit") || !(dur > 0)) {
+      // 편집은 원본 길이로 나온다 — 그 파일을 재서 셈한다(12/25 LLM 시험: 합계가 '$0.000' 으로 찍혀 카드에 값을 못 적었다)
+      const r0 = mo?.durationLocked || (omni && st.omniTask === "edit") ? j.refs.find((r) => !isAsset(r) && refKind(r) === "Video") : null, src = r0 ? mediaInfo(r0.path).sec : 0;
+      if (src > 0) {
+        const t = ((wv >= 0 ? wv * (p.withVideoSeconds ? 2 : 1) : rate) + (inRate >= 0 ? inRate : 0) + (hdr >= 0 ? hdr : 0)) * src * n + imgUsd;
+        return { usd: t, text: `약 ${usd(t)} 부터 (${res} · 원본 ${+src.toFixed(1)}초 × ${n}편)${tail}`, basis: `${p.basis}${wv >= 0 || inRate >= 0 ? "" : " — 원본 영상이 들어간 값은 따로 안 나와 실제는 더 나올 수 있다"}`, approx: true };
+      }
       return { text: `초당 ${usd(wv >= 0 ? wv : rate)} (${res} × ${n}편) · 길이는 입력 영상 기준 — 어림${tail}`, basis: p.basis, approx: true };
     }
     const twice = wv >= 0 && !!p.withVideoSeconds;   // 4.x 꼴만 과금 초 2배 — 3.0 Omni · O1 은 레퍼런스 영상 줄의 초당 값 그대로
@@ -1987,7 +2236,7 @@ async function main() {
     }
     if (PRICING && costs.size) {
       const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
-      log(`  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 길이를 모르거나 값 정보 없음이라 빠졌다` : ""})`);
+      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 길이를 모르거나 값 정보 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 길이를 모르거나 값 정보 없음(무료가 아니다. 카드에는 '값 모름'으로)");
       const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
       if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
     }

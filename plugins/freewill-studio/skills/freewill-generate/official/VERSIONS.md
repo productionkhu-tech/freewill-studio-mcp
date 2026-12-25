@@ -3,45 +3,50 @@
 자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI·HappyWan 스킬 목록과 문서)과 비교해 새로 쓴다.
 손으로 고치지 말 것(바꿀 것은 `sync/sources.json`). 공식 원본에 새 가이드가 올라오면 다음 동기화 때 이 표에 저절로 붙는다.
 
-앱 모델 ID 에 왼쪽 글자(정규식)가 들어가면 그 줄의 가이드를 `freewill_guide("<topic>")` 로 받아 **끝까지(part 이어서)** 읽고
-그 방식대로 쓴다. 지침 4단계 "앱에 맞춘 규칙"(영어 본문·앱 표기·모드별 바인딩)이 가이드보다 먼저다.
+쓰는 법은 사내 절(`seedance-prompting.md` · `image-prompting.md` — 지침 4단계)이 먼저고 거기에 모드마다 다 있다. 이 표는 그 절의 근거인 공식 원문이다 —
+예시를 더 보거나 새 기능을 확인할 때 앱 모델 ID 에 왼쪽 글자(정규식)가 들어가는 줄의 가이드를 `freewill_guide("<topic>")` 로 받는다(길면 part 이어서). 사내 절과 다르면 새로 바뀐 것일 수 있으니 한도는 앱 설명서로 확인한다.
 
 | 앱 모델 ID 에 이게 들어가면 | 가이드 (topic) | 만든 곳 | 쓰는 부분 | 건너뛰는 부분 | 버전 · 반영일 |
 |---|---|---|---|---|---|
 | `seedance-2-5` | `official:sd25-pe/<앱 mode>` — `text_to_video` · `image_to_video_first` · `image_to_video_first_last` · `multimodal_reference` · `edit_video` · `extend_video` (그 모드에 필요한 절만) · 전체 `official:sd25-pe` | BytePlus 공식 스킬 | 모드별 topic(공통 원칙 + 그 모드 템플릿만). 모드가 정해지지 않았으면 전체 | "Self-update before triggering" | 0.1.1 · 2026-10-02 |
 | `seedance-2-0` | `official:sd2-pe` | BytePlus 공식 스킬 | 전체 | — | #301a03be · 2026-10-02 |
 | `gemini-omni` | `official:gemini-omni-flash-api` | Google 공식 스킬 | "Prompting Gemini Omni Flash" 이하 | SDK·스크립트·업로드·의존성 | #a63f49aa · 2026-12-07 |
-| `happywan` | `official:happywan-pe-en` | HappyWan(알리바바) 공식 스킬 | 전체 — 4단 틀(Overview · Reference assets · Overall direction · Shot plan), 레퍼런스마다 대상 · 속성 · 범위(샷 · 시간), 편집(시간 · 샷 번호 · 사건으로 자리 잡기) · 연장(앞 · 뒤 · 양쪽) · 사이 채우기 · 리믹스, 여러 키프레임 · 격자 · 콘티, 화이트박스 → 완성, 오디오로 립싱크, 대사 시간(초당 영어 5단어 이하), 설정표 · 레퍼런스 한도. 사내 연결은 seedance-prompting 13절 | "Check for updates before first use"(npx — 동기화가 대신), 본문 언어 "사용자 언어로"(사내는 영어 본문 — 대사 · 화면 글자만 원어), 레퍼런스 표기 @Image1(앱은 [Image 1] — 앱이 알리바바 표기로 바꿔 보냄), 길이 · 비율 · 해상도 · 소리 켜기는 앱 설정으로 | #9ccea54f · 2026-12-08 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-ai-generate-video` | Kling(공식 Claude 플러그인 · MIT) 공식 스킬 | SKILL.md 의 모드 규칙 · 품질 기본값(4.5 Preview · 4.0 · Flash 가 무엇을 받는지) + references/motion-and-shots(움직임 먼저 순서 · 카메라 고르기 · 길이마다 몇 박자 · 여러 컷 시간 합 · 손 · 물건 이어지기 · 화면 글자 · 자막) · scene-patterns(제품 · 광고 · SNS · 시네마틱) | MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 · 결과 받기 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID kling-video-v4_0 꼴 · 인자 이름(앱 설명서가 정답), 기본값 '4.5 Preview · 30초'(우리 기본은 시댄스 · 첫 작업은 짧게) | #5bc1af5f · 2026-12-21 |
+| `happywan` | `official:happywan-pe-en` | HappyWan(알리바바) 공식 스킬 | 모드별 쓰는 법은 seedance-prompting 13절에 다 있다 — 긴 완성 예 · 설정표 · 레퍼런스 한도를 더 볼 때 | 스킬 갱신 안내(npx), 본문을 사용자 언어로(사내는 영어 본문), @Image1 표기(앱은 [Image 1]), 길이 · 비율 · 해상도(앱 설정) | #9ccea54f · 2026-12-08 |
+| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-ai-generate-video` | Kling(공식 Claude 플러그인 · MIT) 공식 스킬 | 움직임 · 카메라 · 여러 컷 · 화면 글자 어휘와 장면 꼴(references) — 모드별 쓰는 법은 seedance-prompting 15절에 다 있다 | MCP 도구 · 로그인 · 크레딧 · 제출 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID · 인자 이름, 기본값 '4.5 Preview · 30초' | #5bc1af5f · 2026-12-21 |
 | `gpt-image` | `official:gpt-image` | OpenAI 공식 문서(원문에서 바로) | 맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만 | 코드 예시(SDK) | #da2dacef · 2026-12-11 |
-| `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도) | — | #12cb9b77 · 2026-12-16 |
+| `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 일반 원칙 · 새로 그리기 · 편집 · 레퍼런스 · 여러 장(본문은 4.5 · 4.0 기준, 쓰는 순서는 5.x 도 같다) | — | #12cb9b77 · 2026-12-16 |
+| `seedream-5-` | `official:seedream-edit` | BytePlus 공식 문서(원문에서 바로) | 5.0 · 5.5 좌표로 고치기 — <point> · <bbox> | 화면 만드는 코드 | #60c2ff29 · 2026-12-25 |
 | `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #72d8bd26 · 2026-12-22 |
-| `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #ed0242f7 · 2026-12-17 |
+| `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기 · 기능별 쓰는 법(여러 장 · 부분 고치기 · 투명) · 만들기·편집 템플릿과 예시 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #f89912b4 · 2026-12-25 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #30e30850 · 2026-12-15 |
-| `flux-.*image` | `official:flux-image` | Black Forest Labs 공식 문서(원문에서 바로) | 프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색을 문장으로(FLUX 3 기준, 3.1 도 같은 방식). image-prompting 11절과 같이 | 코드 · 상자 좌표(앱에 없음) | #d7c293f2 · 2026-12-25 |
-| `flux-.*image` | `official:flux-image-text` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 속 글자(따옴표 · 자리 · 서체) · 색 코드 지정 — 글자나 정해진 색이 있을 때 | 상자 표 | #ac048b85 · 2026-12-25 |
-| `flux-.*image` | `official:flux-image-edit` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 한 장 고치기 — 무엇을 어떻게 · 그대로 둘 것 | 상자 행 · 코드 | #4c00614f · 2026-12-25 |
+| `gemini-omni` | `official:gemini-omni-docs` | Google 공식 문서 | 한계 · 프롬프트 쓰는 법. seedance-prompting 19절과 같이 | 코드 · 꼬리표(앱이 붙인다) | #f7939967 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image` | Black Forest Labs 공식 문서(원문에서 바로) | 프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색 · 효과(FLUX 3 기준). image-prompting 11절과 같이 | 코드 | #bfd35aa4 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-text` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 속 글자 · 색 코드 · 화풍 · 빛 | 코드 | #55f2eea6 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-edit` | Black Forest Labs 공식 문서(원문에서 바로) | 그림 한 장 고치기 — 종류별 | 코드 | #1c510e99 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-layout` | Black Forest Labs 공식 문서(원문에서 바로) | 상자로 자리 잡기 · 옮기기 · 바꾸기 · 빼기 | 코드 | #b170b037 · 2026-12-25 |
+| `flux-.*image` | `official:flux-image-refs` | Black Forest Labs 공식 문서(원문에서 바로) | 레퍼런스 여러 장 — 역할 · 합치기 | 코드 | #5c9be8e2 · 2026-12-25 |
 | `flux-.*video` | `official:flux-video` | Black Forest Labs 공식 문서(원문에서 바로) | 영상 틀 — 한 줄 · 칸 · 시간표 · 여섯 칸. seedance-prompting 17절과 같이 | API | #2683be26 · 2026-12-25 |
+| `flux-.*video` | `official:flux-video-image` | Black Forest Labs 공식 문서(원문에서 바로) | 그림으로 시작 — 첫 프레임 · 첫·끝 프레임 · 중간 키프레임(FLUX 3) | API | #56d3f6be · 2026-12-25 |
 | `flux-.*video` | `official:flux-video-refs` | Black Forest Labs 공식 문서(원문에서 바로) | 레퍼런스 역할 · 동작 옮기기 · 목소리 · 편집(3.1) | API | #9339d037 · 2026-12-25 |
 | `flux-.*video` | `official:flux-video-audio` | Black Forest Labs 공식 문서(원문에서 바로) | 대사 · 내레이션 · 소리 | API | #8eb1ef5e · 2026-12-25 |
 | `flux-.*video` | `official:flux-video-edit` | Black Forest Labs 공식 문서(원문에서 바로) | 영상 고치기 · 블록아웃 → 완성 | API | #9efe15ea · 2026-12-25 |
 | `recraft` | `official:recraft` | Recraft 공식 문서(원문에서 바로) | 전체 → 부분 순서, 벡터 · 로고 6요소, 포스터 글자, 일러스트 — 만들 것에 맞는 절만. image-prompting 12절과 같이 | 앱 화면 안내 | #a1b57d04 · 2026-12-25 |
 | `ideogram` | `official:ideogram` | Ideogram 공식 문서(원문에서 바로) | 프롬프트 8부분과 순서 · 길이. image-prompting 13절과 같이 | Ideogram 웹 화면 안내 | #165a3f68 · 2026-12-25 |
-| `ideogram` | `official:ideogram-text` | Ideogram 공식 문서(원문에서 바로) | 글자 넣기 — 따옴표 · 앞쪽에 · 자리 · 짧게, 한계(영어 밖 글자) | Studio 편집 | #a19e34a1 · 2026-12-25 |
+| `ideogram` | `official:ideogram-text` | Ideogram 공식 문서(원문에서 바로) | 글자 넣기 — 따옴표 · 앞쪽에 · 자리 · 짧게, 한계(영어 밖 글자) | Studio 편집 | #288fe205 · 2026-12-25 |
 | `ideogram` | `official:ideogram-json` | Ideogram 공식 문서(원문에서 바로) | JSON 프롬프트 — 포스터 · 정해진 색 · 글자 자리를 좌표로 잡을 때만 | Ideogram 웹 화면 안내 | #42e069a5 · 2026-12-25 |
 | `muse-image` | `official:muse-image` | Meta 공식 문서(원문에서 바로) | 레퍼런스에서 가져올 것 이름 붙이기 · 사실은 먼저 찾아 적기 · 실사(노출 · 물리 관계). image-prompting 14절과 같이 | API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로 | #38d7a663 · 2026-12-25 |
 | `muse-video` | `official:muse-video` | Meta 공식 문서(원문에서 바로) | 모드별 쓰는 법 · 증상표. seedance-prompting 18절과 같이 | API | #5463dc6a · 2026-12-25 |
-| `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static]) | API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다 | #d8ce8da0 · 2026-12-17 |
-| `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 작업 종류(옴니 레퍼런스 · 편집 · 키프레임 · 글→영상)와 한도 · 출력 설정 · 프롬프트 쓰는 법(역할 → 전체 설정 → 시간 순 사건 → 소리) — seedance-prompting 15절과 같이 | API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다 | #d9252e75 · 2026-12-15 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 — 인물 · 장면 · 동작 · 카메라 · 콘티 레퍼런스, 지시 편집 · 레퍼런스로 편집 · 화풍 바꾸기, 화면 글자, 첫 · 끝 · 중간 키프레임 | API 예시 코드 · 엘리먼트 만들기 절차 · 결과 영상 | #4cecee1d · 2026-12-15 |
-| `kling-3` · `kling-v3` · `kling-video-v3` | `official:kling-video-3-omni` | Kling 공식 문서(원문에서 바로) | 3.0 Omni — 프롬프트 칸 규칙(3,072자 · 2,500자 권장, 여러 컷 'shot n, m, words;' 1~6컷 · 컷마다 512자 · 합이 길이), @image_1 · @video_1 표기, 레퍼런스 · 엘리먼트 한도(영상이 있으면 줄어듦), 첫 · 첫끝만, 편집 원본은 소리 · 여러 컷 없음 | 요청 · 응답 예시 코드 · 조회 — 앱이 한다(이 세대는 공식 사용 설명서 · 프롬프트 안내가 따로 없어 API 칸 설명이 공식 규칙) | #0373d08f · 2026-12-15 |
-| `kling-o1` · `kling-video-o1` | `official:kling-video-o1` | Kling 공식 문서(원문에서 바로) | O1 — 프롬프트 2,500자 · 3~10초 · 소리는 원본 유지 또는 끔 · @image_1 표기 · 레퍼런스 한도 | 요청 · 응답 예시 코드 · 조회 — 앱이 한다(이 세대는 공식 사용 설명서 · 프롬프트 안내가 따로 없어 API 칸 설명이 공식 규칙) | #80677864 · 2026-12-15 |
+| `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기(카메라 대괄호 표시는 쓰지 않는다 — 14절) | API · Context-IR · 2K 재생성 — 앱이 쓰지 않는다 | #d8ce8da0 · 2026-12-17 |
+| `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 쓰임별 짧은 공식 예시 — 그대로 보내지 말고 14절 구조(h3-prompt-writing)로 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
+| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 4.0 공식 설명 — 작업 종류 · 한도 · 기능별 쓰는 법 · 프롬프트 쓰는 법. seedance-prompting 15절과 같이 | API · 워터마크 — 앱이 한다 | #3dda8113 · 2026-12-25 |
+| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 | API 예시 코드 · 엘리먼트 만들기 절차 | #4cecee1d · 2026-12-15 |
+| `kling-3` · `kling-v3` · `kling-video-v3` | `official:kling-video-3-omni` | Kling 공식 문서(원문에서 바로) | 3.0 Omni 프롬프트 칸 규칙(3,072자 · 여러 컷 'shot n, m, words;') · 표기 · 레퍼런스 한도 | 요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다) | #0373d08f · 2026-12-15 |
+| `kling-o1` · `kling-video-o1` | `official:kling-video-o1` | Kling 공식 문서(원문에서 바로) | O1 — 프롬프트 2,500자 · 3~10초 · 소리 · 레퍼런스 한도 | 요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다) | #80677864 · 2026-12-15 |
 | `seedance-2-6` | `official:sd25-pe/<앱 mode>` | 공식 가이드 없음 (BytePlus) | 2.6 전용 공식 프롬프트 스킬이 아직 없다(12/16 모델 페이지 · 값표, 12/19 BytePlus 2.6 · 2.5 설명 페이지 — 그 페이지는 붙이지 않고 프롬프트는 일단 2.5 처럼, 사용자 12/21). 2.6 은 2.5 를 바탕으로 한 다음 세대라 2.5 공식 스킬(sd25-pe)의 모드별 틀 + seedance-prompting 16절(2.6 에서 다른 점). BytePlus 가 sd26-pe 를 내면 감시가 자동으로 붙이고 이 줄은 빠진다 | — | — |
 
 모델 하나에 매이지 않은 공식 가이드(작업 종류용) · 모델 계열을 못 짐작한 새 공식 가이드 — 설명을 보고 맞는 작업 · 모델이면 쓴다:
 
-- `official:happywan-clay-render-en` (HappyWan(알리바바)) — 화이트박스(블록아웃) 예비 영상을 만들 때 — 색으로 나눈 단순 도형(인물은 구 머리 + 원통 몸, 팔다리 · 얼굴 없음) · 동선 · 카메라 · 한 번에 보이는 사건. 만든 영상은 해피완 "화이트박스 → 완성"의 [Video N] 으로(seedance-prompting 13절) — 0.7.1 · 2026-12-08
+- `official:happywan-clay-render-en` (HappyWan(알리바바)) — 화이트박스(블록아웃) 예비 영상을 새로 만들 때 — 만든 영상을 쓰는 법은 seedance-prompting 13절 — 0.7.1 · 2026-12-08
 - `official:ark-docs-reader` (BytePlus) — #e0b68cef · 2026-12-05
 - `official:seed-audio-1-5-pe` (BytePlus) — 0.0.2 · 2026-12-25
 

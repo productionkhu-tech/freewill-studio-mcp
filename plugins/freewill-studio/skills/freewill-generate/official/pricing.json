@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T10:31:31Z",
+  "updated": "2026-12-25T11:53:38Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -362,24 +362,6 @@
       "perImageUsd": 0.01,
       "basis": "장당 · 크기와 상관없음"
     },
-    "happywan": {
-      "vendor": "Alibaba",
-      "kind": "video",
-      "unit": "per_second",
-      "currency": "USD",
-      "byResolution": {
-        "480p": 0.05,
-        "720p": 0.1,
-        "1080p": 0.2
-      },
-      "inputVideoByResolution": {
-        "480p": 0.05,
-        "720p": 0.1,
-        "1080p": 0.2
-      },
-      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
-      "source": "alibaba-happywan"
-    },
     "happywan-prime": {
       "vendor": "Alibaba",
       "kind": "video",
@@ -402,6 +384,24 @@
       },
       "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금 · HDR 은 SDR 값에 더함(4k)",
       "source": "alibaba-happywan-prime"
+    },
+    "happywan": {
+      "vendor": "Alibaba",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.05,
+        "720p": 0.1,
+        "1080p": 0.2
+      },
+      "inputVideoByResolution": {
+        "480p": 0.05,
+        "720p": 0.1,
+        "1080p": 0.2
+      },
+      "basis": "Singapore 지역 값 · 넣은 영상(편집 · 연장 · 레퍼런스 영상)도 초당 과금",
+      "source": "alibaba-happywan"
     },
     "MiniMax-H3": {
       "vendor": "MiniMax",
@@ -481,6 +481,85 @@
       },
       "basis": "출력 초당(소리 켬 — 끄면 낮은 값) · 레퍼런스 영상이 있으면 그 줄의 초당 값",
       "source": "kling-video"
+    },
+    "flux-3.1-video": {
+      "vendor": "Black Forest Labs",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.12,
+        "1080p": 0.22,
+        "1440p": 0.28,
+        "4k": 0.41
+      },
+      "basis": "출력 초당 · 레퍼런스 · 편집이면 그 줄의 초당 값(넣은 파일 값은 따로 없음) · 행사 할인(25% off until 6 Jan) 전 정가",
+      "byQuality": {
+        "quality": {
+          "720p": 0.12,
+          "1080p": 0.22,
+          "1440p": 0.28,
+          "4k": 0.41
+        },
+        "fast": {
+          "720p": 0.1,
+          "1080p": 0.2,
+          "1440p": 0.26,
+          "4k": 0.39
+        }
+      },
+      "withRefByQuality": {
+        "quality": {
+          "720p": 0.13,
+          "1080p": 0.23,
+          "1440p": 0.3,
+          "4k": 0.44
+        },
+        "fast": {
+          "720p": 0.11,
+          "1080p": 0.21,
+          "1440p": 0.28,
+          "4k": 0.42
+        }
+      },
+      "withRefByResolution": {
+        "720p": 0.13,
+        "1080p": 0.23,
+        "1440p": 0.3,
+        "4k": 0.44
+      }
+    },
+    "flux-3.1-video-fast": {
+      "vendor": "Black Forest Labs",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.1,
+        "1080p": 0.2,
+        "1440p": 0.26,
+        "4k": 0.39
+      },
+      "withRefByResolution": {
+        "720p": 0.11,
+        "1080p": 0.21,
+        "1440p": 0.28,
+        "4k": 0.42
+      },
+      "basis": "출력 초당 · 레퍼런스 · 편집이면 그 줄의 초당 값(넣은 파일 값은 따로 없음) · 행사 할인(25% off until 6 Jan) 전 정가"
+    },
+    "muse-video-2.0": {
+      "vendor": "Meta",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.08
+      },
+      "inputVideoByResolution": {
+        "720p": 0.08
+      },
+      "basis": "출력 초당 · 넣은 영상(편집 · 이어 만들기)도 초당 · 소리와 그림은 무료"
     },
     "dreamina-seedance-2-6-261215": {
       "vendor": "BytePlus",
@@ -624,9 +703,29 @@
       "withVideoSeconds": "max(2×출력, 넣은 영상+출력)",
       "basis": "출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값 × (출력 2배, 넣은 영상이 더 길면 넣은+출력)",
       "source": "kling-video"
+    },
+    "flux-3-video": {
+      "vendor": "Black Forest Labs",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "720p": 0.15,
+        "1080p": 0.24,
+        "1440p": 0.28,
+        "4k": 0.41
+      },
+      "basis": "출력 초당 · 이어 만들기는 그 줄의 초당 값",
+      "extendByResolution": {
+        "720p": 0.21,
+        "1080p": 0.27,
+        "1440p": 0.31,
+        "4k": 0.45
+      },
+      "draftByResolution": {
+        "720p": 0.06
+      }
     }
   },
-  "missing": [
-    "magi-2"
-  ]
+  "missing": []
 }

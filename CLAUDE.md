@@ -7,7 +7,7 @@
 - 새 요구를 받으면 그 자리에서 대장에 항목 + **그 요구 자체를 보는 시험**(화질이면 폭, 회차면 개수)을 더한다. `node tools/req-check.mjs` 가 시험이 있는지 본다(Actions 도).
 - 요구끼리 부딪히면 짐작하지 말고 사용자에게 묻는다.
 - 서브에이전트에게 고치기 · 검토를 맡기면 프롬프트에 "`REQUIREMENTS.md` · `CLAUDE.md` 를 먼저 읽고 지킬 것"을 넣는다(서브에이전트는 넘겨준 것만 안다).
-- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · install-name · happywan · price-follow · nano-banana · minimax · kling · seedance26 · image-vendors) + `node tools/req-check.mjs`,
+- 올리기 전: 시험 묶음(아래 각 절의 `node tools/*-test.mjs` — send-board · final-board · prefs · live · daemon · guard · install-name · happywan · price-follow · nano-banana · minimax · kling · seedance26 · image-vendors · flux-muse-video · all-settings · guide-coverage · guide-tables · guide-examples · file-checks · sync-follow) + `node tools/req-check.mjs`,
   선택 카드 화면을 바꿨으면 흉내 호스트 점검(`/sim?…&tool=freewill_choose&work=<시험용 복사본>`). 보드 화면 · 그 점검은 `archive/board-mcp` 가지 몫(12/8 본 줄기에서 뺌).
 
 사용자에게는 한국어로 답한다. 구조와 설치는 README.md. 저장소: `productionkhu-tech/freewill-studio-mcp` (**공개** —
@@ -45,7 +45,9 @@
 
 ## 함께 고쳐야 하는 것
 
-- 공식 스킬 추가·삭제: `sync/sources.json` 의 `tracked` + `GUIDE.md` 4단계 대응표 (+ `models` 목록)
+- 공식 스킬 추가·삭제: `sync/sources.json` 의 `tracked` + `GUIDE.md` 4단계 대응표 (+ `models` 목록) + **`house` 칸**(그 공식을 옮겨 적은 사내 문서#절 — 예 `seedance-prompting#14`)
+- **공식 글이 바뀌었다는 알림이 오면**(요구 R40) — 알림이 적은 사내 절을 새 글과 견줘 고치고 `node sync/sync.mjs --house <이름>` 으로 표시를 푼다. 풀기 전까지 모델 안내에 ★(공식이 바뀜 — 절보다 공식이 새것)이 붙고 알림이 남는다.
+- **쓰는 법 두 문서의 표**(`seedance-prompting.md` 8-0 · `image-prompting.md` 1절 '찾아보기', 두 문서 맨 위 '읽을 곳') — 절을 옮기거나 글을 많이 더하면 같이 고친다. 시험 `node tools/guide-tables-test.mjs`(부분 번호 · 가리키는 절 · 첫 문장). 지침 예문을 새로 쓰면 `tools/guide-examples-test.mjs` 표에도 한 줄(보내기 점검에 걸리는 예문을 막는다).
 - **추천 문서에 모델 이름을 박지 말 것** — "GPT 계열 SOTA"처럼 쓴다. 실제 이름은 `read-local-apps` 가 앱의 `SOTA_MODELS`(모델 메뉴 별표)에서, 없는 계열은 이름에서 고르고(등급 먼저, 그다음 버전), 설정은 보내기 스크립트가 그대로 넘긴다.
   새 모델 · 옵션은 매일 동기화가 이슈로 알린다(`sync.mjs` `watchApps`). 사람이 할 일은 사용 요령 · 비용 차이 적기와 등급 이름이 새로 생겼을 때 `tierOf` 고치기(`read-local-apps.mjs`).
 - 앱에 모델이 추가·변경됨: `references/app-rules.md` (앱 MCP 의 규칙 도구가 생기면 이 파일은 지운다)
@@ -112,16 +114,18 @@
   **클링 이미지는 쓰지 않는다**(사용자 12/15) — 이미지 문서 · 스킬 · 값 · 추천표는 넣지 않는다.
   **세대 · 이름 꼴 무관(12/15 사용자 "3세대부터 4세대 어떤 모드든")** — 앱 ID 가 `kling-4.0` · `kling-video-v4_0` · `kling-v3-omni` · `kling-video-o1` 어느 꼴이든: 값은 `modelKey` 의 클링 정리(video 낱말 · v · .0 지움),
   가이드는 VERSIONS 패턴(`kling-4` · `kling-v4` · `kling-video-v4` / `kling-3` … / `kling-o1` …). **가이드 패턴엔 글자 · 숫자 · `.` `*` `-` 만** — 서버(logic.mjs guideTopicsFor)가 `\` `^` `(` 든 패턴은 버린다.
-  세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 공식 설명서가 없어 API 문서 칸 설명을 원문에서 바로.
+  세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 API 문서 칸 설명을 원문에서 바로, 공식 사용 설명서 네 권(kling.ai/quickstart — 웹 화면이라 뽑기가 안 됨)은 15절에 우리 말로 옮기고 sync `watchFiles` 의 `kling-user-guides` 가 글의 지문을 본다(`text: {from, to}`).
   클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬(`kling-ai-generate-video`)은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
   ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
 - **FLUX · Recraft · Ideogram · Muse(이미지 — 앱 v2026-12-2501~, 12/25 · 요구 R35)** — 앱 사양의 새 칸 `vendor` · `opts`(전용 칸 이름) · `source`(원본 크기) · `custom`(크기 한도)을 읽는다 — 모델 이름이 아니라 칸으로 가른다.
   전용 칸은 앱의 `/api/settings` 답에서는 `vendor_opts` 묶음 안에 있지만 **보낼 때는 다른 설정과 나란히** 적는다. 벡터 모델은 해상도 목록이 `SVG` 하나뿐인 것으로 알아본다. GPT 전용 규칙(비율 1:1 기본 · 크기를 OpenAI 가 정함)은 `isGpt` 로만.
   값은 `byQuality` · `withRefByQuality` · `tierPixels` · `refOnceUsd`(`sync/catalog-schema.md`). BFL · Ideogram 은 값 페이지 HTML 안의 자료를 읽는다(마크다운 표가 비어 있음) — 모양이 바뀌면 지난 값이 남고 알림이 온다.
   앱이 바뀌면 두 앱 저장소(나노바나나 `vendors.py` · `static/app.js`, 시댄스 `src/store.ts` · `src/lib/agent-inbox.ts`)의 최신 main 과 대조한다 — 이 PC 에 깔린 판만 보면 새 판을 놓친다(12/25 — 2501 로 맞추는 사이 2502 가 나왔다).
-  쓰는 법은 `image-prompting.md` 11~14절 + 공식 문서 8개(원문에서 바로 — 라이선스 표시 없음). **영상(FLUX 3.1 Video · Muse Video 2)은 앱에 없어 프롬프트만**(요구 R37 — `seedance-prompting.md` 17 · 18절 + 공식 문서 5개, 추천표엔 없음. 앱에 들어오면 추천표 · 값 · 보내기 점검을 더하고 두 절의 '앱에 없다'를 고친다. 시험 `node tools/video-prompt-only-test.mjs`). 시험 `node tools/image-vendors-test.mjs`.
+  쓰는 법은 `image-prompting.md` 11~14절 + 공식 문서 8개(원문에서 바로 — 라이선스 표시 없음). **영상(FLUX 3.1 Video · Fast · Muse Video 2)은 앱 시댄스 26.12.2501 부터 있다**(요구 R37 — `seedance-prompting.md` 17 · 18절 + 공식 문서 5개. provider `bfl` · `meta`, 해상도 이름 720p · 1080p · 2k · 4k, 빠른 판은 다른 모델 ID). 앱에 없는 것: FLUX 3 Video(키프레임 · 이어 만들기) — 추천표에 남기되 프롬프트만. 키가 없는 팀 · 옛 앱에는 안 보이니 갈래는 늘 지금 앱 목록으로 정한다. 시험 `node tools/flux-muse-video-test.mjs`. 시험 `node tools/image-vendors-test.mjs`.
 - **모든 모델 · 모드 · 설정 대조(12/25 · 요구 R36)** — 앱 코드(시댄스 `src/lib/send-request.ts` · `kling.ts` · `minimax.ts` · `store.ts`, 나노바나나 `app.py _agent_batch`)를 정답으로 두고 스크립트 dry-run 판정과 견준다. 앱이 거절하지 않고 바꿔 보내는 값을 먼저 찾는다.
   설명서(`/api/agent/manual`)에 없는 규칙(클링 3.0 비율 · 사진 4장 · Omni 10초)은 `settingProblems` 에 따로 적혀 있다 — 앱이 바뀌면 여기도. 시험 `node tools/all-settings-test.mjs`.
+- **넣는 파일 점검(12/25 · 요구 R39)** — 앱은 파일을 바꿔 주지 않으니 스크립트가 머리글을 읽어 형식 · 용량 · 크기 · 길이 · 회전 · 투명 · 코덱을 카드 전에 본다(이미지 `refInfo` · 영상 `mediaInfo` — 다른 프로그램 없이). 모르는 파일은 막지 않고 못 쟀다고만 적는다.
+  이미지 앱 `_to_display_image` 가 회전 표시(EXIF)를 따르거나 16비트 · CMYK 를 스스로 바꾸게 되면 `send-to-nanobanana.mjs` 의 그 멈춤을 뺀다. 시험 `node tools/file-checks-test.mjs`.
 - **시댄스 2.6 · 2.6 Flash(12/16 BytePlus 공개 — 2.6 전용 공식 스킬은 아직, 앱 26.12.2001 부터 2.6 · Flash 는 아직)** — **영상 기본 추천은 2.5(추천표 sota 1 — 초안 → 본편), 2.6 은 사용자가 콕 집었을 때만 · 해상도 말 없으면 1080p 바로 최종**(사용자 12/21, 요구 R29 —
   해상도 없는 2.6 은 보내기 점검이 멈추고 1080p 를 알림 · 앱 읽기의 계열 SOTA 줄은 별표대로 2.6 이되 '기본 추천은 추천표 1순위'를 덧붙임 `sotaLines`). 2.6 은 480p 가 없고
   **앱 설명서에 초안이 없다(바로 최종 — 12/21 실제 앱)**. 스크립트는 그래도 설명서의 `draft.resolution`(`DRAFT_RES` · `draftRes` — 카드 · 예상 값 · 파일 꼬리)을 따르게 해 두었다(앱이 2.6 초안을 열면 저절로), 초안 폴더는 꼬리가 아니라 draft 로, 본편 받기는 초안 꼬리(_480 · _720 …)를 바꾼다.

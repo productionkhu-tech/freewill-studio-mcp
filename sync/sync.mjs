@@ -29,8 +29,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { pickSections } from "../connector/sections.js";
-import { extractDoc } from "../connector/docs.js";
-import { renderAppRules } from "./app-tables.js";
+import { brokenDoc, extractDoc, missingSections } from "../connector/docs.js";
+import { readSeedance, renderAppRules } from "./app-tables.js";
 import { startGuideLength } from "./start-len.mjs";
 import { appModelIds, buildPricing, fetchDocs, pricingAlerts, readPricingFile, withCatalogIds, writePricing } from "./pricing.mjs";
 
@@ -52,6 +52,23 @@ const acceptAt = args.indexOf("--accept");
 const ACCEPT = new Set(acceptAt >= 0 ? (args[acceptAt + 1] || "").split(",").map((s) => s.trim()).filter(Boolean) : []);
 const onlyAt = args.indexOf("--only");
 const ONLY = new Set(onlyAt >= 0 ? (args[onlyAt + 1] || "").split(",").map((s) => s.trim()).filter(Boolean) : []);
+
+const houseAt = args.indexOf("--house");   // 사내 절을 공식에 맞춘 뒤: node sync/sync.mjs --house 이름,이름 (네트워크 안 씀)
+const HOUSE = houseAt >= 0 ? (args[houseAt + 1] || "").split(",").map((s) => s.trim()).filter(Boolean) : null;
+
+// 공식 문서 서버는 한 번씩 끊기거나 빈 쪽을 준다(알림 17번 'fetch failed' · 20번 'MDContent 가 없음' — 다음 날엔 멀쩡했다).
+// 끊김 · 5xx · 429 만 두 번까지 쉬었다 다시 받는다. 404 처럼 분명한 답은 그대로 넘긴다.
+const WAIT = Number(process.env.FREEWILL_SYNC_WAIT_MS ?? 2000);
+const fetch = (url, { signal, ...o } = {}) => again(async () => {
+  const r = await globalThis.fetch(url, { ...o, signal: AbortSignal.timeout(30000) });
+  if (r.status === 429 || r.status >= 500) throw Object.assign(new Error(`HTTP ${r.status}`), { response: r });
+  return r;
+}).catch((e) => { if (e.response) return e.response; throw e; });
+async function again(job, times = 3) {
+  for (let i = 1; ; i++) {
+    try { return await job(); } catch (e) { if (i >= times) throw e; await new Promise((r) => setTimeout(r, WAIT * i)); }
+  }
+}
 
 const today = new Date().toISOString().slice(0, 10);
 const sources = readJson(path.join(SYNC_DIR, "sources.json"));
@@ -79,7 +96,12 @@ function npx(argv, cwd) {
 }
 
 function fetchSkill(t) {
-  const r = npx(["--yes", sources.skillsCli, "add", t.source, "--skill", t.skill, "-a", "claude-code", "--copy", "-y"], STAGING);
+  // npx 가 아무 말 없이 한 번씩 죽는다(12/25 — 돌릴 때마다 다른 스킬에서 '출력 없음'). 말없이 죽은 것만 두 번까지 다시 받는다.
+  let r;
+  for (let i = 0; i < 3; i++) {
+    r = npx(["--yes", sources.skillsCli, "add", t.source, "--skill", t.skill, "-a", "claude-code", "--copy", "-y"], STAGING);
+    if (r.ok || r.out.trim()) break;
+  }
   const dir = path.join(STAGING, ".claude", "skills", t.skill);
   const stagingLock = path.join(STAGING, "skills-lock.json");
   const entry = fs.existsSync(stagingLock) ? readJson(stagingLock).skills?.[t.skill] : null;
@@ -127,10 +149,16 @@ async function fetchGithubPath(t) {
 // GUIDE.md 로 보관하고, 아닌 것(store:false — OpenAI·BytePlus 문서)은 저장소에 복사하지 않고 지문만 기록한다 — 내용은 커넥터가
 // 그때그때 원문에서 같은 방식으로 뽑아 내려준다. 어느 쪽이든 바뀌면 반영 기록이 남고 표의 버전이 바뀐다.
 async function fetchDoc(d) {
-  const res = await fetch(d.url, { headers: { "User-Agent": "freewill-sync" } });
-  if (!res.ok) throw new Error(`문서 ${res.status}`);
-  const body = extractDoc(await res.text(), d);
-  if (body.length < 500) throw new Error(`뽑은 내용이 ${body.length}자뿐 — 문서 구조(절 제목·형식)가 바뀌었는지 확인`);
+  const body = await again(async () => {   // 빈 쪽 · 모양이 깨진 쪽도 잠깐 그런 것일 수 있어 다시 받아 본다
+    const res = await fetch(d.url, { headers: { "User-Agent": "freewill-sync" } });
+    if (!res.ok) throw new Error(`문서 ${res.status}`);
+    const text = extractDoc(await res.text(), d), bad = brokenDoc(text);
+    if (bad) throw new Error(`${bad} — 문서 주소 · 구조(절 제목·형식)가 바뀌었는지 확인`);
+    return text;
+  });
+  const gone = missingSections(body, d.sections);
+  if (gone.length) noteFailure(`절:${d.name}`, `**${d.name}** 문서에서 절을 못 찾음: ${gone.join(", ")} — ${d.url} 를 보고 \`sync/sources.json\` 의 sections 를 새 제목으로`);
+  else clearFailure(`절:${d.name}`);
   const dir = path.join(STAGING, "docs", d.name);
   fs.mkdirSync(dir, { recursive: true });
   const file = d.store === false ? "SOURCE.md" : "GUIDE.md";
@@ -142,7 +170,17 @@ ${body}`
       : `<!-- 원본: ${d.url} · ${d.vendor} · ${d.license || "원본 라이선스를 따름"} — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
 
 ${body}`);
-  return { dir, hash: contentHash(dir), digest: null, version: null, chars: body.length };
+  return { dir, hash: contentHash(dir), digest: null, version: null, chars: body.length, heads: headHashes(body) };
+}
+
+// 절마다 지문 — 원문을 보관하지 않는 문서도 '어느 절이 바뀌었는지' 는 알려 줄 수 있게(글은 저장하지 않는다)
+function headHashes(body) {
+  const out = {};
+  for (const part of body.split(/^(?=#{1,3} )/m)) {
+    const t = (/^#{1,3} (.*)/.exec(part)?.[1] || "(머리)").trim().slice(0, 60);
+    out[t] = crypto.createHash("sha256").update((out[t] || "") + part.trim()).digest("hex").slice(0, 8);
+  }
+  return out;
 }
 
 // 폴더 내용의 지문. 경로는 / 로 맞추고 텍스트 파일의 줄바꿈(Windows 체크아웃의 CRLF)은 LF 로 맞춘다.
@@ -237,6 +275,8 @@ function inferFamilies(s) {
   if (/gpt.?image|imagegen/i.test(t)) out.add("gpt-image");
   if (/\bsora\b/i.test(t)) out.add("sora");
   if (/\bkling\b/i.test(t)) out.add("kling");
+  const fx = /\bflux\b/i.test(t) && (/video/i.test(t) ? "flux-.*video" : /image/i.test(t) ? "flux-.*image" : "");
+  if (fx) out.add(fx);
   // 해피완(알리바바) — 프롬프트 스킬만 모델에 붙인다. 화이트박스 같은 작업 스킬은 계열 없이(표 아래 목록으로)
   if (/happy.?wan/i.test(t) && /-pe\b|\bprompts?\b/i.test(t)) out.add("happywan");
   return [...out];
@@ -247,6 +287,9 @@ function vendorOf(source) {
   if (/openai/i.test(source)) return "OpenAI";
   if (/higgsfield/i.test(source)) return "Higgsfield";
   if (/happywan/i.test(source)) return "HappyWan(알리바바)";
+  if (/black-forest/i.test(source)) return "Black Forest Labs";
+  if (/kling/i.test(source)) return "Kling";
+  if (/minimax/i.test(source)) return "MiniMax";
   return source;
 }
 
@@ -269,7 +312,8 @@ const COMMUNITY_RISKY = [
   [/\b(?:powershell|pwsh)(?:\.exe)?\s+-|\b(?:bash|sh)\s+-c\b/i, "셸 실행"],
 ];
 
-function check(t, newDir, oldDir) {
+function check(t, got, oldDir) {
+  const newDir = got.dir;
   const problems = [];
   if (t.kind !== "doc") {
     const text = fs.readFileSync(path.join(newDir, "SKILL.md"), "utf8");
@@ -282,6 +326,8 @@ function check(t, newDir, oldDir) {
     const ratio = dirSize(newDir) / Math.max(1, dirSize(oldDir));
     if (ratio < 0.5 || ratio > 3) problems.push(`크기가 ${ratio.toFixed(2)}배로 급변`);
   }
+  const was = t.live && lock.skills[t.skill]?.chars;   // 보관하지 않는 문서는 옛 폴더가 없어 글자 수로 본다
+  if (was && (got.chars / was < 0.5 || got.chars / was > 3)) problems.push(`글자 수가 ${was} → ${got.chars}자로 급변`);
   const now = allText(newDir);
   const before = hadOld ? allText(oldDir) : "";
   for (const [re, label] of RISKY) if (re.test(now) && !re.test(before)) problems.push(`위험 문구가 새로 생김: ${label}`);
@@ -300,7 +346,7 @@ function apply(t, got, note) {
     changelog.push(`- **${t.skill}** (${t.vendor} 공식 문서 · 커넥터가 원문에서 바로) ${prev ? `${short(prev.hash)} → ` : "처음 연결 "}${short(got.hash)} · ${got.chars}자${note ? ` · ${note}` : ""}`);
     lock.skills[t.skill] = {
       kind: "doc", live: true, vendor: t.vendor, source: t.source, mode: t.mode, models: [], families: t.families || [],
-      version: null, hash: got.hash, digest: null, appliedAt: today, chars: got.chars,
+      version: null, hash: got.hash, digest: null, appliedAt: today, chars: got.chars, heads: got.heads,
     };
     delete lock.held[t.skill];
     return;
@@ -316,7 +362,7 @@ function apply(t, got, note) {
   changelog.push(`- **${t.skill}** (${t.vendor}) ${from}${got.version || short(got.hash)} · 파일 ${d.files}개, +${d.add} −${d.del}줄${note ? ` · ${note}` : ""}`);
   lock.skills[t.skill] = {
     kind: t.kind || "skill", vendor: t.vendor, source: t.source, mode: t.mode, models: t.models, families: t.families || [],
-    version: got.version, hash: got.hash, digest: got.digest, appliedAt: today,
+    version: got.version, hash: got.hash, digest: got.digest, appliedAt: today, ...(got.heads ? { heads: got.heads } : {}),
   };
   delete lock.held[t.skill];
 }
@@ -334,7 +380,7 @@ const APP_WATCH = [
       return { models: [...new Set([...block.matchAll(/^\s*"([a-z0-9][\w.-]*)"\s*:\s*\{/gm)].map((m) => m[1]))], fields: [...new Set([...bare.matchAll(/([A-Za-z_]\w*)\s*:/g)].map((m) => m[1]))].sort() };
     } },
   { key: "seedance", name: "시댄스", url: "https://raw.githubusercontent.com/productionkhu-tech/freewill-seedance/main/src/store.ts",
-    read: (s) => ({ models: [...new Set([...s.matchAll(/id:\s*['"`]((?:dreamina-seedance|gemini-omni)[^'"`]+)/g)].map((m) => m[1]))], fields: [] }) },
+    read: (s) => ({ models: readSeedance(s).map((m) => m.id), fields: [] }) },   // 회사를 가리지 않고 — 전에는 시댄스 · Omni 이름만 세어 FLUX · Muse · MAGI 가 들어와도 몰랐다
 ];
 const appSource = {};   // 받은 앱 코드 — 사내 고정 문서의 모델 표를 다시 쓸 때 쓴다(writeAppRules)
 async function watchApps() {
@@ -359,7 +405,7 @@ async function watchApps() {
     const fields = prev ? now.fields.filter((f) => !prev.fields.includes(f) && !(app.known || []).includes(f)) : [];
     if (models.length || fields.length) {
       attention.push(`- 🆕 **${app.name} 앱**에 새로 들어옴${models.length ? ` — 모델 ${models.join(", ")}` : ""}${fields.length ? ` — 옵션 칸 ${fields.join(", ")}` : ""}\n` +
-        "  → 추천(계열 SOTA) · 옵션 전달 · `app-rules.md` 의 모델 표는 자동으로 따라간다. 사용 요령이 있으면 `references/image-prompting.md` 에 적고, SOTA 가 맞게 골랐는지 · `read-local-apps.mjs` 의 `KNOWN_SPEC_FIELDS` 를 볼 것");
+        "  → 추천(계열 SOTA) · 옵션 전달 · `app-rules.md` 의 모델 표는 자동으로 따라간다. 사용 요령은 `references/" + (app.key === "seedance" ? "seedance" : "image") + "-prompting.md` 에 그 모델 절로 적고, SOTA 가 맞게 골랐는지 · `read-local-apps.mjs` 의 `KNOWN_SPEC_FIELDS` 를 볼 것");
     }
     lock.apps[app.key] = now;
     log(`  앱     ${app.name} 모델 ${now.models.length}개${models.length + fields.length ? ` · 새로 ${models.length + fields.length}건` : ""}`);
@@ -427,7 +473,7 @@ async function syncPricing() {
 // 새 모델 튜토리얼(11/13 「Dola Seedream 5.5 tutorial」)은 사람이 붙이기 전엔 아무도 몰랐다(사용자 11/17). 처음 돌 때는 목록만 적는다.
 const BYTEPLUS_NAV = "https://docs.byteplus.com/en/docs/modelark/image-generation-tutorial";
 const BYTEPLUS_WATCH = /seedream|seedance|dreamina/i;
-const BYTEPLUS_SKIP = /purchase|discount|refund|resource pack|activat|diagnostic|\bAPI\b/i;   // 결제 · 이벤트 · API 참조는 알리지 않는다
+const BYTEPLUS_SKIP = /purchase|discount|refund|resource pack|activat|diagnostic|quality (?:issue|report)|\bAPI\b/i;   // 결제 · 이벤트 · 품질 신고(12/25 알림 24번) · API 참조는 알리지 않는다
 async function watchByteplusDocs() {
   const key = "BytePlus 문서 목록";
   let pages;
@@ -455,6 +501,7 @@ async function watchByteplusDocs() {
 }
 
 async function main() {
+  if (HOUSE) return markHouse(HOUSE);
   fs.rmSync(STAGING, { recursive: true, force: true });
   fs.mkdirSync(STAGING, { recursive: true });
 
@@ -481,12 +528,13 @@ async function main() {
     // 기준은 기록(lock)이 아니라 플러그인에 실제로 들어 있는 내용이다. 같으면 할 일이 없다.
     const current = t.live ? (fs.existsSync(path.join(OFFICIAL_DIR, t.skill)) ? null : prev?.hash) : contentHash(path.join(OFFICIAL_DIR, t.skill));
     if (!accepted && got.hash === current) {
+      if (prev && got.heads && !prev.heads) prev.heads = got.heads; // 처음 한 번 — 절 지문만 채운다
       if (prev && prev.hash !== got.hash) prev.hash = got.hash; // 지문 계산 방식이 바뀐 경우 조용히 맞춘다
       delete lock.held[t.skill];
       log(`  같음   ${t.skill} ${got.version || short(got.hash)}`);
       continue;
     }
-    const problems = check(t, got.dir, path.join(OFFICIAL_DIR, t.skill));
+    const problems = check(t, got, path.join(OFFICIAL_DIR, t.skill));
     if (accepted) {
       apply(t, got, problems.length ? `검사 경고를 확인하고 수동 반영: ${problems.join(", ")}` : "수동 반영");
       log(`  반영   ${t.skill} (수동)`);
@@ -530,6 +578,9 @@ async function main() {
   await syncPricing();
   await watchByteplusDocs();
   await watchFiles();
+  await watchIndex();
+  checkHouse();
+  checkGuides();
 
   if (DRY) {
     try { const { length, limit } = await startGuideLength(); log(`\n[dry-run] 지금 파일 기준 시작 지침 ${length}자 / 한도 ${limit}자${length > limit ? " — ★ 넘음" : ""}`); }
@@ -570,6 +621,71 @@ function noteFailure(key, msg) {
 }
 function clearFailure(key) { delete lock.failing[key]; }
 
+// 사내 절(references 의 '문서#절')이 공식을 따라가고 있는가(요구 R38) — sources.json 항목의 house 칸. 사내 절을 맞춘 때의 공식 지문을
+// lock.house 에 두고, 지금 지문과 다르면 한 번 알리고(그대로면 14일마다 다시) 표(VERSIONS.md)에 ★ 를 단다. 맞춘 뒤 --house 이름.
+const houseItems = () => [
+  ...sources.tracked.map((t) => ({ name: t.skill, house: t.house, at: `https://github.com/${t.source}`, now: lock.skills[t.skill], stored: true })),
+  ...(sources.docs || []).map((d) => ({ name: d.name, house: d.house, at: d.url, now: lock.skills[d.name], stored: d.store !== false })),
+  ...(sources.watchFiles || []).map((w) => ({ name: w.name, house: w.house, at: w.urls[0], now: lock.watchFiles?.[w.name], note: w.note })),
+].filter((x) => x.house && x.now);
+const houseStale = (name) => { const h = lock.house?.[name], now = lock.skills[name] || lock.watchFiles?.[name]; return !!(h && now && h.hash !== now.hash); };
+function checkHouse() {
+  lock.house ??= {};
+  for (const x of houseItems()) {
+    const h = (lock.house[x.name] ??= { hash: x.now.hash, at: today, ...(x.now.heads ? { heads: x.now.heads } : {}) });   // 처음 — 지금 사내 절이 맞는 것으로 친다
+    if (!houseStale(x.name)) { delete h.told; continue; }
+    if (h.told && Date.parse(today) - Date.parse(h.told) < 14 * 864e5) continue;
+    const a = h.heads || {}, b = x.now.heads || {};
+    const diff = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((t) => a[t] !== b[t]).map((t) => (a[t] ? (b[t] ? t : `${t}(없어짐)`) : `${t}(새로)`));
+    attention.push(`- 📝 **사내 절 맞추기** — \`references/${x.house.replace("#", ".md\` ")}절 ← **${x.name}** 공식이 바뀜(맞춘 날 ${h.at})${h.heads && diff.length ? ` · 바뀐 절: ${diff.slice(0, 8).join(", ")}${diff.length > 8 ? ` 외 ${diff.length - 8}` : ""}` : ""}\n` +
+      `  → ${x.stored ? `\`official/${x.name}/\` 의 커밋 차이` : x.at} 를 보고 절을 고친 뒤 \`node sync/sync.mjs --house ${x.name}\`${x.note ? ` · ${x.note}` : ""}`);
+    h.told = today;
+  }
+}
+function markHouse(names) {
+  const items = houseItems(), bad = names.filter((n) => !items.some((x) => x.name === n));
+  if (!names.length || bad.length) { log(`house 칸이 없거나 모르는 이름: ${bad.join(", ") || "(비어 있음)"}\n쓸 수 있는 이름: ${items.map((x) => x.name).join(", ")}`); process.exitCode = 1; return; }
+  lock.house ??= {};
+  for (const x of items.filter((i) => names.includes(i.name))) { lock.house[x.name] = { hash: x.now.hash, at: today, ...(x.now.heads ? { heads: x.now.heads } : {}) }; log(`  맞춤   ${x.name} → ${x.house}절`); }
+  writeJson(LOCK_PATH, lock);
+  writeVersions();
+}
+
+// 회사 문서 목록(llms.txt)에 새 프롬프트 쪽이 생겼는지 — sources.json 의 docs 는 적어 둔 주소만 받아서, 새 모델 가이드가 올라와도 모른다.
+async function watchIndex() {
+  lock.index ??= {};
+  for (const w of sources.index || []) {
+    const key = `목차:${w.vendor}`;
+    try {
+      const res = await fetch(w.url, { headers: { "User-Agent": "freewill-sync" }, signal: AbortSignal.timeout(30000) });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const re = new RegExp(w.match, "i");
+      const pages = new Map([...(await res.text()).matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)].map((m) => [m[2].replace(/[?#].*$/, ""), m[1]]).filter(([u]) => re.test(u)));
+      if (!pages.size) throw new Error("맞는 쪽이 하나도 없음 — 목록 모양이나 match 를 확인");
+      clearFailure(key);
+      const prev = lock.index[w.vendor], fresh = prev ? [...pages].filter(([u]) => !prev.includes(u)) : [];
+      if (fresh.length) attention.push(`- 🆕 **${w.vendor} 문서**에 새 쪽: ${fresh.slice(0, 10).map(([u, t]) => `${t} — ${u}`).join(" · ")}${fresh.length > 10 ? ` 외 ${fresh.length - 10}` : ""}\n  → 앱 모델의 쓰는 법이면 \`sync/sources.json\` docs 에 붙이고 사내 절에 옮긴다`);
+      lock.index[w.vendor] = [...pages.keys()].sort();
+      log(`  목차   ${w.vendor} ${pages.size}쪽${prev ? (fresh.length ? ` · 새로 ${fresh.length}` : "") : " (처음 — 목록만 적음)"}`);
+    } catch (e) { noteFailure(key, `**${w.vendor} 문서 목록**을 못 읽음: ${e.message}`); }
+  }
+}
+
+// 앱 모델마다 공식 가이드 · 사내 절 · 추천표가 다 있는가(요구 R35 · R38) — 없으면 알리고, 채우면 알림 상태가 지워진다.
+function checkGuides() {
+  const cat = readJson(path.join(PLUGIN_DIR, "skills", "freewill-generate", "models.json")).models || {};
+  const items = [...sources.tracked, ...(sources.docs || []), ...(sources.routes || []), ...(sources.watchFiles || [])].filter((x) => x.families?.length && !x.community);
+  const sectionOf = (h) => { const [doc, n] = h.split("#"); return fs.readFileSync(path.join(PLUGIN_DIR, "skills", "freewill-generate", "references", `${doc}.md`), "utf8").includes(`\n## ${n}. `); };
+  const ids = Object.values(lock.apps || {}).flatMap((a) => a.models);
+  for (const id of ids) {
+    const mine = items.filter((x) => x.families.some((f) => new RegExp(f, "i").test(id)));
+    const lack = [!mine.length && "공식 가이드(sources.json)", !mine.some((x) => x.house && sectionOf(x.house)) && "사내 절(house)", !cat[id] && "추천표(models.json)"].filter(Boolean);
+    if (lack.length) noteFailure(`모델:${id}`, `앱 모델 **${id}** 에 없음: ${lack.join(" · ")} — 새 회사 · 새 세대면 공식 문서 → 사내 절 → 추천표 순서로 채운다`);
+    else clearFailure(`모델:${id}`);
+  }
+  for (const k of Object.keys(lock.failing)) if (k.startsWith("모델:") && !ids.includes(k.slice(3))) clearFailure(k);   // 앱에서 빠진 모델
+}
+
 // 복사하지 않는 공식 글의 지문만 본다(sources.json "watchFiles") — 라이선스상 저장소에 넣지 못하는 공식 스킬(MiniMax H3 의 h3-prompt-writing:
 // 대한민국 제외, 12/14)은 사내 문서가 그 구조를 우리 말로 옮겨 쓴다. 원문이 바뀌면 그 문서를 다시 맞추라고 알린다. 내용은 어디에도 저장하지 않는다.
 async function watchFiles() {
@@ -580,17 +696,28 @@ async function watchFiles() {
       for (const u of w.urls) {
         const res = await fetch(u, { headers: { "User-Agent": "freewill-sync" } });
         if (!res.ok) throw new Error(`${u} ${res.status}`);
-        h.update(u).update("\0").update((await res.text()).replace(/\r\n/g, "\n")).update("\0");
+        const body = (await res.text()).replace(/\r\n/g, "\n");
+        const got = w.doc ? extractDoc(body, w.doc) : w.text ? pageText(body, w.text, u) : body;
+        if (brokenDoc(got)) throw new Error(`${u} ${brokenDoc(got)}`);
+        h.update(u).update("\0").update(got).update("\0");
       }
       const hash = h.digest("hex"), prev = lock.watchFiles[w.name];
       clearFailure(`지문:${w.name}`);
-      if (prev && prev.hash !== hash) attention.push(`- 🔄 **${w.name}** 원문이 바뀜(${prev.hash.slice(0, 8)} → ${hash.slice(0, 8)}) — 복사하지 않는 공식 글이라 사람이 맞춘다: ${w.note}`);
+      if (prev && prev.hash !== hash && !w.house) attention.push(`- 🔄 **${w.name}** 원문이 바뀜(${prev.hash.slice(0, 8)} → ${hash.slice(0, 8)}) — 복사하지 않는 공식 글이라 사람이 맞춘다: ${w.note}`);
       if (!prev || prev.hash !== hash) lock.watchFiles[w.name] = { hash, seen: today };
       log(`  지문   ${w.name} ${prev ? (prev.hash === hash ? "같음" : "바뀜") : "처음 — 기록만"}`);
     } catch (e) {
       noteFailure(`지문:${w.name}`, `**${w.name}** 원문 지문을 못 받음: ${e.message}`);
     }
   }
+}
+
+// 웹 화면(HTML) 설명서의 글만 — 화면 코드 · 추천 글은 볼 때마다 달라서 from ~ to 사이 글만 지문에 넣는다(12/25 클링 사용 설명서).
+export function pageText(html, { from, to }, url = "") {
+  const text = html.replace(/<(script|style|noscript|svg)\b[\s\S]*?<\/\1>/gi, "").replace(/<[^>]+>/g, " ").replace(/&nbsp;|[\u200b\ufeff]/g, " ").replace(/\s+/g, " ");
+  const a = text.indexOf(from), b = text.lastIndexOf(to);
+  if (a < 0 || b <= a || b - a < 2000) throw new Error(`${url} 글을 못 찾음(${from} ~ ${to}) — 화면 틀이 바뀌었는지 확인`);
+  return text.slice(a, b).trim();
 }
 
 // 시작 지침 길이 — 공식 문서 표(VERSIONS.md)는 start 에 그대로 들어가서, 줄이 늘면 커넥터 한도를 넘어 두 부분으로 나간다
@@ -613,11 +740,12 @@ function writeVersions() {
   // 손으로 고칠 곳은 sources.json — 이 파일은 매일 새로 쓴다.
   const cell = (s) => String(s ?? "—").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
   const fam = (fs_) => (fs_ || []).map((f) => `\`${f}\``).join(" · ");
-  const ver = (name) => { const v = lock.skills[name]; return v ? `${v.version || short(v.hash)} · ${v.appliedAt}` : "아직 못 받음"; };
+  const ver = (name) => { const v = lock.skills[name]; return v ? `${v.version || short(v.hash)} · ${v.appliedAt}${houseStale(name) ? " ★" : ""}` : "아직 못 받음"; };
   const official = [
     ...sources.tracked.filter((t) => !t.role && !t.community).map((t) => ({ name: t.skill, kind: "공식 스킬", ...t })),
     ...(sources.docs || []).map((d) => ({ name: d.name, kind: d.store === false ? "공식 문서(원문에서 바로)" : "공식 문서", ...d })),
   ].filter((x) => lock.skills[x.name]);
+  const stale = official.some((x) => houseStale(x.name));
   const covered = new Set(official.flatMap((x) => x.families || []));
   const topicOf = (x) => {
     const modes = Object.keys(x.modes || {}).filter((m) => m !== "_common");
@@ -629,7 +757,7 @@ function writeVersions() {
     ...official.filter((x) => (x.families || []).length).map((x) =>
       `| ${fam(x.families)} | ${topicOf(x)} | ${cell(x.vendor)} ${x.kind} | ${cell(x.use)} | ${cell(x.skip)} | ${ver(x.name)} |`),
     ...(sources.routes || []).filter((r) => !r.families.some((f) => covered.has(f))).map((r) =>
-      `| ${fam(r.families)} | ${r.guides.map((g) => `\`${g}\``).join(" + ")} | 공식 가이드 없음 (${cell(r.vendor)}) | ${cell(r.note)} | — | — |`),
+      `| ${fam(r.families)} | ${r.guides.map((g) => `\`${g}\``).join(" + ")} | 공식 가이드 없음 (${cell(r.vendor)}) | ${cell(r.note)} | — | ${r.guides.some((g) => houseStale(g.replace(/^official:/, "").split("/")[0])) ? "— ★" : "—"} |`),
   ];
   const unknown = official.filter((x) => !(x.families || []).length);
   // 커뮤니티 원본(community: true) — 공식이 아니라 보충 자료. 하위 파일도 topic 으로 같이 적는다(LICENSE 는 빼고).
@@ -654,9 +782,10 @@ function writeVersions() {
     "자동 생성 — 저장소의 `sync/sync.mjs` 가 매일 공식 원본(BytePlus·Google·OpenAI·HappyWan 스킬 목록과 문서)과 비교해 새로 쓴다.",
     "손으로 고치지 말 것(바꿀 것은 `sync/sources.json`). 공식 원본에 새 가이드가 올라오면 다음 동기화 때 이 표에 저절로 붙는다.",
     "",
-    "앱 모델 ID 에 왼쪽 글자(정규식)가 들어가면 그 줄의 가이드를 `freewill_guide(\"<topic>\")` 로 받아 **끝까지(part 이어서)** 읽고",
-    "그 방식대로 쓴다. 지침 4단계 \"앱에 맞춘 규칙\"(영어 본문·앱 표기·모드별 바인딩)이 가이드보다 먼저다.",
+    "쓰는 법은 사내 절(`seedance-prompting.md` · `image-prompting.md` — 지침 4단계)이 먼저고 거기에 모드마다 다 있다. 이 표는 그 절의 근거인 공식 원문이다 —",
+    "예시를 더 보거나 새 기능을 확인할 때 앱 모델 ID 에 왼쪽 글자(정규식)가 들어가는 줄의 가이드를 `freewill_guide(\"<topic>\")` 로 받는다(길면 part 이어서). 사내 절과 다르면 새로 바뀐 것일 수 있으니 한도는 앱 설명서로 확인한다.",
     "",
+    ...(stale ? ["★ = 사내 절을 맞춘 뒤 공식이 바뀌었다 — 사내 절 다음에 이것도 읽고, 다른 곳은 앱 규칙 안에서 공식 쪽으로.", ""] : []),
     "| 앱 모델 ID 에 이게 들어가면 | 가이드 (topic) | 만든 곳 | 쓰는 부분 | 건너뛰는 부분 | 버전 · 반영일 |",
     "|---|---|---|---|---|---|",
     ...rows,

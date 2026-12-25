@@ -162,10 +162,10 @@ async function seedance() {
     A.sendable = !!(agent.screenAlive && agent.project && agent.billing && agent.billingReady !== false);
     A.notes.push(`자동 보내기 가능 — ${where.replace(/\*\*/g, "")}`);
     if (agent.billingReady === false) A.notes.push("앱이 프로젝트 코드 목록(시트)을 아직 못 받아 요청을 가져가지 못한다 — 앱의 인터넷 · 시트 연결을 확인해 달라고 할 것");
-    A.notes.push("앱에서 가져오는 건 과금뿐 — 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
+    A.notes.push("앱에서 가져오는 건 과금뿐 — 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식(고를 수 있는 모델만 — FLUX · Muse · MiniMax · Omni 는 칸이 없어 적으면 멈춘다)을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
     if (Array.isArray(agent.allowedModels)) { A.models = agent.allowedModels; if (agent.fourK) A.notes.push("4K 가능"); }
     if (agent.billingReady === false) out.push("- 앱이 프로젝트 코드 목록(시트)을 아직 못 받아 요청을 가져가지 못한다 — 앱의 인터넷 · 시트 연결을 확인해 달라고 할 것");
-    out.push("- 앱에서 가져오는 건 과금(프로젝트 코드)뿐 — 프로젝트의 지금 설정은 쓰지 않는다. 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
+    out.push("- 앱에서 가져오는 건 과금(프로젝트 코드)뿐 — 프로젝트의 지금 설정은 쓰지 않는다. 모델 · 모드 · 초안 · 해상도 · 비율 · 길이 · 개수 · 오디오 · 출력 형식(고를 수 있는 모델만 — FLUX · Muse · MiniMax · Omni 는 칸이 없어 적으면 멈춘다)을 jobs.json 에 전부 적는다(비면 보내지 않는다)");
     if (Array.isArray(agent.allowedModels)) out.push(`- 이 과금 프로젝트로 쓸 수 있는 모델: ${agent.allowedModels.join(", ") || "(없음)"}${agent.fourK ? " · 4K 가능" : ""}`);
     if (agent.allowedModels?.length) out.push(`- 계열 SOTA(모델 추천은 이것부터): ${sotaLines(agent.allowedModels).join(" / ")}`);
     // 앱이 직접 낸 사용 설명서가 있으면 그게 정답이다 — 화면 코드를 긁어 올 필요가 없다.
@@ -199,19 +199,22 @@ async function seedance() {
     const html = await getText(`${SD}/`, 2000);
     const src = html?.match(/src="(\/assets\/index-[^"]+\.js)"/)?.[1];
     if (src) bundle = await getText(`${SD}${src}`, 8000);
+    // 앱 화면 코드가 index-*.js 와 App-*.js 로 나뉘었다(26.12.2x~) — 모델 목록은 App 쪽에 있다
+    const part = bundle && !bundle.includes('id:"dreamina-seedance-') && bundle.match(/["'`]\.\/(App-[^"'`]+\.js)["'`]/)?.[1];
+    if (part) bundle = await getText(`${SD}/assets/${part}`, 8000);
   }
   if (!bundle && res) {
     const dir = path.join(res, "dist", "assets");
-    const f = fs.existsSync(dir) && fs.readdirSync(dir).filter((n) => /^index-.*\.js$/.test(n))
-      .map((n) => path.join(dir, n)).sort((a, b) => fs.statSync(b).size - fs.statSync(a).size)[0];
-    if (f) bundle = fs.readFileSync(f, "utf8");
+    // 이름이 아니라 내용으로 고른다 — 모델 목록이 든 파일(빌드마다 index-* · App-* 로 나뉘는 꼴이 바뀐다)
+    const files = !fs.existsSync(dir) ? [] : fs.readdirSync(dir).filter((n) => n.endsWith(".js")).map((n) => path.join(dir, n)).sort((a, b) => fs.statSync(b).size - fs.statSync(a).size);
+    for (const f of files) { const t = fs.readFileSync(f, "utf8"); if (t.includes('id:"dreamina-seedance-')) { bundle = t; break; } }
   }
   const rules = bundle ? seedanceRules(decodeEscapes(bundle)) : null;
   // 설명서가 없어 화면 코드에서 읽은 경우 — 모델 목록 코드 조각을 그대로(구조를 지어내지 않는다)
   if (JSON_MODE && rules?.length) {
     const list = rules.find(([t]) => t === "모델 목록")?.[1] || "";
-    const hits = [...list.matchAll(/id:"((?:dreamina-seedance|gemini-omni)[^"]*)"/g)];
-    hits.forEach((h, i) => { const seg = list.slice(h.index, i + 1 < hits.length ? hits[i + 1].index : list.length); addModel("seedance", "video", h[1], seg.match(/name:"([^"]+)"/)?.[1] || h[1], { raw: seg.slice(0, 2000) }); });
+    const hits = [...list.matchAll(/\{id:"([^"]+)",name:"([^"]+)"/g)];   // 회사 이름으로 거르지 않는다 — 새 회사 모델이 빠지지 않게
+    hits.forEach((h, i) => { const seg = list.slice(h.index, i + 1 < hits.length ? hits[i + 1].index : list.length); if (/retired:(?:!0|true)/.test(seg) || h[1] === "magi-2") return; addModel("seedance", "video", h[1], seg.match(/name:"([^"]+)"/)?.[1] || h[1], { raw: seg.slice(0, 2000) }); });
   }
   if (!rules?.length) {
     out.push("- 모델 규칙을 화면 코드에서 찾지 못함 → 스냅샷을 쓰고 앱 화면으로 확인");
@@ -240,9 +243,9 @@ function priceText(id, withBasis) {
   const parts = [];
   // 품질마다 값이 다르면(FLUX · Ideogram) 앱에서 고르는 해상도(1K · 2K · 4K)만 품질별로
   const mains = (o) => Object.entries(o).filter(([k]) => !/\./.test(k)).map(([k, v]) => `${k} $${v}`).join(" · ");
-  if (p.byQuality) parts.push(...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}`));
+  if (p.byQuality) parts.push(...Object.entries(p.byQuality).map(([q, o]) => `${q} ${mains(o)}${suf}`));
   else if (p.byResolution) parts.push(...Object.entries(p.byResolution).map(([k, v]) => `${k} $${v}${suf}`));
-  if (p.withRefByQuality) parts.push(`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}`);
+  if (p.withRefByQuality) parts.push(`레퍼런스가 있으면 ${Object.entries(p.withRefByQuality).map(([q, o]) => `${q} ${mains(o)}`).join(" / ")}${suf}`);
   if (p.refOnceUsd) parts.push(`레퍼런스 쓰면 +$${p.refOnceUsd}(장수와 상관없이)`);
   if (p.pixelTiers?.length) parts.push(...p.pixelTiers.map((t) => `${t.maxPixels ? `~${+(t.maxPixels / 1e6).toFixed(1)}MP` : "그 위"} $${t.usd}`));
   if (p.perImageUsd != null) parts.push(`장당 $${p.perImageUsd}`);
@@ -250,6 +253,9 @@ function priceText(id, withBasis) {
   // 넣은 영상이 있으면 초당 값이 바뀌고 과금 초가 느는 표(클링 4.0) · HDR 더하는 값
   const tbl = (o) => Object.entries(o).map(([k, v]) => `${k} $${v}`).join(" · ");
   if (p.withVideoByResolution) parts.push(`넣은 영상이 있으면 ${tbl(p.withVideoByResolution)}${suf}${p.withVideoSeconds ? `(과금 초 ${p.withVideoSeconds})` : ""}`);
+  // FLUX 3 Video — 이어 만들기 · 초안은 값이 따로(12/25)
+  if (p.extendByResolution) parts.push(`이어 만들기 ${tbl(p.extendByResolution)}${suf}`);
+  if (p.draftByResolution) parts.push(`초안 ${tbl(p.draftByResolution)}${suf}`);
   if (p.hdrByResolution) parts.push(`HDR 더하면 +${tbl(p.hdrByResolution)}${suf}`);
   if (p.silentByResolution) parts.push(`소리 끄면 ${tbl(p.silentByResolution)}${suf}`);
   let t = parts.join(" · ");
@@ -262,7 +268,8 @@ function priceText(id, withBasis) {
 function nbLine(m) {
   const res = m.block.match(/resolutions:\s*\[([^\]]*)\]/)?.[1].match(/[\w.]+/g);
   const ref = m.block.match(/refLimit:\s*(\d+)/)?.[1], start = m.block.match(/\bstartResolution:\s*"([^"]+)"/)?.[1];   // 시작 해상도(앱 v2026-12-0901~ — 비우면 이 값)
-  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}${start ? `(비우면 ${start})` : ""}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""}${listOf(m.block, "opts")?.length ? ` · 전용 칸 ${listOf(m.block, "opts").join("/")}` : ""} · ${priceText(m.id)}`;
+  const extra = [listOf(m.block, "qualities")?.length ? `품질 ${listOf(m.block, "qualities").join("/")}` : "", /\bshowBackground:\s*true/.test(m.block) ? "투명" : "", listOf(m.block, "formats")?.includes("gif") ? "GIF/SVG" : "", /\bsource:\s*true/.test(m.block) ? "원본 크기" : "", customOf(m.block) ? "custom 크기" : ""].filter(Boolean);
+  return `- \`${m.id}\` · ${recText(m.id)}${res ? ` · 해상도 ${res.join("/")}${start ? `(비우면 ${start})` : ""}` : ""}${ref ? ` · 레퍼런스 상한 ${ref}장` : ""}${listOf(m.block, "opts")?.length ? ` · 전용 칸 ${listOf(m.block, "opts").join("/")}` : ""}${extra.length ? ` · ${extra.join(" · ")}` : ""} · ${priceText(m.id)}`;
 }
 // 시댄스 설명서: '## 모델' 앞이 공통 규칙 · 설정 키 · 명령, 뒤가 '### 이름 · `id`' 모델별 절
 function seedanceSplit(body) {
@@ -280,10 +287,12 @@ function sdLine(m) {
 // ---- --json 도우미: 모델 한 줄(추천 · 값 · 사양)을 한 모양으로
 const listOf = (b, k) => { const m = b.match(new RegExp(`\\b${k}:\\s*\\[([^\\]]*)\\]`)); return m ? [...m[1].matchAll(/"([^"]*)"|'([^']*)'/g)].map((x) => x[1] ?? x[2]) : undefined; };
 const strOf = (b, k) => b.match(new RegExp(`\\b${k}:\\s*"([^"]*)"`))?.[1];
+// 픽셀을 직접 적는 비율(custom) — 한도가 모델 표에 있으면 숫자로, 비율 목록에만 있으면 true(숫자는 app-rules)
+const customOf = (b) => { const c = b.match(/\bcustom:\s*\{([^}]*)\}/)?.[1]; return c ? Object.fromEntries([...c.matchAll(/(\w+):\s*([\d.]+)/g)].map((x) => [x[1], Number(x[2])])) : listOf(b, "aspects")?.includes("custom") || undefined; };
 function nbSpecs(m) {
   const b = m.block, ref = b.match(/\brefLimit:\s*(\d+)/)?.[1];
   return { aspects: listOf(b, "aspects"), resolutions: listOf(b, "resolutions"), counts: listOf(b, "counts")?.map(Number), refLimit: ref ? Number(ref) : undefined,
-    formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), options: listOf(b, "opts"), sourceSize: /\bsource:\s*true/.test(b) || undefined, complexities: listOf(b, "complexities"),
+    formats: listOf(b, "formats"), qualities: listOf(b, "qualities"), options: listOf(b, "opts"), sourceSize: /\bsource:\s*true/.test(b) || undefined, transparent: /\bshowBackground:\s*true/.test(b) || undefined, custom: customOf(b), complexities: listOf(b, "complexities"),
     defaultAspect: strOf(b, "defaultAspect"), defaultResolution: strOf(b, "defaultResolution"), startResolution: strOf(b, "startResolution"), defaultQuality: strOf(b, "defaultQuality"), defaultComplexity: strOf(b, "defaultComplexity"),
     hint: strOf(b, "hint"), fields: m.fields };
 }
@@ -300,7 +309,7 @@ function modelEntry(app, kind, id, name, specs) {
   return { app, kind, id, name, tier: r?.tier ?? null, rank: r?.rank ?? null, useFor: r?.useFor || [], summary: r?.summary ?? null, price: hasPrice ? priceText(id) : null, specs };
 }
 function addModel(app, kind, id, name, specs) { if (!J.models.some((m) => m.id === id)) J.models.push(modelEntry(app, kind, id, name, specs)); }
-const INSTRUCTION = "모델은 tier sota → recommended → other, 같은 등급이면 낮은 rank 순으로 고른다. 사용자가 말한 모델이 있으면 그것이 먼저이고, 목록에 없으면 지어내지 말 것. 과금(팀 · 프로젝트)은 짐작하지 않고 사용자에게 묻는다. price 는 공식 달러 어림이며 실제 청구는 앱 기록.";
+const INSTRUCTION = "사용자가 말한 모델이 있으면 그것이 먼저이고, 목록에 없으면 지어내지 말 것. 말이 없으면 하려는 일로 — 두 '찾아보기' 표(이미지 image-prompting 1절 · 영상 seedance-prompting 8-0)가 그 일에 적은 모델. 표에 없는 일이면 tier sota → recommended → other, 같은 등급이면 낮은 rank. 과금(팀 · 프로젝트)은 짐작하지 않고 사용자에게 묻는다. price 는 공식 달러 어림이며 실제 청구는 앱 기록.";
 function rulesBlock() {
   return ["## 모델 고르기", ...(CATALOG.rules || []).map((r) => `- ${r}`), "- 값은 공식 달러(`basis`) — 실제 청구는 앱 기록"];
 }
@@ -325,7 +334,11 @@ async function onlyModel(id) {
     entry.detail = nb ? nb.block : sd ? sd.text : null;
     if (CATALOG?.pricing?.[id]) entry.pricing = CATALOG.pricing[id];
     const res = { at: new Date().toISOString(), model: entry, instruction: INSTRUCTION };
-    if (!nb && !sd) res.note = "이 PC 앱에서 이 모델을 못 읽었다(앱이 꺼져 있거나 앱에 없는 모델) — 추천 · 값은 카탈로그 기준";
+    // 앱을 읽었는데 그 목록에 없으면 '없다'고 못 박는다 — 추천표엔 앱에 들어올 모델도 미리 적혀 있어(FLUX Video · Muse Video, 12/25) 되는 모델로 보일 수 있다
+    const seen = { nanobanana: specs ? parseSpecs(specs) : null, seedance: manual?.ok && manual.text ? seedanceSplit(manual.text)?.models : null };
+    res.inApp = nb || sd ? true : seen[app]?.length ? false : null;
+    if (res.inApp === false) res.note = "이 모델은 지금 이 PC 앱 목록에 없다 — 앱으로 만들 수 없으니 확인 카드 · 보내기로 가지 않는다. 사용자에게 먼저 알리고 프롬프트만 써 주거나 앱에 있는 모델을 권한다(추천 · 값은 카탈로그 기준)";
+    else if (!nb && !sd) res.note = "이 PC 앱에서 이 모델을 못 읽었다(앱이 꺼져 있거나 앱에 없는 모델) — 추천 · 값은 카탈로그 기준";
     console.log(JSON.stringify(res));
     return;
   }
@@ -342,8 +355,9 @@ function seedanceRules(src) {
   // 이름이 아니라 내용으로 찾는다.
   const anchor = src.indexOf('id:"dreamina-seedance-');
   if (anchor < 0) return parts;
-  const open = src.lastIndexOf("[", anchor);
-  const list = cut(src, open, "[", "]");
+  // 바로 앞 [ 는 앞 모델 설명 글의 [Video 1] 일 수 있다 — 시댄스 모델이 정말 든 배열까지 거슬러 올라간다
+  let open = anchor, list = null;
+  for (let n = 0; open > 0 && n < 500 && !list; n++) { open = src.lastIndexOf("[", open - 1); const c = open < 0 ? null : cut(src, open, "[", "]", 200000); if (c?.includes('id:"dreamina-seedance-')) list = c; }
   if (!list) return parts;
   const name = src.slice(Math.max(0, open - 40), open).match(/([A-Za-z_$][\w$]*)\s*=\s*$/)?.[1];
   parts.push(["모델 목록", `${name || "models"}=${list}`]);
@@ -416,9 +430,9 @@ function asarVersion(file) {
 // 계열 SOTA — 그 계열에서 가장 좋은 모델을 추천한다(사용자 11/5 "계열 최신이 아니라 계열 SOTA"). 모델이 늘어도 문서를 안 고치게 이름으로 고른다:
 // 등급이 먼저, 같은 등급이면 높은 버전. 날짜로 고르면 안 된다 — Seedream 은 9월에 나온 Flash 가 6월에 나온 Pro 보다 새것이다.
 const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Kling", /^kling/i], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/],
-  ["FLUX", /^flux/], ["Recraft", /^recraft/], ["Ideogram", /^ideogram/], ["Muse Image", /^muse-image/]];
+  ["FLUX", /^flux/], ["Recraft", /^recraft/], ["Ideogram", /^ideogram/], ["Muse Image", /^muse-image/], ["Muse Video", /^muse-video/]];
 // 기본 추천이 아닌 계열(선택지)은 같은 앱의 다른 계열 뒤에 — "추천은 이것부터" 줄 맨 앞에 오지 않게(사용자 12/8 "해피완은 하나의 옵션 · 기본은 시댄스 초안", 12/14 MiniMax 도)
-const LATER = new Set(["HappyWan", "MiniMax", "Kling", "FLUX", "Recraft", "Ideogram", "Muse Image"]);
+const LATER = new Set(["HappyWan", "MiniMax", "Kling", "FLUX", "Recraft", "Ideogram", "Muse Image", "Muse Video"]);
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
 // 등급 낱말은 대소문자를 안 가린다(MiniMax 는 'MiniMax-H3-Highspeed' 처럼 대문자 — Highspeed = 빠른 것)
 const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };
@@ -590,6 +604,8 @@ if (ONLY_MODEL !== null) {
   let set = {};
   {
     try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
+    const pick = (v, on, off) => (typeof v === "boolean" ? (v ? on : off) : "아직 안 정함 — 처음 질문에 같이 묻고 답을 freewill_prefs(set)로 남긴다(답이 없으면 남기지 않고 이번만 검수 켬 · 북 끔)");
+    J.userSettings = { review: pick(set.review, "늘 씀", "안 씀"), book: pick(set.book, "OK 한 것만", "만들지 않음") };
     sections.push([
       "## 검수 화면 · 프롬프트 북",
       typeof set.review === "boolean"
@@ -641,6 +657,7 @@ if (ONLY_MODEL !== null) {
     const key = (m) => [TIER_ORDER[m.tier] ?? 9, m.rank ?? 999];
     const models = J.models.map((m, i) => [m, i]).sort(([a, i], [b, j]) => { const x = key(a), y = key(b); return x[0] - y[0] || x[1] - y[1] || i - j; }).map(([m]) => m);
     console.log(JSON.stringify({ at: now.toISOString(), apps: J.apps, models, rules: CATALOG?.rules || [],
+      userSettings: J.userSettings,   // 검수 화면 · 프롬프트 북을 정했는지(지침 3단계)
       board: J.board || { installed: false, mode: null, running: null, registered: { claude: false, codex: false } },
       prefs: { review: typeof set.review === "boolean" ? set.review : null, book: typeof set.book === "boolean" ? set.book : null }, instruction: INSTRUCTION }));
   } else

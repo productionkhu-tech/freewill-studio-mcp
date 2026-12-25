@@ -83,8 +83,8 @@ const bool = (v) => v === "true";
 // ---------------------------------------------------------------- 계열 SOTA — read-local-apps.mjs 와 같은 규칙
 // 앱이 별표(SOTA_MODELS)를 단 모델이 먼저, 없으면 이름으로: 등급 표시 없는 것 · Pro 급끼리는 버전 먼저, 빠른 것 · 가벼운 것은 등급 먼저.
 const FAMILIES = [["GPT Image", /^gpt-image/], ["Seedream", /seedream/], ["Seedance", /seedance/], ["Kling", /^kling/i], ["Gemini Omni", /omni/], ["HappyWan", /happywan/], ["MiniMax", /^minimax/i], ["Nano Banana", /^gemini-.*image|nano-banana/],
-  ["FLUX", /^flux/], ["Recraft", /^recraft/], ["Ideogram", /^ideogram/], ["Muse Image", /^muse-image/]];
-const LATER = new Set(["HappyWan", "MiniMax", "Kling", "FLUX", "Recraft", "Ideogram", "Muse Image"]);   // 기본 추천이 아닌 계열(선택지)은 뒤에 — read-local-apps.mjs 와 같다(사용자 12/8 · 12/14)
+  ["FLUX", /^flux/], ["Recraft", /^recraft/], ["Ideogram", /^ideogram/], ["Muse Image", /^muse-image/], ["Muse Video", /^muse-video/]];
+const LATER = new Set(["HappyWan", "MiniMax", "Kling", "FLUX", "Recraft", "Ideogram", "Muse Image", "Muse Video"]);   // 기본 추천이 아닌 계열(선택지)은 뒤에 — read-local-apps.mjs 와 같다(사용자 12/8 · 12/14)
 const familyOf = (id) => FAMILIES.find(([, re]) => re.test(id))?.[0] || id.split("-")[0];
 const tierOf = (id) => { const s = String(id).toLowerCase(); return /(^|-)(lite|mini)(-|$)/.test(s) ? 0 : /(^|-)(flare|flash|fast|turbo|prime|highspeed)(-|$)/.test(s) ? 1 : /(^|-)(sunburst|pro|ultra)(-|$)/.test(s) ? 3 : 2; };
 const verNum = (id) => { const m = id.match(/(?<!\d)(\d{1,2})(?:[.-](\d{1,2})(?!\d))?(?!\d)/); return m ? Number(m[1]) + Number(m[2] || 0) / 100 : 0; };
@@ -170,7 +170,7 @@ export function readSeedance(ts) {
   const models = topObjects(ts.slice(open, close + 1)).map((o) => {
     const { fields, spreads } = topFields(o);
     return Object.assign({}, ...spreads.map(constFields), fields);
-  }).filter((m) => str(m.id) && !bool(m.retired));
+  }).filter((m) => str(m.id) && !bool(m.retired) && !bool(m.atlasOnly));   // atlasOnly = 개인판에서만 고르는 모델(MAGI-2) — 이 MCP 는 회사판만 쓴다
   if (!models.length) throw new Error("MODELS 에 모델이 없음");
   return models.map((m) => {
     const id = str(m.id), gemini = str(m.provider) === "gemini";

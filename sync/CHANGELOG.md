@@ -25,6 +25,26 @@
 - **flux-video-audio** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #8eb1ef5e · 11703자
 - **flux-video-edit** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #9efe15ea · 3629자
 - **muse-video** (Meta 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #5463dc6a · 41720자
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 41개, 못 찾음 1)
+- **seedream-edit** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #60c2ff29 · 3780자
+- **nano-banana** (Google) #ed0242f7 → #f89912b4 · 파일 1개, +103 −530줄
+- **gemini-omni-docs** (Google) 처음 반영 #f7939967 · 파일 1개, +160 −0줄
+- **flux-image** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) #d7c293f2 → #bfd35aa4 · 14181자
+- **flux-image-text** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) #ac048b85 → #55f2eea6 · 15153자
+- **flux-image-edit** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) #4c00614f → #1c510e99 · 14560자
+- **flux-image-layout** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #b170b037 · 7955자
+- **flux-image-refs** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #5c9be8e2 · 5999자
+- **flux-video-image** (Black Forest Labs 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #56d3f6be · 4468자
+- **ideogram-text** (Ideogram 공식 문서 · 커넥터가 원문에서 바로) #a19e34a1 → #288fe205 · 6619자
+- **kling-video** (Kling 공식 문서 · 커넥터가 원문에서 바로) #d9252e75 → #3dda8113 · 60808자
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 41개, 못 찾음 2)
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 42개, 못 찾음 1)
+- **flux-3-cinematic-inserts** (Black Forest Labs) 처음 반영 1.0.0 · 파일 4개, +264 −0줄
+- **flux-3-audio-dialogue** (Black Forest Labs) 처음 반영 1.0.0 · 파일 2개, +80 −0줄
+- **flux-3-archival-formats** (Black Forest Labs) 처음 반영 1.0.0 · 파일 2개, +136 −0줄
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 42개)
 
 ## 2026-12-23
 

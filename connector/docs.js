@@ -96,6 +96,15 @@ function dropTabLabel(out) {
 }
 
 const bareTitle = (s) => String(s).trim().replace(/^\d+(?:\.\d+)*\.?\s*/, "");
+const sameTitle = (t, s) => t.startsWith(s) || bareTitle(t).startsWith(bareTitle(s));
+
+// 뽑은 글에 없는 절 이름 — 원문이 절 제목을 바꾸거나 지우면 조용히 빠진다. 동기화가 알린다.
+export function missingSections(body, sections) {
+  const titles = [...body.matchAll(/^## (.*)$/gm)].map((m) => m[1].trim());
+  return (sections || []).filter((s) => !titles.some((t) => sameTitle(t, s)));
+}
+// 문서가 아니라 웹 화면(없는 주소에 200 으로 주는 안내 화면 등)이거나 너무 짧은가
+export const brokenDoc = (body) => (/^\s*<(?:!doctype|html)\b/i.test(body) ? "문서 대신 웹 화면이 옴" : body.trim().length < 500 ? `뽑은 내용이 ${body.trim().length}자뿐` : "");
 
 function extractSections(text, sections, drop, dropImageLines) {
   const dropRe = drop ? new RegExp(`^#{2,4} (${drop})\\s*$`, "i") : null;
@@ -104,7 +113,7 @@ function extractSections(text, sections, drop, dropImageLines) {
   for (const line of text.split("\n")) {
     const h = line.match(/^(#{1,6}) (.*)$/);
     // 절 번호는 빼고도 맞춘다 — 문서가 절을 하나 넣어 번호가 밀려도(클링 "8. Prompt Tips" → "9. …") 그대로 잡히게(12/15)
-    if (h && h[1].length === 2) { const t = h[2].trim(); on = sections.some((s) => t.startsWith(s) || bareTitle(t).startsWith(bareTitle(s))); skip = false; }
+    if (h && h[1].length === 2) { const t = h[2].trim(); on = sections.some((s) => sameTitle(t, s)); skip = false; }
     if (!on) continue;
     if (h) { skip = !!dropRe?.test(line); if (skip) continue; }
     if (skip || (dropImageLines && line.includes("!["))) continue;

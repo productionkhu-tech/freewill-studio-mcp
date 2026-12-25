@@ -2,11 +2,13 @@
 
 영상(특히 레퍼런스→영상)에 쓸 인물·소품·탈것·장소 그림을 만들 때의 **기본 형식과 프롬프트 쓰는 법**이다.
 사용자가 다른 형식을 말하거나 개인 스킬로 쓰라고 하면 그걸 따른다 — 이 문서는 아무 말이 없을 때의 기본값이다.
-모델별 문법은 4단계의 공식 가이드를 같이 읽는다(형식은 이 문서, 그 모델에 맞는 말투는 공식 가이드).
+모델별 문법은 `image-prompting.md` 의 그 모델 절(10~16절)을 같이 읽는다(형식은 이 문서, 말투는 그 절).
 모델 고르기 · 레퍼런스 부르는 법 · 빛과 사실감 · 고치는 법은 `references/image-prompting.md` — 이 틀과 같이 쓴다.
 프롬프트는 **자세하고 정성스럽게** — 틀의 칸을 빠짐없이 채우고, 칸끼리 모순이 없게(`references/prompt-logic.md`) 쓴다.
 
 ## 형식 — 종류마다 정해져 있다 (묻지 말고 기본값으로)
+
+이 문서의 'Nano Banana 계열 SOTA' 는 `gemini-3-pro-image` 다. 앱 별표가 붙은 3 은 고치기 · 누끼에만 쓴다.
 
 | 종류 | 한 장 안의 구성 | 배경 | 비율 · 해상도 | 모델 추천(이 PC 앱에 있는 것 중) |
 |---|---|---|---|---|
@@ -58,6 +60,30 @@ WARDROBE, identical in all panels: [garments with materials and colours], [shoes
 LIGHT: soft even daylight-like studio light from front-left, low contrast, exposed slightly low, gentle natural falloff, a soft contact shadow under the feet in the two full-body panels.
 REALISM: photoreal studio photography, pore-level skin with fine vellus hair, slight natural asymmetry, one or two small moles, real fabric weave and natural creases, true-to-life colour, every panel in sharp focus.
 ```
+
+**배우 사진에서 인물 시트 (동의받은 사진만)** — 정면 사진을 첫째, 옆모습이 있으면 둘째로 넣고 위 '인물 1명' 틀 앞에 붙인다.
+```
+Use Image 1 for the face only: the same eyes, brows, nose, lips, jaw and moles, at the same age. Its clothes, pose, background and lighting are left out.
+```
+THE [WOMAN/MAN] 칸에는 사진에 보이는 특징만 짧게 적는다 — 없는 말을 보태면 얼굴이 옮겨 간다. 받은 뒤 얼굴 칸을 사진과 나란히 본다.
+
+**표정 시트 (승인한 인물 시트에서)**
+```
+Six head-and-shoulders photographs of the same person from Image 1, a 3 by 2 grid on one flat mid-grey backdrop, the same framing and soft light in every panel. Top row: neutral, mouth closed; a wide laugh with teeth showing; crying, eyes wet. Bottom row: shouting, jaw open; fear, eyes wide and brows raised; tired, eyelids half down. The same face, hair and clothes in all six.
+```
+영상에 넣을 것은 필요한 표정만 한 장씩 따로 뽑는다 — 여섯 칸이면 얼굴이 작아진다.
+
+**상태 시트 (젖음 · 상처 · 분장)**
+```
+The same character sheet as Image 1: the same person, panels, framing, backdrop and light. CHANGE: [soaked by rain — hair flat to the forehead, coat dark and heavy, drops on the skin]. PRESERVE EXACTLY: face, build, clothes design, pose.
+```
+상처는 자리 · 크기 · 얼마나 지났는지를 적고(`a 2 cm cut on the left cheekbone, dried`) 뒤 컷에서도 같은 말로 쓴다.
+
+**의상 시트 (한 사람, 여러 벌)**
+```
+The same person from Image 1 standing three times side by side, full length, one flat mid-grey backdrop, the same stance and light. Left: [outfit A]. Middle: [outfit B]. Right: [outfit C]. The same face, hair and height in all three.
+```
+고른 옷은 그 옷만 입은 3칸 시트로 다시 뽑아 엘리먼트로 등록한다.
 
 **여러 인물 (정면 풀샷 한 장)**
 ```

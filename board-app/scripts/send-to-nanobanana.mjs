@@ -104,6 +104,10 @@ const VENDOR_OPTS = ["grounding", "magic_prompt", "colors", "background_color", 
 const GIF_DEFAULT = { size: "512x512", frames: 9, ms: 200 };   // 앱 기본과 같은 값 — 늘 적어 보내므로 앱 기본이 바뀌어도 카드와 실제는 같다
 // 탭에만 있는 칸 — 에이전트 요청에는 안 쓰인다. 적어 두면 시킨 폴더 · 이름으로 안 나오는데 아무도 모른다(앱은 보낸 뒤에야 ignored 로 알려 준다)
 const TAB_ONLY = /^(output_dir|fixed_prompt|prompt_sections|naming_\w+|gallery_columns|ref_limit|quality_chosen|gif_limits)$/;
+// 회사 API 이름으로 적기 쉬운 칸 — 알리기만 하면 그 값 없이(비율 · 투명이 빠진 채) 돈이 나간다. 값은 앱의 칸 이름, 빈칸은 앱에 없는 기능. 앱에 그 칸이 생기면 저절로 통과한다
+const WRONG_KEY = { aspect_ratio: "aspect", ratio: "aspect", image_size: "resolution", size: "resolution", width: "custom_w", height: "custom_h", n: "count", num_images: "count", format: "output_format",
+  background: "openai_bg_transparent", transparent: "openai_bg_transparent", images: "refs", ref_paths: "refs", references: "refs",
+  seed: "", negative_prompt: "", mask: "", markup: "", output_compression: "", input_fidelity: "", strength: "", upscale: "" };
 // 연결 거부가 아닌 연결 실패는 실행 환경(Codex 샌드박스 등)이 네트워크를 막은 것일 수 있다.
 // 보드 서버가 돌릴 때(FREEWILL_FROM_BOARD=1)는 샌드박스 밖이다 — 연결이 끊기면 앱 쪽 문제(12/6 시나리오 QA: "샌드박스가 막는다"고 잘못 안내함)
 const BLOCKED = process.env.FREEWILL_FROM_BOARD === "1"
@@ -520,7 +524,7 @@ function writePlan(spec, plan, { sent = false, jobsFile = "" } = {}) {
     const now = new Date().toISOString();
     fs.writeFileSync(path.join(dir, "보낼것.json"), JSON.stringify({ ...plan, at: now, sent, ...(sent ? { sentAt: now } : {}) }, null, 1));
     if (sent && jobsFile) keepJobs(work, jobsFile);
-    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : (plan.jobs || []).some((j) => (j.refs || []).length) ? "에 레퍼런스를 올렸다 — 페이지에서 그림으로 보여 준 뒤 확인 카드로" : "을 적었다"}: ${path.join(dir, "보낼것.json")}`);
+    log(`  작업 페이지 '보낼 것'${sent ? `을 보냄으로 바꿨다(jobs.json 은 ${path.basename(layoutOf(work).prompts)} 에)` : (plan.jobs || []).some((j) => (j.refs || []).length) ? "에 레퍼런스를 올렸다 — 확인 카드 전에 freewill_review(work) 로 열어 그림으로 보여 준다(같은 레퍼런스면 한 번만 · 검수 화면을 '안 씀'으로 정한 사용자면 카드에 파일 이름과 why 로)" : "을 적었다"}: ${path.join(dir, "보낼것.json")}`);
   } catch (e) { log(`  참고: 보낼 것을 못 남김 — ${e.message}`); }
 }
 
@@ -644,7 +648,7 @@ function imageNotes(j, aspect, fmt) {
   const p = String(j.prompt).replace(/"[^"\n]*"|“[^”\n]*”/g, "");
   const notes = [];
   // 비율은 설정이 정한다 — 본문에 적은 비율이 이 작업의 비율 설정과 다르거나 서로 다르면 모순
-  const ratios = [...new Set(p.match(/\b(?:16:9|9:16|21:9|9:21|4:3|3:4|1:1|3:2|2:3|4:5|5:4)\b/g) || [])];
+  const ratios = [...new Set(p.match(/\b(?:16:9|9:16|21:9|9:21|4:3|3:4|1:1|3:2|2:3|4:5|5:4|2:1|3:1|1:3|7:5|5:7)\b/g) || [])];
   const fixed = /^\d+:\d+$/.test(String(aspect || "")) ? String(aspect) : "";
   if (ratios.length > 1 || (fixed && ratios.length && !ratios.includes(fixed))) {
     notes.push(`본문의 비율(${ratios.join(", ")})이 ${fixed && !ratios.includes(fixed) ? `설정 ${fixed} 와` : "서로"} 다르다 — 비율은 설정이 정한다. 본문에서 지우거나 설정과 맞춘다`);
@@ -663,19 +667,64 @@ function imageNotes(j, aspect, fmt) {
   return notes;
 }
 
-// 그림 파일 머리에서 가로 × 세로(PNG · JPEG) — '원본 크기'(source)의 값 구간을 어림할 때만 쓴다. 못 읽으면 NaN
-function imagePixels(p) {
+// 레퍼런스 파일의 머리만 읽는다 — 형식 · 크기 · 회전(EXIF) · CMYK · 16비트 흑백 · 움직임. 앱이 말없이 망가뜨리거나(누운 사진 · 새하얀 깊이맵) 못 읽는 것(HEIC · SVG · PDF · RAW · 영상)을
+// 돈 나가기 전에 짚고, '원본 크기'(source)의 값 구간을 어림할 때도 쓴다. 모르면 kind "" — 앱에 맡긴다
+function refInfo(p) {
+  const out = { kind: "", w: 0, h: 0, turn: 0, cmyk: false, gray16: false, moving: false };
+  if (/\.(cr2|cr3|nef|arw|dng|raf|orf|rw2|exr|ai)$/i.test(p)) return { ...out, kind: "raw" };
   try {
-    const b = fs.readFileSync(p);
-    if (b.readUInt32BE(0) === 0x89504e47) return b.readUInt32BE(16) * b.readUInt32BE(20);
-    if (b[0] === 0xff && b[1] === 0xd8) for (let i = 2; i + 9 < b.length;) {
-      if (b[i] !== 0xff) { i++; continue; }
-      const m = b[i + 1];
-      if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) return b.readUInt16BE(i + 5) * b.readUInt16BE(i + 7);
-      i += m === 0xff ? 1 : m === 0x01 || (m >= 0xd0 && m <= 0xd9) ? 2 : 2 + b.readUInt16BE(i + 2);
-    }
-  } catch { /* 못 읽으면 어림하지 않는다 */ }
-  return NaN;
+    const fd = fs.openSync(p, "r"), b = Buffer.alloc(Math.min(fs.fstatSync(fd).size, 2 << 20)); fs.readSync(fd, b, 0, b.length, 0); fs.closeSync(fd);
+    const s = (a, z) => b.toString("latin1", a, z);
+    const tags = (t) => {   // t = TIFF 머리 자리(사진 EXIF 도 같은 꼴) — 0번 묶음의 짧은 값만
+      const le = s(t, t + 2) === "II", u16 = (o) => (le ? b.readUInt16LE(o) : b.readUInt16BE(o)), u32 = (o) => (le ? b.readUInt32LE(o) : b.readUInt32BE(o)), d = t + u32(t + 4), o = {};
+      for (let i = 0; i < u16(d); i++) { const at = d + 2 + i * 12; o[u16(at)] = u16(at + 2) === 4 ? u32(at + 8) : u16(at + 8); }
+      return o;
+    };
+    const exif = (t) => { try { return tags(t)[0x0112] || 0; } catch { return 0; } };   // 깨진 EXIF 는 없는 것으로
+    if (s(1, 4) === "PNG") {
+      Object.assign(out, { kind: "png", w: b.readUInt32BE(16), h: b.readUInt32BE(20), gray16: b[24] === 16 && b[25] === 0 });
+      for (let i = 8; i + 12 < b.length;) { const len = b.readUInt32BE(i), t = s(i + 4, i + 8); if (t === "eXIf") out.turn = exif(i + 8); if (t === "acTL") out.moving = true; if (t === "IDAT") break; i += 12 + len; }
+    } else if (b[0] === 0xff && b[1] === 0xd8) {
+      out.kind = "jpg";
+      for (let i = 2; i + 9 < b.length;) {
+        if (b[i] !== 0xff) { i++; continue; }
+        const m = b[i + 1]; if (m === 0xff) { i++; continue; } if (m === 0x01 || (m >= 0xd0 && m <= 0xd9)) { i += 2; continue; }
+        if (m === 0xe1 && s(i + 4, i + 8) === "Exif") out.turn = exif(i + 10);
+        if (m >= 0xc0 && m <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(m)) { out.h = b.readUInt16BE(i + 5); out.w = b.readUInt16BE(i + 7); out.cmyk = b[i + 9] === 4; break; }
+        i += 2 + b.readUInt16BE(i + 2);
+      }
+    } else if (s(0, 3) === "GIF") Object.assign(out, { kind: "gif", w: b.readUInt16LE(6), h: b.readUInt16LE(8), moving: s(0, b.length).split("\x21\xf9\x04").length > 2 });
+    else if (s(0, 4) === "RIFF" && s(8, 12) === "WEBP") {
+      out.kind = "webp"; const c = s(12, 16);
+      if (c === "VP8X") { out.w = 1 + b.readUIntLE(24, 3); out.h = 1 + b.readUIntLE(27, 3); out.moving = !!(b[20] & 2); const e = s(0, b.length).indexOf("EXIF"); if (b[20] & 8 && e > 0) out.turn = exif(s(e + 8, e + 12) === "Exif" ? e + 14 : e + 8); }
+      else if (c === "VP8 ") { out.w = b.readUInt16LE(26) & 0x3fff; out.h = b.readUInt16LE(28) & 0x3fff; }
+      else if (c === "VP8L") { const v = b.readUInt32LE(21); out.w = 1 + (v & 0x3fff); out.h = 1 + ((v >> 14) & 0x3fff); }
+    } else if (s(0, 2) === "BM") Object.assign(out, { kind: "bmp", w: b.readInt32LE(18), h: Math.abs(b.readInt32LE(22)) });
+    else if (s(4, 8) === "ftyp") { const br = s(8, 32); out.kind = /avi[fs]/.test(br) ? "avif" : /hei|hev|mif1|msf1/.test(br) ? "heic" : "video"; }
+    else if (["II*\0", "MM\0*"].includes(s(0, 4))) { const t = tags(0); Object.assign(out, { kind: "tiff", w: t[256] || 0, h: t[257] || 0, turn: t[0x0112] || 0, gray16: t[258] > 8 && (t[277] ?? 1) === 1, cmyk: t[262] === 5 }); }
+    else if (s(0, 4) === "8BPS") Object.assign(out, { kind: "psd", h: b.readUInt32BE(14), w: b.readUInt32BE(18), cmyk: b.readUInt16BE(24) === 4 });
+    else if (s(0, 5) === "%PDF-") out.kind = "pdf";
+    else if (/<svg[\s>]/i.test(s(0, 4096))) out.kind = "svg";
+    else if (b.readUInt32BE(0) === 0x1a45dfa3) out.kind = "video";
+  } catch { /* 못 읽으면 앱에 맡긴다 */ }
+  return out;
+}
+
+// 본문이 그림을 부르는 말 — 없는 번호는 멈추고(엉뚱한 그림으로 돈이 나간다), 모델에 안 맞는 표기는 알린다(image-prompting 2절).
+// Gemini 는 앱이 [Image N] 자리마다 그림을 끼워 넣어 되풀이하면 같은 그림이 여러 번 간다
+function tagNotes(prompt, n, model, limit) {
+  const p = String(prompt).replace(/"[^"\n]*"|“[^”\n]*”/g, ""), out = { stop: [], say: [] };
+  const tags = [...p.matchAll(/\[Image (\d+)\]/g)].map((m) => +m[1]), words = [...p.matchAll(/(?<![[@\w])image (\d+)\b/gi)].map((m) => +m[1]);
+  const over = (xs) => [...new Set(xs.filter((x) => x > n || x < 1))];
+  if (over(tags).length) out.stop.push(`본문이 부른 [Image ${over(tags).join(" · ")}] 가 refs(${n}장)에 없다 — 번호나 refs 를 맞출 것`);
+  else if (n && over(words).length) out.say.push(`본문의 image ${over(words).join(" · ")} 가 refs(${n}장)에 없다 — 레퍼런스를 부른 말이면 번호를 맞출 것`);
+  if (isGpt(model) && tags.length) out.say.push("GPT 는 [Image N] 을 글자로 읽는다 — 'the first reference image, the …' 처럼 말로 부를 것(image-prompting 15절)");
+  if (/^gemini/.test(model) && tags.length) {
+    const inside = tags.filter((x) => x >= 1 && x <= n), sent = inside.length + n - new Set(inside).size;
+    if (sent > n) out[limit && sent > limit ? "stop" : "say"].push(`[Image N] 을 되풀이해 그림이 ${sent}번 들어간다(refs ${n}장${limit ? ` · 상한 ${limit}` : ""}) — 태그는 장마다 한 번, 그 뒤는 말로`);
+    if (/\b(?:first|second|third|fourth|fifth) (?:reference )?image\b/i.test(p)) out.say.push("[Image N] 과 순서말(the first image)을 섞었다 — 태그 자리에 그림이 끼어 들어가 순서가 바뀐다. 한 가지로");
+  }
+  return out;
 }
 
 // 앱이 켜져 있는지, 보안 토큰
@@ -972,7 +1021,7 @@ async function main() {
   }
   // 프롬프트 본문은 영어 — 따옴표 안(그림 속 글자)만 그 언어로. 일부러 한국어면 "prompt_language": "ko" (시댄스와 같은 규칙)
   const korean = jobs.filter((j) => (j.prompt_language ?? defaults.prompt_language) !== "ko" &&
-    /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(String(j.prompt).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "")));
+    /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(String(j.prompt).replace(/\\"/g, "").replace(/"(?:[^"\n]|\n(?!\n))*"|“[^”]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "")));
   if (korean.length) {
     fail(`프롬프트를 고칠 것 (지침 4단계 '앱에 맞춘 규칙'): ${korean.map((j) => j.name || "(이름 없음)").join(", ")} — ` +
       "본문이 한국어다. 영어로 쓴다(그림에 넣을 글자만 따옴표 안에 그 언어로). 사용자용 한국어 요약은 확인 카드에");
@@ -1171,6 +1220,9 @@ async function main() {
     if (!s.model) out.push(`모델을 안 적었다 — read-local-apps 의 계열 SOTA 표에서 골라 "model" 에 적을 것(탭 모델을 따르지 않는다)`);
     else if (Object.values(specs).some((x) => x.resolutions) && !sp) out.push(`이 PC 나노바나나에 ${s.model} 이 없다 — read-local-apps 의 계열 SOTA 표에서 고를 것. 새 모델이면 앱을 껐다 켜 업데이트`);
     for (const k of extrasOf(j).filter((x) => TAB_ONLY.test(x))) out.push(`${k} 는 탭 설정이라 MCP 요청에는 안 쓰인다 — 뺄 것(받을 곳은 "work" · --save-to)`);
+    for (const k of extrasOf(j).filter((x) => x in WRONG_KEY && notInApp.includes(x))) out.push(WRONG_KEY[k]
+      ? `"${k}" 는 앱에 없는 칸이다 — "${WRONG_KEY[k]}" 로 적을 것${/^custom_/.test(WRONG_KEY[k]) ? '("aspect": "custom" 과 함께)' : ""}`
+      : `"${k}" 는 앱에 없는 기능이다 — 뺄 것(대신 하는 법은 image-prompting 2절 '앱에 없는 것')`);
     const c = j.count ?? defaults.count;
     if (c !== undefined && c !== null && c !== "" && !(Number.isInteger(Number(c)) && Number(c) >= 1)) out.push(`장수 ${c} — ${MAX_IN_FLIGHT} 이하의 자연수로`);
     if (s.aspect === "custom") {
@@ -1192,6 +1244,14 @@ async function main() {
       if (sp.refLimit && j.refs.length > sp.refLimit) out.push(`${s.model} 은 레퍼런스 ${sp.refLimit}장까지다(지금 ${j.refs.length}장)`);
     }
     const dup = j.refs.map((p) => win(path.resolve(p))).find((p, i, a) => a.indexOf(p) !== i);
+    for (const [i, p] of j.refs.entries()) {
+      const r = refInfo(p), who = `[Image ${i + 1}] ${path.basename(p)}`, no = { heic: "HEIC", svg: "SVG", pdf: "PDF", video: "영상", raw: "RAW · EXR · AI" }[r.kind];
+      if (no) out.push(`${who} — 앱이 ${no} 파일을 못 읽는다. PNG 로 바꿔 넣을 것(image-prompting 2절 '넣는 파일')`);
+      else if (r.turn >= 2 && r.turn <= 8) out.push(`${who} — 사진의 회전 정보(EXIF ${r.turn})를 앱이 버려 누운 채로 간다. 세운 PNG 로 다시 저장해 넣을 것(image-prompting 2절 '넣는 파일')`);
+      if (r.gray16) out.push(`${who} — 16비트 흑백(깊이맵 · 스캔)은 앱에서 새하얗게 나간다. 8비트 PNG 로 바꿔 넣을 것(image-prompting 2절 '넣는 파일')`);
+      if (r.w * r.h > 178_956_970) out.push(`${who} — ${Math.round(r.w * r.h / 1e6)}백만 화소는 앱이 못 연다. 줄여 넣을 것`);
+    }
+    out.push(...tagNotes(j.prompt, j.refs.length, s.model, sp?.refLimit).stop);
     if (dup) out.push(`같은 레퍼런스 파일을 두 번 넣었다 — ${path.basename(dup)}. 앱이 거절한다`);
     return out;
   };
@@ -1208,7 +1268,7 @@ async function main() {
     if (gr.error === "prompt_too_long") return `${who}: 프롬프트가 ${gr.given}자 — ${gr.model || "이 모델"} 은 ${gr.limit}자까지다. 줄일 것`;
     if (gr.error === "unknown_model") return `${who}: 이 PC 나노바나나에 ${gr.model} 이 없다 — read-local-apps 의 계열 SOTA 표에서 고를 것. 새 모델이면 앱을 껐다 켜 업데이트`;
     if (gr.error === "ref_limit") return `${who}: 이 모델은 레퍼런스 ${gr.limit}장까지(${gr.given}장 보냄)`;
-    if (gr.error === "ref_unreadable") return `${who}: 레퍼런스 ${gr.index}번을 앱이 못 읽음 — ${gr.path}`;
+    if (gr.error === "ref_unreadable") return `${who}: 레퍼런스 ${gr.index}번을 앱이 못 읽음 — ${gr.path}${gr.detail ? ` (${gr.detail})` : ""}. PNG 나 JPG 로 바꿔 넣을 것(image-prompting 2절 '넣는 파일')`;
     if (gr.error === "ref_duplicate") return `${who}: 레퍼런스 ${gr.index}번이 ${gr.same_as}번과 같은 그림 — 하나만`;
     return `Generate 실패 (${who}): ${gr.error || gr.raw || "알 수 없음"}`;
   };
@@ -1287,7 +1347,7 @@ async function main() {
       if (!(px > 0)) return { text: "값 어림 불가 (출력 픽셀 수를 모른다)", basis: p.basis };
       const cap = (t) => (t.maxPixels == null ? Infinity : Number(t.maxPixels));   // null = 마지막 구간(상한 없음)
       const tier = [...p.pixelTiers].sort((a, b) => cap(a) - cap(b)).find((t) => px <= cap(t));
-      if (!tier) return { text: `값 정보 없음 (약 ${Math.round(px / 1e6)}백만 화소가 표의 구간 밖)`, basis: p.basis };
+      if (!tier) return { text: `값 정보 없음 (한 장이 약 ${Math.round(px / 1e6)}백만 화소 — 공식 값 표의 가장 큰 구간보다 크다)`, basis: p.basis };
       return { usd: (Number(tier.usd) + ref) * n, text: `약 ${usd((Number(tier.usd) + ref) * n)} (${s.resolution ?? ""} ${s.aspect ?? ""} 약 ${(px / 1e6).toFixed(1)}백만 화소 구간 × ${n}장${refTxt}) — 어림`, basis: p.basis, approx: true };
     }
     if (p.unit !== "per_image") return { text: "값 정보 없음" };
@@ -1298,7 +1358,7 @@ async function main() {
     let res = s.resolution, guess = "";
     if (p.tierPixels && (s.aspect === "custom" || res === "source")) {
       const sent = /^(\d+)x(\d+)$/.exec(String(checked.get(j.name)?.sends?.size || ""));
-      const px = sent ? sent[1] * sent[2] : s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : imagePixels(j.refs[0]);
+      const px = sent ? sent[1] * sent[2] : s.aspect === "custom" ? Number(s.custom_w) * Number(s.custom_h) : (({ w, h }) => w * h)(refInfo(j.refs[0]));
       if (!(px > 0)) return { text: "값 어림 불가 (첫 레퍼런스 크기를 못 읽어 구간을 모른다)", basis: p.basis };
       const t = Object.entries(p.tierPixels).filter(([k]) => rateOf(tbl, k) >= 0).sort((a, b) => a[1] - b[1]);
       res = (p.tierPick === "nearest" ? [...t].sort((a, b) => Math.abs(a[1] - px) - Math.abs(b[1] - px))[0] : t.find(([, m]) => px <= m) || t.at(-1))?.[0];
@@ -1322,8 +1382,18 @@ async function main() {
     for (const j of toSend) {
       const s = settingsOf(j), asked = j.aspect ?? defaults.aspect, say = (t) => log(`  확인할 것: ${j.name} — ${t}`);
       if (/^muse-image/.test(s.model) && s.aspect === "auto" && !j.refs.length) say("비율 auto · 레퍼런스 없음이면 크기도 모델이 정한다(값은 같다). 크기가 중요하면 비율을 적을 것");
+      if (s.aspect === "auto" && !j.refs.length && !isGpt(s.model) && !/^muse-image/.test(s.model)) say("비율을 안 적었고 레퍼런스도 없다 — 대개 정사각이거나 모델이 정한다. 가로 · 세로가 중요하면 비율을 적을 것");
+      if ((j.quality ?? defaults.quality) != null && specs[s.model]?.resolutions && !specs[s.model].qualities) say("이 모델엔 품질 칸이 없다 — 적은 quality 는 안 쓰인다");
+      for (const t of tagNotes(j.prompt, j.refs.length, s.model, specs[s.model]?.refLimit).say) say(t);
+      for (const p of j.refs) if (!refInfo(p).kind) say(`${path.basename(p)} — 파일 머리를 못 읽어 형식 · 크기 · 방향을 못 쟀다. 열리는 그림인지 보고, 안 열리면 PNG 로 다시 저장해 넣는다`);
+      const heads = j.refs.map(refInfo), mp = heads.reduce((a, r) => a + r.w * r.h, 0) / 1e6;
+      heads.forEach((r, i) => {
+        if (r.cmyk) say(`[Image ${i + 1}] 은 인쇄용 CMYK 라 앱에서 색이 바뀐다. sRGB PNG 로 바꿔 넣을 것`);
+        if (r.moving) say(`[Image ${i + 1}] 은 움직이는 그림이라 첫 장만 간다. 다른 장면이면 그 프레임을 뽑아 넣을 것`);
+      });
+      if (/^(gpt|gemini)/.test(s.model) && mp > 40) say(`레퍼런스가 합쳐 약 ${Math.round(mp)}백만 화소 — 이 모델은 앱이 줄이지 않아 회사가 거절할 수 있다. 긴 변 4096px 안쪽으로 줄여 넣을 것`);
       if (/^recraft/.test(s.model) && j.refs.length) say("Recraft 는 레퍼런스의 그림체만 따라간다 — 인물 · 제품을 그대로 옮기지 않으니 무엇을 그릴지 프롬프트에 다 적을 것. 그대로 옮겨야 하면 다른 모델로");
-      if (/^ideogram/.test(s.model) && /"[^"\n]*[^\u0000-\u024f\u2000-\u206f"][^"\n]*"/.test(String(j.prompt)) ) say("Ideogram 은 영어 밖 글자(한글 등)를 틀리거나 빠뜨릴 수 있다(공식 문서). 짧은 제목은 받은 뒤 한 글자씩 볼 것, 한글이 많으면 GPT 계열이 먼저다");
+      if (/^ideogram/.test(s.model) && /"[^"\n]*[^\u0000-\u024f\u2000-\u206f"][^"\n]*"|“[^”\n]*[^\u0000-\u024f\u2000-\u206f][^”\n]*”/.test(String(j.prompt))) say("Ideogram 은 영어 밖 글자(한글 등)를 틀리거나 빠뜨릴 수 있다(공식 문서). 짧은 제목은 받은 뒤 한 글자씩 볼 것, 한글이 많으면 GPT 계열이 먼저다");
       if (isGpt(s.model) && s.aspect === "auto" && !j.refs.length && s.output_format !== "gif") say(`비율 auto · 레퍼런스 없음이면 크기를 OpenAI 가 정해 해상도(${s.resolution})가 무시된다. 크기가 중요하면 비율을 적을 것`);
       if (s.output_format === "gif" && asked && asked !== "auto") {
         const [w, h] = String(s.gif_size).split("x").map(Number), [a, b] = String(asked).split(":").map(Number);
@@ -1347,7 +1417,7 @@ async function main() {
     }
     if (PRICING && costs.size) {
       const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
-      log(`  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 값 정보 없음 · 장당 값 없음이라 빠졌다` : ""})`);
+      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 값 정보 없음 · 장당 값 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 값 정보 없음(무료가 아니다. 카드에는 '값 모름'으로)");
       const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
       if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
     }

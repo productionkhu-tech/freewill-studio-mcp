@@ -167,7 +167,7 @@ ok(parsed?.byResolution?.["720p"] === 0.14 && parsed?.inputVideoByResolution?.["
 t = await dry([hwJob({ duration: 4, prompt: "[Shot plan]\nShot 1. In a medium close-up she looks up and says, \"We are open for the day, come in out of the rain and take a look at the roses and the tulips we brought in fresh from the market this morning.\"" })]);
 ok(/초당 5단어\(공식 상한\)/.test(t), "점검: 해피완 대사가 길이에 비해 많으면 확인할 것", t);
 
-// ---- HappyWan Prime 4K · HDR · DCI(앱 26.12.2001 — 요구 R30). 앱은 어긋난 값을 거절하지 않고 조용히 바꿔 보낸다(16:9 · SDR · mp4) — 그래서 보내기 전에 멈춘다
+// ---- HappyWan Prime 4K · HDR · DCI(앱 26.12.2001 — 요구 R30). 앱도 어긋난 값을 거절한다(26.12.18~, 그 전엔 조용히 16:9 · SDR · mp4 로 바꿔 보냈다) — 앞 작업이 나간 뒤에 걸리지 않게 보내기 전에 멈춘다
 const pJob = (extra = {}) => hwJob({ model: "happywan-prime", duration: 10, ...extra });
 const tDci = await dry([pJob({ resolution: "4k", ratio: "DCI" }), pJob({ name: "ref", mode: "multimodal_reference", resolution: "4k", ratio: "DCI",
   refs: [{ path: imgs[0].path, why: "the florist's look only" }], prompt: `[Reference assets]\n[Image 1] supplies the florist's look throughout.\n\n${hwJob().prompt}` })]);
@@ -175,8 +175,8 @@ const tDci1080 = await dry([pJob({ resolution: "1080p", ratio: "DCI" })]);
 const tDciFirst = await dry([pJob({ mode: "image_to_video_first", resolution: "4k", ratio: "DCI", refs: [{ path: imgs[0].path, role: "first_frame", why: "the opening frame" }] })]);
 const tDciSd = await dry([sdJob({ draft: false, resolution: "1080p", ratio: "DCI" })]);
 ok(!/멈춤:/.test(tDci) && /ratio=DCI/.test(tDci) && /비율 DCI 는 HappyWan Prime 4K 의 text_to_video · multimodal_reference 에서만 된다/.test(tDci1080) &&
-  /비율 DCI 는 HappyWan Prime 4K 의/.test(tDciFirst) && /비율 DCI 는/.test(tDciSd) && /16:9 로 바꿔 보낸다/.test(tDci1080),
-  "점검: Prime 4K DCI 는 통과 · 다른 데 DCI 는 멈춤(1080p · 첫 프레임 · 시댄스 — 앱이 16:9 로 바꿔 보내므로)", `${tDci}\n----\n${tDci1080}\n----\n${tDciFirst}\n----\n${tDciSd}`);
+  /비율 DCI 는 HappyWan Prime 4K 의/.test(tDciFirst) && /비율 DCI 는/.test(tDciSd) && /앱도 거절한다/.test(tDci1080),
+  "점검: Prime 4K DCI 는 통과 · 다른 데 DCI 는 멈춤(1080p · 첫 프레임 · 시댄스 — 앱도 거절)", `${tDci}\n----\n${tDci1080}\n----\n${tDciFirst}\n----\n${tDciSd}`);
 
 const tHdr = await dry([pJob({ resolution: "4k", dynamic_range: "hdr" })]);
 const tHdr1080 = await dry([pJob({ resolution: "1080p", dynamic_range: "hdr" })]);

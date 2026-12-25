@@ -71,7 +71,8 @@
           "Video Extension Template",
           "Organizing Multiple Reference Assets"
         ]
-      }
+      },
+      "house": "seedance-prompting#8"
     },
     {
       "skill": "sd2-pe",
@@ -87,7 +88,8 @@
         "dreamina-seedance-2-0-mini-260615"
       ],
       "use": "전체",
-      "skip": "—"
+      "skip": "—",
+      "house": "seedance-prompting#8"
     },
     {
       "skill": "gemini-omni-flash-api",
@@ -102,7 +104,8 @@
         "gemini-omni-1.1-flash"
       ],
       "use": "\"Prompting Gemini Omni Flash\" 이하",
-      "skip": "SDK·스크립트·업로드·의존성"
+      "skip": "SDK·스크립트·업로드·의존성",
+      "house": "seedance-prompting#19"
     },
     {
       "skill": "happywan-pe-en",
@@ -116,8 +119,9 @@
         "happywan",
         "happywan-prime"
       ],
-      "use": "전체 — 4단 틀(Overview · Reference assets · Overall direction · Shot plan), 레퍼런스마다 대상 · 속성 · 범위(샷 · 시간), 편집(시간 · 샷 번호 · 사건으로 자리 잡기) · 연장(앞 · 뒤 · 양쪽) · 사이 채우기 · 리믹스, 여러 키프레임 · 격자 · 콘티, 화이트박스 → 완성, 오디오로 립싱크, 대사 시간(초당 영어 5단어 이하), 설정표 · 레퍼런스 한도. 사내 연결은 seedance-prompting 13절",
-      "skip": "\"Check for updates before first use\"(npx — 동기화가 대신), 본문 언어 \"사용자 언어로\"(사내는 영어 본문 — 대사 · 화면 글자만 원어), 레퍼런스 표기 @Image1(앱은 [Image 1] — 앱이 알리바바 표기로 바꿔 보냄), 길이 · 비율 · 해상도 · 소리 켜기는 앱 설정으로"
+      "use": "모드별 쓰는 법은 seedance-prompting 13절에 다 있다 — 긴 완성 예 · 설정표 · 레퍼런스 한도를 더 볼 때",
+      "skip": "스킬 갱신 안내(npx), 본문을 사용자 언어로(사내는 영어 본문), @Image1 표기(앱은 [Image 1]), 길이 · 비율 · 해상도(앱 설정)",
+      "house": "seedance-prompting#13"
     },
     {
       "skill": "happywan-clay-render-en",
@@ -126,8 +130,9 @@
       "mode": "auto",
       "families": [],
       "models": [],
-      "use": "화이트박스(블록아웃) 예비 영상을 만들 때 — 색으로 나눈 단순 도형(인물은 구 머리 + 원통 몸, 팔다리 · 얼굴 없음) · 동선 · 카메라 · 한 번에 보이는 사건. 만든 영상은 해피완 \"화이트박스 → 완성\"의 [Video N] 으로(seedance-prompting 13절)",
-      "skip": "\"Check for updates before first use\"(npx — 동기화가 대신), 3D 제작 환경 고르기(우리는 FL 블록아웃 스튜디오)"
+      "use": "화이트박스(블록아웃) 예비 영상을 새로 만들 때 — 만든 영상을 쓰는 법은 seedance-prompting 13절",
+      "skip": "스킬 갱신 안내(npx), 3D 제작 환경 고르기(우리는 FL 블록아웃 스튜디오)",
+      "house": "seedance-prompting#13"
     },
     {
       "skill": "imagegen",
@@ -441,8 +446,9 @@
         "^references/motion-and-shots\\.md$",
         "^references/scene-patterns\\.md$"
       ],
-      "use": "SKILL.md 의 모드 규칙 · 품질 기본값(4.5 Preview · 4.0 · Flash 가 무엇을 받는지) + references/motion-and-shots(움직임 먼저 순서 · 카메라 고르기 · 길이마다 몇 박자 · 여러 컷 시간 합 · 손 · 물건 이어지기 · 화면 글자 · 자막) · scene-patterns(제품 · 광고 · SNS · 시네마틱)",
-      "skip": "MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 · 결과 받기 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID kling-video-v4_0 꼴 · 인자 이름(앱 설명서가 정답), 기본값 '4.5 Preview · 30초'(우리 기본은 시댄스 · 첫 작업은 짧게)"
+      "use": "움직임 · 카메라 · 여러 컷 · 화면 글자 어휘와 장면 꼴(references) — 모드별 쓰는 법은 seedance-prompting 15절에 다 있다",
+      "skip": "MCP 도구 · 로그인 · 크레딧 · 제출 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID · 인자 이름, 기본값 '4.5 Preview · 30초'",
+      "house": "seedance-prompting#15"
     },
     {
       "skill": "ark-docs-reader",
@@ -465,6 +471,48 @@
       "use": "전체",
       "skip": "—",
       "adoptedAt": "2026-11-18"
+    },
+    {
+      "skill": "flux-3-cinematic-inserts",
+      "vendor": "Black Forest Labs",
+      "source": "black-forest-labs/skills",
+      "mode": "auto",
+      "families": [],
+      "models": [],
+      "role": "extra",
+      "path": "skills/flux-3-cinematic-inserts",
+      "license": "MIT — Copyright (c) 2026 Black Forest Labs Inc.",
+      "use": "17절을 더 볼 때",
+      "skip": "API · CLI · 3 전용 모드",
+      "house": "seedance-prompting#17"
+    },
+    {
+      "skill": "flux-3-audio-dialogue",
+      "vendor": "Black Forest Labs",
+      "source": "black-forest-labs/skills",
+      "mode": "auto",
+      "families": [],
+      "models": [],
+      "role": "extra",
+      "path": "skills/flux-3-audio-dialogue",
+      "license": "MIT — Copyright (c) 2026 Black Forest Labs Inc.",
+      "use": "17절을 더 볼 때",
+      "skip": "API · CLI · 3 전용 모드",
+      "house": "seedance-prompting#17"
+    },
+    {
+      "skill": "flux-3-archival-formats",
+      "vendor": "Black Forest Labs",
+      "source": "black-forest-labs/skills",
+      "mode": "auto",
+      "families": [],
+      "models": [],
+      "role": "extra",
+      "path": "skills/flux-3-archival-formats",
+      "license": "MIT — Copyright (c) 2026 Black Forest Labs Inc.",
+      "use": "17절을 더 볼 때",
+      "skip": "API · CLI · 3 전용 모드",
+      "house": "seedance-prompting#17"
     }
   ],
   "docs": [
@@ -480,7 +528,8 @@
         "gpt-image"
       ],
       "use": "맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만",
-      "skip": "코드 예시(SDK)"
+      "skip": "코드 예시(SDK)",
+      "house": "image-prompting#15"
     },
     {
       "name": "seedream",
@@ -492,9 +541,31 @@
       "families": [
         "seedream"
       ],
-      "use": "전체 — 일반 원칙, 텍스트→이미지, 편집, 레퍼런스 생성, 여러 장 입력·출력 (4.0~5.0 공통 — 5.5 는 official:seedream-5-5 도)",
+      "use": "일반 원칙 · 새로 그리기 · 편집 · 레퍼런스 · 여러 장(본문은 4.5 · 4.0 기준, 쓰는 순서는 5.x 도 같다)",
       "skip": "—",
-      "store": false
+      "store": false,
+      "house": "image-prompting#10"
+    },
+    {
+      "name": "seedream-edit",
+      "vendor": "BytePlus",
+      "url": "https://docs.byteplus.com/en/docs/ModelArk/seedream-5-0-pro-editing-guide",
+      "format": "byteplus-doc",
+      "license": "게시처(BytePlus)가 라이선스를 밝히지 않음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로",
+      "mode": "auto",
+      "families": [
+        "seedream-5-"
+      ],
+      "sections": [
+        "Key step",
+        "Scenarios",
+        "Tips for specifying the subject"
+      ],
+      "dropFences": "python|java|go|bash|sh|shell|curl|json|javascript",
+      "use": "5.0 · 5.5 좌표로 고치기 — <point> · <bbox>",
+      "skip": "화면 만드는 코드",
+      "store": false,
+      "house": "image-prompting#10"
     },
     {
       "name": "seedream-5-5",
@@ -518,7 +589,8 @@
       "dropFences": "python|java|go|bash|sh|shell|curl|json",
       "use": "5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream",
       "skip": "레이어 분해 · OCR(앱에 없음), SDK 예시",
-      "store": false
+      "store": false,
+      "house": "image-prompting#10"
     },
     {
       "name": "nano-banana",
@@ -526,20 +598,22 @@
       "url": "https://aistudio.google.com/docs/image-generation.md",
       "sections": [
         "Model selection",
+        "Features of Nano Banana",
         "Prompting guide and strategies",
         "Limitations"
       ],
-      "drop": "Python|JavaScript|Java|Go|REST|CLI|7\\. Grounding with Google Search",
+      "drop": "Python|JavaScript|Java|Go|REST|CLI|7\\. Grounding with Google Search|Layer decomposition|Decompose a [^#]*|Re-composite and swap a single layer|Layer compositing tips|Promptable dense visual perception|Instance segmentation|Monocular metric depth estimation|Camera-space 3D surface normals|Post-processing and further reading|Direct upsampling.*|Layered SVG generation|Hard mask-based editing|Grounding with Google Search.*|Video-to-image generation.*|Generate images up to 8K resolution|Thinking Process|Interleaved text and images|Controlling thinking levels",
       "license": "CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy)",
       "mode": "auto",
       "families": [
         "gemini-.*image",
         "nano-banana"
       ],
-      "use": "모델 고르기(Model selection) · 만들기·편집 템플릿과 예시 프롬프트 · Best practices · Limitations",
+      "use": "모델 고르기 · 기능별 쓰는 법(여러 장 · 부분 고치기 · 투명) · 만들기·편집 템플릿과 예시 · Best practices · Limitations",
       "skip": "검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K)",
       "imageLines": "drop",
-      "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript"
+      "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript|csharp|cs",
+      "house": "image-prompting#16"
     },
     {
       "name": "veo",
@@ -561,6 +635,26 @@
       "dropFences": "python|javascript|java|go|bash|shell|sh|curl|typescript"
     },
     {
+      "name": "gemini-omni-docs",
+      "vendor": "Google",
+      "url": "https://aistudio.google.com/docs/omni.md",
+      "sections": [
+        "Limitations",
+        "Gemini Omni Flash prompt guide"
+      ],
+      "drop": "Python|JavaScript|Java|Go|REST",
+      "license": "CC BY 4.0 (Google AI Studio 문서 — https://aistudio.google.com/docs/documentation-policy)",
+      "mode": "auto",
+      "families": [
+        "gemini-omni"
+      ],
+      "use": "한계 · 프롬프트 쓰는 법. seedance-prompting 19절과 같이",
+      "skip": "코드 · 꼬리표(앱이 붙인다)",
+      "imageLines": "drop",
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "house": "seedance-prompting#19"
+    },
+    {
       "name": "flux-image",
       "vendor": "Black Forest Labs",
       "url": "https://docs.bfl.ml/guides/prompting_unified_building.md",
@@ -579,9 +673,10 @@
         "Additional elements",
         "Detail and realism",
         "Build one prompt",
-        "Practical advice"
+        "Practical advice",
+        "Effect"
       ],
-      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "dropFences": "python|bash|shell|sh|curl|javascript|js|typescript|ts|java|go",
       "imageLines": "drop",
       "store": false,
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
@@ -589,8 +684,9 @@
       "families": [
         "flux-.*image"
       ],
-      "use": "프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색을 문장으로(FLUX 3 기준, 3.1 도 같은 방식). image-prompting 11절과 같이",
-      "skip": "코드 · 상자 좌표(앱에 없음)"
+      "use": "프롬프트 짜기 — 종류 · 주제 · 장소 · 카메라 · 빛 · 색 · 효과(FLUX 3 기준). image-prompting 11절과 같이",
+      "skip": "코드",
+      "house": "image-prompting#11"
     },
     {
       "name": "flux-image-text",
@@ -598,10 +694,12 @@
       "url": "https://docs.bfl.ml/guides/prompting_unified_style.md",
       "sections": [
         "Exact colors with hex codes",
-        "Text in Images"
+        "Text in Images",
+        "Photorealistic Styles",
+        "Art Styles",
+        "Lighting"
       ],
-      "drop": "How the FLUX 3 examples specify text",
-      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "dropFences": "python|bash|shell|sh|curl|javascript|js|typescript|ts|java|go",
       "imageLines": "drop",
       "store": false,
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
@@ -609,8 +707,9 @@
       "families": [
         "flux-.*image"
       ],
-      "use": "그림 속 글자(따옴표 · 자리 · 서체) · 색 코드 지정 — 글자나 정해진 색이 있을 때",
-      "skip": "상자 표"
+      "use": "그림 속 글자 · 색 코드 · 화풍 · 빛",
+      "skip": "코드",
+      "house": "image-prompting#11"
     },
     {
       "name": "flux-image-edit",
@@ -621,9 +720,10 @@
         "Specify colors, text, and positions",
         "Make several changes in one prompt",
         "Edit types",
-        "Checklist"
+        "Checklist",
+        "When to switch to box rows"
       ],
-      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "dropFences": "python|bash|shell|sh|curl|javascript|js|typescript|ts|java|go",
       "imageLines": "drop",
       "store": false,
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
@@ -631,8 +731,58 @@
       "families": [
         "flux-.*image"
       ],
-      "use": "그림 한 장 고치기 — 무엇을 어떻게 · 그대로 둘 것",
-      "skip": "상자 행 · 코드"
+      "use": "그림 한 장 고치기 — 종류별",
+      "skip": "코드",
+      "house": "image-prompting#11"
+    },
+    {
+      "name": "flux-image-layout",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/flux_3/flux3_image_bounding_boxes.md",
+      "sections": [
+        "What you can do with boxes",
+        "Generate a layout",
+        "Edit an image box by box",
+        "Format",
+        "Tips and limits"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*image"
+      ],
+      "use": "상자로 자리 잡기 · 옮기기 · 바꾸기 · 빼기",
+      "skip": "코드",
+      "house": "image-prompting#11"
+    },
+    {
+      "name": "flux-image-refs",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_editing_multi_reference.md",
+      "sections": [
+        "FLUX 3 example",
+        "How FLUX 3 reads multiple references",
+        "Specify an object",
+        "More examples",
+        "Use cases",
+        "Checklist"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*image"
+      ],
+      "use": "레퍼런스 여러 장 — 역할 · 합치기",
+      "skip": "코드",
+      "house": "image-prompting#11"
     },
     {
       "name": "flux-video",
@@ -656,7 +806,31 @@
         "flux-.*video"
       ],
       "use": "영상 틀 — 한 줄 · 칸 · 시간표 · 여섯 칸. seedance-prompting 17절과 같이",
-      "skip": "API"
+      "skip": "API",
+      "house": "seedance-prompting#17"
+    },
+    {
+      "name": "flux-video-image",
+      "vendor": "Black Forest Labs",
+      "url": "https://docs.bfl.ml/guides/prompting_video_image_to_video.md",
+      "sections": [
+        "Overview",
+        "Startframe",
+        "Start + end frame",
+        "Keyframes"
+      ],
+      "dropFences": "python|bash|shell|sh|curl|json|javascript|js|typescript|ts|java|go",
+      "imageLines": "drop",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "flux-.*video"
+      ],
+      "use": "그림으로 시작 — 첫 프레임 · 첫·끝 프레임 · 중간 키프레임(FLUX 3)",
+      "skip": "API",
+      "house": "seedance-prompting#17"
     },
     {
       "name": "flux-video-refs",
@@ -680,7 +854,8 @@
         "flux-.*video"
       ],
       "use": "레퍼런스 역할 · 동작 옮기기 · 목소리 · 편집(3.1)",
-      "skip": "API"
+      "skip": "API",
+      "house": "seedance-prompting#17"
     },
     {
       "name": "flux-video-audio",
@@ -706,7 +881,8 @@
         "flux-.*video"
       ],
       "use": "대사 · 내레이션 · 소리",
-      "skip": "API"
+      "skip": "API",
+      "house": "seedance-prompting#17"
     },
     {
       "name": "flux-video-edit",
@@ -731,7 +907,8 @@
         "flux-.*video"
       ],
       "use": "영상 고치기 · 블록아웃 → 완성",
-      "skip": "API"
+      "skip": "API",
+      "house": "seedance-prompting#17"
     },
     {
       "name": "recraft",
@@ -757,7 +934,8 @@
         "recraft"
       ],
       "use": "전체 → 부분 순서, 벡터 · 로고 6요소, 포스터 글자, 일러스트 — 만들 것에 맞는 절만. image-prompting 12절과 같이",
-      "skip": "앱 화면 안내"
+      "skip": "앱 화면 안내",
+      "house": "image-prompting#12"
     },
     {
       "name": "ideogram",
@@ -777,7 +955,8 @@
         "ideogram"
       ],
       "use": "프롬프트 8부분과 순서 · 길이. image-prompting 13절과 같이",
-      "skip": "Ideogram 웹 화면 안내"
+      "skip": "Ideogram 웹 화면 안내",
+      "house": "image-prompting#13"
     },
     {
       "name": "ideogram-text",
@@ -787,7 +966,8 @@
         "Write the text into the prompt",
         "Describe the lettering",
         "More than one block of text",
-        "Limits"
+        "Limits",
+        "Fix misspelled text"
       ],
       "store": false,
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
@@ -796,7 +976,8 @@
         "ideogram"
       ],
       "use": "글자 넣기 — 따옴표 · 앞쪽에 · 자리 · 짧게, 한계(영어 밖 글자)",
-      "skip": "Studio 편집"
+      "skip": "Studio 편집",
+      "house": "image-prompting#13"
     },
     {
       "name": "ideogram-json",
@@ -815,7 +996,8 @@
         "ideogram"
       ],
       "use": "JSON 프롬프트 — 포스터 · 정해진 색 · 글자 자리를 좌표로 잡을 때만",
-      "skip": "Ideogram 웹 화면 안내"
+      "skip": "Ideogram 웹 화면 안내",
+      "house": "image-prompting#13"
     },
     {
       "name": "muse-image",
@@ -834,7 +1016,8 @@
         "muse-image"
       ],
       "use": "레퍼런스에서 가져올 것 이름 붙이기 · 사실은 먼저 찾아 적기 · 실사(노출 · 물리 관계). image-prompting 14절과 같이",
-      "skip": "API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로"
+      "skip": "API 호출 · GIF 조립 — @Image1 은 앱 표기 [Image 1] 로",
+      "house": "image-prompting#14"
     },
     {
       "name": "muse-video",
@@ -847,7 +1030,8 @@
         "muse-video"
       ],
       "use": "모드별 쓰는 법 · 증상표. seedance-prompting 18절과 같이",
-      "skip": "API"
+      "skip": "API",
+      "house": "seedance-prompting#18"
     },
     {
       "name": "minimax-video",
@@ -866,8 +1050,9 @@
       "families": [
         "minimax"
       ],
-      "use": "모드 · 입력 한도 · 소리 켜기 · 모드별 쓰는 법(글→영상 카메라 표시 [pan] · [zoom] · [static])",
-      "skip": "API 호출 코드 · 키 · 조회 · Context-IR(프롬프트 늘리기) · 2K 재생성 — 앱이 쓰지 않는다"
+      "use": "모드 · 입력 한도 · 소리 켜기(카메라 대괄호 표시는 쓰지 않는다 — 14절)",
+      "skip": "API · Context-IR · 2K 재생성 — 앱이 쓰지 않는다",
+      "house": "seedance-prompting#14"
     },
     {
       "name": "minimax-video-prompts",
@@ -888,8 +1073,9 @@
       "families": [
         "minimax"
       ],
-      "use": "무엇을 만들 수 있는지 보는 공식 예시(짧은 요청) — 그대로 짧게 보내지 말고 seedance-prompting 14절 구조(공식 스킬 h3-prompt-writing)로 완성",
-      "skip": "결과 영상 · 체험 링크"
+      "use": "쓰임별 짧은 공식 예시 — 그대로 보내지 말고 14절 구조(h3-prompt-writing)로",
+      "skip": "결과 영상 · 체험 링크",
+      "house": "seedance-prompting#14"
     },
     {
       "name": "kling-video",
@@ -899,6 +1085,7 @@
         "2. Before You Start",
         "4. What's New",
         "5. Capability Overview",
+        "6. Featured Capabilities",
         "7. Custom Video Output",
         "8. Prompt Tips",
         "9. Usage Limits",
@@ -916,8 +1103,9 @@
         "kling-v4",
         "kling-video-v4"
       ],
-      "use": "작업 종류(옴니 레퍼런스 · 편집 · 키프레임 · 글→영상)와 한도 · 출력 설정 · 프롬프트 쓰는 법(역할 → 전체 설정 → 시간 순 사건 → 소리) — seedance-prompting 15절과 같이",
-      "skip": "API 호출 · 키 · 조회 · 오류 처리 · 워터마크 — 앱이 한다"
+      "use": "4.0 공식 설명 — 작업 종류 · 한도 · 기능별 쓰는 법 · 프롬프트 쓰는 법. seedance-prompting 15절과 같이",
+      "skip": "API · 워터마크 — 앱이 한다",
+      "house": "seedance-prompting#15"
     },
     {
       "name": "kling-video-prompts",
@@ -934,8 +1122,9 @@
         "kling-v4",
         "kling-video-v4"
       ],
-      "use": "작업별 공식 예시 프롬프트 — 인물 · 장면 · 동작 · 카메라 · 콘티 레퍼런스, 지시 편집 · 레퍼런스로 편집 · 화풍 바꾸기, 화면 글자, 첫 · 끝 · 중간 키프레임",
-      "skip": "API 예시 코드 · 엘리먼트 만들기 절차 · 결과 영상"
+      "use": "작업별 공식 예시 프롬프트",
+      "skip": "API 예시 코드 · 엘리먼트 만들기 절차",
+      "house": "seedance-prompting#15"
     },
     {
       "name": "kling-video-3-omni",
@@ -955,8 +1144,9 @@
         "kling-v3",
         "kling-video-v3"
       ],
-      "use": "3.0 Omni — 프롬프트 칸 규칙(3,072자 · 2,500자 권장, 여러 컷 'shot n, m, words;' 1~6컷 · 컷마다 512자 · 합이 길이), @image_1 · @video_1 표기, 레퍼런스 · 엘리먼트 한도(영상이 있으면 줄어듦), 첫 · 첫끝만, 편집 원본은 소리 · 여러 컷 없음",
-      "skip": "요청 · 응답 예시 코드 · 조회 — 앱이 한다(이 세대는 공식 사용 설명서 · 프롬프트 안내가 따로 없어 API 칸 설명이 공식 규칙)"
+      "use": "3.0 Omni 프롬프트 칸 규칙(3,072자 · 여러 컷 'shot n, m, words;') · 표기 · 레퍼런스 한도",
+      "skip": "요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다)",
+      "house": "seedance-prompting#15"
     },
     {
       "name": "kling-video-o1",
@@ -975,8 +1165,9 @@
         "kling-o1",
         "kling-video-o1"
       ],
-      "use": "O1 — 프롬프트 2,500자 · 3~10초 · 소리는 원본 유지 또는 끔 · @image_1 표기 · 레퍼런스 한도",
-      "skip": "요청 · 응답 예시 코드 · 조회 — 앱이 한다(이 세대는 공식 사용 설명서 · 프롬프트 안내가 따로 없어 API 칸 설명이 공식 규칙)"
+      "use": "O1 — 프롬프트 2,500자 · 3~10초 · 소리 · 레퍼런스 한도",
+      "skip": "요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다)",
+      "house": "seedance-prompting#15"
     }
   ],
   "routes": [
@@ -1000,7 +1191,8 @@
       "guides": [
         "official:sd25-pe/<앱 mode>"
       ],
-      "note": "2.6 전용 공식 프롬프트 스킬이 아직 없다(12/16 모델 페이지 · 값표, 12/19 BytePlus 2.6 · 2.5 설명 페이지 — 그 페이지는 붙이지 않고 프롬프트는 일단 2.5 처럼, 사용자 12/21). 2.6 은 2.5 를 바탕으로 한 다음 세대라 2.5 공식 스킬(sd25-pe)의 모드별 틀 + seedance-prompting 16절(2.6 에서 다른 점). BytePlus 가 sd26-pe 를 내면 감시가 자동으로 붙이고 이 줄은 빠진다"
+      "note": "2.6 전용 공식 프롬프트 스킬이 아직 없다(12/16 모델 페이지 · 값표, 12/19 BytePlus 2.6 · 2.5 설명 페이지 — 그 페이지는 붙이지 않고 프롬프트는 일단 2.5 처럼, 사용자 12/21). 2.6 은 2.5 를 바탕으로 한 다음 세대라 2.5 공식 스킬(sd25-pe)의 모드별 틀 + seedance-prompting 16절(2.6 에서 다른 점). BytePlus 가 sd26-pe 를 내면 감시가 자동으로 붙이고 이 줄은 빠진다",
+      "house": "seedance-prompting#16"
     }
   ],
   "watch": [
@@ -1043,6 +1235,18 @@
       "source": "klingai-tech/claude-plugin",
       "type": "github",
       "filter": "video|audio|prompt",
+      "adopt": false
+    },
+    {
+      "source": "black-forest-labs/skills",
+      "type": "github",
+      "filter": "flux-.*(video|image|3)|prompt",
+      "adopt": false
+    },
+    {
+      "source": "MiniMax-AI/MiniMax-H3",
+      "type": "github",
+      "filter": "h3|prompt|video",
       "adopt": false
     }
   ],
@@ -1114,12 +1318,147 @@
       "name": "h3-prompt-writing",
       "vendor": "MiniMax",
       "urls": [
-        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/SKILL.md",
-        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/references/base-en.txt",
-        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/.claude/skills/h3-prompt-writing/references/ref-en.txt"
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/skills/h3-prompt-writing/SKILL.md",
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/skills/h3-prompt-writing/references/base-en.txt",
+        "https://raw.githubusercontent.com/MiniMax-AI/MiniMax-H3/main/skills/h3-prompt-writing/references/ref-en.txt"
       ],
       "why": "MiniMax H3 공식 프롬프트 스킬 — 라이선스(MiniMax H3 Community License)가 대한민국을 빼서 저장소에 복사 · 배포하지 않는다(12/14)",
-      "note": "seedance-prompting.md 14절(세 칸 · 여섯 칸 · 정렬 문장 · 표기)과 보내기 스크립트의 MiniMax 구조 점검을 새 원문에 맞춘다"
+      "note": "seedance-prompting.md 14절(세 칸 · 여섯 칸 · 정렬 문장 · 표기)과 보내기 스크립트의 MiniMax 구조 점검을 새 원문에 맞춘다",
+      "house": "seedance-prompting#14"
+    },
+    {
+      "name": "kling-user-guides",
+      "vendor": "Kling",
+      "text": {
+        "from": "min read",
+        "to": "Featured"
+      },
+      "urls": [
+        "https://kling.ai/quickstart/klingai-video-3-model-user-guide",
+        "https://kling.ai/quickstart/klingai-video-3-omni-model-user-guide",
+        "https://kling.ai/quickstart/klingai-video-o1-user-guide",
+        "https://kling.ai/quickstart/klingai-element-library-3-user-guide"
+      ],
+      "why": "클링 3.0 · 3.0 Omni · O1 · 엘리먼트 공식 사용 설명서 — 웹 화면(HTML)이라 커넥터가 바로 뽑지 못하고 라이선스 표시도 없다. 내용은 우리 말로 옮겨 두고 글의 지문만 본다(12/25)",
+      "note": "seedance-prompting.md 15절 '3.0 · 3.0 Omni · O1 — 공식 사용 설명서에서' 를 새 원문에 맞춘다",
+      "house": "seedance-prompting#15"
+    },
+    {
+      "name": "happywan-prompt-guide",
+      "vendor": "HappyWan(알리바바)",
+      "urls": [
+        "https://www.alibabacloud.com/help/en/model-studio/happywan-video-generation-prompt-guide.md"
+      ],
+      "doc": {
+        "sections": [
+          "Task types",
+          "Writing prompt elements",
+          "Frequently asked"
+        ]
+      },
+      "house": "seedance-prompting#13",
+      "why": "공식 스킬(happywan-pe-en)이 이미 사본으로 있어 바뀐 것만 본다",
+      "note": "13절에 없는 것이 있는지 본다"
+    },
+    {
+      "name": "seedance-2-5-prompt-guide",
+      "vendor": "BytePlus",
+      "urls": [
+        "https://docs.byteplus.com/en/docs/modelark/seedance-2-5-prompt-guide"
+      ],
+      "doc": {
+        "format": "byteplus-doc",
+        "imageLines": "drop",
+        "dropFences": "python|bash|java|go|json"
+      },
+      "house": "seedance-prompting#8",
+      "why": "사용자 12/21 — 표에 붙이지 않는다. 바뀌었는지만 본다",
+      "note": "사내 절에 옮길 것이 있는지 본다"
+    },
+    {
+      "name": "seedance-2-0-prompt-guide",
+      "vendor": "BytePlus",
+      "urls": [
+        "https://docs.byteplus.com/en/docs/modelark/seedance-2-0-prompt-guide"
+      ],
+      "doc": {
+        "format": "byteplus-doc",
+        "imageLines": "drop",
+        "dropFences": "python|bash|java|go|json"
+      },
+      "house": "seedance-prompting#8",
+      "why": "사용자 12/21 — 표에 붙이지 않는다. 바뀌었는지만 본다",
+      "note": "사내 절에 옮길 것이 있는지 본다"
+    },
+    {
+      "name": "seedance-2-6-page",
+      "vendor": "BytePlus",
+      "urls": [
+        "https://docs.byteplus.com/en/docs/modelark/seedance-2-6"
+      ],
+      "doc": {
+        "format": "byteplus-doc",
+        "imageLines": "drop",
+        "dropFences": "python|bash|java|go|json",
+        "sections": [
+          "Read before use",
+          "Capabilities overview",
+          "Key capabilities",
+          "More capabilities",
+          "Prompt tips",
+          "Usage limits"
+        ]
+      },
+      "house": "seedance-prompting#16",
+      "why": "사용자 12/21 — 표에 붙이지 않는다. 바뀌었는지만 본다",
+      "note": "사내 절에 옮길 것이 있는지 본다"
+    }
+  ],
+  "index": [
+    {
+      "vendor": "BFL",
+      "url": "https://docs.bfl.ai/llms.txt",
+      "match": "guides/(?:prompting|usecases)|/flux_\\d+(?:_\\d+)?/flux[\\d]+_(?:video|image|overview)"
+    },
+    {
+      "vendor": "Recraft",
+      "url": "https://www.recraft.ai/docs/llms.txt",
+      "match": "prompt-engineering-guide/|styles-creation"
+    },
+    {
+      "vendor": "Ideogram",
+      "url": "https://docs.ideogram.ai/llms.txt",
+      "match": "/prompting/"
+    },
+    {
+      "vendor": "Meta",
+      "url": "https://dev.meta.ai/llms.txt",
+      "match": "docs/skills/|muse-(?:image|video)"
+    },
+    {
+      "vendor": "MiniMax",
+      "url": "https://platform.minimax.io/docs/llms.txt",
+      "match": "guides/(?:video|image)"
+    },
+    {
+      "vendor": "Kling",
+      "url": "https://kling.ai/document-api/llms.txt",
+      "match": "usage-guide/|kling-skills"
+    },
+    {
+      "vendor": "OpenAI",
+      "url": "https://developers.openai.com/api/docs/llms.txt",
+      "match": "guides/image"
+    },
+    {
+      "vendor": "Google",
+      "url": "https://aistudio.google.com/docs/llms.txt",
+      "match": "docs/(?:image-generation|omni|veo|video)|models/gemini-(?:nano|omni)"
+    },
+    {
+      "vendor": "Alibaba",
+      "url": "https://www.alibabacloud.com/help/en/model-studio/llms.txt",
+      "match": "happywan"
     }
   ]
 }

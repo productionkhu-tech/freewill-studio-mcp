@@ -12,6 +12,13 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 대부분 현장 관찰이라 BytePlus 에서 잰 값은 아니다. 사용자 지시와 앱 규칙(정수 초·설정은 본문에 안 씀·`[Image N]`·`@{이름}`)이 먼저고,
 출처와 다르게 쓰는 곳은 11절에 모았다.
 
+**읽을 곳**
+
+| 쓸 모델 | 읽을 절 | 옮기지 않을 것 |
+|---|---|---|
+| 시댄스 | 1~10절(부분 1 · 2) | — |
+| 해피완 · MiniMax · 클링 · FLUX · Muse · Omni | 1절 1~5 · 7~10, 2절, 4~9절(부분 1) | 1절 6 '부정문은 쓰지 않는다' · 정수 초(해피완 · 클링) · 3절의 표시 `{ }` `< >` `( )` `【】` 와 무음 문장. 대사 · 소리 · '빼 달라' 쓰는 법은 그 모델 절(sd 13~19절)대로 |
+
 - **쓰기 전에** — 2절(연기)·3절(대사·소리)·4절(카메라)·5절(컷 잇기 — 180°·30°·컨티뉴이티)·6절(빛·색)·7절(여러 컷)·8절(상황별)에서 이 컷에 해당하는 것을 고른다
 - **다 쓰고 나서** — 1절 열 가지와 `prompt-logic.md` 로 대조한다. 보내기 스크립트 dry-run 이 일부를 "확인할 것"으로 짚는다
 - **결과가 이상하면** — 10절 증상표에서 원인을 찾아 **한 곳만** 고친다(1절 10)
@@ -24,7 +31,7 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
    컷이 바뀌면 **샷 크기와 카메라 성격을 둘 다** 바꾼다(MS 핸드헬드 → ECU 고정). 컷 종류는 이름으로 — HARD · SMASH · MATCH · INSERT · REVERSE.
    디졸브·페이드는 요청할 때만. 컷이 둘 이상이면 축(180°)과 화면 방향을 컷마다 적고, 같은 대상을 다시 잡으면 30° 넘게 옮긴다(5절).
 2. **움직임은 한 방향으로 채우고, 끝에 닿는다.** 한 컷의 행동은 같은 방향으로 이어지는 2–3 동작(다가가 → 손을 뻗어 → 집는다)이다.
-   갔다가 돌아오는 움직임은 컷 둘이다 — 한 컷에 넣으면 남는 시간을 되돌아가는 동작으로 채운다. 끝은 눈에 보이는 사실로 쓴다
+   갔다가 돌아오는 움직임은 컷 둘이다 — 한 컷에 넣으면 남는 시간을 되돌아가는 동작으로 채운다(처음과 끝이 같은 반복 영상만 예외 — `seedance-prompting.md` 8-3). 끝은 눈에 보이는 사실로 쓴다
    (`the cup is in her hand, lifted clear of the saucer`). 카메라 움직임도 **끝에 화면이 무엇을 보여 주는지**까지 —
    `slow dolly-in, ending on her hands wrapped around the cup`. 그 움직임과 시간으로 FINAL FRAME 에 실제로 닿는지 계산한다
    (5초 느린 푸시로 와이드가 ECU 가 되지 않는다).
@@ -53,7 +60,7 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
    | `do not use the people in it` | `use only its empty architecture` |
    | `no music` · `NO BGM` | 3절 무음 문장 |
 
-   정해진 문구 셋만 그대로 둔다 — 대사 없음 줄(공식, 3절), 무음 문장(3절), 프레임 테스트(2절). 보내기 스크립트는 금지문을 짚지 않는다
+   정해진 문구 넷만 그대로 둔다 — 대사 없음 줄(공식, 3절), 무음 문장(3절), 프레임 테스트(2절), 연장의 '같은 대상 하나'(seedance-prompting 8-7). 보내기 스크립트는 금지문을 짚지 않는다
    (예전 프롬프트를 막지 않으려고) — 쓰는 사람이 바꾼다.
    맨말 품질어 — `film grain`, `blurry background`, `hazy`, `imperfect focus` — 는 화면 전체를 뭉갠다. 어느 면이 언제 어떻게
    (`a brief focus hunt on the fence at 2s; her face stays sharp`), 안개는 % 와 거리(m)로 쓴다.
@@ -122,7 +129,8 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
   7. **장애물은 방향을 깨려는 압력** — 올라오려는 진짜 감정, 일상으로 두기엔 너무 무거운 일. 한 번 금이 가면 장면 방향이 무너진다.
      **아무도 그 감정을 연기하지 않고, 모두가 그걸 막는 쪽을 연기한다** — 그래서 관객이 그 압력을 느낀다(화면에서 아무도 울지 않아서 관객이 운다).
   8. **전술은 상대에게 하는 일, 대사 단어에 맞춰.** 줄마다 `{대사 단어}` → 상대에게 하는 동사 + 눈이 확인하는 것
-     (`on "ordinary" she keeps packing, stealing a look at his face and snapping back to the socks before he catches it`).
+     (`midway through her line she keeps packing, stealing a look at his face and snapping back to the socks before he catches it`).
+     계획에는 낱말로 적되, 프롬프트에는 대사 낱말을 되풀이하지 않고 자리(첫머리 · 중간 · 끝)로 옮긴다(3절).
      대본이 요구하면 연료가 바닥나 말이 깨지는 **한 곳**을 정한다(숨 죽인 혼잣말 한마디) — 그 깨짐이 장면이 전하는 것이다. 깨짐은 한 장면에 한 번.
   인물마다 이 작업지(방향 · 동기 · 목표 · 장애물 · 전술 · 줄마다의 눈)를 계획이나 프롬프트 북에 남기고, PERFORMANCE 에는 위 원인 사슬처럼 산문으로 접어 넣는다
   (라벨 붙은 작업지를 프롬프트에 그대로 넣는 출처 방식은 우리 앱에서 견줘 보지 않았다). 듣기만 하는 사람에게도 과제가 있다(위 '듣는 사람').
@@ -180,17 +188,26 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 - **입 맞추기(립싱크)는 한 컷에 한 얼굴.** 3–8초, MCU 이상으로 가깝게, 카메라는 고정이나 느린 푸시, 대사 중엔 고개를 끄덕이거나 돌리지 않는다.
   두 사람이 주고받으면 컷을 나눈다(숏 / 리버스). 말이 겹치게 쓰지 않는다.
 - **대사 길이를 컷에 맞춘다.** 영어 기준 15초에 25–30단어쯤. **짧은 대사를 긴 컷에 두면 남는 시간을 지어낸 웅얼거림으로 채운다**
-  (시댄스 2.0 영어 4초 컷에서 6단어 이하 대사가 그랬다는 작은 측정) — 대사를 늘리거나(4초에 8단어 넘게), 컷을 줄이거나, 말 뒤의 침묵을 행동으로
+  (시댄스 2.0 영어 4초 컷에서 6단어 이하 대사가 그랬다는 작은 측정)
+  — 컷을 줄이거나, 말 뒤의 침묵을 행동으로(사용자가 준 대사는 늘리지 않는다. 대사를 우리가 쓰는 작업이면 4초에 8단어 넘게 써도 된다)
   적는다(`after the line she holds his gaze in silence; only the rain is heard`).
 - **말 앞 · 중 · 뒤.** 앞에 숨·침 삼키기, 중간에 힘줄 단어와 그걸 나르는 몸(콧방울·눈동자), 뒤에 잠깐 붙든 시선 → 풀림.
-  `A short breath in, one swallow; {I already told you.}, the weight on "told"; her gaze stays on him a beat, then drops.`
+  `A short breath in, one swallow. Mina's line, in English — tired, the middle pressed hardest: {I already told you.} Her gaze stays on him a beat, then drops.`
+  **대사에 나온 낱말을 `{ }` 밖에서 다시 부르지 않는다**(`the weight on "told"`) — 시댄스 2.5 공식이 꼽은 자막이 저절로 생기는 원인이다. 말투는 대사 앞에, 힘줄 자리는 `the middle` · `the last word` 처럼 자리로.
   표정은 이마·눈·볼이 맡고, 입술과 턱은 소리가 맞춘다.
-- **언어와 목소리.** 영어가 아니면 언어를 적는다 — `She whispers {괜찮아} in Korean.` 또는 대사 앞에 `Dialogue language: Korean.`
+- **사용자가 준 말만 말한다.** 대사 조각 · 한 단어만 줬으면 그 말만 `{ }` 에 넣고, 앞뒤 문장을 지어 붙이지 않는다. 그 말의 뜻 · 관계 설명은 대사가 아니라 전달과 몸으로 쓴다.
+  "지위로 누른다" "계속 다툰다" 처럼 **뜻만 있고 대사가 없으면** 대사를 지어내지 않는다 — 멈춤 · 다문 입술 · 자세 · 상대의 반응으로:
+  `She stops, lips pressed together, holds his gaze and turns the ring on her finger; he looks down first.` 대사가 꼭 필요해 보이면 사용자에게 묻는다.
+- **언어와 목소리.** 대사마다 언어를 적는다 — **영어도 적는다**(안 적으면 중국어로 말하기도 한다). 순서는 화자 · 언어 · 말투 · 대사: `Mina, in English, low and even: {I told you already.}` · `She whispers {괜찮아} in Korean.`
+  맨 앞에 한 번만 몰아 적지 않고 화자마다 적는다. 영어 대사면 `Use English.` 를 한 번 더. 지역 억양은 사용자가 말했을 때만 — 영어 대사라고 미국식 · 영국식을, 중국어 · 한국어라고 표준어나 사투리를 마음대로 붙이지 않는다.
   (대사·화면 글자만 그 언어로, 본문은 영어). 낯선 이름은 읽는 법을 적는다. 인물마다 목소리 묘사(음역 · 빠르기 · 억양 · 말버릇)를 정해 모든 컷에 같은 글로.
   말투 지시(`says warmly`, `whispers urgently`)가 없으면 평평하게 읽는다. 가장 무서운 대사는 가장 조용하다. 멈춤은 그 안에서 무언가 일어날 때만 멈춤이다.
 - **유명 영화 대사와 노래는 나온 소리에서 걸린다**(현장 관찰). 유명 영화 대사를 그대로 쓴 컷은 목소리를 바꾸고 원작을 떠올리는 말을 다 빼도
   12번 중 9번 거절됐고, 뜻만 살린 새 문장으로 바꾸자 2/2 통과했다 — 대본에 유명 대사가 있으면 쓰기 전에 사용자에게 바꿀지 묻는다.
   군중 소리가 노래 · 구호처럼 나온 컷도 음성 저작권으로 실패했다 — 군중은 말과 가락 없는 소리로 쓴다(`a wordless roar and applause`).
+- **노래하는 장면** — 곡이 이미 있으면 HappyWan 에 곡과 인물 그림을 넣고 입을 맞춘다(`seedance-prompting.md` 13절 ④, 45초까지 — 후렴 · 절로 나눠). 마지막에 원곡을 후반에서 다시 깐다.
+  새로 부르게 할 때는 다섯을 적는다 — 누가(화면 속인지 배경 노래인지) · 목소리 · 창법 · 언어 · 우리가 지은 가사: `Mina sings on screen, in Korean, a light breathy pop voice: {천천히 걸어도 돼}` 있는 노래의 가사 · 가수 이름은 쓰지 않는다.
+  입이 보이는 컷은 한 얼굴 · 가깝게 · 3–8초, 나머지는 입이 안 보이는 컷(뒷모습 · 손 · 넓은 샷)으로 — 싱크 부담이 준다.
 - **배경 소리는 층으로.** 주변음 2–3개 + 그 공간의 울림(`a reverberant concrete stairwell`, `the tight hush of a car interior`) + 구체적인 효과음.
   효과음은 행동마다 하나, 그 순간에 맞춰(`as the cup meets the saucer`). 대사가 중요한 컷은 AUDIO 를 가볍게 — 소리를 많이 쌓으면 대사를 덮는다.
   침묵도 사건이다(`two seconds of nothing, then one footstep`).
@@ -198,6 +215,9 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
   그래서 **AUDIO 의 음악 한 줄 말고는 둥근 괄호를 쓰지 않는다** — `(Macro)` · `(strictly enforced)` · `(segment 3)` 같은 곁말도 어느 블록에 있든
   음악 신호로 읽혀, 무음을 청한 영상에 음악이 깔리는 흔한 원인이다. 그 뒤에 "음악 없음"을 아무리 써도 이기지 못한다. 곁말은 줄표(—)나 쉼표로.
   `【 】` 는 자막 채널이라 우리 형식(블록 이름은 대문자 줄)에서는 화면 자막이 필요할 때만 — 공식 구조형 틀을 그대로 쓸 때의 `【제목】` 은 그 틀이니 둔다.
+  **화면 글자 · 자막은 넷을 다 적는다** — 내용 · 언제 · 어디 · 어떻게 나오는지: `【Chapter One】 fades in at the lower centre at 1s and holds to 3s.` 대사 자막이면 `the subtitle appears at the bottom of the frame in time with the line`.
+  글자가 있으면 '대사 없음' 줄의 끝을 `The only on-screen text is 【Chapter One】.` 로 바꾼다(그대로 두면 서로 부딪힌다). 짧은 글자 하나까지다 — 긴 문장 · 숫자표 · 수식 · 간판 글자 · 제품 수치는 틀릴 수 있으니
+  후반에서 얹는 걸 권하고 카드에 한 줄로 알린다.
   보내기 스크립트가 음악 줄이 아닌 둥근 괄호를 짚는다.
 - **음악이 없으면 무음 문장으로 닫는다.** 효과음 목록 다음에 이 문장을 그대로 — 금지하는 장르를 늘어놓으면 오히려 부르고, 소리가 **무엇인지**
   말하는 긍정 한 문장이 버틴다:
@@ -206,9 +226,18 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
   무음을 꼭 보장해야 하면 설정에서 소리 생성을 끈다.
 - **음악이 있으면** 악기 · 빠르기 · 분위기 · 들어오고 나가는 때를 음악 괄호 하나에(`(a solo piano enters at 3s and builds to the end)`), 곡·가수 이름은
   쓰지 않는다. 너무 크게 나오면 짧게, 맨 뒤에, `subtle`.
+- **곡의 박자에 컷을 맞출 때** — 곡은 후반에 깔고, 영상에는 컷 시각만 준다. 한 마디 길이 = 240 ÷ BPM 초(120 이면 2초, 4/4). 정수로 떨어지면 `Cuts only at 2s, 4s, 6s and 8s, each on a downbeat.`
+  정수가 아니면 두 길 — 컷을 조금 길게 뽑아 편집에서 박자에 맞춰 자르거나(가장 확실하다), 소수 초를 받는 HappyWan 에 컷 시각을 적는다. 모델이 만든 음악의 박자는 약속하지 않는다.
+- **내레이션** — `Offscreen narrator, in Korean, a warm man in his sixties, slow and even: {첫눈이 오던 날이었다.} The narrator is never seen; everyone on screen keeps their lips closed and goes on with what they are doing.`
+  **속마음**은 화면 속 인물의 목소리로 — `Mina's inner voice, in Korean, close and dry, her lips closed: {말하지 말걸.}` 긴 내레이션(광고 · 다큐 한 편)은 영상마다 목소리가 달라지니 후반에서 한 번에 녹음해 얹는 걸 권한다.
 - 화면 속 화면(TV · 폰 · 모니터)이 있으면 거기 무엇이 나오는지 적는다. 화면 밖 목소리는 `offscreen` 으로, 목소리만 나오는 인물도 이름을 적는다.
-- 소리 레퍼런스를 넣었으면 무엇을 가져오고 무엇은 가져오지 않는지 — `take the melody from [Audio 1]; the voice is Mina's own`. 넣은 소리를 그대로 쓰려면
-  주변음·음악 말을 지우고 `[Audio 1] plays unchanged from start to end.` 더 깊게는 `official:higgsfield-audio`.
+- **소리 레퍼런스** — 무엇으로 쓸지 하나로 정한다: 목소리 / 말까지 / 주변음 / 효과음 / 음악. 한 줄에 하나.
+  - 목소리만 — `[Audio 1] is Mina's voice: take its tone, accent, pace and feeling; the words come only from her line below.` 대사 글과 녹음의 말이 다르면 **글이 이긴다** — 녹음의 말을 쓰라고 한 때만 예외.
+  - 말까지 — `Mina speaks exactly the words heard in [Audio 1], once, on screen; Jun listens with his lips together.` 무슨 말인지 못 들었으면 들은 척 받아 적지 않는다.
+  - 음악 · 소리 — `take the melody from [Audio 1]; the voice is Mina's own.` 주변음 · 효과음 · 음악의 출처를 나눠 적는다.
+  - 여러 사람이 말하면 컷마다 누가 어느 소리인지 다시 묶고, 나머지는 입을 다문다.
+  - **시댄스는 넣은 소리를 그대로 붙이지 않고 닮게 다시 만든다**(앱 10/28 실측 — 편집 · 연장). `[Audio 1] plays unchanged from start to end.` 를 써도 녹음 그대로라고 약속하지 않는다. 녹음 그대로가 꼭 필요하면
+    후반에서 얹거나 해피완(`seedance-prompting.md` 13절 — 녹음 립싱크)을 권한다. 더 깊게는 `official:higgsfield-audio`.
 
 ## 4. 카메라 — 감정을 닮은 질감, 무빙은 하나
 
@@ -260,7 +289,16 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
   | 초점 옮기기 | 앞뒤 면 사이로 관심 이동 | 위 렌즈 줄의 문장 |
   | 기울인 앵글 | 불안 · (핸드헬드와) 공포 | `the horizon slightly canted, held` |
   | 시점 숏 | 몰입 · 공포 | `POV: her hands shove the heavy door open` |
+  | 긴 원테이크 | 공간을 꿰어 보여 주기 | 지나가는 대상 · 공간 · 사건을 순서대로: `one unbroken take: past the coat rack, through the kitchen steam, out of the back door to the parked van, where it settles` |
+  | 돌리 줌 | 깨달음 · 현기증 | `the camera pushes in while the view widens; her face keeps its size and the corridor stretches away behind her` (이 컷은 OPTICS 의 화각 고정 문장을 빼고 시작 · 끝 화각을 적는다) |
+  | 항공 | 규모 · 자리 알려 주기 | 어디서 시작해 무엇에 닿는지: `from high above the rooftops, down to the one lit window` |
+  | FPV | 속도 · 몰입 | 지나는 장애물 순서로: `a first-person flight skims the fence, dips under the bridge and comes out level over the river` |
+  | 불릿 타임 | 결정적 순간 하나 | 멈춘 것 · 카메라가 도는 만큼 · 풀리는 때: `the splash hangs in the air while the camera travels a quarter circle around her, then real speed returns as the drops land` |
+  | 속도 램프 | 액션의 강약 | 빨라지는 박자 · 느려지는 박자 · 끝 상태: `real speed to the take-off, slowed as she clears the bar, real speed again on the landing, ending on her still back` |
 
+  **용어는 보이는 결과까지 푼다** — 이름만 쓰면 뜻이 갈린다. 얕은 심도 = 무엇이 또렷하고 뒤가 어떻게 흐려지는지(`she stays sharp; the street lamps behind her melt into soft round discs`) · 트래킹 = 대상과 같은 빠르기 + 배경이 흐르는 쪽
+  (`the camera matches the cyclist's pace; he stays sharp while the shop fronts streak past from right to left`) · 비네트 = `the four corners fall darker while the centre keeps its brightness`. 초점거리 · 조리개 · 셔터 숫자는 거드는 말이지 결과를 대신하지 못한다.
+  무빙마다 **누구를 따라 · 어디서 시작해 · 어디에 닿는지**를 붙인다.
   더 많은 이름과 쓰임은 `official:higgsfield-camera` · `official:cinematic-video-prompt/01-camera-angles-and-movement` — 프리셋 이름 대신 움직임을 말로 쓴다.
 - **특수 촬영 기법** — 장면이 그 시점을 원할 때(화각은 `seedance-prompting.md` 4절 표의 값):
 
@@ -345,6 +383,7 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 - **앞 클립에서 이어 갈 때.** 계획이 아니라 **실제로 받은 끝 프레임**에서 시작한다. 끝난 박자는 끝났다고 적고, 한 클립은 박자 하나만. 속도 · 카메라 단계
   (`opens mid-dolly`) · 소품 상태 · 소리 단계 · 화면 방향을 글로 넘긴다 — 그림 한 장은 속도를 못 나른다. 생김새는 흘러간 끝 프레임이 아니라
   **원래 레퍼런스(엘리먼트)**로 다시 잡는다. 연장은 두 번까지, 그다음은 원래 레퍼런스에서 새로 시작한다.
+  연장 모드로 이을 때 쓰는 문장은 `seedance-prompting.md` 8-7(뒤) · 8-8(앞).
 - 나간 인물은 나간 쪽과 마지막 모습을 적어 두었다가, 다시 들어올 때 맞춘다.
 
 ## 8. 상황별
@@ -367,10 +406,13 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
   `[Video 1] is a coarse blockout reference. It provides only the motion paths, subject blocking, camera movement and cuts; every material, shape and surface comes from the text and the other references.`
   그리고 블록아웃의 덩어리마다 누구 · 무엇인지 짝지어 적고 인물 · 장소 · 스타일은 따로 정한다. 정교하면 구조 · 동작 · 카메라 · 컷을 지키되
   `its grey surfaces are placeholders; every material comes from the text`. 경로 선 · 축 · 카메라 표시는 지우고 넣는다. 일부만 쓰면 몇 초부터 몇 초인지(정수).
+  넣는 모드는 편집이 아니라 레퍼런스→영상이다. 거칠어도 빛이 바뀌는 때 · 소리의 박자는 가져올 수 있다 — 가져올 것 목록에 이름으로 적는다. 정교한 블록아웃의 문장은 `seedance-prompting.md` 8-4 ⑤.
 - **영상 → 영상(편집)** — 원본의 생김새 · 연기 · 구도 · 렌즈 · 카메라를 그대로, 바꿀 것 하나만. 새로 넣은 것은 원본과 섞이게(빛 번짐 · 닿는 그림자 · 시차).
+  첫 문장 · 물려받기 · 닫는 문장 · 소리만 편집은 `seedance-prompting.md` 8-5 · 8-6.
 - **필터 거절** — 실존 인물 이름은 체형 · 특징으로, 브랜드는 생김새로, 폭력은 결과 · 긴장 · 물리로, 선정성 오탐이면 신체 세부와 관능적 형용사를 뺀다.
   지어낸 생물은 `an original design`. 나이 단어(boy · girl · child · teen …)를 피하라는 건 힉스필드 필터 대책이다 — BytePlus 에선 확인되지 않았으니,
   걸리면 역할 · 옷 · 체형으로 바꿔 다시 보낸다.
+- **아이** — 시댄스로 만들고, 평범한 옷 · 일상의 행동 · 보호자나 또래와 함께인 장면으로 쓴다. 실제 아이의 사진은 보호자 동의가 있다고 한 것만 넣고 FLUX 에는 넣지 않는다(18세 미만 금지 약관). 아이를 위험 · 폭력 · 노출과 묶지 않는다. 그래도 걸리면 역할 · 키 · 옷으로 바꿔 다시 쓴다.
 
 ## 9. 장르별 시작 틀 — 한 줄 꼴
 
@@ -378,6 +420,7 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 |---|---|
 | 액션 추격 | 대상과 옷 + 젖은 네온 공간 → 카메라 관계 하나(뒤에서 낮게, 같은 속도) → 장애물 하나와 대응 하나 → 절정, 그레이드는 두 색 |
 | 제품 | 재질 · 색 · 형태(브랜드 없이) → 이름 있는 표면 + 광원 하나 → 처음부터 끝까지 적은 카메라 경로 하나 → 접사 순간(따르기 · 김) → 사람 손길 → 소리 하나 |
+| 제품 사용 · 과정 | '똑똑한' '효율적인' '믿을 수 있는' 을 **처음 상태 → 조작 하나 → 보이는 결과**로 바꾼다. 단계마다 기능 하나: `Stage 1: the grinder stands open and empty; one hand tips in a scoop of beans. Stage 2: the lid is on; the handle makes one full turn. Stage 3: fine grounds settle in the glass drawer; the counter around it stays clean.` 제품 모양 · 부품 자리 · 쓰는 사람은 단계마다 그대로, 끝에 손이 어디 있는지까지 |
 | 공포 | 일상 동작으로 거짓 평온 → 틀린 것 하나 → 그쪽으로 느린 푸시 → 알아차림. 피보다 불길함 |
 | 패션 | 얼굴 · 체형 + 머리부터 발끝까지 재질별 옷 + 소품 하나 → 느린 걸음 · 돌기 · 멈춤 → 대상과 반대로 가는 카메라 → 이름 있는 단단한 빛 하나 |
 | SF VFX | 낡은 세트(그 빛이 팔레트를 정한다) → 물리가 분명한 행동(무중력 손잡이) → 위험 물체 → 행동 하나가 VFX 하나로 터짐. VFX 하나, 물리 세계 하나 |
@@ -386,6 +429,22 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 | 코미디 | 평범한 설정 → 무표정 박자(마시고 · 깜박이고 · 내려놓기) → 한 줄 펀치 → 앞은 태연, 뒤는 난장. 고정 미디엄, 밝은 키, 개그 하나 |
 | 로맨스 | 공간이 일한다 → 함께한 시간을 암시하는 디테일 둘 → 멈춤 → 다정한 몸짓 하나, 카메라는 천천히 돈다. 눈빛 말고 몸의 행동 |
 | 댄스 | 대비되는 옷 + 빈 공간 + 빛 하나 → 강약(느린 팔 · 폭발하는 회전 · 바닥) → 강도에 따라 조여 오는 카메라 → 절정에서 카메라 전환. 동작은 쉬운 말로, 둘까지 |
+| 음식 · 음료 | 접사 한 자리 + 옆이나 뒤에서 오는 빛 → 손이 하는 일 하나(가르기 · 따르기 · 얹기) → 그 결과가 보이는 순간(`steam lifts as the crust breaks`) → 바삭 · 지글 소리 하나. 먹는 입은 컷을 나눈다 |
+| 동물 | 종 · 털 · 크기 기준물 → 그 동물이 실제로 하는 행동 하나(`ears turn first, then the head`) → 걸음은 네 발의 차례와 느린 속도. 사람 같은 표정 · 말은 부탁할 때만 |
+| 물 · 불 · 연기 | 어디서 시작해 어디로 · 무엇에 막히는지 → 빛을 받는 쪽 → 사람과 닿는 곳 하나. 크기는 기준물로. 물소리 낱말은 소리 줄에 적게(10절) |
+| 차 안 | 카메라 자리 하나(보닛 · 조수석 · 뒷자리) → 창밖이 흐르는 방향과 빠르기 → 얼굴을 지나가는 빛의 간격 → 운전자는 앞을 보고, 말은 짧게 |
+| 1인칭 · 드론 | 1인칭: `POV` + 눈높이 + 보이는 손과 든 것 → 보는 곳이 바뀌는 까닭. 드론: 시작 높이 → 지나는 기준물 둘 → 끝나는 자리, 속도 하나 |
+| 타임랩스 | 고정 카메라 + 바뀌는 것 하나(그림자 · 구름 · 쌓이는 눈) → 시작 때와 끝 때. 전 · 후 그림이 있으면 첫·끝 모드. 사람은 흐르는 자국으로 |
+| 화면 속 화면 | 어느 화면에 무엇이 나오는지 + 그 빛이 얼굴에 닿는 것. 화면 내용이 정확해야 하면 화면을 초록으로 비워 두고 후반에서 넣는다 |
+| 분할 화면 | 칸마다 따로 만들어 편집에서 나누는 게 먼저다. 한 번에 뽑으면 `a fixed vertical split down the centre: on the left …; on the right …` — 칸끼리 사람 · 빛이 섞일 수 있다고 알린다 |
+| 옛 테이프 · 필름 | 무엇으로 찍었는지 + 그 기계의 흠 셋 + 밝은 곳의 번짐: `The whole picture is a 1990s home videotape: soft and low in detail, reds smearing to the right, a strip of static trembling along the bottom edge, the window behind the cake blooming white.` 화면 전체가 그래야 하는 룩이라 1절 6 '맨말 품질어'의 예외다. `videotape` · `Super 8` 처럼 종류만 쓰고 회사 · 기종 이름은 쓰지 않는다. 4:3 은 본문이 아니라 비율 설정으로. 한 편에 한 가지만. 실측 전 — 초안 하나로 먼저 본다 |
+
+**세로 숏폼 · 광고 틀** — 어느 모델에나 쓴다. 하나를 골라 그 순서로 쓰고, 표기만 그 모델 것으로 한다.
+- **세로(9:16)** — 첫 1초에 눈을 끄는 것, 사람 · 제품은 위쪽 가운데, 아래는 자막 자리: `She stays in the upper half of the frame; the lower third is plain tabletop.` 옆으로 크게 움직이지 않는다.
+- **언박싱** — 닫힌 상자 → 손이 연다 → 안의 것이 보인다 → 들어 올린다. 손과 상자가 끝까지 화면에: `Two hands lift the lid; tissue paper folds back; the right hand raises the green bottle into the window light and holds it there.`
+- **UGC(후기 느낌)** — 휴대폰 높이, 살짝 흔들림, 한 사람이 렌즈를 보고 짧게 말함, 집 안의 빛. 말은 사용자가 준 것만 — 후기 · 숫자를 지어내지 않는다.
+- **공개** — 어두운 윤곽 → 빛이 모서리를 훑음 → 정면에서 멈춤. **기능** — 손이 쓰기 시작 → 일하는 접사 → 달라진 결과. **생활** — 쓰는 사람 → 쓰는 동작 하나 → 반응.
+- 슬로건 · 가격 · 끝 카드는 영상에 넣지 않고 편집에서 얹는다.
 
 드라마 = 공간 → 상태가 드러남 → 감정 박자 / 다큐 = 공간 → 맥락 속 대상 → 지켜본 행동 / 변신 = 전 → 계기 → 중간 → 후.
 예시 원문은 `official:higgsfield-recipes` · `official:higgsfield/templates/<01~10 이름>` · `official:higgsfield/prompt-examples` — 꼴만 가져오고 형식은 우리 블록으로 쓴다.
@@ -409,7 +468,7 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 | 세트에 없는 방 · 문이 생긴다 | 세트 잠금 없음 | 1절 5, 역방향은 없는 것을 이름으로 |
 | 웅얼거리거나 대사를 또 한다 | 짧은 대사에 긴 컷, 한 번 잠금 없음 | 3절 — 한 번만, 다른 입은 다문다, 길이를 맞춘다 |
 | 대사 입이 안 맞는다 | 고개 움직임, 긴 컷, 얼굴 여럿 | 한 얼굴, MCU, 고정, 3–8초 |
-| 넣은 소리가 바뀐다 | 주변음 · 음악 말 | 그 말을 지우고 `[Audio 1] plays unchanged from start to end` |
+| 넣은 소리가 바뀐다 | 주변음 · 음악 말 | 그 말을 지우고 `[Audio 1] plays unchanged from start to end` · 그래도 닮게 다시 만든 소리다(3절) — 그대로가 필요하면 후반 |
 | 클립이 처음부터 다시 하거나 뒷 박자를 당겨 온다 | 계획에서 씀, 끝난 박자 표시 없음 | 받은 끝 프레임에서, 끝난 것은 끝났다고, 뒷 박자는 지운다 |
 | 이을수록 얼굴이 변한다 | 연장을 거듭함 | 원래 레퍼런스로 다시, 연장은 두 번까지 |
 | 잇는 곳에서 멈추거나 방향이 뒤집힌다 | 그림은 속도 · 방향을 못 나른다 | 속도 · 방향 · 카메라 단계 · 화면 방향을 글로 |
@@ -431,6 +490,16 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 | 고쳐도 같은 실패가 또 난다 | 잠금이 맨 끝 POSITIVE LOCKS 에만 있음 | 그 한 가지를 맨 위 DECISIVE RULES(번호, 다섯 줄까지)로 올린다 |
 | 8° · 107° 여러 컷이 2–3컷 뒤 평범한 화각으로 돌아온다 | 렌즈 잠금이 처음 한 번뿐 | 7절 네 가지 — 컷마다 LENS LOCK 으로 열고 LENS CHECK 로 닫는다 |
 | 미는 장면인데 한 점에서 별 모양으로 깨진다 | 타격처럼 씀 | 8절 충격 없이 깨지기 — 가장자리에서 가운데로, 차례로 |
+| 부탁 안 한 자막이 생긴다 | 대사 낱말을 밖에서 또 부름, 낱말마다 말투 지시, 레퍼런스 영상에 박힌 자막 | 대사는 `{ }` 에 한 번만, 말투는 그 앞에(3절) · 레퍼런스 영상은 자막 없는 구간으로 |
+| 눈에서 빛이 난다 | 눈을 센 감정 말로 씀(`fanatical` · `eyes blazing`) | 감정을 누그러뜨리고(`amazed`) 몸으로 — `her eyes stay natural, lit only by the lamp` |
+| 풀 · 나뭇잎에 지문 같은 무늬 | 결과보다 훨씬 큰 AI 그림을 넣음 | 그 그림을 결과 해상도 안쪽으로 줄여 다시 넣는다(원본은 그대로 둔다) |
+| 인물의 얼굴 · 목소리가 서로 바뀐다 | 그림 번호와 나오는 순서가 어긋남 | 처음 나오는 순서대로 refs 를 놓고, 컷마다 그 컷의 사람만 다시 묶는다 |
+| 화면 글자가 틀린다 | 글자를 글로만 줌(낱말을 뜻으로 읽어 비슷한 모양으로 바꾼다) | 맞는 글자를 그림으로 넣어 짝짓는다(`【첫눈】 matches the lettering in [Image 3]`) · 한 글자씩 차례로 나오게 · 그래도 틀리면 후반 |
+| 물방울 · 울림 · 휘파람 같은 잡음 | 소리 줄의 물 · 파도 · 메아리 낱말 | 그 낱말을 소리 줄에서 빼고 화면에만 쓴다 · 물소리는 후반 |
+| JPG 가 거절된다(400) | 표준이 아닌 JPG | PNG 로 바꿔 넣는다 |
+| 편집 결과가 원본보다 0.3초쯤 짧다 | 원본 프레임 수가 8의 배수 + 1 이 아님 | `seedance-prompting.md` 8-5 '길이' |
+
+위 표의 끝 여덟 줄(자막 · 눈 · 무늬 · 얼굴 바뀜 · 글자 · 잡음 · JPG · 길이)은 BytePlus 2.5 가이드의 '자주 겪는 문제'다 — 줄어든다는 공식 설명이고 우리 실측은 아직 없다.
 
 더 자세한 표는 `official:higgsfield-troubleshoot` · `official:higgsfield-seedance/FAILURE-MODES` · `official:higgsfield/skills/shared/house-rulings`.
 
@@ -444,8 +513,9 @@ DECISIVE RULES · 특수 촬영 기법 · 극단 화각 렌즈 잠금 · 충격 
 | 전신 칸의 머리를 지운 시트, 패널을 잘라 낸 그림 | 시드림 원본 시트 그대로 |
 | 렌즈 말은 플레이트에 굽고 다시 쓰지 말라 | OPTICS 블록을 매 프롬프트에(화각 · 거리 · 높이). 렌즈 성격 말은 프로젝트마다 정한다 |
 | 30–100단어, 512자 | 우리 블록 형식으로 자세하게(5초 한 컷도 2,500자 넘게) |
-| 부정어 꼬리를 줄줄이(`NO CGI. NO BGM.`), 긍정 뒤 짧은 부정 허용 | 긍정형만(1절 6) — 정해진 문구 셋(대사 없음 줄 · 무음 문장 · 프레임 테스트)만 그대로 |
+| 부정어 꼬리를 줄줄이(`NO CGI. NO BGM.`), 긍정 뒤 짧은 부정 허용 | 긍정형만(1절 6) — 정해진 문구 넷(대사 없음 줄 · 무음 문장 · 프레임 테스트 · 연장의 '같은 대상 하나')만 그대로 |
 | 무음은 `No music.` 한 줄 | 3절 무음 문장(사용자 로컬 스킬의 문구) |
+| 음악 없음 — BytePlus 2.5 가이드는 음악 낱말을 다 늘어놓고 앞뒤에 되풀이하라고 한다 | 3절 무음 문장 하나를 쓰고, 꼭 무음이면 소리 설정을 끈다 |
 | '시네마틱' 대신 감독 이름 | 감독 · 작품 · 장비 이름은 쓰지 않는다 — 빛과 렌즈를 말로 |
 | 나이 단어 금지 | 힉스필드 필터 대책 — BytePlus 에선 확인 안 됨, 걸리면 바꾼다 |
 | 180° — 개념 · 컷 뒤 재고정 · 축 문장 · 역방향 플레이트를 따로(출처에 있음) | 그대로 쓴다(5절). 역방향 플레이트는 역방향 컷이 있을 때만 — 공간은 기본 메인 한 장 |

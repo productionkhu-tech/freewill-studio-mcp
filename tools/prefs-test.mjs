@@ -34,6 +34,9 @@ const ROOTDIR = path.join(TMP, "우리 작업");
 const p1 = await L.callTool("freewill_prefs", { set: { workRoot: ROOTDIR, videoFormat: "mp4" } });
 ok("취향: 저장 · 폴더 만듦 · 파일에 남음", p1.structuredContent?.saved && p1.structuredContent.prefs.workRoot === path.resolve(ROOTDIR) && p1.structuredContent.prefs.videoFormat === "mp4" && fs.existsSync(ROOTDIR) &&
   JSON.parse(fs.readFileSync(path.join(HOME, ".freewill-studio", "board", "prefs.json"), "utf8")).videoFormat === "mp4", JSON.stringify(p1.structuredContent?.prefs || {}));
+const pr = await L.callTool("freewill_prefs", { set: { review: false, book: true } }), mineF = path.join(HOME, ".freewill-studio", "settings.json"), mine = fs.existsSync(mineF) ? JSON.parse(fs.readFileSync(mineF, "utf8")) : {};
+ok("취향: 검수 화면 · 프롬프트 북 답도 이 도구로 남김(make-review 와 같은 사용자 설정)", !pr.isError && pr.structuredContent?.saved && mine.review === false && mine.book === true && pr.structuredContent.prefs.videoFormat === "mp4", `${T(pr).split("\n").slice(-2).join(" · ")} · ${JSON.stringify(mine)}`);
+ok("취향: 검수 화면은 true · false 만", (await L.callTool("freewill_prefs", { set: { review: "가끔" } })).isError);
 const ap = await L.callTool("freewill_apps", {});
 ok("취향: 1단계(freewill_apps) 결과에 실림 — 다시 안 묻게", ap.structuredContent?.prefs?.workRoot === path.resolve(ROOTDIR) && /다시 묻지 않는다/.test(ap.structuredContent?.prefsNote || ""), JSON.stringify(ap.structuredContent?.prefs || {}));
 

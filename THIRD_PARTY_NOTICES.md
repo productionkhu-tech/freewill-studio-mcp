@@ -18,6 +18,14 @@ from the sources below by `sync/sync.mjs`. How they are used is defined in our o
 | `nano-banana`, `veo` | Google AI Studio documentation — https://aistudio.google.com/docs/image-generation , https://aistudio.google.com/docs/veo (formerly ai.google.dev; the "Model selection" / "Prompting guide and strategies" / "Veo prompt guide" and "Limitations" sections only; code-sample tabs, the Google Search grounding example and images removed) | Creative Commons Attribution 4.0 (CC BY 4.0) per https://aistudio.google.com/docs/documentation-policy . Text unmodified apart from the section extraction; source URL kept at the top of each `GUIDE.md`. |
 | `kling-ai-generate-video` | KLING AI — https://github.com/klingai-tech/claude-plugin (official Claude plugin; only `SKILL.md` and the prompt-writing references are copied — MCP/OAuth/billing workflows are not used) | MIT License (Copyright (c) 2026 KLING AI Pte Ltd — see below; LICENSE.md is kept in each copied folder) |
 | `kling-video`, `kling-video-prompts`, `kling-video-3-omni`, `kling-video-o1` | Kling API documentation — https://kling.ai/document-api/ | **Not copied into this repository** (no license stated). The connector fetches the page when asked and serves only the prompt-guide parts. |
+| `gemini-omni-docs` | Google AI Studio documentation — https://aistudio.google.com/docs/omni (prompting-related sections only, code removed) | Same terms as `nano-banana`, `veo` above |
+| `seedream-edit`, `seedream-5-5` | BytePlus ModelArk docs — https://docs.byteplus.com/en/docs/modelark | **Not copied into this repository.** Fetched by the connector on request |
+| `flux-image*`, `flux-video*` | Black Forest Labs docs — https://docs.bfl.ai | **Not copied** (no license stated). Fetched by the connector on request |
+| `recraft` | Recraft docs — https://www.recraft.ai/docs | **Not copied** (no license stated). Fetched by the connector on request |
+| `ideogram*` | Ideogram docs — https://docs.ideogram.ai | **Not copied** (no license stated). Fetched by the connector on request |
+| `muse-image`, `muse-video` | Meta Model API docs — https://dev.meta.ai/docs | **Not copied** (no license stated). Fetched by the connector on request |
+| `minimax-video*` | MiniMax docs — https://platform.minimax.io/docs | **Not copied** (no license stated). Fetched by the connector on request |
+| `flux-3-cinematic-inserts`, `flux-3-audio-dialogue`, `flux-3-archival-formats` | Black Forest Labs — https://github.com/black-forest-labs/skills | MIT License (Copyright (c) 2026 Black Forest Labs Inc.) — see the MIT text below; the notice is kept in each folder |
 
 ## Apache License 2.0
 
