@@ -30,7 +30,7 @@
 
 - `official:happywan-clay-render-en` (HappyWan(알리바바)) — 화이트박스(블록아웃) 예비 영상을 만들 때 — 색으로 나눈 단순 도형(인물은 구 머리 + 원통 몸, 팔다리 · 얼굴 없음) · 동선 · 카메라 · 한 번에 보이는 사건. 만든 영상은 해피완 "화이트박스 → 완성"의 [Video N] 으로(seedance-prompting 13절) — 0.7.1 · 2026-12-08
 - `official:ark-docs-reader` (BytePlus) — #e0b68cef · 2026-12-05
-- `official:seed-audio-1-5-pe` (BytePlus) — 0.0.1 · 2026-11-18
+- `official:seed-audio-1-5-pe` (BytePlus) — 1.7.0 · 2026-12-25
 
 **커뮤니티 참고 가이드(MIT)** — 모델 회사 공식이 아니다. 사내 쓰는 법(`seedance-prompting`)·공식 가이드를 보충하는 작성법·어휘로 쓰고,
 그 안의 형식·길이 규칙, 다른 플랫폼 파라미터, `@Image 1` 표기는 따르지 않는다(사용자 지시 > 앱 규칙 > 사내 쓰는 법이 먼저).

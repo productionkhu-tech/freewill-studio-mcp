@@ -51,15 +51,15 @@ Source “林,林深? 真的是你啊” with explicit tentative recognition fol
 
 ### Stable timbre
 
-Use a consistent form: `Character (inherent attributes, @音频X) says in … tone at … pace: “complete line”`, in the input-appropriate language. Parentheses contain only explicitly supplied stable character traits and known timbre references. Omit unknown attributes, absent references, or parentheses when neither exists. Use “Speaker” for an unknown role, without guessing identity. Telephone responses, distance/distortion, temporary whispers, crying, stress, and pace stay outside parentheses. Preserve reading, singing, moaning, etc. rather than forcing “says.”
+Use a consistent form: `Character (stable vocal profile, @音频X) + channel/breath/current-line delivery + precise vocal verb: “complete line”`, in the input-appropriate language. Order first-appearance parentheses as `age & gender → register & body → vocal texture/grain → stable demeanor → accent / @音频X` (soft budget ~15–30 CN chars / 10–25 EN words, 3–5 concrete physical voice traits; avoid >38 CN chars), consolidating all scattered pre-text stable voice attributes (including throat dryness, breath grain, or special vocal types such as AI/synthetic voice) inside parentheses. Keep telephone distortion, distance, temporary whispers, crying, stress, and pace outside parentheses. Use precise vocal action verbs (presses, retorts, demands, narrates steadily, mutters, sings, recites) rather than forcing “says”; external delivery normally stays within ~4–20 CN chars / 3–14 EN words (1–3 cues). See [acoustic lexicon & soft budgets](acoustic-lexicon.md).
+
+**Split inherent voice-profile handling by audio-reference presence (`@音频X`)**:
+- **With `@音频X` reference binding (TA2A)**: parentheses hold **only user-supplied stable traits and known timbre references**; never infer or add age, gender, register, body, rasp, or accent from text so the reference voice print is never overridden. For multi-speaker cloning, add as needed: “each character strictly preserves their own reference voice print; no two characters share the same voice.”
+- **Without audio reference (pure T2A)**: preserve all supplied vocal traits first (including AI voice, opera tone, etc.). When age, gender, or vocal texture is omitted, **conservatively fill a grounded, natural, non-extreme baseline vocal profile inside first-appearance parentheses** supported by role title (mother, father, daughter, colleague, tadpole, narrator), profession, genre (documentary, commercial voiceover, children's story), and context; give multiple speakers clearly distinct register/brightness. Omit only when the user explicitly requests leaving voice unspecified.
 
 For instance, if the user explicitly describes Man 2 as middle-aged, male, with a Taiwan accent, steady raspy voice, mature/reserved manner, and responding by telephone, the following literal Chinese wording is possible:
 
-> 男子2（中年男性，台湾口音，嗓音沉稳、沙哑，成熟、稳重）通过电话回应，声音遥远而略失真，以平静而无奈的语气、平稳语速说：‘原台词’
-
-These traits are not default fields to fill.
-
-At first vocalization, organize only supplied traits: perceived age, gender, identity, register, body/brightness, breathiness/rasp, language/accent, etc. Do not fill unknown inherent attributes or infer them from lines. If gender alone is supplied, preserve it and add current tone/expression; do not automatically choose low, bright, or raspy voice. Audio references provide voice evidence without text-based guessing.
+> 男子2（中年男性，嗓音沉稳沙哑，成熟稳重，台湾口音）通过电话回应，声音遥远而略失真，以平静而无奈的语气、平稳语速说：“原台词”
 
 Use stable names throughout. Retain supplied names instead of suddenly switching to “Male voice 2.” Multiple characters need distinguishability, not automatically extreme voices for everyone.
 
@@ -84,24 +84,65 @@ Specify performer, position, and intensity, e.g. “After this line, she sighs s
 
 Do not fragment natural language with excessive word-by-word performance markers. Control key turns and cover the rest through overall performance guidance.
 
-## 4. Music: purpose, audible style, and development
+### From speech intent to segmented performance
 
-Develop audible design according to purpose:
+When reference labels occur at the beginning or end of separate vocal passages, first resolve their local parallel structure and source relationships. These are existing passage bindings, not unpaired assets to merge as primary/auxiliary timbre references. Preserve each passage binding without inferring identity or forcing roles together/apart.
 
-- **Timbre responsibilities:** choose one to three appropriate main timbres and specify melody, beat, or spatial support. Preserve existing instruments; do not invent a different style.
-- **Melody and rhythm:** describe shape through short motifs, expansive sustained notes, intermittent bass, sparse percussion, or a steady groove; specify density, urgency, and motion. Preserve supplied BPM, form, or mode; do not force parameters when absent.
-- **Development:** describe entry, middle progression/maintenance, texture and intensity changes at specified turns, and ending, silence, or looping. Without plot, add modest musical development only, not an invented story climax.
-- **Layers:** with dialogue, leave vocal space and allow slight expansion between lines; do not automatically lower all music in every segment. Instrumental music may foreground its melody; without dialogue, do not say “make room for vocals.”
+Internally identify what the line does: questioning, testing a response, explaining, reminding, reassuring, requesting, refusing, threatening, or addressing an audience as narration. Use supplied context to identify addressee, purpose, and attitude before choosing useful performance cues. Add only a generic communicative context supported by the text, such as wanting the listener to feel reassured. Specific relationships, biography, locations, and plot require source evidence. A neutral acknowledgement stays natural without invented heartbreak, hospitals, family relationships, or reversals. Preserve narration, poetry, announcements, and educational explanation as their intended forms, retaining complete supplied reading text.
 
-“Warm background music” can become: “Soft piano carries the melody in spacious short phrases; light sustained strings connect phrase endings, with a relaxed, continuous rhythm. Sparse piano opens, strings gently broaden in the middle, and intensity stays warm and restrained. Accompaniment thins under dialogue and opens slightly between lines; piano resonance and strings fade together at the end.” Match detail to request complexity; a notification sound does not need a complete musical form.
+Check stable voice attributes, habitual manner, and current delivery separately. Supplied pitch, texture, voice age, accent, overall pace, and intensity persist across segments. A local change affects only its supported scope. Calmness, reflection, slow pace, and tenderness do not automatically lower pitch or volume, add breathiness, or change brightness. Interpret maturity as voice age or attitude according to the source. Preserve degree and scope in qualifiers such as slightly, not fully, not thick or muffled, and fast without rushing. A high, clear voice can reflect thoughtfully without becoming a different voice.
 
-Preserve explicit event-driven development: “Music stops when the alarm sounds” cannot become continued underscoring. Do not add vocals/effects to instrumental-only music; “no vocals” also excludes invented humming/vocal pads. Avoid ten-instrument piles and unsupported exact BPM, loudness, or EQ values. Detail should clarify lead, accompaniment, groove, and change.
+Understand continuous speech as a whole. Find genuine changes in narrative stage, subject, emotion, or communicative purpose. When successive parts need audibly distinct performances, split at source boundaries that retain complete meaning. Usually one or two valuable transitions suffice; length alone does not determine segment count, and punctuation merely suggests possible boundaries. Handle isolated emphasis, brief pauses, and ending changes outside the quotation instead of splitting every sentence or directing every word. Leave naturally playable lines concise rather than mechanically appending steady pace, clear diction, and gently settled endings. Retain these qualities when explicitly requested.
+
+Before segmentation, freeze one final dialogue baseline. Apply the existing performance-punctuation permission under section 2 first, only when supported and necessary, then freeze that result. Locked punctuation and extraction anchors always freeze the original text. Bind each segment to the same character, one or two useful local cues, and the appropriate vocal action followed by a colon and paired double quotation marks, such as says: “…” or reads: “…”. Chinese descriptions normally use `：“……”`. Preserve quotation marks inside the dialogue. State stable attributes and references once and retain them later. Do not invent roles or repeat dialogue in directions. Concatenating all quoted segments in order must exactly reconstruct the frozen baseline, including punctuation, spaces, line breaks, and internal quotes. Add new pauses and delivery cues outside those segments.
+
+When the source explicitly changes from speaking to singing or between other vocal actions within a line, bind each action and its matching source passage separately at an original-text boundary when necessary. Do not bind an entire mixed-action line only to its last vocal verb.
+
+Performance segmentation changes control wording and voice-to-text binding only. It adds no utterance repetitions, files, speakers, or timeline labels. Preserve existing timing under its authorization rules and resolve capacity conflicts using the current interactive/noninteractive edition. Extraction quotations remain verbatim source anchors without reperformance or performance segmentation.
+
+For supplied dialogue “我以为你……算了，回来就好。” with explicit instructions to blurt the first part then feign casualness, a single referenced speaker may say: “我以为你……” and, after a brief pause, continue with feigned casualness: “算了，回来就好。” The segments reconstruct the source sentence. A single emphasis on “挺好” can instead leave “没事，我挺好的。” intact in one quotation, with emphasis directed outside it.
+
+## 4. Music: instruments, performance, melody, mode, and meter
+
+For newly composed, expanded, or rearranged music, describe every independent musical passage with the following information. Define a continuous cue once and describe only changes later.
+
+- Instruments and roles. Preserve supplied instruments. When unspecified, choose one to three suitable instruments or synthetic timbres and assign melody, bass, harmony, or rhythm. Solo piano remains solo piano.
+- Performance. Specify idiomatic plucking, arpeggiation, long or short bow strokes, staccato, legato, brushing, rolls, sustained notes, or electronic sequences, linked to dynamics and density.
+- Melody and harmony. Give at least one audible pitch relationship, such as a descending four-note motif, stepwise rising phrases, a pentatonic melody, or sparse chord responses above a pedal bass. Add a chord progression only when useful.
+- Key or mode. Preserve supplied tonal information. Otherwise choose a context-appropriate design, such as D minor, G major, or D gong pentatonic, and keep melody and harmony consistent with it.
+- Meter and rhythmic pattern. State a meter such as 4/4, 3/4, or 6/8, together with an audible pattern such as eighth-note arpeggios, syncopation, dotted figures, compound-meter swaying, or sparse downbeats. Syncopation within 4/4 does not change the meter.
+- Tempo. Give an approximate numerical BPM, with a beat unit where needed. For example, use 6/8 with dotted-quarter note approximately 52 BPM. For 6/8, make the grouping explicit: two dotted-quarter beats per bar, each containing three eighth notes. Distinguish pulse speed from note density.
+- Development and balance. Describe entry, maintenance or progression, and ending. Make space for dialogue when present, retaining explicit loops, abrupt stops, or restrained development.
+
+The request authorizes filling missing musical design choices, including key/mode, meter, approximate BPM, and motif. These are composition decisions. Preserve all supplied values and vary defaults with context instead of using D minor, 4/4, and 112 BPM for everything. Keep parameters mutually consistent. Do not claim measurements of an unheard reference or guaranteed numerical adherence. Other than musical design and the permitted optional specification cue, do not invent technical measurements, effect counts, or timelines.
+
+For a period suspense scene, one possible cue is: “Background music enters gradually. Low strings repeat a descending four-note motif with short bow strokes, sheng answers in sustained tones, and tanggu drums add staggered syncopation. D natural minor, 4/4, quarter note approximately 112 BPM. Thin the percussion and strings under dialogue, then let the low strings and sheng subside.” Choose another design for a different context.
+
+For relaxed travel music: “Background music enters gently. Acoustic guitar plucks eighth-note arpeggios while a stepwise G-major melody unfolds above alternating bass notes. A light 4/4 pulse, quarter note approximately 96 BPM. Broaden the melody slightly in the middle and settle naturally on the tonic chord. No vocals.”
+
+For explicit free rhythm, atonality, unpitched percussion, non-pitched textures, or a ban on numerical parameters, describe the applicable design directly, such as “no fixed meter or BPM, freely extending sustained tones” or “no fixed key, unpitched percussion creates a syncopated groove.” Respect instrument, tuning, meter, and parameter restrictions. A brief effect or notification does not require a full score. Extraction or unchanged preservation of existing music receives no newly composed key, BPM, melody, or instruments.
+
+### Define the cue once and track its entries and exits
+
+Every newly composed or expanded cue also states genre and overall atmosphere, chosen from its purpose and supplied style while preserving existing instruments, key, meter, and BPM. Define these together with instrumentation, performance, pitch organization, mode, and rhythm once; keep the first full description around ~45–85 CN chars / 30–65 EN words (avoid >130 CN char abstract essays while preserving explicit hard requirements), and use brief ~5–15 CN char / 4–12 EN word updates for later shifts or endings without repeating the full parameter block.
+
+**Two strict scope rules**:
+- **Never write “no voices / 无人声” in a music cue when the piece contains speech**: whenever dialogue, narration, or character singing exists anywhere in the piece, describe the score as “purely instrumental with no singing or lyrics / 无歌词、无演唱的纯器乐配乐”; reserve “no voices / 无人声” strictly for completely voice-free works.
+- **Distinguish background vocal songs from on-scene character singing**: ambient/radio vocal music belongs in the music layer; lines sung by a story character belong in the voice layer (`Character (...) sings: “lyrics”`) and must never be duplicated in both layers.
+
+Internally check music state in event order: which instruments remain active, dynamics/density, and pause/resume boundaries. With dialogue, first establish the shared before-speech, under-speech, and after-speech strategy (ducked low beneath dialogue with clear midrange space, rising to foreground only during speech-free action/transitions), then add local exceptions only for important turns. If the shaker drops out at the greeting, describe only remaining instruments during the greeting; a resumption needs an explicit event. Do not simultaneously call a rhythm stopped and continuously underscoring. Preserve requested silence, abrupt stops, loops, and dynamics. Instrumental-only music follows its own foreground/background priorities without irrelevant vocal-ducking directions.
+
+A hesitation, concealment, or reversal may keep a brief silence. Effects should not compete with key words. Use enough existing ambience to establish space and select foley from supplied actions, located by source and relative timing. A newly added generic communication context does not authorize invented ambience, actions, or nonverbal vocals. Ordinary voice requests retain their original sound scope.
+
+For example: “Electric piano, acoustic guitar, and shaker form fresh, bright morning light-pop instrumental music, G major, 4/4, quarter note approximately 98 BPM. Soft piano attacks carry rising short phrases, plucked guitar supplies eighth-note arpeggios, and shaker marks an even light pulse. A short phrase precedes speech. At the host's greeting the shaker drops out; piano and guitar become quieter and sparser until the announcement ends. Once speech finishes, shaker returns and all three instruments rise for a one-bar ending.” Apply this only within the request's existing or permitted scoring scope.
 
 ## 5. Effects and ambience: source, event, and layers
 
 **Ambience** is a continuing spatial bed; **action effects** are events; **nonverbal vocals** are character performance. Arrange them by events rather than a list of “rich effects.”
 
-For action effects, prefer `source/action → onset and texture → resonance/continuation → relative timing and space`. If a metal door closes, describe a rapid heavy impact, brief metallic resonance, and natural decay—not additional locking, footsteps, or a gasp. A gently placed bowl can have a short light contact sound that quickly settles; do not invent its material. Continuous rain/traffic can have density, distance, fluctuations, and an ending state.
+For action effects, prefer `relational timing connector → source/physical material action → onset and texture → resonance/clean decay` (soft budget ~12–35 CN chars / 8–25 EN words, 1–2 key actions per window). Anchor foley onto dialogue with six relational connectors (`right at the start of the line`, `accompanied beneath speech by`, `during the brief mid-sentence pause`, `right as the final syllable lands`, `immediately as the line ends`, `shortly after`) instead of isolated “a sound of X” lists. For close-up contacts state crisp/solid contact onset stopping cleanly upon release with no lingering tail. If a metal door closes, describe a rapid heavy impact, brief metallic resonance, and natural decay—not additional locking, footsteps, or a gasp. A gently placed bowl can have a short light contact sound that quickly settles; do not invent its material.
+
+Open with a ~20–50 CN char / 12–35 EN word spatial bed (`specific physical space → wet/dry reverb & proximity → continuous bed → duration scope`), stated once per unchanged space. Ground vague “indoors” in specific acoustic reflections when supported (dry wooden bedroom, bright tiled bathroom, cold echoing concrete garage), and state acoustic contrast explicitly at real scene transitions. For clean dry voiceovers/podcasts/audiobooks, lock an explicit studio floor (“ultra-low studio noise floor, dry close-mic transparent soundstage with no obvious room reverb”) without inventing unrequested hard exclusions. Never front-load ending-only or local ambience (such as final fading wind) across the entire piece.
 
 Add physically natural listening detail without changing sources: unspecified material is not automatically wood/porcelain; no explosion means no invented explosion; unspecified counts do not become “two steps, three bangs.” Preserve explicit crispness, low fidelity, strong noise, or particular counts.
 
@@ -121,10 +162,11 @@ No-effects, dry-voice-only, instrumental-only, existing silence, and restricted-
 
 For generation seeking a finished soundscape, when allowed by current API rules, optionally open with concise quality/style guidance. It is not a fixed template for every input.
 
-- With no existing specification or conflict: `Audio specification: sample rate approximately 40.00 kHz, stereo. Overall, a restrained, tense suspense-film style.` Choose science-fiction, period drama, documentary, etc. only from the request, then give one or two audible relationships, such as clean close dialogue, spatial depth, or music/action layering.
+- With no existing specification or conflict: `Audio specification: sample rate approximately 44.10 kHz, stereo. Overall, a restrained, tense suspense-film style.` Choose science-fiction, period drama, documentary, etc. only from the request, then give one or two audible relationships, such as clean close dialogue, spatial depth, or music/action layering.
 - Leave no `XX` placeholder, invent no named film, and do not force bedtime stories, natural dry voice, or tiny cues into cinema. Bare lines normally stay brief without this opening.
-- Existing 48kHz/24kHz, mono, low-fidelity, or other requirements take precedence. Do not override or append conflicting 40.00kHz/stereo defaults. A style-only opening need not include numbers.
+- Existing 48kHz/24kHz, mono, low-fidelity, or other requirements take precedence. Do not override or append conflicting 44.10kHz/stereo defaults. A style-only opening need not include numbers.
 - These values are authorized prompt-quality cues, not measured attributes or guaranteed file specifications; actual sample rate, channels, and encoding depend on generation/export settings. Never claim an already-measured format or empirically proven improvement.
+- Conditional anti-misread cue: when the input includes timecodes, large on-screen titles, or a reference video with hard-subtitle misread risk, optionally prepend “Read only the lines inside quotation marks aloud; do not read speaker labels, timecodes, or on-screen text” (localized to the input language); omit for simple subtitle-free voiceovers.
 - Extraction does not automatically use this opening or remake the source for quality. Preserve only explicitly requested output specs and prioritize original sources, content, performance, and timing.
 
 ### Concise monologue
@@ -137,7 +179,7 @@ Overall scene/continuous bed → supplied character voices and lines → related
 
 ### Timbre references
 
-Normalize audio references to `@音频X`, retaining numbers and roles: known `{{Audio 1}}`, `@Audio1`, or audio-node-1 references become `@音频1`. Normalize full-width digits to half-width. Do not renumber by appearance order. One known unnumbered reference becomes `@音频1`; ask for unclear multiple references. This applies to controls only, not tags literally read aloud. Specify who references which asset and what attribute. Literal Chinese example: “林医生（@音频1）以冷静、克制的语气和稳定语速说：‘原台词’”. Ask if two people and two assets lack mapping; never pair arbitrarily.
+Normalize audio references to `@音频X`, retaining numbers and roles: known `{{Audio 1}}`, `@Audio1`, or audio-node-1 references become `@音频1`. Normalize full-width digits to half-width. Do not renumber by appearance order. One known unnumbered reference becomes `@音频1`; ask for unclear multiple references. This applies to controls only, not tags literally read aloud. Specify who references which asset and what attribute. Literal Chinese example: “林医生（@音频1）以冷静、克制的语气和稳定语速说：“原台词””. Ask if two people and two assets lack mapping; never pair arbitrarily.
 
 A timbre reference differs from copying its dialogue, music, or actions. Do not assume reference content must be reenacted. Do not claim references affect timbre only or guarantee complete attribute isolation. Current edition rules determine supported reference properties and controllability.
 
@@ -160,8 +202,9 @@ With a supplied video but no shot description, use natural wording such as “ar
 Check current edition rules first. Source examples use `[start s:end s]`, numerically e.g. `[2.8s:8.4s]`. Put total duration first, intervals near their events/lines, and preserve clear character responsibilities.
 
 - **Check authorization before format.** With total duration only, e.g. “16-second suspense short,” write only “Total duration: 16 seconds” and organize events naturally. Add neither 0–3/3–7-second intervals nor a whole-piece `[0s:16s]` label. Do not add total duration when no timing requirement exists.
-- **Preserve supplied granularity.** Normalize interval notation without changing boundaries. Keep a supplied time point as a point, not an extended interval. When only some events are timed, retain timing for those and use relative relationships elsewhere. Keep “pause two seconds” or “laughter lasts three seconds” as relative duration, without calculating new absolute starts/ends.
+- **Preserve supplied granularity and lock sync anchors.** Normalize existing formats (`00:00–00:03`, `0-5s`, `~00:08`) into `[start s:end s]` or clean seconds without shifting original boundaries. Keep a supplied time point as a point, not a closed full-piece interval. When only some events are timed, retain timing for those and use relative relationships elsewhere. Keep “pause two seconds” or “laughter lasts three seconds” as relative duration, without calculating new absolute starts/ends. After a nested sub-interval (e.g., `[10.1s:10.2s]`), restate the full outer interval label (e.g., `[7.0s:14.0s]`) instead of writing ambiguous “within the same interval.” Retain any original `[0.0s:total]` interval when front-loading global music.
 - **Explicit authorization exception.** “Design a 16-second timeline” or “assign concrete seconds to each segment” authorizes new intervals. “Optimize this 16-second prompt,” “add sound to this video,” and “enhance rhythm/synchronization” do not authorize segmentation. Authorization extends only to requested events and precision, not automatically word-by-word timing.
+- **Long-form ambience breathing room (2–6 min).** In 2–6 minute dramas or audiobooks without locked dense timelines or compact narration constraints, allow ~8–12 seconds per minute of pure ambience/action breathing room to reduce late-piece slurring or rushing.
 - Internal capacity estimates are not creative timing requirements and must not become segment labels. Only to resolve an existing explicit timing conflict may clarification propose minimal adjustments. State original/proposed values and pending confirmation outside the draft; label the candidate awaiting confirmation. Do not first invent a timeline and output it under the guise of a candidate.
 - Music/ambience may span multiple lines without needless fragmentation; within current support, music, dialogue, and action effects may coexist.
 - Overlap needs a reason: underscoring, talking while walking, interruption. Accidental overlap of several long lines is not natural interaction.
@@ -184,7 +227,7 @@ This is a deliberately designed demonstration, not a default timeline for untime
 Perform this check every time without exposing internal estimates in final prompts. Read the generation maximum from `api-rules.md`.
 
 1. **Hard boundaries:** total duration and latest endpoint must fit the edition maximum; every interval also fits the user's total duration. Address reversed intervals, negative times, equal start/end, and total/end conflict. Ask what to shorten or whether to segment when over limit; do not split tasks or drop lines yourself.
-2. **Line capacity:** check original length and specified pace by speaker and segment. As a rough warning for ordinary Chinese dialogue, about 3–5 Chinese characters per second can estimate continuous vocalization; slow pace, choking up, emphasis, and long pauses need more time. This is a writing estimate, not a model parameter, hard threshold, or duration guarantee. Do not mechanically apply Chinese-character speed to other languages, numbers, mixed-language text, or singing.
+2. **Line capacity:** check original length and specified pace by speaker and segment. As rough writing references, ordinary Chinese dialogue runs around `3.0–4.8` characters/s (brisk trailers, arguments, or punchy voiceovers up to `~5.5–6.0` chars/s); English dialogue runs around `2.0–2.5` words/s (warning above `2.8` words/s); slow delivery, choking up, emphasis, and long pauses need more time; serial sighs or chuckles need roughly `0.5–1.0s` extra. These are writing estimates, not hard model thresholds or duration guarantees; do not mechanically apply Chinese rates to other languages, numbers, mixed text, or singing.
 3. **Additional time:** sighs, laughter, speaker handoffs, explicit pauses, action processes, and silence take time. Add serial events from one source; do not double-count simultaneous music/ambience against dialogue. Do not force all lines to overlap to fit.
 4. **Local and whole:** one line may not fit its 1-second slow-delivery interval even below the overall maximum. All individual lines may fit yet serial segments plus silence exceed total duration. Check both.
 5. **Other languages and short windows:** estimate by words, syllables, usual readings, pauses, and performance. Do not inspect Chinese characters only and miss Arabic/English passages. Consider actual readings of numbers/symbols; lyrics, crying, and sustained notes do not follow ordinary dialogue rates. A long passage at medium/slow pace in a few seconds plus laughter/silence is a clear conflict.
@@ -215,7 +258,7 @@ Rationale: makes gentleness audible through voice/performance without automatic 
 
 Literal source prompt: 给旅行视频配轻松的背景音乐，不要人声。
 
-Literal optimized prompt: 为旅行视频创作轻松的纯音乐背景配乐。以轻柔原声吉他为主，节奏轻快而不急促，旋律自然舒展，整体明亮、放松。音乐保持背景陪伴感，结尾自然收束。不要人声。
+Literal optimized prompt: 为旅行视频创作轻松的纯音乐背景配乐。原声吉他拨奏八分音符分解和弦，旋律以G大调音阶级进展开，低音交替支撑轻快的4/4拍，四分音符约96 BPM。中段旋律稍舒展，保持背景陪伴感，结尾在主和弦自然收束。不要人声。
 
 Rationale: supplies sound design while preserving instrumental-only scope; claims no picture analysis and invents no edit times.
 
@@ -239,7 +282,7 @@ Rationale: retains repeated address; positioning laughter reasonably fills a vag
 
 Literal source prompt: 有门响，两个人，A男声沙哑，B女声轻柔，A说“我回来了。”然后B说“饭还热着。”，B说完以后碗放桌上，安静的家，钢琴轻一点，最后音乐慢慢消失。
 
-Literal optimized prompt: 安静的家中，轻柔钢琴在背景铺底，对白时保持较轻。先响起开门声。A（男性，声线沙哑）以自然的语气、平稳语速说：“我回来了。”随后 B（女性，声线轻柔）以亲切的语气、自然语速回应：“饭还热着。”B 说完后，响起碗轻轻放到桌上的短促碰触声。结尾钢琴逐渐减弱直至消失。
+Literal optimized prompt: 安静的家中，轻柔钢琴在背景铺底，以连奏的八分音符分解和弦托住级进短旋律，C大调、4/4拍、四分音符约72 BPM，对白时保持较轻。先响起开门声。A（男性，声线沙哑）以自然的语气、平稳语速说：“我回来了。”随后 B（女性，声线轻柔）以亲切的语气、自然语速回应：“饭还热着。”B 说完后，响起碗轻轻放到桌上的短促碰触声。结尾钢琴逐渐减弱直至消失。
 
 Rationale: preserves all events/order and clarifies only music prominence and action-sound placement.
 
@@ -339,11 +382,8 @@ Rationale: invents neither @音频1 nor host gender, age, or voice traits.
 
 Primary learning material:
 
-- [User FAQs and Seedance optimization skill reference](https://bytedance.larkoffice.com/wiki/KAoMwj0MEivae8k8JbTcy6uRnGb)
-- [SeedAudio model practice and demonstrations](https://bytedance.larkoffice.com/wiki/HfE7wvXn1iruKNkrDGVcIq4gn2f)
-- [Original prompt practice guide and scene examples](https://bytedance.larkoffice.com/wiki/ZRA5wL7egi1VsikbspPcNYi8nRf)
-- [Practice guide with dialogue timestamps](https://bytedance.larkoffice.com/wiki/DxvOwPlHtiRelDkxa9YcJxuun8b)
-- [New complex timelines, references, and track demonstrations](https://bytedance.larkoffice.com/wiki/GyRDwI6PdiKQ5Mkysz9cGruPnle)
+- SeedAudio prompt practice guides, scene examples, and FAQ syntheses
+- Complex timeline, dialogue-timestamp, reference-asset, and stem-separation demonstrations
 
 Supplementary sources:
 
@@ -381,7 +421,7 @@ Differentiate speech acts: question stress on unknown information, restrained ch
 
 Every added detail should answer an unclear sound question rather than merely replace adjectives with synonyms. Music can gain lead/accompaniment roles, melodic lengths, rhythmic density, texture changes, and ending. Effects can gain onset, distinguishable texture, continuation/resonance, space, and trigger. Preserve all supplied instruments; when style is unspecified, choose a few purpose-fitting timbres without changing type. With video, actual sources come from pictures.
 
-Three time-labeled segments do not automatically mean “fade in—build—fade out.” Loops retain a reconnectable groove, steady backgrounds remain continuous, suspense may stay unresolved, and requested abrupt stops remain abrupt. Add exact BPM, key, decibels, and hard counts only when supplied or explicitly authorized. A single short effect needs no complete musical form. Modestly develop music itself without inventing product actions, shots, or plot climaxes.
+Three time-labeled segments do not automatically mean “fade in—build—fade out.” Loops retain a reconnectable groove, steady backgrounds remain continuous, suspense may stay unresolved, and requested abrupt stops remain abrupt. Fill musical theory and rhythm details under section 4. Add other values such as decibels or effect counts only when supplied or explicitly authorized. A single short effect needs no complete musical form. Modestly develop music itself without inventing product actions, shots, or plot climaxes.
 
 ### Boundaries of conflict interpretation
 
@@ -389,7 +429,7 @@ Different dimensions may coexist naturally: bright high-frequency texture with f
 
 ### Delivery conditions and sound controls
 
-Preserve supplied sample rate, encoding, channels, file count, etc. as concise natural-language requirements, with priority over defaults. Generation may use the permitted optional 40.00kHz/stereo opening; do not invent other exact parameters. A specification cue is separate from a file guarantee: real parameters depend on generation/export settings. Ordinary creative bodies need no API explanation or warning. Clarify an explicitly unsupported core delivery requirement.
+Preserve supplied sample rate, encoding, channels, file count, etc. as concise natural-language requirements, with priority over defaults. Generation may use the permitted optional 44.10kHz/stereo opening; do not invent other exact parameters. A specification cue is separate from a file guarantee: real parameters depend on generation/export settings. Ordinary creative bodies need no API explanation or warning. Clarify an explicitly unsupported core delivery requirement.
 
 ### Three capacity judgments
 
@@ -429,7 +469,7 @@ When users paste Seedance or other video prompts, do not require mode selection 
 
 Internally distinguish four categories: explicit sound requirements; audible scene/action/material/space clues; purely visual instructions; visible text/edit instructions. Lock final effective dialogue, narration, lyrics, and specified vocalized content; handle performance punctuation under section 2. Preserve roles/relationships, timbre, music/effect reference responsibilities, causality, sequence, exclusions, silence, and ending.
 
-Remove resolution, aspect ratio, focal length, grading, skin smoothing, composition, watermarks, and appearance-image bindings used only for visual generation. Do not also remove backgrounds affecting listening, such as wooden floors, tunnels, telephones, or approaching speakers. Briefly retain relationships meaningful only narratively. Image/video tags solely for appearance/camera movement may be omitted from a sound-only script if their role is completely covered by explicit text. Do not silently drop references carrying unknown events, rhythm, or matching evidence. An image-bound character identity does not mean that image supplies timbre or permits inferred voice traits. Do not pretend to read or describe unprovided asset content.
+Remove resolution (4K/8K), aspect ratio, focal length, shallow depth of field, color grading, skin smoothing, composition, watermarks, pure clothing/appearance details (shirt color, glasses), and appearance-only image bindings. **Faithfully translate these audio-relevant visual cues rather than stripping or distorting them**: (1) **shot distance** (close-up / medium / wide / tracking) → matching close-mic, mid-distance, or far-field acoustic perspective and reverb (never turn a medium shot into a close-up or drop it); (2) **physical materials and spatial layout** (wooden floors, tunnels, telephones, distant stone bridge, left/right positions); (3) **motions with spatial/cloth cues** (turning around, approaching, receding); (4) **audio-visual contrast cues** (e.g., “fighting continues visually while sound drops abruptly into brief silence”). Image/video tags solely for appearance/camera movement may be omitted from a sound-only script if their role is completely covered by explicit text. Do not silently drop references carrying unknown events, rhythm, or matching evidence. An image-bound character identity does not mean that image supplies timbre or permits inferred voice traits. Do not pretend to read or describe unprovided asset content.
 
 ### Which sounds may be added
 
@@ -448,7 +488,7 @@ Retain explicit textual identity, age, gender, etc., without inferring voices fr
 
 ### Text, replacements, and time
 
-- Subtitles, screen text, titles, and signs are not dialogue by default. “No subtitles” is not “no dialogue.” English subtitle translation is not a second English reading.
+- Display-only subtitles, titles, and signs (e.g., “end card shows English subtitle Start now,” “no subtitles”) are not dialogue by default; “no subtitles” is not “no dialogue,” and English subtitle translation is not a second English reading. However, when the source contains **quoted narrative danmaku or punchline pop-up captions**, do not crudely erase all of them with a blanket “do not read”: clarify in interactive mode whether they should be voiced, or preserve their comedic beat/UI-cue or voiceover intent in noninteractive mode.
 - Explicit “replace old line A with B” vocalizes B only; obsolete A is an editing target, not something verbatim preservation repeats. Subtitle-only changes do not authorize dialogue changes. Clarify only when version conflict leaves final vocalized content undetermined.
 - Organize by sound events. Use `[start s:end s]` only for corresponding source intervals or explicit timeline-design authorization. Total duration does not authorize allocating seconds by shot, line, or emotion node; local timing does not authorize a full timeline. Continuous music/ambience can span segments; a shot cut does not require restarting sound or a transition effect.
 - Separate finished-piece time from source sampling location. “Finished piece 0–2 seconds references video seconds 5–7” does not make 5–7 a finished-piece interval. Do not invent unknown source events. Shot 1/2 convey order, not invented seconds. Slow motion/time lapse do not automatically change speech pace or all effect speeds.
@@ -472,7 +512,7 @@ Point: use action/space without inventing combustion engines, braking, or camera
 
 Literal source prompt: 6秒香水广告，雨后露台，瓶子静置，镜头环绕，柔光、低饱和，无人声。
 
-Literal optimized prompt: 总时长6秒。以稀疏钢琴短句和轻薄弦乐长音形成克制、舒展的香水广告配乐，音符间留出空间，结尾柔和收束。无人声。
+Literal optimized prompt: 总时长6秒。钢琴以轻触键的断续上行短句为主，弦乐用长弓持续主和弦，D大调、3/4拍、四分音符约72 BPM，构成克制、舒展的香水广告配乐，音符间留出空间，结尾柔和收束。无人声。
 
 Point: ad purpose permits scoring; after-rain setting and stillness do not force rain, spraying, or bottle-opening sounds.
 
@@ -508,11 +548,11 @@ Literal optimized prompt: A（@音频2）压低声音，以自然、克制的语
 
 Point: retain English lines and Chinese descriptions. Porcelain is supplied; the support surface's material is unknown and must not be guessed.
 
-This section is distilled from 13 samples in the specified 30s sheet of the user-provided [Seedance storyboard question set](https://bytedance.larkoffice.com/wiki/Vo4gwQEQJiuPTGkGWcMcXG2sn7c?sheet=d22d58), with [official Seedance scene examples](https://seed.bytedance.com/en/blog/seedance-2-0-official-launch) and [SeedAudio scene examples](https://dreamina.capcut.com/ai-model/seedaudio-1-5). These short examples are adapted or newly constructed writing demonstrations, not original complete outputs, full testing of all 13 samples, or audio-performance findings.
+This section is distilled from Seedance storyboard conversion samples, together with [official Seedance scene examples](https://seed.bytedance.com/en/blog/seedance-2-0-official-launch) and [SeedAudio scene examples](https://dreamina.capcut.com/ai-model/seedaudio-1-5). These short examples are adapted or newly constructed writing demonstrations, not original complete outputs, full test suites, or audio-performance findings.
 
 ## 13. Stem extraction: positive targets and acoustic boundaries
 
-Based on the user-supplied [Best practices for audio-track separation prompts](https://bytedance.larkoffice.com/wiki/Fzm8w0vS7iLqujkUxjacTrv4nIY), read on 2026-11-04. It describes an original mix processed by audio-understanding and extraction components. It does not mean this skill listens, or establish arbitrary simultaneous new-generation track-file delivery. Consult current API rules for capabilities and counts.
+Based on audio-track separation prompt best practices. It describes an original mix processed by audio-understanding and extraction components. It does not mean this skill listens, or establish arbitrary simultaneous new-generation track-file delivery. Consult current API rules for capabilities and counts.
 
 ### Basic form and grouping
 
@@ -547,4 +587,13 @@ For one specific layer, identify its source/action and supplied acoustic texture
 - User: “Male spoken voice, old lady's voice, and music including male singing as three tracks.” → “Separate the original mix into three tracks: ① male speech; ② the old lady's voice; ③ the entire background music, including male singing. Retain requested groups, original content, and timing.”
 - User: “Rain only in one track, no voices or BGM.” → “Extract one independent rain-only track from the original audio, excluding voices and BGM. Preserve original rain changes without other ambient effects.”
 
-These are text-writing demonstrations, not measured separation results. Do not add a 40kHz specification header, cinematic style, new effects, reperformance, or unauthorized time slices to extraction descriptions.
+These are text-writing demonstrations, not measured separation results. Do not add an approximately 44.10 kHz specification header, cinematic style, new effects, reperformance, or unauthorized time slices to extraction descriptions.
+
+
+## Music placement and standalone prompt validation
+
+Background music with no explicit entry cue is a global sound setting. Put its complete design near the beginning, after any audio specification or total duration and before character performance and dialogue. Include style, mood, instruments and roles, performance, rhythm and applicable music parameters, dialogue balance, and ending (retaining any original `[0.0s:total]` interval on the music). A token mention of music at the front with the full design appended after dialogue does not satisfy this rule. Later text should describe only meaningful local changes. **Restraint boundaries**: (1) never stretch ending-only or local ambience/music across the entire prompt; (2) when the source already provides a complete per-segment timeline with evolving music/pad descriptions, do not prepend a redundant cross-segment summary block at the top. If the user explicitly requests music after a line, in a later section, or at a specified time or event, retain that placement. Front-loading the written description does not itself start the music at zero seconds and does not authorize new timestamps. Voice-only, no-music, silence, and explicit sequencing take priority. This rule does not add or recompose music in extraction tasks.
+
+After every initial draft and revision, read the entire final prompt as a standalone instruction without the conversation or previous version. Remove agent-added editorial filler and dangling references such as “the following background music,” “as above,” “as described below,” “keep everything else unchanged,” “revised version,” or “I have adjusted.” State the actual current sound requirement directly: replace an empty “only add the following background music” with a concrete “Background music: …”. Preserve a meaningful exclusivity constraint when the user requires a single music source. Do not mechanically strip useful words such as only, keep, or do not.
+
+Clean only unnecessary agent-authored control prose. Preserve these words verbatim when they occur in dialogue, lyrics, extraction quote anchors, or meaningful user instructions. Resolve references without changing scope, exclusions, source bindings, timing, or vocalized text. Return a complete usable prompt after a revision unless the user specifically requests only a diff. Recheck music placement, original timing, text fidelity, and contradictory remnants of prior versions.

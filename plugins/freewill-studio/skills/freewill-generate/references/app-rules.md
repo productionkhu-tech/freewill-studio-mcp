@@ -19,7 +19,7 @@ Nano Banana 2.1 은 Nano Banana 2 의 후속 — 구글이 새 작업에 권장.
 
 **계열 SOTA(그 계열에서 가장 좋은 모델 — 앱이 켜져 있으면 `read-local-apps` 표가 우선. 기본 추천은 추천표(models.json)의 sota 1순위가 먼저라 별표와 다를 수 있다 — 12/21 시댄스)**:
 <!-- AUTO:sota — sync/sync.mjs 가 매일 앱 코드(SOTA_MODELS 별표 · 모델 이름)에서 다시 쓴다. 손으로 고치지 말 것 -->
-Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · magi `magi-2` · Seedance `dreamina-seedance-2-6-261215`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`) · MiniMax `MiniMax-H3`(빠른 것 `MiniMax-H3-Highspeed`) · Kling `kling-3.0`
+Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장 가벼운 것 `gemini-3.1-flash-lite-image`) · Seedream `seedream-5-5-261028`(빠른 것 `seedream-5-0-flash-260915`) · GPT Image `gpt-image-2.6-sunburst`(빠른 것 `gpt-image-2.6-flare`) · flux `flux-3.1-image` · recraftv4_1 `recraftv4_1` · recraftv4_1_pro `recraftv4_1_pro` · recraftv4_1_vector `recraftv4_1_vector` · recraftv4_1_pro_vector `recraftv4_1_pro_vector` · ideogram `ideogram-4-6` · muse `muse-image-2.0` · magi `magi-2` · Seedance `dreamina-seedance-2-6-261215`(빠른 것 `dreamina-seedance-2-5-flash-261115` · 가장 가벼운 것 `dreamina-seedance-2-0-mini-260615`) · Gemini Omni `gemini-omni-1.2-flash` · HappyWan `happywan`(빠른 것 `happywan-prime`) · MiniMax `MiniMax-H3`(빠른 것 `MiniMax-H3-Highspeed`) · Kling `kling-3.0`
 <!-- /AUTO:sota -->
 
 <!-- AUTO:nanobanana-models — sync/sync.mjs 가 매일 나노바나나 앱 코드(static/app.js 의 MODEL_SPECS)에서 다시 쓴다. 손으로 고치지 말 것 -->
@@ -28,9 +28,9 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 | 모델 ID | 해상도 (기본) | 품질 (기본) | 레퍼런스 | 그 밖 | 앱 설명 |
 |---|---|---|---|---|---|
 | `gemini-2.5-flash-image` | 1K (1K) | — | 최대 3장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
-| `gemini-3-pro-image` ★ | 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-3-pro-image` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3.1-flash-image` | 512px / 1K / 2K / 4K (2K) | — | 최대 14장 | — | 10 RPM limit — auto-throttled to ~8 RPM |
-| `gemini-nano-banana-3` | 1K / 2K / 4K / 8K (4K) | — | 최대 14장 | 배경(투명) | Nano Banana 3 — thinking high, up to 8K (8K can take minutes). 10 RPM limit — auto-throttled to ~8 RPM |
+| `gemini-nano-banana-3` ★ | 1K / 2K / 4K / 8K (4K) | — | 최대 14장 | 배경(투명) | Nano Banana 3 — thinking high, up to 8K (8K can take minutes). 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-nano-banana-2.1` | 1K / 2K / 4K (2K) | — | 최대 14장 | — | Nano Banana 2.1 — thinking high. 10 RPM limit — auto-throttled to ~8 RPM |
 | `gemini-3.1-flash-lite-image` | 1K (1K) | — | 최대 14장 | — | Lite: ultra-fast & low-cost. 1K only (2K/4K unsupported). |
 | `seedream-5-5-261028` ★ | 1K / 1.5K / 2K / 4K (4K) | — | 최대 10장 | 배경(투명) | BytePlus Seedream 5.5 - more realistic, steadier edits. 1K/1.5K/2K/4K (4K = 3840x2160 at 16:9), png. Can return a transparent background. |
@@ -42,6 +42,13 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 | `gpt-image-2.5-sunburst` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명) | GPT Image 2.5 Heavy — editing precision. Starts at max quality. |
 | `gpt-image-2.6-flare` | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Fast — quick iteration. Starts at max quality. |
 | `gpt-image-2.6-sunburst` ★ | 1K / 2K / 4K (1K) | low / medium / high / xhigh / max / auto (max) | 최대 16장 | 배경(투명), complexity low / medium / high, GIF · SVG | GPT Image 2.6 Heavy — detailed visual work. Starts at max quality. |
+| `flux-3.1-image` ★ | 1K / 2K / 4K (2K) | fast / quality (quality) | 최대 10장 | — | FLUX 3.1 Image — 4K까지, 레퍼런스 10장. fast는 빠르고 싸고, quality는 더 꼼꼼해요. |
+| `recraftv4_1` | 1K (1K) | — | 최대 10장 | — | Recraft V4.1 — 디자인·일러스트용, 1K. 쓸 색을 정해 줄 수 있어요. |
+| `recraftv4_1_pro` ★ | 2K (2K) | — | 최대 10장 | — | Recraft V4.1 Pro — 디자인·일러스트용, 2K. 쓸 색을 정해 줄 수 있어요. |
+| `recraftv4_1_vector` | SVG (SVG) | — | 최대 10장 | — | Recraft V4.1 Vector — 크기를 키워도 깨지지 않는 SVG 파일로 나와요. |
+| `recraftv4_1_pro_vector` | SVG (SVG) | — | 최대 10장 | — | Recraft V4.1 Pro Vector — 더 정교한 SVG 파일로 나와요. |
+| `ideogram-4-6` ★ | 1K / 2K / 4K (2K) | low / medium / high (medium) | 최대 5장 | 배경(투명) | Ideogram 4.6 — 글자가 들어가는 포스터·로고용, 4K까지. 배경을 투명하게 받을 수 있어요. |
+| `muse-image-2.0` ★ | 1K / 2K (2K) | — | 최대 10장 | — | Muse Image 2 — 2K까지, 1K와 2K 값이 같아요. Auto는 레퍼런스가 없으면 크기도 모델이 정해요. |
 
 비율:
 
@@ -49,6 +56,9 @@ Nano Banana `gemini-3-pro-image`(빠른 것 `gemini-3.1-flash-image` · 가장 �
 - `gemini-3.1-flash-image` · `gemini-nano-banana-3` · `gemini-nano-banana-2.1` · `gemini-3.1-flash-lite-image`: auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, 1:4, 4:1, 1:8, 8:1
 - `seedream-5-5-261028` · `seedream-5-0-pro-260628` · `seedream-5-0-flash-260915` · `seedream-4-5-251128`: auto, 1:1, 4:3, 3:4, 16:9, 9:16, 3:2, 2:3, 21:9, custom
 - `gpt-image-2` · `gpt-image-2.5-flare` · `gpt-image-2.5-sunburst` · `gpt-image-2.6-flare` · `gpt-image-2.6-sunburst`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9, 9:21, 3:1, 1:3, custom
+- `flux-3.1-image`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9, 9:21, 2:1, 1:2, 7:5, 5:7, custom
+- `recraftv4_1` · `recraftv4_1_pro` · `recraftv4_1_vector` · `recraftv4_1_pro_vector`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 2:1, 1:2, 14:10, 10:14, 6:10
+- `ideogram-4-6` · `muse-image-2.0`: auto, 1:1, 3:2, 2:3, 4:3, 3:4, 4:5, 5:4, 16:9, 9:16, 21:9, 9:21, 2:1, 1:2, custom
 <!-- /AUTO:nanobanana-models -->
 
 모델별 주의:

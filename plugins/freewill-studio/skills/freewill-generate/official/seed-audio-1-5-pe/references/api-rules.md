@@ -4,10 +4,9 @@ Original material compiled: 2026-10-10; stem-separation and prompting strategies
 
 ## Evidence and status
 
-- [Best practices for audio-track separation prompts](https://bytedance.larkoffice.com/wiki/Fzm8w0vS7iLqujkUxjacTrv4nIY), read on 2026-11-04, document PE version 5.0: source-mix separation, positive targets, exact quote anchors, grouped tracks, singing ownership, and acoustic effect descriptions. The PE version does not rename this model-adapter edition.
-
-- [New product demonstrations, complex timelines, and track examples](https://bytedance.larkoffice.com/wiki/GyRDwI6PdiKQ5Mkysz9cGruPnle): primary basis for sound-control writing and demonstrated capabilities.
-- [User-provided new requirements document](https://bytedance.larkoffice.com/docx/AqFAdvyaQoyswfxbHJJc1dPlnIh): provisional basis for input combinations, length, and extraction output counts. Requirements material is not a formal API guarantee.
+- **Best practices for audio-track separation prompts**: source-mix separation, positive targets, exact quote anchors, grouped tracks, singing ownership, and acoustic effect descriptions.
+- **New product demonstrations, complex timelines, and track examples**: primary basis for sound-control writing and demonstrated capabilities.
+- **New requirements and capability material**: provisional basis for input combinations, length, and extraction output counts. Requirements material is not a formal API guarantee.
 - [Official Dreamina SeedAudio 1.5 introduction](https://dreamina.capcut.com/ai-model/seedaudio-1-5): supplementary product descriptions of audio references, video accompaniment, complex timing, and tracks; not evidence for formal API fields or launch status.
 
 Shared files remain version-independent; this file sets the current package's boundaries at execution. Do not impose old public-API limits of 3000 characters and 3 audio references on this edition; equally, do not advertise tentative new limits as formal API commitments.
@@ -73,7 +72,7 @@ Special separators in isolated source examples have not been confirmed as mandat
 
 Use only supplied sources and audible traits, not clothing, color, screen position, or invented timbre. Missing crucial identification or an unclear retained target in a removal-only request requires a concrete clarification and pending draft. Keep explicit exclusions brief; define positive targets first without adding unrelated negative-source lists.
 
-Preserve original content, order, and performance. Do not edit lines/quote anchors, redub, stylize, add new effects, or automatically prepend the 40kHz generation header. Output an optimized extraction prompt only. The new practice document does not establish a new universal track-count ceiling; retain the provisional limit above.
+Preserve original content, order, and performance. Do not edit lines/quote anchors, redub, stylize, add new effects, or automatically prepend the approximately 44.10 kHz generation header. Output an optimized extraction prompt only. The new practice document does not establish a new universal track-count ceiling; retain the provisional limit above.
 
 ## Audio reference with bare dialogue
 
@@ -81,4 +80,4 @@ When one known timbre reference is bound to input dialogue, use the standard tag
 
 ## Quality cues and user-supplied delivery conditions
 
-Users authorize an optional opening for generation: “Audio specification: sample rate approximately 40.00 kHz, stereo. Overall, a … style.” This is quality/style guidance, not mandatory for every prompt, an API field, a measured outcome, or an actual file guarantee. Original sample rate, mono/stereo, encoding, and aesthetic requirements take precedence; never override or append conflicting specifications. Actual file parameters depend on generation/export settings, and ordinary creative bodies need no configuration explanations or warnings. Extraction does not automatically use the header or remake source audio; preserve explicitly requested output specs. Clarify an explicitly unsupported condition only when alternatives are unacceptable; unknown configuration is no reason to delete a requirement. Independent-track counts and generation/extraction methods remain subject to this edition's boundaries.
+Users authorize an optional opening for generation: “Audio specification: sample rate approximately 44.10 kHz, stereo. Overall, a … style.” This is quality/style guidance, not mandatory for every prompt, an API field, a measured outcome, or an actual file guarantee. Original sample rate, mono/stereo, encoding, and aesthetic requirements take precedence; never override or append conflicting specifications. Actual file parameters depend on generation/export settings, and ordinary creative bodies need no configuration explanations or warnings. Extraction does not automatically use the header or remake source audio; preserve explicitly requested output specs. Clarify an explicitly unsupported condition only when alternatives are unacceptable; unknown configuration is no reason to delete a requirement. Independent-track counts and generation/extraction methods remain subject to this edition's boundaries.

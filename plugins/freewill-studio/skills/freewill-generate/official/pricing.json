@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T05:59:38Z",
+  "updated": "2026-12-25T05:58:51Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -105,7 +105,6 @@
           "usd": 0.079
         }
       ],
-      "refImageUsd": 0.008,
       "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
       "source": "byteplus"
     },
@@ -134,8 +133,12 @@
       "kind": "image",
       "unit": "per_image",
       "currency": "USD",
-      "perImageUsd": 0.018,
-      "refImageUsd": 0,
+      "pixelTiers": [
+        {
+          "maxPixels": null,
+          "usd": 0.018
+        }
+      ],
       "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
       "source": "byteplus"
     },
@@ -144,8 +147,12 @@
       "kind": "image",
       "unit": "per_image",
       "currency": "USD",
-      "perImageUsd": 0.04,
-      "refImageUsd": 0,
+      "pixelTiers": [
+        {
+          "maxPixels": null,
+          "usd": 0.04
+        }
+      ],
       "basis": "출력 이미지 장당 · 단일 이미지 생성 기준",
       "source": "byteplus"
     },
@@ -474,6 +481,13 @@
     }
   },
   "missing": [
+    "flux-3.1-image",
+    "recraftv4_1",
+    "recraftv4_1_pro",
+    "recraftv4_1_vector",
+    "recraftv4_1_pro_vector",
+    "ideogram-4-6",
+    "muse-image-2.0",
     "magi-2"
   ]
 }

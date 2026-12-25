@@ -582,12 +582,13 @@
       "mode": "auto",
       "models": [],
       "families": [],
-      "version": "0.0.1",
-      "hash": "8614b95d92465d7f02adb4d2591daa8be86de2d760122f9888f1ad4c53e78c37",
-      "digest": "sha256:3e5d6724fd3bece7a48758911e3d0ab1beefcfc166a4949544a601890d0e3817",
-      "appliedAt": "2026-11-18",
+      "version": "1.7.0",
+      "hash": "57906123110ed7c25d702f5321248b365467429b9b299f9b2886d7b2945e0a46",
+      "digest": "sha256:2e8bed116652050a774068ce6887fb690ca0ad7b7d6519c72821e89f1cb31864",
+      "appliedAt": "2026-12-25",
       "files": [
         "SKILL.md",
+        "references/acoustic-lexicon.md",
         "references/api-rules.md",
         "references/sound-writing-guide.md",
         "references/troubleshooting.md"
@@ -888,25 +889,44 @@
         "gpt-image-2.5-flare",
         "gpt-image-2.5-sunburst",
         "gpt-image-2.6-flare",
-        "gpt-image-2.6-sunburst"
+        "gpt-image-2.6-sunburst",
+        "flux-3.1-image",
+        "recraftv4_1",
+        "recraftv4_1_pro",
+        "recraftv4_1_vector",
+        "recraftv4_1_pro_vector",
+        "ideogram-4-6",
+        "muse-image-2.0"
       ],
       "fields": [
+        "align",
         "aspects",
         "complexities",
         "counts",
+        "custom",
         "defaultAspect",
         "defaultComplexity",
         "defaultQuality",
         "defaultResolution",
         "formats",
+        "grid",
         "hint",
+        "max_px",
+        "max_side",
+        "min_px",
+        "min_side",
+        "opts",
         "qualities",
+        "ratio",
         "refHint",
         "refLimit",
         "resolutions",
         "showBackground",
         "showQuality",
-        "startResolution"
+        "showResolution",
+        "source",
+        "startResolution",
+        "vendor"
       ]
     },
     "seedance": {
@@ -926,6 +946,8 @@
     }
   },
   "byteplusDocs": [
+    "case-platform-v1-seedream-badcase-query-api",
+    "case-platform-v1-seedream-badcase-report-api",
     "ocr-supported-fonts",
     "recommended-models-seedance-1-0-pro",
     "recommended-models-seedance-1-0-pro-fast",
@@ -944,7 +966,7 @@
     "seedream-5-5",
     "use-seedance-plugin"
   ],
-  "pricingAlert": "[[\"magi-2\"],[],[],[]]",
+  "pricingAlert": "[[\"flux-3.1-image\",\"recraftv4_1\",\"recraftv4_1_pro\",\"recraftv4_1_vector\",\"recraftv4_1_pro_vector\",\"ideogram-4-6\",\"muse-image-2.0\",\"magi-2\"],[],[],[]]",
   "watchFiles": {
     "h3-prompt-writing": {
       "hash": "c26ee28ea07e9cfee43ca93f5c24821dadb7ff6772ca02cae39116aca1d86bc7",

@@ -2,6 +2,12 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-25
+
+- **seed-audio-1-5-pe** (BytePlus) 0.0.1 → 1.7.0 · 파일 5개, +315 −60줄
+- **앱 표** — `references/app-rules.md` 의 모델 표 · 계열 SOTA 를 앱 코드에서 다시 씀
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 31개, 못 찾음 8)
+
 ## 2026-12-23
 
 - **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 31개, 못 찾음 1)
