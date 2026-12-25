@@ -61,6 +61,9 @@
   5분 캐시로 그대로** 내려준다 — 그래서 저장소만 고치면 커넥터는 손댈 일이 없다.
 - 손대야 하는 경우: 파일을 새로 추가하거나 경로가 바뀌면 `worker.js` 의 `GUIDES`·`SCRIPTS` 표를 고치고 `connector/` 에서 `npx wrangler deploy`.
 - 긴 문서(시댄스 2.5 공식 스킬 9만 자)는 3.6만 자씩 `part` 로 나눈다 — 클라이언트 도구 응답 한도 때문.
+  쓰는 법 두 문서는 프리윌 도구 `freewill_models(model, guide="need")` 가 절로 나눠, 그 모델에 필요한 것 가운데 이 대화에서 아직 안 준 절만 준다(요구 R42 — `logic.mjs` 의 `guidePieces` · `guideNeed`).
+  절 제목(`## N. `)과 영상 8절의 모드 머리(`**8-N. `)가 나누는 자리다 — 모양을 바꾸면 시험 `node tools/guide-read-test.mjs` 에 걸린다.
+- 도구를 더하거나 설명을 늘리면 `node tools/mcp-shape-test.mjs` — 도구 수 · 글 양 · 동시 한도 · 기다리기가 타사 MCP 와 견준 기준(R43) 안인지 본다.
 - 키·비밀값·바인딩 없음. 공개 저장소 내용만 내려주는 읽기 전용이다. 여기에 생성 기능이나 비밀값을 넣지 말 것.
 
 ## 나노바나나로 보내기 (`plugins/freewill-studio/scripts/send-to-nanobanana.mjs`)

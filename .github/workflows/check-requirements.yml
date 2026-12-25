@@ -31,4 +31,8 @@ jobs:
       - run: node tools/guide-coverage-test.mjs
       # 찾아보기 · 읽을 곳 표가 낡지 않았는지(절 번호 · 부분 번호 · 첫 문장)
       - run: node tools/guide-tables-test.mjs
+      # 쓰는 법을 필요한 절만 주는지(R42) — 진짜 GitHub 대신 이 저장소 파일로
+      - run: node tools/guide-read-test.mjs
+      # 타사 MCP 와 견준 모양 — 도구 수 · 글 양 · 동시 한도 · 기다리기(R43)
+      - run: node tools/mcp-shape-test.mjs
       - run: node tools/sync-follow-test.mjs

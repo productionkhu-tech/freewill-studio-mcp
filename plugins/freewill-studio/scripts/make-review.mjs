@@ -332,7 +332,7 @@ function readRounds() {
 // 작업 폴더의 작업 설정(05_prompts/review/settings.json · 예전 틀 _작업설정.json)이 먼저, 없으면 이 PC 사용자의 ~/.freewill-studio/settings.json. 둘 다 없으면 아직 안 정한 것 —
 // 켬으로 치되 에이전트가 사용자에게 물어 남기게 알린다.
 const ASK_REVIEW = "검수 화면을 쓸지 아직 안 정함 — 사용자에게 한 번 묻는다(\"결과를 검수 화면에서 볼까요? 늘 쓰기 / 안 쓰기\") → " +
-  "make-review --review on|off 로 남기면 다음부터 묻지 않는다";
+  "freewill_prefs(set: review)(그 도구가 없으면 make-review --review on|off) 로 남기면 다음부터 묻지 않는다";
 // 프롬프트 북도 같은 식으로 처음 한 번 고른다(10/22 "프롬프트북이랑 검수 둘다 처음에 선택") — OK 한 것만 / 만들지 않음
 // (11/2 "'넘길 때만' 말이 애매함 — 만들지 않음 vs OK 한 것만이면 됨, 모든 프롬프트 저장은 필요 없음")
 const ASK_BOOK = "프롬프트 북을 아직 안 정함 — 사용자에게 한 번 묻는다(\"프롬프트 북(사내 양식 HTML)을 만들까요? " +

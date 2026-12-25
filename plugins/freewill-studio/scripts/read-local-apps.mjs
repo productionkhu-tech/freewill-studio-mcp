@@ -309,7 +309,7 @@ function modelEntry(app, kind, id, name, specs) {
   return { app, kind, id, name, tier: r?.tier ?? null, rank: r?.rank ?? null, useFor: r?.useFor || [], summary: r?.summary ?? null, price: hasPrice ? priceText(id) : null, specs };
 }
 function addModel(app, kind, id, name, specs) { if (!J.models.some((m) => m.id === id)) J.models.push(modelEntry(app, kind, id, name, specs)); }
-const INSTRUCTION = "사용자가 말한 모델이 있으면 그것이 먼저이고, 목록에 없으면 지어내지 말 것. 말이 없으면 하려는 일로 — 두 '찾아보기' 표(이미지 image-prompting 1절 · 영상 seedance-prompting 8-0)가 그 일에 적은 모델. 표에 없는 일이면 tier sota → recommended → other, 같은 등급이면 낮은 rank. 과금(팀 · 프로젝트)은 짐작하지 않고 사용자에게 묻는다. price 는 공식 달러 어림이며 실제 청구는 앱 기록.";
+const INSTRUCTION = "사용자가 말한 모델이 있으면 그것이 먼저이고, 목록에 없으면 지어내지 말 것. 말이 없으면 하려는 일로 — 두 '찾아보기' 표(이미지 image-prompting 1절 · 영상 seedance-prompting 8-0 — 프리윌 도구가 있으면 freewill_models(app, guide=\"pick\") 로 그 표만)가 그 일에 적은 모델. 표에 없는 일이면 tier sota → recommended → other, 같은 등급이면 낮은 rank. 과금(팀 · 프로젝트)은 짐작하지 않고 사용자에게 묻는다. price 는 공식 달러 어림이며 실제 청구는 앱 기록.";
 function rulesBlock() {
   return ["## 모델 고르기", ...(CATALOG.rules || []).map((r) => `- ${r}`), "- 값은 공식 달러(`basis`) — 실제 청구는 앱 기록"];
 }
@@ -604,7 +604,7 @@ if (ONLY_MODEL !== null) {
   let set = {};
   {
     try { set = JSON.parse(fs.readFileSync(path.join(os.homedir(), ".freewill-studio", "settings.json"), "utf8").replace(/^[^{]*/, "")); } catch {}
-    const pick = (v, on, off) => (typeof v === "boolean" ? (v ? on : off) : "아직 안 정함 — 처음 질문에 같이 묻고 답을 freewill_prefs(set)로 남긴다(답이 없으면 남기지 않고 이번만 검수 켬 · 북 끔)");
+    const pick = (v, on, off) => (typeof v === "boolean" ? (v ? on : off) : "아직 안 정함 — 처음 질문에 같이 묻고 답을 freewill_prefs(set)로 남긴다(답이 없거나 '추천대로'면 남기지 않고 이번만 검수 켬 · 북 끔)");
     J.userSettings = { review: pick(set.review, "늘 씀", "안 씀"), book: pick(set.book, "OK 한 것만", "만들지 않음") };
     sections.push([
       "## 검수 화면 · 프롬프트 북",

@@ -62,7 +62,7 @@ const fam = sotaParts([F3, F31, MV, SD25, "gemini-omni-1.2-flash"]), rla = read(
 ok(/^Seedance /.test(fam[0]) && fam.some((x) => x.startsWith(`FLUX \`${F31}\``)) && fam.some((x) => x.startsWith(`Muse Video \`${MV}\``)) && fam.findIndex((x) => /^FLUX/.test(x)) > fam.findIndex((x) => /^Gemini Omni/.test(x)) &&
   /\["Muse Video", \/\^muse-video\/\]/.test(rla) && /LATER = new Set\(\[[^\]]*"Muse Video"/.test(rla), "계열: 두 회사 영상은 기본 추천 뒤 · FLUX 는 3.1 이 앞", fam.join(" · "));
 const logic = read(REPO, "board-app", "board", "logic.mjs");
-ok(/\[\/\^flux-\.\*video\/i, 17\], \[\/\^muse-video\/i, 18\], \[\/\^gemini-omni\/i, 19\]/.test(logic) && /guides\[0\]\?\.topic/.test(logic), "모델 안내: 영상 모델마다 사내 절이 먼저(FLUX 17 · Muse 18 · Omni 19 — R38)");
+ok(/\[\/\^flux-\.\*video\/i, 17\], \[\/\^muse-video\/i, 18\], \[\/\^gemini-omni\/i, 19\]/.test(logic) && /tool: "freewill_models", args: \{ model: String\(args\.model\), guide: "need"/.test(logic), "모델 안내: 영상 모델마다 사내 절이 먼저(FLUX 17 · Muse 18 · Omni 19 — R38)");
 
 // 값 — BFL 값 페이지(HTML 안에 따옴표가 \" 로) · Meta 값 문서(표에 모델 이름이 없다)
 const P = await imp("sync/pricing.mjs");

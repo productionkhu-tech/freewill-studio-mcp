@@ -1417,7 +1417,7 @@ async function main() {
     }
     if (PRICING && costs.size) {
       const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
-      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 값 정보 없음 · 장당 값 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 값 정보 없음(무료가 아니다. 카드에는 '값 모름'으로)");
+      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 값 정보 없음 · 장당 값 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 값 정보 없음(무료가 아니다. 사용자가 값을 물으면 '값 모름'으로 답한다)");
       const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
       if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
     }

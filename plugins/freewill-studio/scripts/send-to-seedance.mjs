@@ -682,7 +682,27 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       house.push("연장인데 방향이 없다 — 끝 뒤면 'Continue the action after the end of [Video 1].', 시작 앞이면 'Lead into the first frame of [Video 1].', 양쪽이면 앞뒤 사건을 둘 다, 클립 사이면 'Add a connecting shot between the end of [Video 1] and the start of [Video 2].'(공식 happywan-pe-en — 양쪽 연장은 원본까지 합친 길이가 결과)");
     }
   }
+  if (lang !== "ko") house.push(...foreignMarks(p, model));
   return { hard: [...new Set(out)], house: [...new Set(house)] };
+}
+// 다른 모델의 틀이 섞였나(12/25 사용자 "모델끼리 안 꼬이니?") — 한 대화에서 모델을 바꾸면 앞 모델의 쓰는 법이 남아 그 표기로 쓰기 쉽다. seedance-prompting 13~19절의 '쓰지 않는 것' 그대로다.
+const SD_BLOCKS = /^[ \t]*(?:SCENE CONTEXT|ACTIVE REFERENCES|DECISIVE RULES|POSITIVE LOCKS|LOCATION MAP|FIRST FRAME \/ BLOCKING|FORMAT MODE|OPTICS|PERFORMANCE|FINAL FRAME)[ \t]*:?[ \t]*$/gm;
+function foreignMarks(p, model) {
+  const id = String(model || ""), out = []; if (!id) return out;
+  const sd = /seedance/i.test(id), mm = /^minimax-/i.test(id), kl = KLING(id);
+  const [who, sec, talk] = sd ? ["시댄스", 3, "{ }"] : mm ? ["MiniMax", 14, "<d>[English] …</d>"] : kl ? ["클링", 15, "따옴표"] : /happywan/i.test(id) ? ["해피완", 13, "따옴표"] : FLUXV(id) ? ["FLUX 비디오", 17, "따옴표"] : MUSEV(id) ? ["Muse 비디오", 18, "따옴표"] : /omni/i.test(id) ? ["Omni", 19, "따옴표"] : [];
+  if (!who) return out;
+  const say = (what, how) => out.push(`다른 모델의 틀이 섞였다 — ${what}. ${who} 는 ${how}(seedance-prompting ${sec}절)`);
+  if (!sd) {
+    const brace = p.match(/(?:^|[^@$])(\{[^{}\n]{2,}\})/)?.[1], fx = mm ? "" : p.replace(/<\/?d>|<(?:Picture|Subject|Video|Audio) \d+>|<[A-Z_\d]+>/g, "").match(/<[a-z][^<>\n]{2,}>/i)?.[0];
+    if (brace) say(`${brace.slice(0, 40)} 는 시댄스의 대사 표기다`, `대사를 ${talk} 로 쓴다`);
+    if (fx) say(`${fx.slice(0, 40)} 는 시댄스의 효과음 표기다`, "소리를 문장으로 쓴다");
+    if (/【[^】\n]*】/.test(p)) say("【 】 는 시댄스 공식 틀의 표기다", "쓰지 않는다");
+    if (!(kl && klingGen(id).major >= 4) && (p.match(SD_BLOCKS) || []).length >= 2) say("SCENE CONTEXT · OPTICS 같은 머리말은 시댄스 블록이다", "제 절의 칸 · 순서로 쓴다");
+  }
+  if (!mm && /<(?:Picture|Subject) \d+>|<d>|^[ \t]*(?:subject_definitions|integrated_multimodal_description|retention_analysis|overall_soundscape)[ \t]*:/m.test(p)) say("<Picture N> · <d> · subject_definitions 는 MiniMax 의 표기다", sd ? "그림을 [Image N], 대사를 { } 로 쓴다" : "그림을 [Image N], 대사를 따옴표로 쓴다");
+  if (/<(?:FIRST_FRAME|LAST_FRAME|IMAGE_REF_\d+)>/.test(p)) say("<FIRST_FRAME> · <IMAGE_REF_0> 은 구글 API 의 꼬리표다", "직접 쓰지 않는다 — 앱이 붙인다");
+  return out;
 }
 const HW_EXTEND_DIR = /\b(?:after the end|before the (?:start|beginning|first frame)|lead(?:s|ing)? into|pick(?:s|ing)? up from|continu(?:e|es|ing)\b[^.\n]{0,40}\bafter|both (?:ends|directions|sides)|between the end of|extend(?:s|ed|ing)?\b[^.\n]{0,40}\b(?:forwards?|backwards?))\b/i;
 // 클링 음악 말 — MUSIC_WORDS 에서 ambient(환경음) 뺀 것: 환경음만 적은 프롬프트도 배경 음악은 저절로 붙을 수 있다
@@ -2013,6 +2033,7 @@ async function main() {
     }
   }
   const notes = jobs.flatMap((j, i) => [
+    ...(/seedance/.test(String(j.model ?? defaults.model ?? "")) && (j.mode ?? defaults.mode) === "extend_video" && /\bno (?:dialogue|speech|narration)\b/i.test(String(j.prompt)) ? ["연장에 '대사 없음' 줄이 있다 — 연장은 원본의 소리를 이어받으니 보통 쓰지 않는다(seedance-prompting 8-7). 새 구간에서 일부러 말을 없애는 것이면 그대로"] : []),
     ...logicNotes(j, { model: j.model ?? defaults.model, duration: Number(j.duration ?? defaults.duration), ratio: j.ratio ?? defaults.ratio,
       sound: klingGen(settingsOf(j).model).major >= 4 || (settingsOf(j).audio_mode ? settingsOf(j).audio_mode === "native" : settingsOf(j).generate_audio === true) }),
     ...(userFormat(j) ? lints[i].house.map((h) => `(사내 형식 기준) ${h}`) : []),
@@ -2236,9 +2257,9 @@ async function main() {
     }
     if (PRICING && costs.size) {
       const all = [...costs.values()], sum = all.reduce((a, c) => a + (c.usd || 0), 0), known = all.filter((c) => c.usd !== undefined).length;
-      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 길이를 모르거나 값 정보 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 길이를 모르거나 값 정보 없음(무료가 아니다. 카드에는 '값 모름'으로)");
+      log(known ? `  예상 값 합계(공식 달러): 약 ${usd(sum)} (${known}건 계산${known < all.length ? ` · ${all.length - known}건은 길이를 모르거나 값 정보 없음이라 빠졌다` : ""})` : "  예상 값 합계(공식 달러): 못 냄 — 길이를 모르거나 값 정보 없음(무료가 아니다. 사용자가 값을 물으면 '값 모름'으로 답한다)");
       const bases = [...new Set(all.map((c) => c.basis).filter(Boolean))];
-      if (bases.length) log(`  값 기준: ${bases.join(" / ")}`);
+      if (bases.length) log(`  값 기준(공식 값표에 적힌 조건 — 위 값은 이 작업의 길이 · 해상도로 셈한 것): ${bases.join(" / ")}`);
     }
     writePlan(spec, { app: "seedance", project, billing, jobs: planJobs });
     return;

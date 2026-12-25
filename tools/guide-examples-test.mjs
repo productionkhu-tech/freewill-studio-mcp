@@ -352,6 +352,18 @@ halt(OM, "edit", "Omni 편집에 [Video 1]", `Edit [Video 1]. ${s19("Make this v
 // 이미지 — image-prompting.md
 const SE = "seedream-5-5-261028", SP = "seedream-5-0-pro-260628", FI = "flux-3.1-image", ID = "ideogram-4-6", MI = "muse-image-2.0", GI = "gpt-image-2.6-sunburst", NB = "gemini-nano-banana-3", RC = "recraftv4_1", RP = "recraftv4_1_pro";
 const p10 = P.sec(10), p11 = P.sec(11), p12 = P.sec(12), p13 = P.sec(13), p14 = P.sec(14), p15 = P.sec(15), p16 = P.sec(16);
+// 한 대화에서 모델을 바꾸면 앞 모델의 표기로 쓰기 쉽다(요구 R42) — 제 절이 쓰지 말라는 표기면 멈추고, 되는 것은 막지 않는다
+group = "섞인 틀: 다른 모델의 표기로 쓰면 확인에서 멈춤"; used = []; lost = [];
+const potter = "A potter lifts a grey bowl from the wheel in a sunlit workshop; medium shot, slow push-in.", close = " No speech. No music. No subtitles.", blocks = `SCENE CONTEXT\n${potter}\n\nOPTICS\n50mm lens at eye level.\n\nFINAL FRAME\nThe bowl rests on the shelf.\n\nNo speech. No music. No subtitles.`;
+for (const m of [HW, HWP, H3, K4, K3, F31, MV]) vid(m, T, "시댄스 대사 { }", `${potter} She whispers {It held together.} No music. No subtitles.`, {}, {}, { stop: /다른 모델의 틀이 섞였다 — \{It held together\.\} 는 시댄스의 대사 표기다/ });
+for (const m of [HW, K4, F31, MV]) vid(m, T, "시댄스 효과음 < >", `${potter} <wet clay slapping the wheel>${close}`, {}, {}, { stop: /시댄스의 효과음 표기다/ });
+for (const m of [HW, H3, K3, F31, MV]) vid(m, T, "시댄스 블록 이름", blocks, {}, {}, { stop: /시댄스 블록이다/ });
+vid(SD25, X, "연장에 대사 없음 줄이면 알림", "Extend [Video 1] forward. The new part opens on the last frame of [Video 1]: she faces the window. Then she sets the cup down. She is the same continuous person throughout, without duplication or splitting. No dialogue or narration.", { v: 1 }, {}, { note: /연장에 '대사 없음' 줄이 있다/ });
+vid(K4, T, "클링 4.0 은 블록 이름이 된다", blocks, {}, { duration: 15 }, { quiet: /틀이 섞였다/ });
+vid(MV, T, "【 】", `【Scene】${potter}${close}`, {}, {}, { stop: /【 】 는 시댄스 공식 틀의 표기다/ });
+for (const m of [SD25, K4, HW]) vid(m, T, "MiniMax <d>", `${potter} The potter says <d>[English] It held together.</d> No music. No subtitles.`, {}, {}, { stop: /MiniMax 의 표기다/ });
+vid(MV, T, "사용자 형식이면 알림만", `${potter} She whispers {It held together.} No music.`, {}, { user_format: true }, { note: /틀이 섞였다/ });
+for (const m of [HW, K4, F31, MV]) vid(m, T, "맞는 표기는 안 막음", `${potter} She says softly, "It held together." No music. No subtitles.`, {}, {}, { quiet: /틀이 섞였다/ });
 group = "이미지 10절 시드림 — <point> · <bbox> · 배치 · 칠하기";
 img([SE, SP], "<point> 바꾸기", p10("Replace the object at Image 1 <point>"), 1);
 img([SE, SP], "<bbox> 바꾸기 + 지킬 상자", `${sub(p10("Replace the area of Image 1 <bbox>"), /\.$/, "")}${sub(p10("…, and keep the area Image 1"), "…", "")}`, 1);
