@@ -1642,7 +1642,9 @@
       "papercraft-stop-motion-explainer"
     ]
   },
-  "failing": {},
+  "failing": {
+    "flux-3-archival-formats": "**flux-3-archival-formats** skills/flux-3-archival-formats/SKILL.md 503"
+  },
   "apps": {
     "nanobanana": {
       "models": [
