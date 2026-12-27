@@ -14,6 +14,7 @@ import { ASK_TOOL, askResponse, deliverAnswer, isAnswer } from "./ask.js";
 import { TICKET_TOOL, approveTicket } from "./ticket.js";
 import { pickSections } from "./sections.js";
 import { extractDoc, brokenDoc } from "./docs.js";
+import { digest, getRepo, keepCopies, useCopies } from "./repo.js";
 
 const RAW = "https://raw.githubusercontent.com/productionkhu-tech/freewill-studio-mcp/main";
 const PLUGIN = "plugins/freewill-studio";
@@ -58,6 +59,9 @@ const SCRIPTS = {
   "make-review": `${PLUGIN}/scripts/make-review.mjs`,
   "install-board": "board-app/install/install-board.ps1",   // PowerShell — node 가 없어도 돈다(Node · ffmpeg 를 알아서 받음)
 };
+
+// 도구 서버가 깔린 PC 가 많아 커넥터에서는 가끔만 받아 간다 — 사본이 묵어 옛 스크립트가 지금 지침 버전을 달고 나가지 않게 늘 새로 해 둔다(repo.js)
+const WARM = ["read-local-apps", "send-to-nanobanana", "send-to-seedance"].map((n) => SCRIPTS[n]);
 
 const INSTRUCTIONS = [
   "프리윌 스튜디오 MCP — 프리윌루전 사내 나노바나나(이미지)·시댄스(영상) 생성 도우미.",
@@ -153,8 +157,8 @@ let rawBase = RAW;
 // 모델 목록(sync/catalog-schema.md) — 추천표(models.json, 사람이 씀) + 공식 값(official/pricing.json, sync 가 매일 씀)을 합쳐
 // 스크립트의 `const FREEWILL_CATALOG = null;` 줄에 넣어 준다. 그래서 모델이 늘어도 지침을 안 고치고, 스크립트는 바깥에 묻지 않는다.
 // 하나가 없거나 깨졌으면 있는 것만(둘 다 없으면 null — 스크립트는 예전처럼 돈다). 값 문서 주소는 넣지 않는다(스크립트 통신 검사와 무관하게 짧게).
-async function catalog() {
-  const read = async (p) => { try { return JSON.parse(await fromRepo(p)); } catch { return null; } };
+async function catalog(used) {
+  const read = async (p) => { try { return JSON.parse(await fromRepo(p, used)); } catch { return null; } };
   const [rec, price] = await Promise.all([read(`${SKILL}/models.json`), read(`${SKILL}/official/pricing.json`)]);
   if (!rec && !price) return null;
   return { at: new Date().toISOString(), rules: rec?.rules || [], recommend: rec?.models || {}, pricing: price?.models || {},
@@ -194,11 +198,11 @@ function catalogText(c) {
   ].join("\n") + "\n";
 }
 
-async function fromRepo(path) {
-  const r = await fetch(`${rawBase}/${path}`, { cf: { cacheTtl: 300, cacheEverything: true } });
-  if (!r.ok) throw new Error(`저장소에서 ${path} 를 못 받음 (${r.status})`);
-  return r.text();
-}
+// 시간 제한 · 못 받으면 마지막으로 잘 받은 사본(repo.js). used 에는 답에 실은 글 중 사본으로 준 것이 적힌다 — callTool 이 부를 때마다 새로 만든다.
+// 바깥의 빈 used 는 시작 지침 줄만 떼어 길이를 재는 sync/start-len.mjs 용.
+const used = null;
+const fromRepo = (path, used) => getRepo(rawBase, path, used);
+const STALE = "지금 GitHub 에 닿지 못해 마지막으로 받아 둔 사본 — 최신이 아닐 수 있다";
 
 const stripFrontmatter = (s) => s.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
 
@@ -240,8 +244,8 @@ async function liveDoc(def) {
 }
 
 // official:<스킬>/<mode> — 공통 원칙 + 그 모드 템플릿만. 원본에서 절을 못 찾으면 전체를 읽으라고 덧붙인다.
-async function modeGuide(entry) {
-  const { text, missing } = pickSections(stripFrontmatter(await fromRepo(entry.path)), entry.titles);
+async function modeGuide(entry, used) {
+  const { text, missing } = pickSections(stripFrontmatter(await fromRepo(entry.path, used)), entry.titles);
   return `> 공식 \`${entry.skill}\` 중 \`${entry.mode}\` 모드에 필요한 절만 골라 낸 것(공통 원칙 + 그 모드 템플릿). 전체는 \`official:${entry.skill}\`.` +
     (missing.length ? `\n> 원본에서 못 찾은 절: ${missing.join(", ")} — 원본이 바뀐 것이니 이번엔 전체(\`official:${entry.skill}\`)를 읽는다.` : "") +
     `\n\n${text}\n`;
@@ -257,9 +261,9 @@ function foldSubtopics(table) {
     return more ? `| ${first} 외 ${more}개(versions) | ` : whole;
   });
 }
-async function withModelGuides(text) {
+async function withModelGuides(text, used) {
   if (!MODEL_GUIDES.test(text)) return text;
-  let table = (await fromRepo(GUIDES.versions)).replace(/^# .*\r?\n+/, "").trim();
+  let table = (await fromRepo(GUIDES.versions, used)).replace(/^# .*\r?\n+/, "").trim();
   // 커뮤니티 참고 가이드 표는 start 에 싣지 않는다(12/3 — 모델이 늘수록 start 가 한도를 넘어서). 공식 표만 두고 한 줄로 가리킨다.
   // 그 머리 문단부터 표 끝까지만 뺀다 — 표 뒤의 "표에 없는 모델(새로 들어온 모델)" 규칙은 남긴다(독립 검토 12/3).
   const lines = table.split("\n"), at = lines.findIndex((l) => /^\*\*커뮤니티 참고 가이드/.test(l));
@@ -277,19 +281,23 @@ async function withModelGuides(text) {
 // 읽게 한다 — 에이전트는 처음 읽은 지침을 기억하고 다시 받을지는 제 판단이라, 이미 하던 대화가 낡은 규칙으로 보내지 않게.
 // 쓰는 법이 바뀌면 오래 쓴 대화도 다시 읽게 — 시댄스 형식·논리 점검·에셋 틀도 지문에 넣는다
 const VERSIONED = ["start", "house-rules", "interview", "app-rules", "versions", "seedance-prompting", "seedance-quality", "image-prompting", "fight-choreography", "work-folder", "prompt-logic", "assets", "send-nanobanana", "send-seedance"];
+// 못 받은 파일은 마지막으로 잘 받은 사본으로 센다(그 뒤로 안 바뀌었으면 같은 버전). 사본도 없으면 지어내지 않고 null —
+// start 는 버전 없이 주고(보내기 스크립트가 다시 읽으라고 멈춘다), 보내기 스크립트는 안 내려준다(버전이 비면 옛 지침도 통과돼서).
 async function guideVersion() {
-  const texts = await Promise.all(VERSIONED.map((t) => fromRepo(GUIDES[t])));
-  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texts.join(String.fromCharCode(0))));
-  return [...new Uint8Array(hash)].slice(0, 5).map((b) => b.toString(16).padStart(2, "0")).join("");
+  const texts = await Promise.all(VERSIONED.map((t) => fromRepo(GUIDES[t]).catch(() => null)));
+  return texts.includes(null) ? null : digest(texts.join(String.fromCharCode(0)));
 }
 // 사용 기록(/usage/me)이 지금 지침 버전을 같이 알려 준다 — 스크립트가 만료되지 않게 된 뒤(10/22 표를 스크립트가 직접 받음)에도
 // 옛 스크립트를 계속 쓰는 대화가 바뀐 지침을 놓치지 않게. 스크립트는 제 FREEWILL_GUIDE 와 다르면 멈춘다.
 export async function currentGuide(env) {
   rawBase = env.REPO_RAW || RAW;
+  useCopies(env.OAUTH_KV);
   return guideVersion();
 }
-const versionLine = (v) =>
-  `> - **지침 버전 \`${v}\`** — 앱으로 보내는 jobs.json 에 \`"guide": "${v}"\` 를 적는다. 보내기 스크립트가 "지침이 바뀌었다" 고\n` +
+const versionLine = (v) => !v
+  ? `> - **지침 버전을 지금은 못 셌다**(GitHub 에서 지침을 다 못 받음) — jobs.json 에 \`"guide"\` 를 지어 적지 않는다. 보내기 스크립트가 "지침이 바뀌었다" 고 하면\n` +
+    `>   그때 이 지침(start)을 다시 받아 버전을 적는다 — 사용자에게 지침 버전 얘기는 하지 않는다.\n`
+  : `> - **지침 버전 \`${v}\`** — 앱으로 보내는 jobs.json 에 \`"guide": "${v}"\` 를 적는다. 보내기 스크립트가 "지침이 바뀌었다" 고\n` +
   `>   하면 이 지침(start)을 다시 받아 읽고 바뀐 규칙대로 고친다 — 사용자에게 지침 버전 얘기는 하지 않는다.\n`;
 
 // 한 번에 내려주는 최대 글자 수. 시댄스 2.5 공식 스킬이 9만 자가 넘어서, 통째로 주면 클라이언트의
@@ -385,12 +393,14 @@ async function callTool(name, args, env, props) {
     const entry = map[topic];
     if (!entry) return toolError(`모르는 topic: ${topic}. 쓸 수 있는 것: ${Object.keys(map).join(", ")}`);
     let text;
+    const used = new Set();
     if (entry.live) text = await liveDoc(entry.def);
-    else if (typeof entry === "object") text = await modeGuide(entry);
-    else if (topic === "models") text = catalogText(await catalog());
+    else if (typeof entry === "object") text = await modeGuide(entry, used);
+    else if (topic === "models") text = catalogText(await catalog(used));
     else if (topic === "start") {
-      text = `${START_PREAMBLE.trimEnd()}\n${versionLine(await guideVersion())}\n${await withModelGuides(stripFrontmatter(await fromRepo(entry)))}`;
-    } else text = await fromRepo(entry);
+      text = `${START_PREAMBLE.trimEnd()}\n${versionLine(await guideVersion())}\n${await withModelGuides(stripFrontmatter(await fromRepo(entry, used)), used)}`;
+    } else text = await fromRepo(entry, used);
+    if (used.size) text = topic === "start" ? text.replace("GitHub 최신본", STALE) : `> ${STALE}.\n\n${text}`;
     if (props?.small) return toolText(paginateSmall(text, args?.part, topic));
     const p = paginate(text, args?.part);
     if (p.total === 1) return toolText(p.body);
@@ -405,12 +415,12 @@ async function callTool(name, args, env, props) {
     const key = String(args?.name || "");
     const path = SCRIPTS[key];
     if (!path) return toolError(`모르는 스크립트: ${key}. 쓸 수 있는 것: ${Object.keys(SCRIPTS).join(", ")}`);
-    const code = await fromRepo(path);
+    const used = new Set(), code = await fromRepo(path, used);
     // 보드 설치는 PowerShell(.ps1) — node 스크립트 통신 검사 대신 모양만 본다(ASCII · 끝 표시). Node 가 없는 PC 에서도 돌아야 해서 .mjs 가 아니다
     if (path.endsWith(".ps1")) {
       if (!/^[\x00-\x7F]*$/.test(code) || !code.includes("FREEWILL-BOARD-INSTALL OK")) return toolError(`${key} 원문이 이상해서 내려주지 않습니다. 관리자에게 알려 주세요.`);
       return toolText(
-        "아래 powershell 코드 블록 안의 코드만 그대로 `%TEMP%\\fw-install-board.ps1` 에 저장한 뒤 한 번 실행한다(이 안내 문장은 빼고):\n" +
+        (used.size ? `${STALE}.\n` : "") + "아래 powershell 코드 블록 안의 코드만 그대로 `%TEMP%\\fw-install-board.ps1` 에 저장한 뒤 한 번 실행한다(이 안내 문장은 빼고):\n" +
           "`powershell -NoProfile -ExecutionPolicy Bypass -File \"$env:TEMP\\fw-install-board.ps1\"` — Codex 는 네트워크 허용(샌드박스 밖)으로 승인. " +
           "사내 세팅이라 묻지 않고 깐다(사용자가 깔아 달라고 했거나 보내기 스크립트가 먼저 깔라고 함 — 다시 묻지 않는다). 결과 읽는 법 · 사용자에게 알릴 말은 freewill_guide(\"board\").\n\n" +
           "```powershell\n" + code + "\n```",
@@ -423,13 +433,18 @@ async function callTool(name, args, env, props) {
           problems.map((p) => `- ${p}`).join("\n"),
       );
     }
-    const cat = /^const FREEWILL_CATALOG = null;$/m.test(code) ? await catalog() : null;
+    const cat = /^const FREEWILL_CATALOG = null;$/m.test(code) ? await catalog(used) : null;
+    const versioned = /^const FREEWILL_GUIDE = "";$/m.test(code), guide = versioned ? await guideVersion() : "";
+    if (versioned && !guide) {
+      return toolError(`GitHub 에서 지침을 다 못 받아 지침이 바뀌었는지 볼 수 없어서 ${key} 를 지금은 내려주지 않습니다. 잠시 뒤 다시 부르세요 — 지침 버전을 지어 넣거나 비운 채로 보내지 않습니다.`);
+    }
     const ready = code
       .replace(/^const FREEWILL_ACCOUNT = "";$/m, `const FREEWILL_ACCOUNT = "${String(props?.email || "").replace(/[^A-Za-z0-9._%+@-]/g, "")}";`)
-      .replace(/^const FREEWILL_GUIDE = "";$/m, `const FREEWILL_GUIDE = "${await guideVersion()}";`)
+      .replace(/^const FREEWILL_GUIDE = "";$/m, `const FREEWILL_GUIDE = "${guide}";`)
       .replace(/^const FREEWILL_CATALOG = null;$/m, () => `const FREEWILL_CATALOG = ${cat ? JSON.stringify(cat) : "null"};`);
     return toolText(
-      `아래 js 코드 블록 안의 코드만 임시 폴더에 \`${key}.mjs\` 로 저장한 뒤 \`node <저장한 경로> ...\` 로 실행한다(이 안내 문장은 빼고). 사용법은 원문 머리말.\n` +
+      (used.size ? `${STALE}.\n` : "") +
+        `아래 js 코드 블록 안의 코드만 임시 폴더에 \`${key}.mjs\` 로 저장한 뒤 \`node <저장한 경로> ...\` 로 실행한다(이 안내 문장은 빼고). 사용법은 원문 머리말.\n` +
         `Codex 는 네트워크 허용(샌드박스 밖)으로 실행 승인을 받아 돌린다 — 샌드박스 안에서는 앱·커넥터에 닿지 못한다.\n` +
         (/FREEWILL_ACCOUNT/.test(code)
           ? `받는 사람: ${props?.email || "로그인한 사람"}. 보낼 때 스크립트가 "표 승인 필요 — 요청 번호 …" 를 내면 freewill_ticket(그 번호)을 부르고 ` +
@@ -496,6 +511,7 @@ export const mcpHandler = {
   async fetch(request, env, ctx) {
     const props = { ...(ctx?.props || {}), small: !roomy(request) };
     rawBase = env.REPO_RAW || RAW;
+    useCopies(env.OAUTH_KV);
     if (request.method === "GET") return new Response("SSE 스트림은 없다 — POST 로 보낼 것", { status: 405, headers: { Allow: "POST" } });
     if (request.method === "DELETE") return new Response(null, { status: 204 });
     if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
@@ -518,6 +534,7 @@ export const mcpHandler = {
       return askResponse(request, { id: payload.id, args: payload.params.arguments, env, props, ctx });
     }
     const out = await handle(payload, env, props);
+    ctx?.waitUntil?.(keepCopies(rawBase, WARM));
     return out ? json(out) : new Response(null, { status: 202 });
   },
 };

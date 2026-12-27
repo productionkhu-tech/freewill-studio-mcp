@@ -5,7 +5,7 @@
 > **이 대화에 `freewill_send` 도구가 있으면(Windows — 프리윌 도구 서버)** 아래 `send-to-seedance.mjs <jobs.json> --dry-run` 자리는 `freewill_estimate(app: "seedance", jobs)`,
 > 보내기(`--watch`) 자리는 `freewill_send(app: "seedance", jobs)` — jobs 내용 · 칸 · 확인 카드 · 표 승인은 그대로, 파일 대신 내용을 넘긴다(견적 번호로 보내면 jobs 를 다시 적지 않는다). 결과는 앱 화면에서(채팅 안 보드는 12/8 에 뺐다).
 > 읽기 · 앱 기능 명령도 도구로: `--manual` → `freewill_seedance("manual")`, `--do <명령> <인자>` → `freewill_seedance(command, args)`(인자는 JSON 그대로 — @파일 필요 없음),
-> `--choices` → `freewill_billing("seedance", "list")`. **💰 본편 `card.final` 은 `freewill_final(draft, billing, resolution?)`** — 올리고 끝나면 `--save-final` 과 같은 자리(04_video_final)에
+> `--choices` → `freewill_billing("seedance", "list")`. **💰 본편 `card.final` 은 `freewill_final(draft, billing, resolution?)`** — 올리고 기다렸다 받는 것까지 한 번에(명령줄은 `--final <초안 파일> @인자.json`), 04_video_final 에
 > 같은 번호로 놓인다(뒤에서 기다렸다 받음, → `freewill_wait`). 💰 `card.regenerate` 는 `freewill_seedance` 에 billing. 도구 서버가 있는 PC 에선 이 둘을 명령줄로 직접 못 한다(도구가 대화에 없으면 사용자에게 새 채팅에서 다시 — 스크립트가 할 말을 준다).
 
 **시댄스** (앱 26.10.304 이상)
@@ -86,7 +86,7 @@
    기다리는 이유(얼굴 인증 · BytePlus 차례)가 나오면 그대로 알리고 다시 보내지 않는다(app-rules).
    HappyWan 은 회사 전체 동시 5개라 queued(알리바바 대기열)가 길고 한 편에 보통 6~15분 — 실패가 아니니 다시 보내지 않고, 그동안 앱을 끄지 말라고 한 줄 알린다.
    영상 주소(24시간짜리)가 나오면 열어 보고 요청과 다른 점을 말한다. 나중에 상태만 볼 때: `--status <id>`.
-   끊겼으면 같은 명령을 다시 실행 — 이미 보낸 건 안 보내고 이어서 받는다. 또 만들기는 사용자에게 물은 뒤 그 작업만 `--again=이름,이름`.
+   끊겼으면 같은 명령을 다시 실행 — 이미 보낸 건 안 보내고 이어서 받는다. 또 만들기는 사용자에게 물은 뒤 그 작업만 `--again=이름,이름`(끊긴 뒤 같은 명령을 다시 돌려도 또 안 나간다 — 한 벌 더면 `--again-id=새번호` 를 붙인다). 또 만들기가 확인 못 함으로 남아 있으면 새 번호로도 안 나간다 — 사용자가 앱에 없다고 확인하면 막은 답이 준 `--gone=번호` 를 그대로 붙인다. '확인 못 함'은 실패가 아니다 — 새로 만들지 말고 앱에 있는지 먼저 본다.
 
 `node` 가 없으면 `references/read-apps-without-node.md` 의 "Node 없이 시댄스로 보내기" 대로 한다.
 
@@ -104,6 +104,7 @@ node "<플러그인 폴더>/scripts/send-to-seedance.mjs" --do elements.add @<�
   저장 — 넘길 파일만, 보려고 받지 않는다) · `card.cancel`(대기 · 차례 기다리는 카드).
 - **과금되는 명령(💰 `card.final` 초안 → 1080p · 4K 본편, `card.regenerate`)은 생성과 똑같이 확인 카드를 받은 뒤에만.**
   하루 200개 한도도 생성과 같이 센다. `--do` 는 동시 수를 세지 않으니 3개씩 보내고 끝난 걸 본 뒤 다음 3개. 본편은 초안의 코드로 과금 — 인자에 `"billing"`(스크립트가 알려 줌).
+  본편은 `--final <초안 파일> @인자.json`(`{"id": 초안 카드, "billing": …}`)이 올리기 · 기다리기 · 받기를 한 번에 한다. 앱은 초안 하나에 같은 해상도 본편을 하나만 두므로, 끊기면 같은 명령을 다시 — 이미 있는 본편은 새로 올리지 않고 받는다.
 - `billing.list` 는 과금 프로젝트별 영상 수·토큰·2.5/4K 권한(크레딧 대시보드의 숫자)을 보여 줄 때만 — 고르는 건 사람이 앱에서.
 - `projects.list` · `project.create`(사용자가 "만들어"라고 할 때만, `"open": false` — 화면 안 바뀜)로 사이드바 프로젝트를 다룬다.
   `card.regenerate` 는 늘 1편.

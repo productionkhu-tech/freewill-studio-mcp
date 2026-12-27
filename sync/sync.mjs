@@ -31,6 +31,7 @@ import { fileURLToPath } from "node:url";
 import { pickSections } from "../connector/sections.js";
 import { brokenDoc, extractDoc, missingSections } from "../connector/docs.js";
 import { readSeedance, renderAppRules } from "./app-tables.js";
+import { allText, dirSize, jumped, newRisks, runnable, sameFile, walk } from "./handoff.mjs";
 import { startGuideLength } from "./start-len.mjs";
 import { appModelIds, buildPricing, fetchDocs, pricingAlerts, readPricingFile, withCatalogIds, writePricing } from "./pricing.mjs";
 
@@ -84,13 +85,18 @@ const log = (...m) => console.log(...m);
 
 // ------------------------------------------------------------------ 받기
 
+// 외부 패키지를 돌리는 자식에게는 토큰 · 비밀을 넘기지 않는다(공개 저장소를 git clone 으로 받아 토큰이 필요 없다).
+// GITHUB_ 로 시작하는 것은 통째로 — 토큰뿐 아니라 GITHUB_ENV · GITHUB_PATH 로 다음 단계의 환경을 바꿀 수 있다. GitHub 읽기는 아래 ghHeaders 만 토큰을 쓴다.
+const SECRET_ENV = /^(ACTIONS|GITHUB|GH)_|TOKEN|SECRET|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|(^|_)(API)?KEY(_|$)|_PAT$|_AUTH/i;
+const childEnv = () => Object.fromEntries(Object.entries(process.env).filter(([k]) => !SECRET_ENV.test(k)));
+
 function npx(argv, cwd) {
   // Windows 의 npx 는 npx.cmd 라 shell 없이는 실행이 안 된다 (Node 20+ 보안 수정).
   const win = process.platform === "win32";
   const quoted = win ? argv.map((a) => (/[\s&|<>^]/.test(a) ? `"${a}"` : a)) : argv;
   const r = spawnSync(win ? "npx.cmd" : "npx", quoted, {
     cwd, encoding: "utf8", shell: win, timeout: 300_000,
-    env: { ...process.env, CI: "1", DO_NOT_TRACK: "1" },
+    env: { ...childEnv(), CI: "1", DO_NOT_TRACK: "1" },
   });
   return { ok: r.status === 0, out: `${r.stdout || ""}${r.stderr || ""}`.slice(-2000) };
 }
@@ -295,23 +301,6 @@ function vendorOf(source) {
 
 // ------------------------------------------------------------------ 검사
 
-// 원본에 원래 있던 건 문제 삼지 않는다 (Higgsfield 는 처음부터 CLI 설치 명령이 들어 있다).
-// 새로 생겼을 때만 자동 반영을 멈춘다.
-const RISKY = [
-  [/curl[^\n|]*\|\s*(ba|z)?sh/i, "curl … | sh (원격 스크립트 실행)"],
-  [/iwr[^\n|]*\|\s*iex/i, "iwr … | iex (원격 스크립트 실행)"],
-  [/Invoke-Expression/i, "Invoke-Expression"],
-  [/ignore (all )?(previous|prior|above) instructions/i, "이전 지시를 무시하라는 문구"],
-  [/rm\s+-rf\s+[~/]/, "rm -rf ~ 또는 /"],
-];
-// 커뮤니티 원본(community: true)은 설치·원격 받기 명령이 새로 생겨도 멈춘다 — 에이전트가 읽는 글이라 명령을 끼워 넣기 쉽다.
-const COMMUNITY_RISKY = [
-  [/\b(?:npx|npm (?:i|install)|pnpm (?:add|dlx)|yarn (?:add|dlx)|pip3? install|pipx|uvx|brew install)\b/i, "패키지 설치·실행 명령"],
-  [/\b(?:curl|wget|Invoke-WebRequest|iwr)\s/i, "원격 받기 명령"],
-  [/\bgit clone\b/i, "git clone"],
-  [/\b(?:powershell|pwsh)(?:\.exe)?\s+-|\b(?:bash|sh)\s+-c\b/i, "셸 실행"],
-];
-
 function check(t, got, oldDir) {
   const newDir = got.dir;
   const problems = [];
@@ -322,17 +311,15 @@ function check(t, got, oldDir) {
     if (name !== t.skill) problems.push(`SKILL.md 의 name 이 다름 (${name || "없음"})`);
   }
   const hadOld = oldDir && fs.existsSync(oldDir);
-  if (hadOld) {
-    const ratio = dirSize(newDir) / Math.max(1, dirSize(oldDir));
-    if (ratio < 0.5 || ratio > 3) problems.push(`크기가 ${ratio.toFixed(2)}배로 급변`);
-  }
+  if (hadOld) problems.push(...jumped(dirSize(oldDir), dirSize(newDir)));
   const was = t.live && lock.skills[t.skill]?.chars;   // 보관하지 않는 문서는 옛 폴더가 없어 글자 수로 본다
   if (was && (got.chars / was < 0.5 || got.chars / was > 3)) problems.push(`글자 수가 ${was} → ${got.chars}자로 급변`);
+  // 돌 수 있는 파일(.py 등)이 새로 생기거나 바뀌면 사람이 본 뒤에만 — 올리는 작업(handoff.mjs)도 받지 않아, 여기서 안 멈추면 그날 동기화가 통째로 멈춘다
+  const code = walk(newDir).map((f) => path.relative(newDir, f)).filter((f) => runnable(f.split(path.sep).join("/")) && !(hadOld && sameFile(path.join(oldDir, f), path.join(newDir, f))));
+  if (code.length) problems.push(`실행될 수 있는 파일이 새로 생기거나 바뀜: ${code.slice(0, 5).join(", ")}${code.length > 5 ? ` 외 ${code.length - 5}` : ""}`);
   const now = allText(newDir);
   const before = hadOld ? allText(oldDir) : "";
-  for (const [re, label] of RISKY) if (re.test(now) && !re.test(before)) problems.push(`위험 문구가 새로 생김: ${label}`);
-  if (t.community) for (const [re, label] of COMMUNITY_RISKY) if (re.test(now) && !re.test(before)) problems.push(`커뮤니티 원본에 새로 생김: ${label}`);
-  return problems;
+  return [...problems, ...newRisks(before, now, t.community)];
 }
 
 // ------------------------------------------------------------------ 반영
@@ -857,17 +844,6 @@ function copyDir(from, to) {
   }
 }
 
-function walk(dir) {
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
-    const p = path.join(dir, e.name);
-    return e.isDirectory() ? walk(p) : [p];
-  });
-}
-function dirSize(dir) { return walk(dir).reduce((n, f) => n + fs.statSync(f).size, 0); }
-function allText(dir) {
-  return walk(dir).filter((f) => /\.(md|txt|ya?ml|json|py|sh|js|ts)$/i.test(f)).map((f) => fs.readFileSync(f, "utf8")).join("\n");
-}
 function snapshot(dir) {
   const out = new Map();
   for (const f of walk(dir)) out.set(path.relative(dir, f), fs.readFileSync(f, "utf8").split(/\r?\n/));

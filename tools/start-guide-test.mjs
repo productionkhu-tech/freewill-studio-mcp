@@ -40,7 +40,7 @@ ok(secs.every(([d, , re]) => re.test(ref(d))) && /`house-rules` 6/.test(G) && /`
 const left = [];
 for (const [f, app] of [["send-to-seedance", "seedance"], ["send-to-nanobanana", "nanobanana"], ["read-local-apps", "seedance"]]) read(REPO, "board-app", "scripts", `${f}.mjs`).split("\n").forEach((l, i) => {
   if (/^\s*(?:\/\/|const [A-Z_0-9]+ = (?:flag|opt|args)|if \(flag|if \(!name\) fail\("--)/.test(l) || /--no-board|A\.notes\.push|out\.push|make-review|"--(?:change|team|project|tab|json|model)"\)?/.test(l) && !/notes\.push/.test(l)) return;
-  if (/indexOf\("--|--depth|쓰는 법: --save-final|--model 뒤에|--do 는 알아서/.test(l)) return;   // 도구로는 안 나오는 줄(인자 읽기 · 스크립트 쓰는 법)
+  if (/indexOf\("--|--depth|쓰는 법: --(?:save-)?final|flag\("--wait"\)|--model 뒤에|--do 는 알아서/.test(l)) return;   // 도구로는 안 나오는 줄(인자 읽기 · 스크립트 쓰는 법)
   const t = l.replace(/\s\/\/ .*$/, ""); if (!/["'`].*--[a-z]{2}/.test(t)) return;
   const u = L.boardTalk(t.replace(/\\"/g, '"').replace(/\$\{[^{}]*\}/g, "가나다"), app); if (/--[a-z]{2}/.test(u)) left.push(`${f}:${i + 1} ${u.match(/.{0,50}--[a-z-]+.{0,40}/)[0]}`);
 });

@@ -52,7 +52,7 @@
 //     "guide": "지침 버전 (freewill_guide(\"start\") 맨 위의 값) — 지침이 바뀌었으면 스크립트가 다시 읽으라고 멈춘다",
 //     "tab": "보낼 탭 이름 — 사용자가 이 작업용으로 만들어 둔 탭(팀·프로젝트가 골라져 있어야 한다). 탭이 둘 이상이면 꼭 적는다(비우면 멈춘다).
 //             과금은 탭에 달려 있어 한 파일은 한 탭 — 프로젝트(탭)가 여럿이면 탭마다 파일 하나(작업 줄에 tab · billing 을 적으면 멈춘다)",
-//     "billing": "확인 카드에 보여 준 과금 — dry-run 의 '과금 TA팀 · [26P47]…' 이름 그대로(팀까지). 보낼 때 꼭 적는다. 그 탭 과금과 다르거나 보내는 도중 바뀌면 멈춘다",
+//     "billing": "확인 카드에 보여 준 과금 — dry-run 의 '과금 A팀 · [00P00]…' 이름 그대로(팀까지). 보낼 때 꼭 적는다. 그 탭 과금과 다르거나 보내는 도중 바뀌면 멈춘다",
 //     "work": "작업 폴더(사용자가 알려 준 프로젝트 폴더) — dry-run 이 <작업 폴더>/05_prompts/review/보낼것.json(예전 틀은 _검수) 에 레퍼런스를 남겨
 //              작업 페이지의 '보낼 것'에 그림으로 뜨고, 끝나면 결과를 씬 · 컷 폴더에 놓는다(지켜보기를 켜지 않아도 기다렸다 놓는다)",
 //     "code": "프로젝트 코드(예: ABC) — 파일 이름 맨 앞. 한 번 적으면 작업 설정(05_prompts/review/settings.json)에 남는다",
@@ -154,10 +154,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const STATUS_FILE = process.env.FREEWILL_STATUS_FILE || "";
 function status(o) { if (!STATUS_FILE) return; try { fs.appendFileSync(STATUS_FILE, JSON.stringify({ ...o, at: new Date().toISOString() }) + "\n"); } catch {} }
 let STARTED = false, ANY_FAILED = false, CUR_JOB = "";
-const jobStatus = (name, state, { files, reason } = {}) => {
+// state "unknown" = 확인 못 함(앱에 들어갔을 수 있거나 아직 만드는 중인데 더 못 지켜봄) — '실패'와 다르다. 실패로 알리면 다시 만들어 두 번 과금된다(12/27)
+// ids = 이 작업으로 보낸 묶음 번호 — 기다리기가 이름이 아니라 이 번호로 결과를 찾는다(같은 이름으로 두 번 보내면 앞 결과를 뒤 것으로 알렸다, 12/27)
+// resumed = 전에 보낸 것을 이어 받음(새로 나간 돈 없음) · ask = 사용자 확인 뒤 다시 보낼 때 쓸 기록 번호 — 멈춤 글은 600자에서 잘려, 작업이 여럿이면 번호가 없어졌다(12/27 셋째 검토)
+const jobStatus = (name, state, { files, reason, ids, resumed, ask } = {}) => {
   if (DRY || !STATUS_FILE) return;
-  if (state === "failed") ANY_FAILED = true;
-  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}) });
+  if (state === "failed" || state === "unknown") ANY_FAILED = true;
+  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(ids?.filter(Boolean).length ? { ids: ids.filter(Boolean) } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}), ...(resumed ? { resumed: true } : {}), ...(ask !== undefined ? { ask } : {}) });
 };
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
 // 이 PC 에 프리윌 도구 서버(등록 이름 freewill-tools — 12/21 전엔 freewill-board · 12/8 부터 채팅 안 결과 보드는 없음)가 깔린 윈도 PC 에서는 이 스크립트를 명령으로 직접 돌려 보내지 않는다 —
@@ -206,6 +209,11 @@ async function boardGuard(msg = BOARD_STOP) {
 // (파일 안의 이미 보낸 작업까지 또 나가므로 — 11/2 검수).
 const AGAIN_ARG = args.find((a) => a === "--again" || a.startsWith("--again="));
 const AGAIN = new Set((AGAIN_ARG || "").slice(8).split(",").map((s) => s.trim()).filter(Boolean));
+// 또 만들기의 번호(12/27) — 보낸 기록에 같이 남겨, 끊긴 뒤 같은 요청을 다시 불러도 이미 나간 작업은 또 보내지 않는다(전에는 --again 이면 기록을 아예 안 봐
+// 끊겼다 다시 부르면 전부 또 나갔다). 도구(freewill_send)는 견적 번호를 준다. 안 주면 24시간 안에 --again 으로 보낸 같은 작업을 찾는다.
+// 그 뒤로 한 벌 더 만들려면 새 번호(--again-id=2, 도구면 새 견적)로 — 그래야 '다시 부른 것'과 '또 만들라는 것'이 갈린다
+const AGAIN_ID = (args.find((a) => a.startsWith("--again-id=")) || "").slice(11).trim();
+const AGAIN_MORE = "--again=작업 이름 --again-id=새번호";
 const RUN_AT = Date.now();
 const LEDGER = path.join(os.homedir(), ".freewill-studio", "nanobanana-sent.json");
 // 기록 파일은 여러 실행(Claude · Codex · 백그라운드)이 같이 쓴다 — 잠금 안에서 읽고 고치고 쓴다. 깨진 파일은 빈 기록으로 보지 않는다(보내지 않음).
@@ -266,6 +274,29 @@ const ledgerSet = (rid, patch) => {
 };
 // 작업의 마지막 기록 — 11/2 낮 판 기록(같은 작업이 같은 키로 여러 줄)은 몇 번째인지로 짝짓는다(11/4 뒤엔 없어도 됨)
 const lastOf = (j) => { const l = readLedger(); return l.filter((x) => x.key === j.key).pop() || l.filter((x) => x.key === j.legacy)[j.nth - 1]; };
+// 이 '또 만들기'로 이미 보낸 기록 — 번호를 줬으면 그 번호, 안 줬으면 24시간 안의 --again 기록
+const againSent = (j) => {
+  const mine = readLedger().filter((x) => x.again && (x.key === j.key || x.same === j.same));
+  const hit = mine.filter((x) => !AGAIN_ID || x.again === AGAIN_ID || (x.also || []).includes(AGAIN_ID)).pop();
+  if (hit) return hit;
+  // 앞의 '또 만들기'가 나갔는지 모르는 채면 새 번호라도 그것부터 본다 — 견적은 6시간이면 끝나, 새 견적(새 번호)으로 다시 부르면 또 나갔다(12/27 검토).
+  // 이 번호도 그 기록에 적어 둔다: 같은 부름을 또 하면 그 기록을 따르고, 확인된 뒤 정말 한 벌 더면 또 새 번호로
+  // lost = 앱이 받은 것은 봤는데 끝을 못 봐 '확인 못 함'이라고 알린 것(12/27 셋째 검토 — 기록은 '보냄'이라 새 번호로 확인 없이 또 나갔다)
+  const open = mine.filter((x) => x.state !== "끝").pop();
+  if (open?.state === "보냄" && !open.lost) return { ...open, sure: true };   // 앱이 받은 것은 봤다 — 지금도 앱에 있으면 새 번호는 한 벌 더, 안 보이면 묻는다(앱을 다시 켜면 대기 중이던 것이 사라진다)
+  if (open && !DRY) ledgerSet(open.rid, { also: [...(open.also || []), AGAIN_ID] });
+  return open;
+};
+// 사용자가 앱에서 '없다'고 확인한 기록의 번호(막을 때 알려 준다) — 그 기록만 지우고 보낸다. 새로 나가면 번호가 달라지므로 같은 부름을 되풀이해도 또 나가지 않는다
+const GONE_ARG = args.find((a) => a.startsWith("--gone="));
+const GONE = new Set((GONE_ARG || "").slice(7).split(",").map((s) => s.trim()).filter(Boolean));
+const tagOf = (e) => String(e?.rid || "").slice(0, 8);
+const askTag = (j, e) => (AGAIN.has(j.name) || e.again ? tagOf(e) : "");   // '또 만들기' 기록에만 — 처음 보낸 것은 again 만으로 한 벌 더 나간다
+const askMore = (xs) => {
+  const names = [...new Set([...AGAIN, ...xs.map((x) => x.name)])].join(","), tags = xs.map((x) => x.tag).filter(Boolean).join(",");
+  return tags ? `--again=${names} --gone=${tags}` : `--again=${names}`;
+};
+const againMark = (j) => (AGAIN.has(j.name) ? { again: AGAIN_ID || "auto" } : {});
 // 이번 실행이 시작된 뒤 남은 그 작업의 기록 — 같은 명령을 동시에 돌린 다른 실행이 넣은 것(그 전 줄은 분류에서 이미 봤다)
 const sentSince = (j) => readLedger().filter((x) => (x.key === j.key || x.same === j.same) && x.at >= RUN_AT).pop();
 const sentWhen = (e) => new Date(e.at).toLocaleString("ko-KR", { hour12: false });
@@ -281,6 +312,7 @@ const oldLine = (j, tabName) => readLedger().filter((x) => !x.same && x.name ===
 async function withSendLock(name, fn) {
   const file = path.join(os.tmpdir(), `freewill-${name}-send.lock`);
   const mine = JSON.stringify({ pid: process.pid, at: Date.now(), r: Math.random() });
+  const since = Date.now(); let said = false;
   for (;;) {
     try {
       fs.writeFileSync(file, mine, { flag: "wx" });
@@ -298,6 +330,11 @@ async function withSendLock(name, fn) {
       try { stale = Date.now() - fs.statSync(file).mtimeMs > 5000; } catch { stale = false; }   // 막 만들어지는 중이면 기다린다
     }
     if (stale) { try { fs.rmSync(file, { force: true }); } catch {} continue; }
+    if (!said && Date.now() - since > 3000) {   // 말없이 기다리면 멈춘 줄 알고 또 보낸다(12/27)
+      said = true;
+      log("  기다리는 중 — 이 PC 의 다른 대화가 같은 앱에 넣고 있다. 끝나는 대로 이어서 보낸다");
+      if (CUR_JOB) jobStatus(CUR_JOB, "waiting", { reason: "이 PC 의 다른 대화가 같은 앱에 넣는 중 — 끝나는 대로 보낸다" });
+    }
     await sleep(300 + Math.random() * 400);
   }
   try {
@@ -431,6 +468,18 @@ async function req(method, path, body, ms = 15000) {
 }
 const get = (p) => req("GET", p);
 const post = (p, b = {}) => req("POST", p, b);
+// 상태 읽기 — 앱이 한 번 늦거나 끊겨도 몇 번 더 묻는다(12/27: 한 번 늦으면 지켜보기가 통째로 멈춰 만드는 중인 것을 '실패'로 알렸다).
+// 읽기에만 쓴다 — 보내기(POST)는 되풀이하면 두 번 만든다. 끝내 못 읽으면 { ok: false, down: true }
+async function getSoft(p, tries = 4) {
+  for (let i = 1; ; i++) {
+    try { const r = await get(p); if (!(r && r.ok === false && "raw" in r)) return r; } catch {}
+    if (i >= tries) return { ok: false, down: true };
+    await sleep(2000);
+  }
+}
+const SILENT_MS = 10 * 60 * 1000;   // 이만큼 앱이 아무 답도 안 하면 지켜보기를 접고 '확인 못 함'으로 알린다(실패가 아니다)
+// 연결조차 안 됐으면(앱이 꺼짐) 나가지 않은 것이 확실하다 — 그 밖의 끊김(시간 초과 · 중간에 끊김)은 앱이 받았을 수 있다
+const notSent = (e) => e?.cause?.code === "ECONNREFUSED";
 
 // 멈출 때는 던져서 main 끝에서 정리한다. process.exit() 를 바로 부르면 윈도의 Node 가 fetch 연결을 닫는 중에
 // 죽는 일이 있다(libuv assertion, exit 127) — 에이전트에게는 엉뚱한 오류로 보인다.
@@ -448,9 +497,11 @@ async function activeTab() {
 }
 
 // 앱 전체(모든 탭)에서 아직 안 끝난 이미지 — 탭 요약의 outstanding 을 더한다.
+// 못 읽은 것을 0장으로 치면 동시 한도를 넘겨 보낸다(12/27) — 몇 번 더 묻고, 그래도 안 되면 보내지 않는다
 async function inFlight() {
-  const pr = await get("/api/projects");
-  return (pr?.projects || []).reduce((a, p) => a + (Number(p.outstanding) || 0), 0);
+  const pr = await getSoft("/api/projects");
+  if (!Array.isArray(pr?.projects)) throw new Stop("지금 만드는 중인 그림이 몇 장인지 앱에서 못 읽어 보내지 않았다 — 앱이 떠 있는지 확인해 달라고 한 뒤 같은 명령을 다시 실행할 것. 이미 보낸 것은 다시 안 나간다");
+  return pr.projects.reduce((a, p) => a + (Number(p.outstanding) || 0), 0);
 }
 
 async function waitForRoom(need) {
@@ -783,8 +834,8 @@ function braces(src, start) {
   return null;
 }
 const isDirect =(pr) => pr?.agent_pid === true || (pr?.features || []).includes("agent_pid");
-// 확인 카드·출력에는 앱 화면 그대로 "팀 · 프로젝트 이름" — id(ta팀 / PJ-…)는 사람이 모르고, 다른 프로젝트 id 와 헷갈린다
-// (사용자 10/20 "프로젝트를 사용자 입장이랑 다르게 말하네" — PJ-… 로 말해 KBS 과금을 KIXX 로 착각할 뻔). 목록을 못 읽으면 id 그대로.
+// 확인 카드·출력에는 앱 화면 그대로 "팀 · 프로젝트 이름" — id(a팀 / PJ-…)는 사람이 모르고, 다른 프로젝트 id 와 헷갈린다
+// (사용자 10/20 "프로젝트를 사용자 입장이랑 다르게 말하네" — PJ-… 로 말해 다른 프로젝트의 과금으로 착각할 뻔). 목록을 못 읽으면 id 그대로.
 async function billingName(b) {
   let cat = null;
   try { cat = await get("/api/billing/catalog"); } catch {}
@@ -1007,7 +1058,7 @@ async function main() {
   }
   const billLabel = await billingName(billing);
   // 확인 카드에 보여 준 과금(jobs.json "billing" — dry-run 의 "과금 …" 이름)과 지금 그 탭 과금이 다르면 보내지 않는다.
-  // 카드와 보내기 사이에 사람이 탭 과금을 바꾸면 카드와 다른 곳으로 기록된다(10/20 석영 탭이 그사이 KBS → USA_CPT 로 바뀐 일).
+  // 카드와 보내기 사이에 사람이 탭 과금을 바꾸면 카드와 다른 곳으로 기록된다(10/20 한 탭의 과금이 그사이 다른 프로젝트로 바뀐 일).
   // 프로젝트 id 만으로는 대조하지 않는다 — 같은 프로젝트를 팀만 달리 고른 탭이 있을 수 있다(11/4).
   if (spec.billing && sameName(spec.billing) !== sameName(billLabel)) {
     if (!(await readCatalog())) fail(`과금 명단을 못 읽어 "${tab.name}" 탭 과금이 카드의 "${spec.billing}" 와 같은지 확인하지 못했다 — 보내지 않았다. 잠시 뒤 같은 명령을 다시 실행할 것`);
@@ -1136,7 +1187,7 @@ async function main() {
   const encPid = encodeURIComponent(tab.pid);
   // 전에 보낸 묶음이 지금 어떤지 — "끝" · "보냄"(만드는 중이거나 아직 안 놓음) · "다시"(그림 0장으로 끝남) · "멈춤"(사람이 앱에서 멈춤) · "모름" · "옛"(묶음 id 없는 옛 앱)
   const stateOf = async (e) => {
-    if (!e.id) return e.state === "보냄" || e.state === "끝" ? "옛" : "모름";
+    if (!e.id) return e.state === "끝" || (e.state === "보냄" && !e.lost) ? "옛" : "모름";
     const b = await get(`/api/batch?pid=${encPid}&batch_id=${encodeURIComponent(e.id)}`);
     e.batch = b?.ok ? b : null;
     if (b?.ok) return !b.finished ? "보냄" : !b.done ? (b.cancelled ? "멈춤" : "다시") : e.state === "끝" ? "끝" : "보냄";
@@ -1157,7 +1208,7 @@ async function main() {
   const costLine = (b) => (b && "billed_failed" in b ? `값이 나간 실패 ${b.billed_failed}장 · 나갔는지 모르는 것 ${b.billing_unknown}장` : "값이 나갔는지 이 앱은 알려 주지 않는다");
   const toSend = [], resumed = [], already = [], unsure = [], twins = [];
   for (const j of jobs) {
-    let e = AGAIN.has(j.name) ? null : lastOf(j);
+    let e = AGAIN.has(j.name) ? againSent(j) : lastOf(j);   // 또 만들기도 같은 번호로 이미 나갔으면 그 기록을 따른다(이어 받기 · 건너뜀)
     // 경로는 같은데 그림을 새로 저장했으면 다른 작업이다 — 예전엔 "이미 보냄"으로 건너뛰었다
     if (e?.refSig && e.refSig !== j.refSig) { log(`  참고: ${j.name} — 레퍼런스 파일 내용이 바뀌어 새 작업으로 본다`); e = null; }
     if (!e) {
@@ -1170,33 +1221,36 @@ async function main() {
       continue;
     }
     const st = await stateOf(e);
+    if (e.sure && st !== "모름") { toSend.push(j); continue; }
     // 전부 실패한 작업을 묻지 않고 다시 보내도 되는 건 값이 안 나간 게 확실할 때뿐이다 — 형식으로 짐작하지 않는다(제미나이는 이미지 없는 응답도 청구, 시간 초과는 아무도 모른다).
     // 앱이 돈 칸을 안 주면(옛 앱) 모르는 것이니 묻는다
-    if (st === "다시" && !batchFree(e.batch)) { twins.push({ name: j.name, why: `${sentWhen(e)} 에 보낸 것이 전부 실패했다. ${costLine(e.batch)}` }); continue; }
+    if ((st === "모름" || (st === "다시" && !batchFree(e.batch))) && GONE.has(tagOf(e))) { if (!DRY) ledgerSet(e.rid, null); toSend.push(j); continue; }
+    if (st === "다시" && !batchFree(e.batch)) { twins.push({ name: j.name, tag: askTag(j, e), why: `${sentWhen(e)} 에 보낸 것이 전부 실패했다. ${costLine(e.batch)}` }); continue; }
     if (st === "다시") { if (!DRY) ledgerSet(e.rid, null); toSend.push(j); continue; }
     if (st === "같은 id") { j.reuse = e; toSend.push(j); continue; }
-    if (st === "모름") { unsure.push(j.name); continue; }
+    if (st === "모름") { if (!DRY) ledgerSet(e.rid, { lost: true }); unsure.push({ name: j.name, tag: askTag(j, e) }); jobStatus(j.name, "unknown", { reason: `앱에 들어갔는지 몰라 다시 보내지 않음${e.note ? ` — ${e.note}` : ""}`, ids: [e.id], ask: askTag(j, e) }); continue; }
     if (st === "멈춤") {
       if (!DRY) ledgerSet(e.rid, { state: "끝", note: "앱에서 멈춤" });
       already.push(`${j.name} — ${sentWhen(e)} 에 보냈는데 앱에서 멈춘 묶음(그림 0장)`);
       jobStatus(j.name, "skipped", { reason: "이미 보냄 — 앱에서 멈춘 묶음(그림 0장)" });
       continue;
     }
-    if (st === "보냄" && e.state !== "보냄" && !DRY) ledgerSet(e.rid, { state: "보냄" });   // 앱이 받은 걸 확인 — '모름'으로 굳지 않게
+    if (st === "보냄" && (e.state !== "보냄" || e.lost) && !DRY) ledgerSet(e.rid, { state: "보냄", lost: false });   // 앱이 받은 걸 확인 — '모름'으로 굳지 않게
     if (st === "보냄" && direct && (WATCH || WORKDIR)) { resumed.push({ j, id: e.id, model: j.model ?? defaults.model ?? base.model, rid: e.rid }); continue; }
-    jobStatus(j.name, "skipped", { reason: `24시간 안에 이미 보냄(${sentWhen(e)})` });
+    jobStatus(j.name, "skipped", { reason: `${e.again && AGAIN.has(j.name) ? "이 '또 만들기'로" : "24시간 안에"} 이미 보냄(${sentWhen(e)})`, ids: [e.id] });
     already.push(`${j.name} — ${sentWhen(e)} 에 보냄 · ${e.note ? e.note : st === "끝" ? (WORKDIR ? "작업 폴더에 놓았다" : "끝났다") : `"${tab.name}" 탭 갤러리에서 볼 것`}`);
   }
-  if (already.length) log(`  이미 보냄 — 다시 보내지 않는다(같은 것을 또 만들려면 사용자에게 물은 뒤 --again=작업 이름):\n${already.map((x) => `    ${x}`).join("\n")}`);
+  // 또 만들기까지 이미 나간 것을 한 벌 더 만들려면 새 번호가 있어야 한다 — 같은 번호는 '끊긴 뒤 다시 부른 것'으로 본다
+  const HOW_AGAIN = AGAIN.size ? `같은 것을 한 벌 더 만들려면 사용자에게 물은 뒤 ${AGAIN_MORE}` : "같은 것을 또 만들려면 사용자에게 물은 뒤 --again=작업 이름";
+  if (already.length) log(`  이미 보냄 — 다시 보내지 않는다(${HOW_AGAIN}):\n${already.map((x) => `    ${x}`).join("\n")}`);
   if (resumed.length) log(`  이미 보냄 — 이어서 지켜보고 놓는다: ${resumed.map((x) => x.j.name).join(", ")}`);
-  for (const x of resumed) jobStatus(x.j.name, "sent", { reason: "전에 보낸 것을 이어서 지켜봄" });
-  for (const x of twins) jobStatus(x.name, "skipped", { reason: x.why });
-  for (const n of unsure) jobStatus(n, "skipped", { reason: "앱에 들어갔는지 몰라 보내지 않음" });
+  for (const x of resumed) jobStatus(x.j.name, "sent", { reason: "전에 보낸 것을 이어서 지켜봄", ids: [x.id], resumed: true });
+  for (const x of twins) jobStatus(x.name, "skipped", { reason: x.why, ask: x.tag || "" });
   if (already.length || resumed.length || unsure.length || twins.length) log(`  보낼 것 ${toSend.length}건 · 이어 받기 ${resumed.length}건 · 건너뜀 ${already.length + unsure.length + twins.length}건`);
   if (twins.length) {
     // 확인할 곳은 그 기록의 탭이다 — 지금 탭에서 찾으면 없으니 "없으면 --again" 으로 두 번 과금된다
     const msg = `또 나가면 두 번 과금될 수 있어 보내지 않는다:\n${twins.map((x) => `    ${x.name} — ${x.why}`).join("\n")}\n` +
-      `  일부러 또 만들거나, 프롬프트 · 레퍼런스를 고친 다른 작업이면 사용자에게 물은 뒤 --again=${twins.map((x) => x.name).join(",")}`;
+      `  일부러 또 만들거나, 프롬프트 · 레퍼런스를 고친 다른 작업이면 사용자에게 물은 뒤 ${askMore(twins)}`;
     if (!DRY && !toSend.length && !resumed.length && !unsure.length) fail(msg);
     log(`  주의: ${msg}`);
     if (!DRY) {
@@ -1206,17 +1260,17 @@ async function main() {
   }
   if (unsure.length) {
     // 그 작업만 보내지 않는다 — 나머지는 보내고, 끝나면 실패 코드로 알린다
-    const msg = `앱에 들어갔는지 모르는 작업은 보내지 않는다(다시 보내면 두 번 과금될 수 있다): ${unsure.join(", ")}\n` +
-      `  사용자에게 나노바나나 "${tab.name}" 탭 갤러리에 그 그림이 생겼는지(만드는 중인지) 봐 달라고 할 것. 있으면 다시 보내지 않는다 — 없으면 사용자 확인 뒤 --again=${unsure.join(",")}`;
+    const msg = `앱에 들어갔는지 모르는 작업은 보내지 않는다(다시 보내면 두 번 과금될 수 있다): ${unsure.map((x) => x.name).join(", ")}\n` +
+      `  사용자에게 나노바나나 "${tab.name}" 탭 갤러리에 그 그림이 생겼는지(만드는 중인지) 봐 달라고 할 것. 있으면 다시 보내지 않는다 — 없으면 사용자 확인 뒤 ${askMore(unsure)}`;
     if (!DRY && !toSend.length && !resumed.length) fail(msg);
     log(`  주의: ${msg}`);
     if (!DRY) {
       process.exitCode = 1;
-      process.on("exit", () => console.error(`확인할 것 — 앱에 들어갔는지 모르는 작업(보내지 않음): ${unsure.join(", ")} · 위 '주의' 참고`));
+      process.on("exit", () => console.error(`확인할 것 — 앱에 들어갔는지 모르는 작업(보내지 않음): ${unsure.map((x) => x.name).join(", ")} · 위 '주의' 참고`));
     }
   }
   if (!DRY && !toSend.length && !resumed.length) {
-    log("보낼 것 없음 — 모두 24시간 안에 이미 보냈다(결과는 앱 갤러리 · 작업 폴더에). 같은 것을 또 만들려면 사용자에게 물은 뒤 --again=작업 이름");
+    log(`보낼 것 없음 — 모두 24시간 안에 이미 보냈다(결과는 앱 갤러리 · 작업 폴더에). ${HOW_AGAIN}`);
     return;
   }
   if (WORKDIR && resumed.length && !DRY) keepJobs(WORKDIR, file);
@@ -1480,8 +1534,9 @@ async function main() {
     let rid = j.reuse?.rid;
     try {
       if (rid) ledgerSet(rid, { state: "보내는 중", run: appRun() });
-      else rid = ledgerAdd({ key: j.key, name: j.name, tab: tab.name, state: "보내는 중", same: j.same, refSig: j.refSig, ...(batchId ? { id: batchId, own: true, usage: rsv.id, run: appRun() } : {}) });
+      else rid = ledgerAdd({ key: j.key, name: j.name, tab: tab.name, state: "보내는 중", same: j.same, refSig: j.refSig, ...againMark(j), ...(batchId ? { id: batchId, own: true, usage: rsv.id, run: appRun() } : {}) });
     } catch (e) { await usageApi("POST", "/usage/settle", { id: rsv.id, n: 0 }).catch(() => {}); throw e; }
+    jobStatus(j.name, "sending", { ids: [batchId] });   // 여기서 끊겨도 이 번호로 찾는다
     let gr = { ok: false }, answered = false;
     try {
       for (let attempt = 0; attempt < 12; attempt++) {
@@ -1492,6 +1547,10 @@ async function main() {
         if (gr.ok || !/Queue full|Stopping previous batch/i.test(String(gr.error || ""))) break;
         await sleep(5000); // 큐가 차 있으면 자리가 날 때까지 기다린다
       }
+    } catch (e) {
+      if (notSent(e)) answered = true;   // 연결이 안 됐으니 나가지 않았다 — 거절과 같다
+      else e.unsure = true;
+      throw e;
     } finally {
       // 답을 못 받았으면 무르지 않는다 — 앱은 만들고 있을 수 있다
       if (!gr.ok && answered) await usageApi("POST", "/usage/settle", { id: rsv.id, n: 0 }).catch(() => {});
@@ -1550,7 +1609,8 @@ async function main() {
       const s = { pid: tab.pid, fixed_prompt: "", prompt_sections: [String(j.prompt)], ...values };
       const sr = await post("/api/settings", s);
       if (!sr.ok) throw new Error(`설정을 못 넣음: ${sr.error || sr.raw || "알 수 없음"}`);
-      rid = ledgerAdd({ key: j.key, name: j.name, tab: tab.name, state: "보내는 중", same: j.same, refSig: j.refSig });
+      jobStatus(j.name, "sending");   // 기다리기는 이 줄이 없으면 '앱에 넣기 전'으로 본다
+      rid = ledgerAdd({ key: j.key, name: j.name, tab: tab.name, state: "보내는 중", same: j.same, refSig: j.refSig, ...againMark(j) });
       for (let attempt = 0; attempt < 12; attempt++) {
         answered = false;
         gr = await req("POST", "/api/generate", {}, GENERATE_MS);
@@ -1559,11 +1619,15 @@ async function main() {
         if (gr.ok || !/Queue full|Stopping previous batch/i.test(e)) break;
         await sleep(5000); // 큐가 차 있으면 자리가 날 때까지 기다린다
       }
+    } catch (e) {
+      if (rid && !answered) { if (notSent(e)) answered = true; else e.unsure = true; }
+      throw e;
     } finally {
-      if (!gr.ok) await usageApi("POST", "/usage/settle", { id: rsv.id, n: 0 }).catch(() => {});
+      if (!gr.ok && (answered || !rid)) await usageApi("POST", "/usage/settle", { id: rsv.id, n: 0 }).catch(() => {});   // 답을 못 받았으면 무르지 않는다(만들고 있을 수 있다)
       // 옛 앱은 묶음 id 가 없다 — 보냈다는 것만 남긴다(다시 실행하면 건너뛰기만)
       if (rid) ledgerSet(rid, gr.ok ? { state: "보냄" } : answered ? null : { state: "모름", note: "앱 답을 못 받음" });
-      if (!KEEP) await restoreTab(snap, refsTouched);
+      // 되돌리다 난 오류가 위의 '확인 못 함'을 덮지 않게 — 여기서는 알리기만 한다
+      if (!KEEP) await restoreTab(snap, refsTouched).catch((e) => log(`  참고: 탭의 설정 · 레퍼런스를 되돌리지 못했다(${e.message}) — 사용자에게 탭을 한 번 봐 달라고 할 것`));
     }
     if (gr.needs_billing) throw new Error("앱이 팀·프로젝트를 다시 골라 달라고 함");
     if (!gr.ok) throw new Error(`Generate 실패 (${j.name || i + 1}): ${gr.error || gr.raw || "알 수 없음"}`);
@@ -1587,15 +1651,17 @@ async function main() {
       passed.add(j.name);
       if (done.skip) { jobStatus(j.name, "skipped", { reason: "다른 실행이 같은 작업을 넣었다" }); log(`  건너뜀 ${j.name} — 다른 실행이 ${sentWhen(done.skip)} 에 넣었다(같은 명령을 동시에 돌림)`); continue; }
       if (WORKDIR) keepJobs(WORKDIR, file);
+      j.sentRid = done.rid;   // 옛 앱은 묶음 id 가 없어 기록 번호만
       if (direct) batches.push({ j, k: sentJobs.length, id: done.batch_id, pid: done.pid, model: done.model, rid: done.rid, rsv: done.rsv });
       sentJobs.push(j);
       sent++;
-      jobStatus(j.name, "sent");
+      jobStatus(j.name, "sent", { ids: [done.batch_id] });
       log(`  보냄 ${sent}/${toSend.length} ${j.name} · ${done.model} ${done.resolution} ×${need} · 오늘 ${done.rsv.used}/${done.rsv.limit}장`);
       await sleep(250);
     }
   } catch (e) {
-    if (CUR_JOB) jobStatus(CUR_JOB, "failed", { reason: whyStop(e) });
+    // 앱 답을 못 받고 끊긴 것은 실패가 아니라 '확인 못 함' — 앱은 만들고 있을 수 있다
+    if (CUR_JOB) jobStatus(CUR_JOB, e.unsure ? "unknown" : "failed", { reason: e.unsure ? "앱 답을 못 받음 — 들어갔을 수 있다. 다시 만들지 말고 앱 갤러리를 볼 것" : whyStop(e) });
     stopStatus(whyStop(e));
     console.error(`멈춤: ${whyStop(e)}`);
     if (sent < toSend.length) {
@@ -1620,16 +1686,27 @@ async function main() {
     log(`앱 "${tab.name}" 탭에 ${sent}건 분량이 진행 중일 것. 끝나면 그 탭 갤러리에 들어온다.`);
     return;
   }
+  let cut = "";   // 옛 앱 — 끝을 못 보고 지켜보기를 접은 까닭
   let groups = [], other = [], last = "";   // groups[k] = 그 작업의 그림 [{ filepath, model }]
   const deadline = Date.now() + 60 * 60 * 1000;
   if (direct) {
     // 새 앱 — 묶음마다 /api/batch(완료·실패·취소·끝남). 앱을 다시 켜 집계가 사라졌으면 갤러리의 batch_id 로 찾는다.
+    // 한 번 못 읽었다고 접지 않는다 — 앱이 '없다'고 세 번 이어 답하거나, 10분 동안 아무 답도 없을 때만(12/27)
+    for (const b of batches) { b.miss = 0; b.heard = Date.now(); }
     while (Date.now() < deadline) {
       let all = true, done = 0, failed = 0, count = 0;
       for (const b of batches) {
+        if (b.lost) continue;
         // 같은 id 로 다시 보내면 묶음은 다른 탭에 있을 수 있다 — 앱이 알려 준 탭으로 묻는다
-        const r = await get(`/api/batch?pid=${encodeURIComponent(b.pid || tab.pid)}&batch_id=${encodeURIComponent(b.id)}`);
-        if (!r?.ok) { b.lost = true; b.res = null; continue; }   // 옛 집계를 버린다 — 그 뒤에 나온 그림은 갤러리에서 찾는다
+        const r = await getSoft(`/api/batch?pid=${encodeURIComponent(b.pid || tab.pid)}&batch_id=${encodeURIComponent(b.id)}`);
+        if (!r?.ok) {
+          if (!r?.down) { b.miss++; b.heard = Date.now(); }
+          if (b.miss >= 3) b.lost = "앱을 다시 켜 집계가 사라졌다";
+          else if (Date.now() - b.heard > SILENT_MS) b.lost = "앱이 10분째 답하지 않는다";
+          if (b.lost) b.res = null; else all = false;   // 옛 집계를 버린다 — 그 뒤에 나온 그림은 갤러리에서 찾는다
+          continue;
+        }
+        b.miss = 0; b.heard = Date.now();
         b.res = r;
         done += r.done; failed += r.failed + r.cancelled; count += r.count;
         if (!r.finished) all = false;
@@ -1641,7 +1718,7 @@ async function main() {
     }
     for (const b of batches) {
       let files = b.res?.images;
-      if (!files) files = ((await get(`/api/gallery?pid=${encodeURIComponent(b.pid || tab.pid)}&strict=1&batch_id=${encodeURIComponent(b.id)}`))?.items || []).map((x) => x.filepath);
+      if (!files) files = ((await getSoft(`/api/gallery?pid=${encodeURIComponent(b.pid || tab.pid)}&strict=1&batch_id=${encodeURIComponent(b.id)}`))?.items || []).map((x) => x.filepath);
       groups[b.k] = (files || []).map((filepath) => ({ filepath, model: b.model }));
       for (const e of b.res?.errors || []) log(`  ${b.j.name || `job_${b.k + 1}`} 실패 이유: ${e}`);
       // 끝난 묶음은 값이 나간 장수로 사용 기록을 맞춘다(모르는 것은 나간 것으로) — 값이 안 나간 실패 · 취소가 하루 한도를 깎지 않게. 돈 칸이 없는 옛 앱은 나온 장수로. 30분 지난 것은 커넥터가 안 받는다 — 무시
@@ -1651,16 +1728,20 @@ async function main() {
     }
   } else {
     // 옛 앱 — 탭 요약만 읽고, 새로 들어온 그림을 프롬프트·모델로 작업에 나눈다
+    let heard = Date.now();
+    cut = "60분을 지켜봤는데 아직 만드는 중";
     while (Date.now() < deadline) {
-      const pr = await get("/api/projects");
+      const pr = await getSoft("/api/projects");
+      if (pr?.down) { if (Date.now() - heard > SILENT_MS) { cut = "앱이 10분째 답하지 않는다"; break; } continue; }
+      heard = Date.now();
       const t = pr?.projects?.find((p) => p.pid === tab.pid);
-      if (!t) break;
+      if (!t) { cut = "앱을 다시 켰거나 탭이 닫혔다"; break; }
       const line = `  진행 ${t.done}/${t.total}${t.failed ? ` · 실패 ${t.failed}` : ""} · 남음 ${t.outstanding}`;
       if (line !== last) { log(line); last = line; }
-      if (!t.generating && !t.outstanding) break;
+      if (!t.generating && !t.outstanding) { cut = ""; break; }
       await sleep(4000);
     }
-    const after = (await get(`/api/gallery?pid=${enc}`))?.items || [];
+    const after = (await getSoft(`/api/gallery?pid=${enc}`))?.items || [];
     const fresh = after.filter((i) => !galleryBefore.has(i.filepath));
     // 모델이 같은 작업이 여럿이면 파일 이름만으로는 어느 작업 것인지 모른다. 같은 프롬프트를 모델만 바꿔 보낸 작업은 모델로 가른다.
     const norm = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
@@ -1688,16 +1769,21 @@ async function main() {
     for (const i of other) log(`    ${i.filepath}`);
   }
 
-  // 보드용 진행 파일 — 작업별 결과(놓은 파일 · 없으면 앱 저장 폴더의 원본)와 실패. 안 끝난 묶음은 적지 않는다
+  // 보드용 진행 파일 — 작업별 결과(놓은 파일 · 없으면 앱 저장 폴더의 원본)와 실패. 끝을 못 본 묶음은 '확인 못 함'(실패가 아니다 — 다시 만들면 두 번 과금된다)
   const placedFiles = new Map();
   const reportJobs = () => {
     for (const [k, j] of sentJobs.entries()) {
       const name = j.name || `job_${k + 1}`, b = batches.find((x) => x.j === j);
       const placed = placedFiles.get(name) || [];
       const files = placed.length ? placed : (groups[k] || []).map((i) => path.resolve(i.filepath));
-      const n = countOf(j);
-      if (files.length) jobStatus(name, "done", { files, ...(files.length < n ? { reason: `${files.length}/${n}장` } : {}) });
-      else if (!direct || b?.res?.finished) jobStatus(name, "failed", { reason: (b?.res?.errors || []).join(" / ") || (b?.res?.cancelled ? "앱에서 멈춤" : "그림이 한 장도 안 들어왔다") });
+      const n = countOf(j), ids = [b?.id];
+      const why = direct ? (b?.res?.finished ? "" : b?.lost || "60분을 지켜봤는데 아직 만드는 중") : cut;
+      if (files.length && (files.length >= n || !why)) jobStatus(name, "done", { files, ids, ...(files.length < n ? { reason: `${files.length}/${n}장` } : {}) });
+      else if (why) {
+        if (!files.length) ledgerSet(b?.rid || j.sentRid, { lost: true });   // 그림이 하나라도 왔으면 앱이 만든 것이 확실하다 — 그때는 새 번호로 한 벌 더 나간다
+        jobStatus(name, "unknown", { files, ids, reason: `${why}${files.length ? ` — 지금까지 ${files.length}/${n}장` : ""}` });
+      }
+      else jobStatus(name, "failed", { reason: (b?.res?.errors || []).join(" / ") || (b?.res?.cancelled ? "앱에서 멈춤" : "그림이 한 장도 안 들어왔다") });
     }
   };
   // 작업 폴더 — 씬·컷(또는 에셋 종류) 폴더에 이름 규칙대로 복사한다. 앱 저장 폴더의 원본은 그대로 둔다(옮기면 앱 갤러리에서 사라진다).
@@ -1715,7 +1801,7 @@ async function main() {
         fs.copyFileSync(i.filepath, path.join(dir, name));
         placedFiles.set(j.name || `job_${k + 1}`, [...(placedFiles.get(j.name || `job_${k + 1}`) || []), path.join(dir, name)]);
         have.add(i.filepath);   // 같은 실행에서 같은 그림을 두 번 놓지 않게
-        rows.push({ 폴더: pl.rel, 파일: name, 작업: j.name || `job_${k + 1}`, 테이크: String.fromCharCode(65 + t), 모델: i.model || "", 원본: i.filepath,
+        rows.push({ 폴더: pl.rel, 파일: name, 작업: j.name || `job_${k + 1}`, 테이크: String.fromCharCode(65 + t), 모델: i.model || "", 원본: i.filepath, 카드: batches.find((x) => x.j === j)?.id || "",   // 나노바나나는 카드 칸에 묶음 번호
           씬: pl.scene || "", 컷: pl.cut || "", 범위: pl.range || "", 안: pl.version || "", "받은 시각": new Date().toISOString(), 프롬프트: takePrint(spec, j) });
         log(`  ${pl.rel}/${name}`);
       }
@@ -1756,5 +1842,6 @@ async function main() {
 main().then(() => { if (STARTED) status({ t: "end", ok: !ANY_FAILED && !process.exitCode }); }).catch((e) => {
   stopStatus(whyStop(e));
   console.error(`멈춤: ${whyStop(e)}`);
+  if (STARTED) status({ t: "end", ok: false });
   process.exitCode = 1;
 });

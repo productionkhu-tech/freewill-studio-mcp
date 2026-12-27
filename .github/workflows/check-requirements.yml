@@ -14,6 +14,7 @@ on:
       - "sync/**"
       - "connector/**"
       - ".github/workflows/check-requirements.yml"
+      - ".github/workflows/sync-official.yml"
   workflow_dispatch:
 
 permissions:
@@ -39,3 +40,7 @@ jobs:
       - run: node tools/start-guide-test.mjs   # 시작 지침은 짧게, 옮긴 규칙은 그 단계 문서에(요구 R45)
       - run: node tools/two-clients-test.mjs   # GPT(Codex)는 4만 바이트가 넘는 답의 가운데를 지운다(R44)
       - run: node tools/sync-follow-test.mjs
+      - run: node tools/connector-fallback-test.mjs   # GitHub 에서 못 받아도 시작 지침은 준다(R49)
+      - run: node tools/public-repo-test.mjs   # 실제 과금 코드 꼴 · 사내 숫자 · 키가 새지 않게(R50)
+      # 매일 동기화에서 외부 패키지를 돌리는 작업이 main 에 못 쓰는지 · 받은 묶음 검사가 막을 것을 막는지
+      - run: node sync/sync-permission-test.mjs

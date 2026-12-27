@@ -87,7 +87,7 @@
 
 **도구:** 카드에서 "생성" 을 받은 뒤에만 `freewill_send(app, quote, set?)`(💰) → `freewill_wait(work, send?)` 를 `all_terminal` 까지.
 
-- 같은 프롬프트의 여러 장은 작업을 나누지 않고 `count` 로. 시간 초과 · 오류로 결과를 모르면 다시 보내기 전에 `freewill_wait` 로 먼저 확인한다.
+- 같은 프롬프트의 여러 장은 작업을 나누지 않고 `count` 로. 시간 초과 · 오류로 결과를 모르면 다시 보내기 전에 `freewill_wait` 로 먼저 확인한다. **'확인 못 함'은 실패가 아니다** — 새로 만들지 말고 같은 도구를 같은 인자로 한 번 더(이미 나간 것은 이어 받는다).
 - 다 되면 몇 개가 어디 왔는지 · 실패 까닭 · 요청과 다른 점만 짧게. **결과는 앱 화면에서 본다**(채팅에 띄우거나 링크로 늘어놓지 않는다) — 고를 것은 나노바나나 **즐겨찾기**, 시댄스 카드 **★** 로 하라고 한 줄.
 - 씬 · 컷이 있는 작업은 `scene` · `cut`(에셋은 `asset`)을 적는다. 어디인지 애매하면 묻는다(`work-folder` 2절). 작업 페이지는 작업마다 하나 — 묻지 않고 갱신하고 다른 HTML 은 만들지 않는다(3절).
 - 사용자가 앱에 직접 넣겠다고 하면 보내지 않고 옮겨 적을 값으로 준다(`read-apps-without-node` '옮겨 적기').
@@ -97,7 +97,7 @@
 - "더 어둡게", "2번만 다시" 는 지난 설정과 프롬프트를 그대로 두고 **바뀐 부분만** 5 → 6 을 반복한다. 처음부터 다시 묻지 않는다. 마음에 든 그림의 일부만이면 그 그림을 넣어 고친다(`image-prompting` 6절).
 - **고치기 전에 내가 쓴 문장부터 의심한다** — 영상은 `freewill_models(model, guide="quality 10")`(검수법 · 증상표), 이미지는 `image-prompting` 6절. 무엇이 문제고 어떻게 바꿀지 보여 주고 고른 것만 다시 만든다(계획 카드로 승인받은 작업은 상한 안에서 묻지 않는다).
 - 고르기 · 정리 · 저장은 `freewill_review(work)`, 지난 작업은 `freewill_works`. "★ 한 것으로" 라고 하면 `freewill_seedance("cards.list")` 의 `starred`.
-- **💰 시댄스 본편 `freewill_final(draft, billing, resolution?)` · 재생성 `freewill_seedance("card.regenerate")` 도 확인 카드 뒤에만.** 과금 코드는 초안을 만든 코드, 여러 개면 3개씩.
+- **💰 시댄스 본편 `freewill_final(draft, billing, resolution?)` · 재생성 `freewill_seedance("card.regenerate")` 도 확인 카드 뒤에만.** 과금 코드는 초안을 만든 코드, 여러 개면 3개씩. 끊기면 같은 인자로 다시 — 앱에 이미 있는 본편은 새로 올리지 않고 받는다.
 
 ## 8. 프롬프트 북
 

@@ -202,7 +202,7 @@ ok(famLine.includes(`Seedance: \`${S26}\``) && famLine.includes(`기본 추천�
 
 // 본편 받기(--save-final) — 초안 꼬리가 480 이 아니어도(2.6) 본편 꼬리로 바꾼다. 앱 카드가 있어야 돌아서 원문으로 본다(동작은 final-board-test 가 2.5 꼴로 본다)
 const send = read(path.join(REPO, "plugins", "freewill-studio", "scripts", "send-to-seedance.mjs"));
-const stemRe = /const finalStem = \/_\(\?:\\d\{3,4\}\|4k\)\$\/i\.test\(stem\) \? stem\.replace\(\/_\(\?:\\d\{3,4\}\|4k\)\$\/i, tail\)/;
+const stemRe = /const base = stem\.replace\(\/_\(\?:\\d\{3,4\}\|4k\)\$\/i, ""\);[\s\S]{0,1200}let finalStem = `\$\{base\}\$\{tail\}`/;
 const swap = (stem, tail) => (/_(?:\d{3,4}|4k)$/i.test(stem) ? stem.replace(/_(?:\d{3,4}|4k)$/i, tail) : `${stem}${tail}`);
 ok(stemRe.test(send) && swap("ABC_S010_C0010_V001_720", "_1080") === "ABC_S010_C0010_V001_1080" && swap("ABC_S010_C0010_V001_480", "_4k") === "ABC_S010_C0010_V001_4k" &&
   swap("ABC_S010_C0010_V001", "_1080") === "ABC_S010_C0010_V001_1080" && /const SD25UP = /.test(send) && !/\/seedance-2-5\/\.test\(model/.test(send),
