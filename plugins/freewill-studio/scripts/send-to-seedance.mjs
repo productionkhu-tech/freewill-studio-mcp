@@ -115,14 +115,17 @@ const STATE_FILE = path.join(os.tmpdir(), `freewill-seedance-manual-${SD.replace
 // 채팅 안 보드용 진행 파일 — FREEWILL_STATUS_FILE(절대 경로)이 있을 때만 JSON 한 줄씩 덧붙인다. 없으면 아무것도 안 하고, 쓰기가 실패해도 멈추지 않는다
 const STATUS_FILE = process.env.FREEWILL_STATUS_FILE || "";
 function status(o) { if (!STATUS_FILE) return; try { fs.appendFileSync(STATUS_FILE, JSON.stringify({ ...o, at: new Date().toISOString() }) + "\n"); } catch {} }
+// 살아 있다는 표시(12/27 넷째) — 진행 파일의 고친 시각을 30초마다 새로 한다. 차례를 오래 기다리는 보내기를 '끊김 · 과금 없음'으로 알리지 않게
+if (STATUS_FILE) (function beat(first) { if (!first) try { const t = new Date(); fs.utimesSync(STATUS_FILE, t, t); } catch {} setTimeout(beat, 30000).unref(); })(true);
 let STARTED = false, ANY_FAILED = false, CUR_JOB = "";
 // state "unknown" = 확인 못 함(앱에 들어갔을 수 있거나 아직 만드는 중인데 더 못 지켜봄) — '실패'와 다르다. 실패로 알리면 다시 만들어 두 번 과금된다(12/27)
 // ids = 이 작업으로 보낸 요청 · 카드 번호 — 기다리기가 이름이 아니라 이 번호로 결과를 찾는다(같은 이름으로 두 번 보내면 앞 결과를 뒤 것으로 알렸다, 12/27)
 // resumed = 전에 보낸 것을 이어 받음(새로 나간 돈 없음) · ask = 사용자 확인 뒤 다시 보낼 때 쓸 기록 번호 — 멈춤 글은 600자에서 잘려, 작업이 여럿이면 번호가 없어졌다(12/27 셋째 검토)
-const jobStatus = (name, state, { files, reason, ids, resumed, ask } = {}) => {
+// short = 됐는데 모자란 개수(2개 중 1개만 · 4장 중 3장만) — '완료'로만 알리면 모자란 줄 모른다(12/27 넷째 검토). 까닭은 reason 에
+const jobStatus = (name, state, { files, reason, ids, resumed, ask, short } = {}) => {
   if (DRY || !STATUS_FILE) return;
   if (state === "failed" || state === "unknown") ANY_FAILED = true;
-  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(ids?.filter(Boolean).length ? { ids: ids.filter(Boolean) } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}), ...(resumed ? { resumed: true } : {}), ...(ask !== undefined ? { ask } : {}) });
+  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(ids?.filter(Boolean).length ? { ids: ids.filter(Boolean) } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}), ...(resumed ? { resumed: true } : {}), ...(ask !== undefined ? { ask } : {}), ...(short > 0 ? { short } : {}) });
 };
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
 const PLACED = new Map();   // 작업 이름 → 놓은 · 옮긴 파일(절대 경로)
@@ -486,13 +489,35 @@ const refName = (r) => (isAsset(r) ? `에셋 ${String(r.asset).replace(/^asset:\
 // 타임코드 구간 — "0–2s", "2 to 5s", "0:00 to 0:03" → [[0, 2], [2, 5], [0, 3]]
 // 나이대는 타임코드가 아니다 — "a man in his 40s to 50s" 를 50초 구간으로 읽어 멀쩡한 프롬프트를 막았다(12/27)
 const AGE_BEFORE = /\b(?:his|her|their|early|mid|late|aged?|ages|(?:men|women|people|adults)(?:\s+in)?)[\s-]+$/i;
+// 시대도 타임코드가 아니다 — "80s-90s fashion" 을 90초 구간으로 읽어 막았다(12/27 넷째). 둘 다 s 가 붙은 십 년 단위이고 뒤에 꾸밈받는 말이 올 때만.
+// 60s 부터는 영상 길이일 수 없어 넉넉히(문장 끝 · 쉼표 앞도), 20s~50s 는 진짜 구간일 수 있어 문장 가운데(a 20s-30s dress)이고 앞뒤 구간과 이어지지 않을 때만
+const NOT_ERA = /^\s+(?:s?he|they|it|we|you|i|the|an?|her|his|their|its|this|that|these|those|there|and|then|as|while|when|with|on|in|at|of|to|is|are|segments?|shots?|cuts?|scenes?|clips?|beats?|parts?|sections?|marks?|windows?|ranges?|intervals?|timecodes?|seconds?|camera|close|wide|medium|slow|fast)\b/i;
+// 뒤에 카메라 · 컷 말이 오면 진짜 구간이다 — "The 20s-30s tracking shot"
+const SHOT_NEXT = /^\s+(?:track\w*|push\w*|pull\w*|doll(?:y|ies)\w*|pans?|panning|tilt\w*|zoom\w*|cranes?|orbit\w*|arc|handheld|static|locked|aerial|drone|overhead|establishing|insert|macro|extreme|low|high|two|single|over|pov|full|long|tight|framing|view|angle|transition|montage|sequence|moment|action|hold|final|opening|closing|(?:[\w-]+\s+){0,3}(?:shots?|cuts?|segments?|takes?))\b/i;
+function isEra(s, m) {
+  const d = m[0].match(/^([2-9])0s\s*(?:–|—|-|to)\s*([2-9])0s$/i); if (!d || +d[2] <= +d[1]) return false;
+  const before = s.slice(Math.max(0, m.index - 24), m.index).split("\n").pop(), after = s.slice(m.index + m[0].length), noun = /^(?:\s+|-)[A-Za-z]/.test(after) && !NOT_ERA.test(after);
+  if (/\bat\s+$/i.test(before) || /^\s*[:\])]/.test(after)) return false;
+  if (+d[1] >= 6) return noun || /^\s*(?:[.;!?]|$)/.test(after) || (/^\s*,/.test(after) && !NOT_ERA.test(after.replace(/^\s*,/, " "))) || (/\bthe\s+$/i.test(before) && !NOT_ERA.test(after));
+  const edge = !/[a-z][a-z-]*\s+$/i.test(before) || /\b(?:in|from|during|between|by|until|till|for|around|after|before|then|cut)\s+$/i.test(before);
+  return noun && !edge && !SHOT_NEXT.test(after) && !new RegExp(`(?:–|—|-|\\bto\\b)\\s*${d[1]}0\\s*s?\\b|\\b${d[2]}0\\s*s?\\s*(?:–|—|-|to)\\s*\\d`, "i").test(s.slice(0, m.index) + "\n" + after);
+}
+// 벽시계 · 영업시간의 시각도 아니다 — "The clock's hands sweep from 10:00 to 11:30" 을 690초로 읽었다(12/27 넷째). 같은 문장 앞쪽에 시계 말이 있거나 am · pm 이 붙을 때만,
+// 0분대로 시작하거나 구간 표시([ ] · 콜론)로 쓴 것은 진짜 타임코드다
+const CLOCK = /\b(?:clocks?|wristwatch(?:es)?|watch face|(?:hour|minute) hand|o['’]clock|(?:opening|business|shop|store|office|visiting|trading|working|closing|museum|library|caf[eé]|gym|bank)\s+hours|timetable|sundial|(?:departures?|arrivals?|schedule)\s+board)\b/i;
+function isClock(s, m) {
+  const before = s.slice(0, m.index).split(/[.!?]\s|\n/).pop(), after = s.slice(m.index + m[0].length);
+  if (/^0?0:/.test(m[0]) || /[[(]\s*$/.test(before) || /^\s*(?:[:\])]|,?\s*(?:s?he|they|we|it|the\s+(?:camera|shot|scene))\b)/i.test(after)) return false;
+  return /^\s*[ap]\.?m\b/i.test(after) || CLOCK.test(before);
+}
 function timecodes(s) {
   const out = [];
   for (const m of s.matchAll(/\b(\d{1,2})\s*s?\s*(?:–|—|-|to)\s*(\d{1,2})\s*s(?:ec(?:ond)?s?)?\b/gi)) {
     if (/^[2-9]0s?\s*(?:–|—|-|to)\s*[2-9]0s$/i.test(m[0]) && AGE_BEFORE.test(s.slice(Math.max(0, m.index - 16), m.index))) continue;
+    if (isEra(s, m)) continue;
     out.push([+m[1], +m[2]]);
   }
-  for (const m of s.matchAll(/\b(\d{1,2}):(\d{2})\s*(?:–|—|-|to)\s*(\d{1,2}):(\d{2})\b/g)) out.push([+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]]);
+  for (const m of s.matchAll(/\b(\d{1,2}):(\d{2})\s*(?:–|—|-|to)\s*(\d{1,2}):(\d{2})\b/g)) if (!isClock(s, m)) out.push([+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]]);
   return out;
 }
 // 사내 블록 형식(references/seedance-prompting.md)의 블록 — 대문자만으로 된 줄이 제목이다
@@ -521,14 +546,30 @@ const TAKE = "(?:cop(?:y|ies|ying)|match(?:es|ing)?|us(?:e|es|ing)|follow(?:s|in
 const NOT_TAKEN = new RegExp(`\\b(?:(?:not|don['’]t|doesn['’]t|cannot|never|without|avoid(?:ing)?)\\s+(?:\\w+ly\\s+|ever\\s+)?${TAKE}\\b(?:(?!\\b${TAKE}\\b)[^.,;:\\n]){0,40}|(?:not|never|don['’]t|without|avoid(?:ing)?|ignor(?:e|ing)|disregard(?:ing)?|instead of|rather than|independent of)\\s+(?:the\\s+)?)$`, "i");
 const framingLean = (p) => [...p.matchAll(new RegExp(FRAMING_FROM_IMAGE.source, "gi"))]
   .find((m) => !NOT_TAKEN.test(p.slice(Math.max(0, m.index - 70), m.index))) || null;
+// 따옴표 안(화면 글자)을 뺀 글. 숫자 바로 뒤의 " 는 인치다(27" monitor) — 여는 따옴표로 세면 짝이 밀려 멀쩡한 한글 화면 글자가 본문으로 보였다(12/27 넷째).
+// 이미 열린 따옴표를 닫는 것("Route 66")은 통째로 먼저 잡히므로 그대로다
+const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
+const noQuotes = (s, dq = /\d"(?![ㄱ-ㅎㅏ-ㅣ가-힣])|"[^"\n]*"/g) => s.replace(dq, (m) => (m[0] === '"' ? "" : m)).replace(/“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
+// 작은따옴표 안의 한글 화면 글자('영업중') — 여는 것은 띄어쓰기 · 문장 부호 뒤일 때만. 아포스트로피(baker's · boys' · '90s)에 안 속게
+const noSingle = (s) => s.replace(/(^|[\s([{,:;—–-])'(?!\d0s\b)((?:[^'\n]|(?<=[A-Za-z])'(?=[a-z]))+)'(?![A-Za-z])/gm, (m, a, t) => (HANGUL.test(t) ? a : m));
+// 'use only' 뒤에서 빼라는 말("…, not the coat or the hat")은 쓸 것의 목록이 아니다 · 침대 시트 · 종이 한 장은 인물 시트가 아니다(12/27 넷째)
+const USE_NOT = /(?:^|[\s,(—–])(?:not(?!-)|never|without|excluding|except|ignor(?:e|ing)|don['’]t|rather than|instead of)\b|,\s*no\b(?!-)/i;
+// 사람의 얼굴 · 옷을 쓰라는 줄이면 침구 · 판재 말고는 물건으로 보지 않는다 — "a character sheet of a music teacher: use only her face"
+const THING_SHEET = /\b(?:bed|fitted|cotton|linen|silk|satin|dust|drop|baking|cookie|metal|glass|plastic|rubber|steel|plywood)[- ]sheets?\b/gi;
+const LOOSE_SHEET = /\b(?:flat|music|ice|paper)[- ]sheets?\b|(?<!\b(?:character|model|reference|expression|pose|design|concept|costume|casting|person|turnaround|face|outfit)\s)\bsheets?\s+of\s+(?!(?:an?|the|her|his|their)\b)(?:\w+\s+)?(?:paper|ice|glass|metal|rain|water|steel|plastic|fabric|cloth|linen|cotton|cardboard|plywood|foil|music|stickers|stamps)\b|\bsheet\s+(?:music|metal|masks?|glass|ice|pans?)\b/gi;
+const PERSON_PART = /\b(?:face|hair\w*|outfits?|cloth(?:es|ing)|costumes?|wardrobe|body|build|identity|likeness|expressions?|skin|features?|proportions?|poses?|eyes|head)\b/i;
+const personSheet = (line) => {
+  const things = line.replace(THING_SHEET, ""), rest = PERSON_PART.test(line.replace(/^[\s\S]*?use only/i, "")) ? things : things.replace(LOOSE_SHEET, ""), thing = rest !== line;
+  return /\b(?:views|turnaround|jointly define)\b/i.test(rest) || (thing ? /\b(?:character|model|reference|expression|pose|design|concept|costume|casting|person)\s+sheet\b/i : /\bsheet\b/i).test(rest);
+};
 function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
   const p = String(j.prompt);
   // hard = 앱·BytePlus 가 실패하거나 바인딩이 깨지는 것(사용자 형식이어도 멈춤) · house = 사내 쓰는 법 점검(user_format 이면 확인할 것으로만)
   const out = [];
   const house = [];
-  const bare = (/^minimax-/i.test(model || "") ? p.replace(/<d>[\s\S]*?<\/d>/g, "") : p).replace(/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
+  const bare = noQuotes(/^minimax-/i.test(model || "") ? p.replace(/<d>[\s\S]*?<\/d>/g, "") : p);
   // 대사 표시 { } 안(엘리먼트 @{이름} 은 빼고) · 화면 글자 【 】 안도 그 언어 그대로 둔다 — She whispers {괜찮아} in Korean.
-  if (lang !== "ko" && /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1").replace(/【[^】\n]*】/g, ""))) {
+  if (lang !== "ko" && HANGUL.test(noSingle(bare.replace(/(^|[^@])\{[^{}\n]*\}/g, "$1").replace(/【[^】\n]*】/g, "")))) {
     const id = String(model || ""), own = !id || /seedance/i.test(id) ? "대사는 { } · 화면 글자는 【 】 나 따옴표" : /^minimax-/i.test(id) ? "대사는 <d>[Korean] …</d> · 화면 글자는 따옴표" : "대사 · 화면 글자는 따옴표";   // 모델마다 되는 표기로 — { } 로 고치라고 해 놓고 '섞인 틀'로 또 멈추지 않게(12/25)
     out.push(`본문이 한국어다 — 영어로 쓴다(${own} 안에만 그 언어로). 사용자용 한국어 요약은 확인 카드에`);
   }
@@ -600,7 +641,7 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
     const dec = bare.match(/\b\d+\.\d+\s*(?:s|secs?|seconds?)\b/i);
     if (dec) out.push(`소수 초("${dec[0]}")가 있다 — BytePlus 가 실패시킨다. 타임코드는 정수 초(0–2s, 2–5s)로, 짧은 사이는 말로(half a second)`);
     const end = Math.max(0, ...timecodes(bare).map(([, b]) => b));
-    if (duration > 0 && end > duration) house.push(`타임코드가 ${end}초까지 간다 — 길이는 ${duration}초다. 0초부터 ${duration}초 안에서 빈틈없이 나눈다`);
+    if (duration > 0 && end > duration) house.push(`타임코드가 ${end}초까지 간다 — 길이는 ${duration}초다. 0초부터 ${duration}초 안에서 빈틈없이 나눈다(시대 · 시각을 적은 것이면 1980s-1990s · 10 o'clock 처럼 풀어 쓴다)`);
     const lean = mode === "multimodal_reference" && framingLean(bare);
     if (lean) {
       house.push(`구도를 레퍼런스 그림에 맡겼다("${lean[0].slice(0, 60)}") — 레퍼런스→영상에서 그림은 생김새·재질·빛만 맡는다. ` +
@@ -646,14 +687,14 @@ function lintPrompt(j, { mode, omniTask, lang, model, duration }) {
       house.push("템플릿 자리표(<subject> 등)가 남았다 — 그 장면의 구체 내용으로 바꾼다");
     }
     for (const line of p.split("\n")) {
-      const use = line.match(/use only ([^;.]*)/i)?.[1] || "";
+      const use = (line.match(/use only ([^;.]*)/i)?.[1] || "").split(USE_NOT)[0];
       if (/\b[a-z]+ or [a-z]+\b/i.test(use)) {
         house.push(`'use only' 목록에 'A or B' 같은 틀 문구가 남았다 — 이 그림에서 쓸 것만 구체적으로: "${use.trim().slice(0, 70)}"`);
         break;
       }
     }
     for (const line of p.split("\n")) {
-      if (/use only/i.test(line) && /\b(views|sheet|turnaround|jointly define)\b/i.test(line) && !/\b(backdrop|background|panel|layout)\b/i.test(line)) {
+      if (/use only/i.test(line) && personSheet(line) && !/\b(backdrop|background|panel|layout)\b/i.test(line)) {
         house.push("인물 시트 레퍼런스에 범위 문구가 없다 — 같은 줄에 \"the sheet's grey backdrop and panel layout are layout only\"");
         break;
       }
@@ -852,7 +893,8 @@ function logicNotes(j, { model, duration, ratio, sound }) {
 // 같은 PC 에서 보내기가 둘 이상 겹칠 때(예: Claude 와 Codex 가 동시에) "자리 확인 → 한 작업 넣기" 를 한 번에 하나만 하게 하는
 // 잠금. 그래야 동시 진행 한도를 둘이 같이 지킨다. 주인이 죽었거나(프로세스 없음) 15분 넘게 쥐고 있으면 풀어 준다.
 // limit(ms) = 이만큼 기다려도 차례가 안 오면 보내지 않고 멈춘다 — 앞에서 붙잡고 부르는 도구(재생성)는 60초에 끊겨 '모르는 채'가 된다(12/27)
-async function withSendLock(name, fn, { limit = 0 } = {}) {
+// say = 기다린다고 알릴 말(안 주면 보내기 차례)
+async function withSendLock(name, fn, { limit = 0, say = "" } = {}) {
   const file = path.join(os.tmpdir(), `freewill-${name}-send.lock`);
   const mine = JSON.stringify({ pid: process.pid, at: Date.now(), r: Math.random() });
   const since = Date.now(); let said = false;
@@ -875,8 +917,8 @@ async function withSendLock(name, fn, { limit = 0 } = {}) {
     if (limit && Date.now() - since > limit) throw new Stop(`이 PC 의 다른 대화가 같은 앱에 넣는 중이라 ${Math.round(limit / 1000)}초를 기다리다 멈췄다 — 보내지 않았다(과금 없음). 잠시 뒤 같은 명령을 다시 실행할 것`);
     if (!said && Date.now() - since > 3000) {   // 말없이 기다리면 멈춘 줄 알고 또 보낸다(12/27)
       said = true;
-      log("  기다리는 중 — 이 PC 의 다른 대화가 같은 앱에 넣고 있다. 끝나는 대로 이어서 보낸다");
-      if (CUR_JOB) jobStatus(CUR_JOB, "waiting", { reason: "이 PC 의 다른 대화가 같은 앱에 넣는 중 — 끝나는 대로 보낸다" });
+      log(say || "  기다리는 중 — 이 PC 의 다른 대화가 같은 앱에 넣고 있다. 끝나는 대로 이어서 보낸다");
+      if (CUR_JOB && !say) jobStatus(CUR_JOB, "waiting", { reason: "이 PC 의 다른 대화가 같은 앱에 넣는 중 — 끝나는 대로 보낸다" });
     }
     await sleep(300 + Math.random() * 400);
   }
@@ -1337,13 +1379,23 @@ async function paidCommand(name, cargs, askedBilling, { resume = false } = {}) {
       if (err instanceof Stop && err.quiet) throw err;
       if (!(err instanceof Stop)) fail(`초안 카드를 못 읽어 올리지 않았다(${err.message}) — 앱 창이 떠 있는지 확인해 달라고 한 뒤 같은 명령을 다시`);
     }
-    const res = cargs?.resolution || "1080p", made = await finalsOf(manual, card, res), live = made.find((c) => c.status !== "failed");
+    const res = cargs?.resolution || "1080p", made = await finalsOf(manual, card, res);
+    // 목록에 안 보여도(이름이 같은 프로젝트가 둘이라 앱이 거절 · 최근 100개 밖) 보낸 기록의 카드 번호로 다시 찾는다 — 만들고 있는 본편을 '못 올림'이라고 했다(12/27 넷째)
+    for (const id of e?.cards || []) if (!made.some((c) => c.id === id)) {
+      try { const c = await sendCommand(manual, "card.get", { id }); if (c?.id) made.push(c); }
+      catch (err) {
+        if (err instanceof Stop && err.quiet) throw err;
+        if (!/카드를 찾지 못/.test(String(err.message))) throw Object.assign(new Stop(`이 초안의 ${res} 본편(카드 ${id})을 앱에서 못 읽어 올리지 않았다(${String(err.message).slice(0, 120)}) — 앱 창이 떠 있는지 확인해 달라고 한 뒤 같은 명령을 다시`), { unsure: true, ids: [id] });
+      }
+    }
+    made.sort((x, y) => (+new Date(y.created) || 0) - (+new Date(x.created) || 0));
+    const live = made.find((c) => c.status !== "failed");
     if (live) {
       if (asked) fail(`이 초안의 ${res} 본편은 앱에 이미 있다(카드 ${live.id}) — 앱은 초안 하나에 같은 해상도 본편을 하나만 둔다(같은 시드라 결과도 같다). ` +
         "정말 다시 만들려면 사용자가 앱에서 그 본편 카드를 지운 뒤에");
       if (e && !(e.cards || []).includes(live.id)) ledgerSet(e.rid, { state: "보냄", cards: [live.id] });
       if (!resume) fail(`이 초안의 ${res} 본편은 앱에 이미 있다(카드 ${live.id} · ${live.status}) — 또 올리지 않는다(두 번 과금). 받으려면 --final 에 같은 인자로(새로 올리지 않고 이어 받는다)`);
-      return { result: { card: live.id, project: card.project, billing: live.billing }, card: live.id, seen: true };
+      return { result: { card: live.id, project: card?.project ?? live.project, billing: live.billing }, card: live.id, seen: true };
     }
     // 앞의 것이 확실히 실패(과금 없음)했으면 다시 올려도 된다 — 그 실패 카드가 마지막 기록의 것일 때만(그 뒤에 또 올리다 끊긴 기록이면 아래에서 멈춘다)
     const bad = made[0], mine = bad && (!e || (e.cards || []).includes(bad.id) || (!(e.cards || []).length && (+new Date(bad.created) || 0) >= e.at - 5000));
@@ -1357,7 +1409,7 @@ async function paidCommand(name, cargs, askedBilling, { resume = false } = {}) {
   if (e && !asked && !ready) {
     throw Object.assign(new Stop(`${name} ${JSON.stringify(cargs)} 은 ${sentWhen(e)} 에 이미 보냈다${e.state === "보냄" ? "" : `(앱에 들어갔는지 모름 — ${e.note || "보내는 중에 끊김"})`} — ` +
       `두 번 과금될 수 있어 보내지 않는다. --do cards.list 로 그 카드를 먼저 찾을 것${isFinal ? "(지금 앱 목록에는 이 초안의 본편이 없다 — 지웠거나 아직 안 보임)" : ""}. ` +
-      `같은 것을 또 만들려면 사용자에게 물은 뒤 인자에 "again": "${tokens[0]}" 를 적어 다시`), { unsure: e.state !== "보냄" });   // 나갔는지 모르는 것은 '실패'가 아니라 '확인 못 함'
+      `같은 것을 또 만들려면 사용자에게 물은 뒤 인자에 "again": "${tokens[0]}" 를 적어 다시`), { unsure: isFinal || e.state !== "보냄", ids: e.cards });   // 나갔는지 모르는 것은 '실패'가 아니라 '확인 못 함' — 본편은 올린 기록이 있는데 안 보이는 것도(12/27 넷째)
   }
   await quota(need, name);
   const s = await appStatus(manual);
@@ -2270,6 +2322,7 @@ async function main() {
     }
     if (e.sure && o !== "모름") { toSend.push(j); continue; }
     if (o === "다시") { if (!DRY) ledgerSet(e.rid, null); toSend.push(j); continue; }
+    if (!o && e.noFile && GONE.has(tagOf(e))) { if (!DRY) ledgerSet(e.rid, { state: "끝", note: "파일은 못 받음 — 사용자가 확인하고 한 벌 더" }); toSend.push(j); continue; }
     if (o === "모름" && GONE.has(tagOf(e))) { if (!DRY) ledgerSet(e.rid, null); toSend.push(j); continue; }
     if (o === "모름") { if (!DRY) ledgerSet(e.rid, { lost: true }); unsure.push({ name: j.name, tag: askTag(j, e), why: (alive && app.error) || e.note || "보내는 중에 끊김", ids: [e.id, ...(e.cards || [])] }); continue; }
     if (o === "멈춤") {
@@ -2593,8 +2646,14 @@ async function main() {
     }
     if (!cards.every((c) => DONE.has(c.status) || c.status === "missing")) continue;
     {
-      const okN = cards.filter((c) => c.status === "succeeded").length, bad = cards.find((c) => c.status === "failed");
-      if (okN) jobStatus(x.name, "done", { files: PLACED.get(x.name), ...(bad ? { reason: `카드 ${cards.length}개 중 ${cards.length - okN}개 실패 — ${bad.error || ""}` } : (WORKDIR || SAVE_TO ? {} : { reason: "앱 카드에 있다(작업 폴더 · 저장 폴더 없음)" })) });
+      const okN = cards.filter((c) => c.status === "succeeded").length, bad = cards.find((c) => c.status === "failed"), short = cards.length - okN;
+      const few = short ? `${cards.length}개 중 ${okN}개만 됨 — ${bad?.error || cards.find((c) => c.status !== "succeeded" && c.error)?.error || "나머지는 앱 카드를 볼 것"}` : "";
+      // 만들어졌는데 파일을 못 받았으면 '완료'가 아니다(12/27 넷째) — 새 번호의 '또 만들기'로도 확인 없이 또 나가지 않게 lost 로 적는다. 다시 부르면 이어 받고,
+      // 끝내 못 받으면 사용자가 확인한 뒤 그 기록 번호(--gone)로 한 벌 더 만들 수 있다(noFile — 만들어진 것이 확실해 '없다'가 아니어도 받아 준다)
+      if (okN && NOT_PLACED.has(x.id)) {
+        ledgerSet(x.rid, { lost: true, noFile: true });
+        jobStatus(x.name, "unknown", { files: PLACED.get(x.name), ask: askTag(x, readLedger().find((r) => r.rid === x.rid) || {}), ids: [x.id, ...(x.cards || [])], reason: `앱에서 만들어졌는데 파일을 못 받음 — 새로 만들지 않는다(같은 것을 다시 부르면 이어 받는다)${few ? ` · ${few}` : ""}` });
+      } else if (okN) jobStatus(x.name, "done", { files: PLACED.get(x.name), short, ...(few ? { reason: few } : (WORKDIR || SAVE_TO ? {} : { reason: "앱 카드에 있다(작업 폴더 · 저장 폴더 없음)" })) });
       else if (bad) jobStatus(x.name, cards.some((c) => MAYBE_CHARGED.test(String(c.error || ""))) ? "unknown" : "failed", { reason: bad.error || "카드가 실패했다" });
     }
     // 받지 못한 영상이 있으면 '끝'으로 적지 않는다 — 다시 실행하면 이어 받는다(예전엔 "놓았다"고 말하고 파일이 없었다)
@@ -2624,6 +2683,10 @@ async function jobView(x, manual) {
   }
   return { http: 200, name: x.name, status: messages.every((c) => DONE.has(c.status) || c.status === "missing") ? "done" : "sent", messages };
 }
+// 영상 하나를 "받았나 보기 → 받기 → 놓기 → 목록에 적기" 까지 한 실행씩 — 같은 요청을 둘이 지켜보면(도는 중에 다시 부름 · 일부만 나간 뒤 다시 부름)
+// 둘 다 '아직 없다'고 보고 같은 영상을 V001 · V002 로 두 벌 놓았다(12/27). 목록은 잠근 뒤에 읽는다
+const oneAtATime = (dir, fn) => withSendLock(`place-${crypto.createHash("sha256").update(path.resolve(dir).toLowerCase()).digest("hex").slice(0, 12)}`, fn,
+  { say: "  기다리는 중 — 다른 실행이 같은 폴더에 영상을 받고 있다" });
 // 받지 못한 영상이 있는 요청 — '끝'으로 적지 않는다(다시 실행하면 이어 받는다)
 const NOT_PLACED = new Set();
 // 끝난 카드를 받아(card.download — 앱이 다운로드 폴더에 저장한다) 작업 폴더로 옮긴다: <작업 이름>_A.mp4, _B … 같은 이름이 있으면 _2.
@@ -2631,33 +2694,32 @@ const NOT_PLACED = new Set();
 const safeName = (s) => String(s || "job").replace(/[\\/:*?"<>|]+/g, "_").trim();
 async function saveResults(sent, manual) {
   fs.mkdirSync(SAVE_TO, { recursive: true });
-  const rows = [];
+  let put = 0, had = 0;
   const list = path.join(SAVE_TO, "_목록.tsv");
-  // 끊긴 뒤 이어서 받을 때 이미 받은 카드는 건너뛴다(목록의 세 번째 칸이 카드)
-  const have = new Set((fs.existsSync(list) ? fs.readFileSync(list, "utf8") : "").split(/\r?\n/).map((l) => l.split("\t")[2]).filter(Boolean));
   for (const x of sent) {
     const j = await jobView(x, manual);
     const done = (j.messages || []).filter((c) => c.status === "succeeded");
-    for (const [k, c] of done.entries()) {
-      if (have.has(c.id)) continue;
-      have.add(c.id);
+    for (const [k, c] of done.entries()) await oneAtATime(SAVE_TO, async () => {
+      // 이미 받은 카드는 건너뛴다(목록의 세 번째 칸이 카드 · 다섯째가 파일)
+      const old = (fs.existsSync(list) ? fs.readFileSync(list, "utf8") : "").split(/\r?\n/).map((l) => l.split("\t")).find((l) => l[2] === c.id);
+      if (old) { had++; if (old[4] && fs.existsSync(path.join(SAVE_TO, old[4]))) placedAdd(x.name, path.join(SAVE_TO, old[4])); return; }
       let r;
       try { r = await sendCommand(manual, "card.download", { id: c.id }); }
-      catch (e) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — ${e.message}`); continue; }
+      catch (e) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — ${e.message}`); return; }
       const src = r?.path || r?.file || r?.saved;
-      if (!src || !fs.existsSync(src)) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — 앱이 저장 경로를 안 줬다(큰 파일이면 아직 받는 중일 수 있다)`); continue; }
+      if (!src || !fs.existsSync(src)) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — 앱이 저장 경로를 안 줬다(큰 파일이면 아직 받는 중일 수 있다)`); return; }
       const take = String.fromCharCode(65 + k);
       const ext = path.extname(src) || ".mp4";
       let dest = path.join(SAVE_TO, `${safeName(x.name)}_${take}${ext}`);
       for (let n = 2; fs.existsSync(dest); n++) dest = path.join(SAVE_TO, `${safeName(x.name)}_${take}_${n}${ext}`);
       try { fs.renameSync(src, dest); } catch { fs.copyFileSync(src, dest); fs.rmSync(src, { force: true }); }
       placedAdd(x.name, dest);
-      rows.push([x.name, take, c.id, c.taskId || "", path.basename(dest)].join("\t"));
+      fs.appendFileSync(list, `${fs.existsSync(list) ? "" : "작업\t테이크\t카드\ttask\t파일\n"}${[x.name, take, c.id, c.taskId || "", path.basename(dest)].join("\t")}\n`);
+      put++;
       log(`  저장 ${dest}`);
-    }
+    });
   }
-  if (rows.length) fs.appendFileSync(list, `${fs.existsSync(list) ? "" : "작업\t테이크\t카드\ttask\t파일\n"}${rows.join("\n")}\n`);
-  log(rows.length ? `영상 ${rows.length}개를 ${SAVE_TO} 로 옮겼다 · 목록 _목록.tsv` : "옮긴 영상 없음 — 끝난 카드가 없거나 받지 못했다");
+  log(put ? `영상 ${put}개를 ${SAVE_TO} 로 옮겼다 · 목록 _목록.tsv` : had ? `영상 ${had}개는 이미 받아 뒀다 — 또 받지 않았다` : "옮긴 영상 없음 — 끝난 카드가 없거나 받지 못했다");
 }
 
 // 작업 폴더 — 끝난 카드를 받아(card.download) 씬·컷 폴더에 이름 규칙대로 옮긴다: <코드>_S010_C0010_V001_480.mov
@@ -2669,22 +2731,20 @@ const DRAFT_RES = new Map();
 const draftRes = (model) => String(DRAFT_RES.get(model) || "480p").toLowerCase();
 const resTail = (st) => { const r = st?.draft ? draftRes(st.model) : String(st?.resolution || ""); return /^(\d+)p$/i.test(r) ? `_${r.replace(/p$/i, "")}` : r ? `_${r}` : ""; };
 async function placeResults(sent, spec, work) {
-  const rows = [];
   const remote = await remoteReview(work);
-  const have = new Set(readWorkList(work).map((x) => x["카드"]).filter(Boolean));   // 끊긴 뒤 이어서 놓을 때 이미 놓은 카드는 건너뛴다
-  let held = 0;
+  let held = 0, put = 0, had = 0;
   for (const x of sent) {
     const pl = placeOf(spec, x.j, work, x.st);   // 보내기 전에 확인했다
     const dir = path.join(work, pl.rel);
     const j = await jobView(x, spec.manual);
     const done = (j.messages || []).filter((c) => c.status === "succeeded");
-    for (const [k, c] of done.entries()) {
-      if (have.has(c.id)) continue;
+    for (const [k, c] of done.entries()) await oneAtATime(work, async () => {
+      const old = readWorkList(work).find((r) => r["카드"] === c.id);   // 이미 놓은 카드는 건너뛰고 그 파일을 알려 준다
+      if (old) { const f = path.join(work, ...String(old["폴더"] || "").split("/"), old["파일"] || ""); had++; if (old["파일"] && fs.existsSync(f)) placedAdd(x.name, f); return; }
       const tail = resTail(x.st);
       const row = { 폴더: pl.rel, 작업: x.name, 테이크: String.fromCharCode(65 + k), 모델: x.st?.model || "", 카드: c.id, task: c.taskId || "",
         씬: pl.scene || "", 컷: pl.cut || "", 범위: pl.range || "", 안: pl.version || "", 해상도: tail.slice(1), "받은 시각": new Date().toISOString(),
         프롬프트: takePrint(spec, x.j) };
-      have.add(c.id);   // 같은 실행에서 같은 카드를 두 번 놓지 않게
       const ext = remote && /^[A-Za-z0-9._-]+$/.test(c.taskId || "") ? await mediaExt(c.taskId) : "";
       if (ext) {
         // 번호를 이어 매기도록 한 줄씩 바로 적는다(파일이 없으니 폴더로는 못 센다)
@@ -2692,27 +2752,27 @@ async function placeResults(sent, spec, work) {
         appendWorkList(work, [{ ...row, 파일: name, 받기: "대기" }]);
         held++;
         log(`  ${pl.rel}/${name} — 받지 않음(앱 주소로 검수)`);
-        continue;
+        return;
       }
       fs.mkdirSync(dir, { recursive: true });   // 씬 · 컷 폴더 — 있으면 그대로
       let r;
       try { r = await sendCommand(spec.manual, "card.download", { id: c.id }); }
-      catch (e) { have.delete(c.id); NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — ${e.message}`); continue; }
+      catch (e) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — ${e.message}`); return; }
       const src = r?.path || r?.file || r?.saved;
-      if (!src || !fs.existsSync(src)) { have.delete(c.id); NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — 앱이 저장 경로를 안 줬다(큰 파일이면 아직 받는 중일 수 있다)`); continue; }
+      if (!src || !fs.existsSync(src)) { NOT_PLACED.add(x.id); log(`  못 받음 ${x.name} · 카드 ${c.id} — 앱이 저장 경로를 안 줬다(큰 파일이면 아직 받는 중일 수 있다)`); return; }
       const name = placeName(work, pl, "V", path.extname(src) || ".mov", x.name, tail);
       const dest = path.join(dir, name);
       try { fs.renameSync(src, dest); } catch { fs.copyFileSync(src, dest); fs.rmSync(src, { force: true }); }
-      rows.push({ ...row, 파일: name });
+      appendWorkList(work, [{ ...row, 파일: name }]);
+      put++;
       placedAdd(x.name, dest);
       log(`  ${pl.rel}/${name}`);
-    }
+    });
   }
-  appendWorkList(work, rows);
   if (held) log(`영상 ${held}개는 받지 않았다 — 검수 페이지가 앱 주소로 보여 주고, 저장할 때 OK·보류만 그 자리로 받는다(탈락은 받지 않는다) · 목록 ${path.relative(work, path.join(layoutOf(work).review, "목록.tsv"))}\n` +
     `  에이전트가 볼 접촉 시트: node make-review.mjs "${work}" --sheets`);
-  if (rows.length) log(`영상 ${rows.length}개를 작업 폴더에 놓았다 · 목록 ${path.relative(work, path.join(layoutOf(work).review, "목록.tsv"))} — 검수 뒤 OK 는 그 자리, 보류는 보류 폴더, 탈락은 지운다`);
-  if (!held && !rows.length) log("놓은 영상 없음 — 끝난 카드가 없거나 받지 못했다");
+  if (put) log(`영상 ${put}개를 작업 폴더에 놓았다 · 목록 ${path.relative(work, path.join(layoutOf(work).review, "목록.tsv"))} — 검수 뒤 OK 는 그 자리, 보류는 보류 폴더, 탈락은 지운다`);
+  if (!held && !put) log(had ? `영상 ${had}개는 이미 놓여 있다 — 또 받지 않았다` : "놓은 영상 없음 — 끝난 카드가 없거나 받지 못했다");
 }
 
 // 본편(card.final)을 받아 같은 번호로 — ABC_S010_C0010_V001_480.mov → ABC_S010_C0010_V001_1080.mov (4K 본편이면 _4k — 한 초안에 둘 다 있을 수 있다, 26.11.1801~).
@@ -2737,7 +2797,7 @@ async function finalRun([draft, raw]) {
   jobStatus(spot.jobName, "sending");
   let r;
   try { r = await paidCommand("card.final", { id: a.id, ...(res === "4k" ? { resolution: "4k" } : {}), ...(a.again ? { again: a.again } : {}) }, a.billing, { resume: true }); }
-  catch (e) { jobStatus(spot.jobName, e.unsure ? "unknown" : "failed", { reason: whyStop(e) || "앱 설명서가 바뀌어 올리지 않았다" }); throw e; }   // 모르는 것 말고는 올리기 전에 멈춘 것이다
+  catch (e) { jobStatus(spot.jobName, e.unsure ? "unknown" : "failed", { reason: whyStop(e) || "앱 설명서가 바뀌어 올리지 않았다", ids: e.ids }); throw e; }   // 모르는 것 말고는 올리기 전에 멈춘 것이다
   if (!r.card) { jobStatus(spot.jobName, "unknown", { reason: "올렸는데 앱이 본편 카드 번호를 안 줬다 — 같은 명령을 다시 실행하면 앱에서 찾아 이어 받는다" }); fail("본편 카드 번호를 못 받음 — 앱 카드를 볼 것(같은 명령을 다시 실행하면 새로 올리지 않고 이어 받는다)"); }
   log(r.seen ? `앱에 이미 있는 본편(카드 ${r.card})을 이어 받는다 — 새로 올리지 않았다(과금 없음)` : `본편 올림 — 카드 ${r.card}(${res})`);
   jobStatus(spot.jobName, "sent", { reason: `${r.seen ? "앱에 이미 있는 " : ""}본편 카드 ${r.card}`, ids: [r.card] });
@@ -2802,6 +2862,7 @@ async function takeFinal({ draftPath, work, dir, stem, jobName }, cardId, wait) 
   const tail = resTail({ resolution: card?.settings?.resolution || "1080p" });   // _1080 · _4k
   // 초안 꼬리(_480 · 2.6 처럼 다른 초안 해상도면 그 꼬리)를 본편 꼬리로 바꾼다
   const base = stem.replace(/_(?:\d{3,4}|4k)$/i, "");
+  return oneAtATime(work || dir, async () => {
   // 받기 전에 먼저 본다 — 받은 뒤 멈추면 다운로드 폴더에 파일이 남는다. 이 카드를 이미 받아 뒀으면 그 파일로 끝(또 불러도 된다),
   // 다른 카드의 본편이 그 이름이면(다시 만든 것) 덮어쓰지 않고 _2, _3 을 붙인다
   const mine = work && readWorkList(work).find((x) => x["카드"] === String(cardId) && x["파일"] && fs.existsSync(path.join(work, ...String(x["폴더"] || "").split("/"), x["파일"])));
@@ -2833,6 +2894,7 @@ async function takeFinal({ draftPath, work, dir, stem, jobName }, cardId, wait) 
   }
   jobStatus(jobName, "done", { files: [dest], ids: [cardId] });
   log(`본편을 받아 ${dest} 로 옮겼다`);
+  });
 }
 
 main().then(() => { if (STARTED) status({ t: "end", ok: !ANY_FAILED && !process.exitCode }); }).catch((e) => {

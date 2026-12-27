@@ -153,14 +153,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 채팅 안 보드용 진행 파일 — FREEWILL_STATUS_FILE(절대 경로)이 있을 때만 JSON 한 줄씩 덧붙인다. 없으면 아무것도 안 하고, 쓰기가 실패해도 멈추지 않는다
 const STATUS_FILE = process.env.FREEWILL_STATUS_FILE || "";
 function status(o) { if (!STATUS_FILE) return; try { fs.appendFileSync(STATUS_FILE, JSON.stringify({ ...o, at: new Date().toISOString() }) + "\n"); } catch {} }
+// 살아 있다는 표시(12/27 넷째) — 진행 파일의 고친 시각을 30초마다 새로 한다. 차례를 오래 기다리는 보내기를 '끊김 · 과금 없음'으로 알리지 않게
+if (STATUS_FILE) (function beat(first) { if (!first) try { const t = new Date(); fs.utimesSync(STATUS_FILE, t, t); } catch {} setTimeout(beat, 30000).unref(); })(true);
 let STARTED = false, ANY_FAILED = false, CUR_JOB = "";
 // state "unknown" = 확인 못 함(앱에 들어갔을 수 있거나 아직 만드는 중인데 더 못 지켜봄) — '실패'와 다르다. 실패로 알리면 다시 만들어 두 번 과금된다(12/27)
 // ids = 이 작업으로 보낸 묶음 번호 — 기다리기가 이름이 아니라 이 번호로 결과를 찾는다(같은 이름으로 두 번 보내면 앞 결과를 뒤 것으로 알렸다, 12/27)
 // resumed = 전에 보낸 것을 이어 받음(새로 나간 돈 없음) · ask = 사용자 확인 뒤 다시 보낼 때 쓸 기록 번호 — 멈춤 글은 600자에서 잘려, 작업이 여럿이면 번호가 없어졌다(12/27 셋째 검토)
-const jobStatus = (name, state, { files, reason, ids, resumed, ask } = {}) => {
+// short = 됐는데 모자란 개수(2개 중 1개만 · 4장 중 3장만) — '완료'로만 알리면 모자란 줄 모른다(12/27 넷째 검토). 까닭은 reason 에
+const jobStatus = (name, state, { files, reason, ids, resumed, ask, short } = {}) => {
   if (DRY || !STATUS_FILE) return;
   if (state === "failed" || state === "unknown") ANY_FAILED = true;
-  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(ids?.filter(Boolean).length ? { ids: ids.filter(Boolean) } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}), ...(resumed ? { resumed: true } : {}), ...(ask !== undefined ? { ask } : {}) });
+  status({ t: "job", name, state, ...(files?.length ? { files } : {}), ...(ids?.filter(Boolean).length ? { ids: ids.filter(Boolean) } : {}), ...(reason ? { reason: String(reason).slice(0, 200) } : {}), ...(resumed ? { resumed: true } : {}), ...(ask !== undefined ? { ask } : {}), ...(short > 0 ? { short } : {}) });
 };
 const stopStatus = (m) => status({ t: "stop", reason: String(m ?? "").slice(0, 600) });
 // 이 PC 에 프리윌 도구 서버(등록 이름 freewill-tools — 12/21 전엔 freewill-board · 12/8 부터 채팅 안 결과 보드는 없음)가 깔린 윈도 PC 에서는 이 스크립트를 명령으로 직접 돌려 보내지 않는다 —
@@ -309,7 +312,8 @@ const oldLine = (j, tabName) => readLedger().filter((x) => !x.same && x.name ===
 
 // 같은 PC 에서 보내기가 둘 이상 겹칠 때(예: Claude 와 Codex 가 동시에) "자리 확인 → 한 작업 넣기" 를 한 번에 하나만 하게 하는
 // 잠금. 그래야 동시 진행 한도를 둘이 같이 지킨다. 주인이 죽었거나(프로세스 없음) 15분 넘게 쥐고 있으면 풀어 준다.
-async function withSendLock(name, fn) {
+// say = 기다린다고 알릴 말(안 주면 보내기 차례)
+async function withSendLock(name, fn, { say = "" } = {}) {
   const file = path.join(os.tmpdir(), `freewill-${name}-send.lock`);
   const mine = JSON.stringify({ pid: process.pid, at: Date.now(), r: Math.random() });
   const since = Date.now(); let said = false;
@@ -332,8 +336,8 @@ async function withSendLock(name, fn) {
     if (stale) { try { fs.rmSync(file, { force: true }); } catch {} continue; }
     if (!said && Date.now() - since > 3000) {   // 말없이 기다리면 멈춘 줄 알고 또 보낸다(12/27)
       said = true;
-      log("  기다리는 중 — 이 PC 의 다른 대화가 같은 앱에 넣고 있다. 끝나는 대로 이어서 보낸다");
-      if (CUR_JOB) jobStatus(CUR_JOB, "waiting", { reason: "이 PC 의 다른 대화가 같은 앱에 넣는 중 — 끝나는 대로 보낸다" });
+      log(say || "  기다리는 중 — 이 PC 의 다른 대화가 같은 앱에 넣고 있다. 끝나는 대로 이어서 보낸다");
+      if (CUR_JOB && !say) jobStatus(CUR_JOB, "waiting", { reason: "이 PC 의 다른 대화가 같은 앱에 넣는 중 — 끝나는 대로 보낸다" });
     }
     await sleep(300 + Math.random() * 400);
   }
@@ -1070,9 +1074,15 @@ async function main() {
   if (DRY && !direct && tab.name !== screenTab) {
     log(`  참고: 지금 화면은 "${screenTab}" 탭 — 보낼 때 "${tab.name}" 탭이 화면에 없으면 사용자에게 그 탭을 한 번 눌러 달라고 하고 기다린다(누르면 바로 이어서 넣는다)`);
   }
+  // 따옴표 안(화면 글자)을 뺀 글. 숫자 바로 뒤의 " 는 인치다(27" monitor) — 여는 따옴표로 세면 짝이 밀려 멀쩡한 한글 화면 글자가 본문으로 보였다(12/27 넷째).
+  // 이미 열린 따옴표를 닫는 것("Route 66")은 통째로 먼저 잡히므로 그대로다
+  const HANGUL = /[ㄱ-ㅎㅏ-ㅣ가-힣]/;
+  const noQuotes = (s, dq = /\d"(?![ㄱ-ㅎㅏ-ㅣ가-힣])|"[^"\n]*"/g) => s.replace(dq, (m) => (m[0] === '"' ? "" : m)).replace(/“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "");
+  // 작은따옴표 안의 한글 화면 글자('영업중') — 여는 것은 띄어쓰기 · 문장 부호 뒤일 때만. 아포스트로피(baker's · boys' · '90s)에 안 속게
+  const noSingle = (s) => s.replace(/(^|[\s([{,:;—–-])'(?!\d0s\b)((?:[^'\n]|(?<=[A-Za-z])'(?=[a-z]))+)'(?![A-Za-z])/gm, (m, a, t) => (HANGUL.test(t) ? a : m));
   // 프롬프트 본문은 영어 — 따옴표 안(그림 속 글자)만 그 언어로. 일부러 한국어면 "prompt_language": "ko" (시댄스와 같은 규칙)
   const korean = jobs.filter((j) => (j.prompt_language ?? defaults.prompt_language) !== "ko" &&
-    /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(String(j.prompt).replace(/\\"/g, "").replace(/"(?:[^"\n]|\n(?!\n))*"|“[^”]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "")));
+    HANGUL.test(noSingle(noQuotes(String(j.prompt).replace(/\\"/g, "").replace(/“[^”]*”/g, ""), /\d"(?![ㄱ-ㅎㅏ-ㅣ가-힣])|"(?:[^"\n]|\n(?!\n))*"/g))));
   if (korean.length) {
     fail(`프롬프트를 고칠 것 (image-prompting 1절 '늘 지키는 것'): ${korean.map((j) => j.name || "(이름 없음)").join(", ")} — ` +
       "본문이 한국어다. 영어로 쓴다(그림에 넣을 글자만 따옴표 안에 그 언어로). 사용자용 한국어 요약은 확인 카드에");
@@ -1778,7 +1788,7 @@ async function main() {
       const files = placed.length ? placed : (groups[k] || []).map((i) => path.resolve(i.filepath));
       const n = countOf(j), ids = [b?.id];
       const why = direct ? (b?.res?.finished ? "" : b?.lost || "60분을 지켜봤는데 아직 만드는 중") : cut;
-      if (files.length && (files.length >= n || !why)) jobStatus(name, "done", { files, ids, ...(files.length < n ? { reason: `${files.length}/${n}장` } : {}) });
+      if (files.length && (files.length >= n || !why)) jobStatus(name, "done", { files, ids, ...(files.length < n ? { short: n - files.length, reason: `${n}장 중 ${files.length}장만 들어옴 — ${(b?.res?.errors || []).join(" / ") || (b?.res?.cancelled ? "앱에서 멈춤" : "까닭은 앱 화면에서 볼 것")}` } : {}) });
       else if (why) {
         if (!files.length) ledgerSet(b?.rid || j.sentRid, { lost: true });   // 그림이 하나라도 왔으면 앱이 만든 것이 확실하다 — 그때는 새 번호로 한 벌 더 나간다
         jobStatus(name, "unknown", { files, ids, reason: `${why}${files.length ? ` — 지금까지 ${files.length}/${n}장` : ""}` });
@@ -1786,29 +1796,35 @@ async function main() {
       else jobStatus(name, "failed", { reason: (b?.res?.errors || []).join(" / ") || (b?.res?.cancelled ? "앱에서 멈춤" : "그림이 한 장도 안 들어왔다") });
     }
   };
+  // 놓기는 폴더마다 한 실행씩 — 같은 요청을 둘이 지켜보면 둘 다 '아직 없다'고 보고 같은 그림을 두 벌 놓았다(12/27). 목록은 잠근 뒤에 읽는다
+  const oneAtATime = (dir, fn) => withSendLock(`place-${crypto.createHash("sha256").update(path.resolve(dir).toLowerCase()).digest("hex").slice(0, 12)}`, fn,
+    { say: "  기다리는 중 — 다른 실행이 같은 폴더에 그림을 놓고 있다" });
+  const keepOld = (name, f) => { if (fs.existsSync(f)) placedFiles.set(name, [...(placedFiles.get(name) || []), f]); };   // 이미 놓은 그림 — 그 자리를 알려 준다
   // 작업 폴더 — 씬·컷(또는 에셋 종류) 폴더에 이름 규칙대로 복사한다. 앱 저장 폴더의 원본은 그대로 둔다(옮기면 앱 갤러리에서 사라진다).
   if (WORKDIR) {
-    const rows = [];
-    const have = new Set(readWorkList(WORKDIR).map((x) => x["원본"]).filter(Boolean));   // 끊긴 뒤 이어서 놓을 때 이미 놓은 그림은 건너뛴다
+    const rows = []; let had = 0;
+    await oneAtATime(WORKDIR, () => {
+    const have = new Map(readWorkList(WORKDIR).filter((x) => x["원본"]).map((x) => [x["원본"], path.join(WORKDIR, ...String(x["폴더"] || "").split("/"), x["파일"] || "")]));   // 끊긴 뒤 이어서 놓을 때 이미 놓은 그림은 건너뛴다
     for (const [k, j] of sentJobs.entries()) {
       const pl = placeOf(spec, j, WORKDIR);   // 보내기 전에 확인했다
       const dir = path.join(WORKDIR, pl.rel);
       fs.mkdirSync(dir, { recursive: true });   // 씬 · 컷 폴더 — 있으면 그대로
       for (const [t, i] of (groups[k] || []).entries()) {
-        if (have.has(i.filepath)) continue;
+        if (have.has(i.filepath)) { had++; keepOld(j.name || `job_${k + 1}`, have.get(i.filepath)); continue; }
         if (!fs.existsSync(i.filepath)) { log(`  못 옮김 — 원본이 없음: ${i.filepath}`); continue; }
         const name = placeName(WORKDIR, pl, "I", path.extname(i.filepath) || ".png", j.name);
         fs.copyFileSync(i.filepath, path.join(dir, name));
         placedFiles.set(j.name || `job_${k + 1}`, [...(placedFiles.get(j.name || `job_${k + 1}`) || []), path.join(dir, name)]);
-        have.add(i.filepath);   // 같은 실행에서 같은 그림을 두 번 놓지 않게
+        have.set(i.filepath, path.join(dir, name));   // 같은 실행에서 같은 그림을 두 번 놓지 않게
         rows.push({ 폴더: pl.rel, 파일: name, 작업: j.name || `job_${k + 1}`, 테이크: String.fromCharCode(65 + t), 모델: i.model || "", 원본: i.filepath, 카드: batches.find((x) => x.j === j)?.id || "",   // 나노바나나는 카드 칸에 묶음 번호
           씬: pl.scene || "", 컷: pl.cut || "", 범위: pl.range || "", 안: pl.version || "", "받은 시각": new Date().toISOString(), 프롬프트: takePrint(spec, j) });
+        appendWorkList(WORKDIR, rows.slice(-1));   // 놓자마자 적는다 — 몰아서 적으면 도중에 꺼졌을 때 다시 돌려 또 놓는다
         log(`  ${pl.rel}/${name}`);
       }
     }
-    appendWorkList(WORKDIR, rows);
+    });
     log(rows.length ? `그림 ${rows.length}장을 작업 폴더에 놓았다(앱 원본은 그대로) · 목록 ${path.relative(WORKDIR, path.join(layoutOf(WORKDIR).review, "목록.tsv"))} — 검수 뒤 OK 는 그 자리, 보류는 보류 폴더, 탈락은 지운다`
-      : "놓은 그림 없음");
+      : had ? `그림 ${had}장은 이미 놓여 있다 — 또 놓지 않았다` : "놓은 그림 없음");
     reportJobs();
     markDone();
     return;
@@ -1817,12 +1833,13 @@ async function main() {
   if (SAVE_TO) {
     const safe = (s) => String(s || "job").replace(/[\\/:*?"<>|]+/g, "_").trim();
     fs.mkdirSync(SAVE_TO, { recursive: true });
-    const rows = [];
+    const rows = []; let had = 0;
     const list = path.join(SAVE_TO, "_목록.tsv");
-    const have = new Set((fs.existsSync(list) ? fs.readFileSync(list, "utf8") : "").split("\n").map((l) => l.split("\t")[3]).filter(Boolean));
+    await oneAtATime(SAVE_TO, () => {
+    const have = new Map((fs.existsSync(list) ? fs.readFileSync(list, "utf8") : "").split("\n").map((l) => l.split("\t")).filter((l) => l[3]).map((l) => [l[3], path.join(SAVE_TO, l[4] || "")]));
     for (const [k, j] of sentJobs.entries()) {
       for (const [t, i] of (groups[k] || []).entries()) {
-        if (have.has(i.filepath)) continue;   // 끊긴 뒤 이어서 — 이미 복사한 그림
+        if (have.has(i.filepath)) { had++; keepOld(j.name || `job_${k + 1}`, path.resolve(have.get(i.filepath))); continue; }   // 끊긴 뒤 이어서 — 이미 복사한 그림
         if (!fs.existsSync(i.filepath)) { log(`  못 옮김 — 원본이 없음: ${i.filepath}`); continue; }
         const name = safe(j.name || `job_${k + 1}`), take = String.fromCharCode(65 + t), ext = path.extname(i.filepath) || ".png";
         let dest = path.join(SAVE_TO, `${name}_${take}${ext}`);
@@ -1833,7 +1850,8 @@ async function main() {
       }
     }
     if (rows.length) fs.appendFileSync(list, `${fs.existsSync(list) ? "" : "작업\t테이크\t모델\t원본\t파일\n"}${rows.join("\n")}\n`);
-    log(rows.length ? `그림 ${rows.length}장을 ${SAVE_TO} 로 복사했다(앱 원본은 그대로) · 목록 _목록.tsv` : "복사한 그림 없음");
+    });
+    log(rows.length ? `그림 ${rows.length}장을 ${SAVE_TO} 로 복사했다(앱 원본은 그대로) · 목록 _목록.tsv` : had ? `그림 ${had}장은 이미 복사해 뒀다 — 또 복사하지 않았다` : "복사한 그림 없음");
   }
   reportJobs();
   markDone();

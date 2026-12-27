@@ -3,155 +3,8 @@
 // 진짜 앱 · 커넥터 · 사용자 폴더 · 돈은 안 건드린다(R16). 운영 스크립트에 시험용 스위치를 두지 않으려고, 자식 프로세스에 미리 읽히는 파일(--import)로
 // 커넥터 주소만 가로채고 기다리는 시간을 줄인다. 시계까지 빨리 감는 것은 '10분 무응답'뿐(그 밖에서 감으면 앞 실행의 기록이 미래 시각이 된다).
 // 묶음마다 가짜 앱 · 가짜 집을 따로 두고 한꺼번에 돌린다.
-import fs from "node:fs"; import path from "node:path"; import http from "node:http"; import os from "node:os"; import crypto from "node:crypto";
-import { spawn } from "node:child_process"; import { fileURLToPath, pathToFileURL } from "node:url";
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), SCRIPTS = process.argv[2] ? path.resolve(process.argv[2]) : path.join(REPO, "plugins", "freewill-studio", "scripts");
-const TMP = fs.mkdtempSync(path.join(os.tmpdir(), "fw-resend-")); process.on("exit", () => { try { fs.rmSync(TMP, { recursive: true, force: true }); } catch {} });
-const out = [], ok = (c, s, why = "") => { out.push(!!c); console.log(`${c ? "✓" : "✗"} ${s}${c || !why ? "" : `\n    ${String(why).slice(0, 1800).replace(/\n/g, "\n    ")}`}`); };
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const until = async (f, ms = 20000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await sleep(20); } return false; };
-
-const PRE = path.join(TMP, "pre.mjs");
-fs.writeFileSync(PRE, `const S = Number(process.env.FAKE_SPEED) || 1, st = globalThis.setTimeout, now = Date.now.bind(Date), t0 = now(), f0 = globalThis.fetch;
-globalThis.setTimeout = (f, ms = 0, ...a) => st(f, ms / S, ...a); if (process.env.FAKE_CLOCK) Date.now = () => Math.round(t0 + (now() - t0) * S);
-let n = 0;
-globalThis.fetch = async (u, o) => { const s = String(u?.url || u); if (/^http:\\/\\/127\\.0\\.0\\.1[:/]/.test(s)) return f0(u, o);
-  const p = new URL(s).pathname; if (p === "/usage/me") return Response.json({ ok: true, apps: { seedance: { used: 1, limit: 500 }, nanobanana: { used: 1, limit: 500 } } });
-  if (p === "/usage") return Response.json({ ok: true, id: "u" + process.pid + "-" + ++n, used: 1, limit: 500 }); if (p === "/usage/settle") return Response.json({ ok: true });
-  throw new Error("시험에서 바깥에 나가려 함: " + s); };\n`);
-const NODE_OPTIONS = `--import=${pathToFileURL(PRE).href}`;
-const dlDir = () => fs.mkdtempSync(path.join(TMP, "dl-"));   // 받은 파일 자리는 묶음마다 — 카드 번호가 같아(card-6) 한 자리면 서로 지운다
-const answer = (res, code, b, type = "application/json") => { res.writeHead(code, { "Content-Type": type }); res.end(typeof b === "string" ? b : JSON.stringify(b)); };
-const listen = async (fn) => { for (;;) { const s = http.createServer(fn); await new Promise((r) => s.listen(0, "127.0.0.1", r)); try { await (await fetch(`http://127.0.0.1:${s.address().port}/ping`)).text(); return s; } catch { s.close(); } } };
-const bodyOf = (q) => new Promise((r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => { try { r(JSON.parse(b || "{}")); } catch { r({}); } }); });
-
-// ------------------------------------------------------------------ 가짜 시댄스 — 카드 · 본편(초안 하나에 같은 해상도 하나) · 상태
-const VERSION = "26.12.2101-test", SD25 = "dreamina-seedance-2-5-260628", mode = (id, image, video, audio) => ({ id, name: id, refs: { image, video, audio }, ratioLocked: false, durationLocked: false, returnLastFrame: false });
-const FEATURES = ["send-any-project", "agent_model_defaults", "asset_refs", "wait_reason", "card_flags"], CODE = "시험 코드";
-const manual = { app: "seedance", appVersion: "26.12.2101", version: VERSION, features: FEATURES, ratios: { seedance: ["16:9", "9:16"], omni: ["16:9"] }, outputCount: { min: 1, max: 3 },
-  settings: Object.fromEntries(["model", "mode", "ratio", "duration", "resolution", "output_count", "generate_audio", "draft", "output_format"].map((k) => [k, k])),
-  models: [{ id: SD25, name: "Seedance 2.5", provider: "byteplus", guide: "sd25-pe", needsGrant: false, duration: { min: 4, max: 30, auto: true }, resolutions: ["480p", "720p", "1080p", "4k"], fourKNeedsGrant: false, defaults: { resolution: "480p", ratio: "16:9", duration: 5 },
-    draft: { defaultOn: true, resolution: "480p", final: "1080p", finals: ["1080p", "4k"] }, outputFormats: [{ id: "mov", label: "mov", isDefault: true }, { id: "mp4", label: "mp4", isDefault: false }], modes: [mode("text_to_video", 0, 0, 0), mode("multimodal_reference", 30, 10, 10)], tasks: null, notes: [] }] };
-const fakeSd = async () => {
-const DL = dlDir();
-const A = { jobs: new Map(), cards: new Map(), posts: 0, finals: 0, regens: 0, n: 0 };
-const calm = () => Object.assign(A, { hold: false, slow: 0, drop: "", flaky: 0, listFail: 0, silent: false, gone: false, refuse: 0, stuck: false });   // 못되게 굴 것 — 시험마다 켠다
-calm();
-const mkCard = (x) => { const id = `card-${++A.n}`, c = { id, taskId: `task-${A.n}`, status: "running", created: new Date().toISOString(), project: "시험", billing: { name: CODE, id: "b1" }, settings: {}, ...x }; A.cards.set(id, c); return c; };
-const finish = (c, status = "succeeded") => { c.status = status; };
-const ripe = () => { for (const c of A.cards.values()) if (!A.hold && c.status === "running" && Date.now() - +new Date(c.created) > (A.slow || 60)) finish(c); };
-const command = (name, a) => {
-  if (name === "projects.list") return { projects: [{ id: "p1", name: "시험", group: "", billing: { name: CODE, id: "b1" }, allowedModels: [SD25], fourK: true, fourK25: true, current: true, shown: true }] };
-  if (name === "collections.list") return { collections: [] };
-  if (name === "cards.list") { if (A.listFail > 0) { A.listFail--; throw new Error("화면이 답하지 않습니다"); } return { cards: [...A.cards.values()].reverse() }; }
-  if (name === "billing.list") return { projects: [{ name: CODE, allow4k25: true }] };
-  const c = A.cards.get(a.id); if (!c) throw new Error(`카드를 찾지 못했습니다: ${a.id}`);
-  if (name === "card.get") return c;
-  if (name === "card.download") { const p = path.join(DL, `${c.id}.mov`); fs.writeFileSync(p, `영상 ${c.id}`); return { path: p }; }
-  if (name === "card.final") {
-    const res = a.resolution || "1080p"; if ([...A.cards.values()].some((x) => x.finalOf === c.taskId && x.settings.resolution === res && x.status !== "failed")) throw new Error(`이 Draft로 만든 ${res} 본편이 이미 있습니다`);
-    A.finals++; const f = mkCard({ finalOf: c.taskId, settings: { ...c.settings, draft: false, resolution: res } }); return { card: f.id, project: f.project, billing: f.billing };
-  }
-  if (name === "card.regenerate") { A.regens++; const f = mkCard({ settings: { ...c.settings } }); return { cards: [f.id], project: f.project, billing: f.billing }; }
-  throw new Error(`없는 명령: ${name}`);
-};
-const jobShow = (j) => ({ ok: true, id: j.id, name: j.name, project: "시험", status: j.cards.length ? (j.cards.every((id) => ["succeeded", "failed"].includes(A.cards.get(id)?.status)) ? "done" : "sent") : "taken", messages: j.cards.map((id) => A.cards.get(id)).filter(Boolean) });
-const sd = await listen(async (q, a) => {
-  const u = new URL(q.url, "http://x"), p = u.pathname; ripe();
-  if (p === "/ping") return answer(a, 200, {});
-  if (A.silent) return;   // 답하지 않는다(연결은 붙어 있음)
-  if (p === "/api/team") return answer(a, 200, { known: true, team: "시험팀" });
-  if (p === "/api/agent/manual") return answer(a, 200, { ok: true, version: VERSION, manual, text: "# 가짜 설명서" });
-  if (p === "/api/agent/status") return answer(a, 200, { ok: true, screenAlive: true, project: "시험", billing: CODE, allowedModels: [SD25], fourK: true, fourK25: true, generating: 0, billingReady: true, composer: true, pending: 0, features: FEATURES, manualVersion: VERSION, manualStale: false });
-  if (p === "/api/agent/commands" && q.method === "POST") {
-    const b = await bodyOf(q); let r; try { r = { status: "done", result: command(b.command, b.args || {}) }; } catch (e) { r = { status: "failed", error: e.message }; }
-    if (A.die === b.command) { A.die = ""; answer(a, 200, { ok: true, id: "c1", status: "taken" }); a.on("finish", () => { sd.close(); setTimeout(() => sd.closeAllConnections(), 5); }); return; }   // 받았다고 답한 뒤 앱이 꺼짐
-    if (A.drop === "final" && b.command === "card.final") { A.drop = ""; return q.socket.destroy(); }
-    return answer(a, 200, { ok: true, id: "c1", ...r });
-  }
-  if (p === "/api/agent/jobs" && q.method === "POST") {
-    const b = await bodyOf(q); A.last = b;
-    if (A.refuse) { await sleep(A.refuse); return answer(a, 400, { ok: false, error: "지금은 이 설정을 받을 수 없습니다" }); }   // 한참 뒤에 거절
-    A.posts++; if (A.stuck) { A.stuck = false; A.listFail = 1e9; }   // 첫 작업이 들어간 뒤로 목록을 못 읽음
-    const j = { id: `job-${++A.n}`, name: b.name, cards: [] }; A.jobs.set(j.id, j);
-    const go = () => { if (A.hold) return setTimeout(go, 20); j.cards.push(mkCard({ settings: { ...b.settings, resolution: "480p", draft: true } }).id); }; go();
-    if (A.drop === "job") { A.drop = ""; return q.socket.destroy(); }
-    return answer(a, 200, { ok: true, id: j.id });
-  }
-  const m = p.match(/^\/api\/agent\/jobs\/(.+)$/);
-  if (m) { if (A.flaky > 0) { A.flaky--; return q.socket.destroy(); } const j = !A.gone && A.jobs.get(decodeURIComponent(m[1])); return j ? answer(a, 200, jobShow(j)) : answer(a, 404, { error: "요청을 찾지 못했습니다" }); }
-  answer(a, 404, { error: "없음" });
-});
-const port = sd.address().port;
-return { A, calm, mkCard, finish, url: `http://127.0.0.1:${port}`, up: () => new Promise((r) => sd.listen(port, "127.0.0.1", r)) };
-};
-
-// ------------------------------------------------------------------ 가짜 나노바나나 — 묶음(부르는 쪽이 준 번호면 두 번 안 만든다) · 갤러리
-const GP = "gemini-3-pro-image", SPECS = `const MODEL_SPECS = {\n  "${GP}": { resolutions: ["1K","2K","4K"], aspects: ["auto","1:1","16:9"], refLimit: 14 },\n};\nconst SOTA_MODELS = ["${GP}"];`;
-const fakeNb = async () => {
-const DL = dlDir();
-const N = { batches: new Map(), made: 0, n: 0 }, calmN = () => Object.assign(N, { hold: false, drop: false, flaky: 0, listFail: 0, listOk: 0, gone: false }); calmN();
-const nb = await listen(async (q, a) => {
-  const u = new URL(q.url, "http://x"), p = u.pathname;
-  for (const b of N.batches.values()) if (!N.hold && !b.images.length && Date.now() - b.at > 60) { const f = path.join(DL, `${b.id}.png`); fs.writeFileSync(f, `그림 ${b.id}`); b.images = [f]; }
-  const open = [...N.batches.values()].filter((b) => !b.images.length).length;
-  if (p === "/ping") return answer(a, 200, {});
-  if (N.dead) return q.socket.destroy();
-  if (p === "/") return answer(a, 200, '<meta name="nb-csrf" content="tok">', "text/html");
-  if (p === "/static/app.js") return answer(a, 200, SPECS, "text/javascript");
-  if (p === "/api/projects") { if (N.listOk > 0) N.listOk--; else if (N.listFail > 0) { N.listFail--; return q.socket.destroy(); }
-    return answer(a, 200, { projects: [{ pid: "p1", name: "시험탭", outstanding: open }], active: "p1", features: N.old ? [] : ["agent_pid", "caller_batch_id"], restoring: false }); }
-  if (p === "/api/billing/state") return answer(a, 200, { ok: true, confirmed: true, tab: "시험탭", team_id: "t1", project_id: "pj1" });
-  if (p === "/api/billing/catalog") return answer(a, 200, { teams: [{ id: "t1", name: "시험팀" }], projects: [{ id: "pj1", name: "시험프로젝트" }] });
-  if (p === "/api/refs") return answer(a, 200, { refs: [] });
-  if (p === "/api/settings" && q.method === "POST") return answer(a, 200, { ok: true });
-  if (p === "/api/settings") return answer(a, 200, { model: GP, resolution: "1K", aspect: "auto", quality: "medium", count: 1, output_format: "png", openai_bg_transparent: false });
-  if (p === "/api/generate") {
-    const b = await bodyOf(q), id = b.batch_id || `b-${++N.n}`, dup = N.batches.has(id); if (!dup) { N.made++; N.batches.set(id, { id, at: Date.now(), images: [] }); }
-    if (N.drop) { N.drop = false; N.dead = N.old; return q.socket.destroy(); }
-    return answer(a, 200, { ok: true, batch_id: id, pid: "p1", duplicate: dup });
-  }
-  if (p === "/api/batch") { if (N.flaky > 0) { N.flaky--; return q.socket.destroy(); } const b = !N.gone && N.batches.get(u.searchParams.get("batch_id")); if (!b) return answer(a, 404, { ok: false, error: "no_such_batch" });
-    const d = b.images.length; return answer(a, 200, { ok: true, done: d, failed: 0, cancelled: 0, count: 1, finished: d === 1, images: b.images, errors: [] }); }
-  if (p === "/api/gallery") return answer(a, 200, { items: N.gone ? [] : [...N.batches.values()].filter((b) => !u.searchParams.get("batch_id") || b.id === u.searchParams.get("batch_id")).flatMap((b) => b.images.map((filepath) => ({ filepath, model: GP }))) });
-  answer(a, 200, {});
-});
-return { N, calmN, url: `http://127.0.0.1:${nb.address().port}` };
-};
-
-// ------------------------------------------------------------------ 돌리기
-const rec = JSON.parse(fs.readFileSync(path.join(REPO, "plugins/freewill-studio/skills/freewill-generate/models.json"), "utf8").replace(/^\uFEFF/, "")), catalog = path.join(TMP, "catalog.json");
-fs.writeFileSync(catalog, JSON.stringify({ rules: rec.rules, recommend: rec.models, pricing: {} }));
-const CLEAN = { ...process.env };   // 8)이 이 프로세스의 환경을 바꾸기 전 것
-let seq = 0;
-// 묶음 하나의 자리 — 가짜 앱 둘과 가짜 집(보낸 기록 · 표가 거기 남는다)
-const bench = async (name) => {
-  const S1 = await fakeSd(), N1 = await fakeNb(), HOME = path.join(TMP, `home-${name}`), TEMP = path.join(TMP, `temp-${name}`);
-  for (const d of [path.join(HOME, ".freewill-studio"), path.join(HOME, "Documents"), TEMP]) fs.mkdirSync(d, { recursive: true });
-  fs.writeFileSync(path.join(HOME, ".freewill-studio", "ticket.json"), JSON.stringify({ ticket: `${Buffer.from(JSON.stringify({ e: "test@example.com", x: Date.now() + 30 * 864e5 })).toString("base64url")}.sig`, account: "test@example.com" }));
-  const ENV = { FREEWILL_SD_URL: S1.url, FREEWILL_NB_URL: N1.url, USERPROFILE: HOME, HOME, APPDATA: path.join(HOME, "A"), LOCALAPPDATA: path.join(HOME, "L"), TEMP, TMP: TEMP, TMPDIR: TEMP, NODE_OPTIONS, FREEWILL_FROM_BOARD: "1", FREEWILL_CATALOG_FILE: catalog };
-const start = (script, args, { speed = 40, clock = "" } = {}) => {
-  const S = path.join(TMP, `st${++seq}.jsonl`), p = spawn(process.execPath, [path.join(SCRIPTS, script), ...args], { env: { ...CLEAN, ...ENV, FREEWILL_STATUS_FILE: S, FAKE_SPEED: String(speed), FAKE_CLOCK: clock } });
-  const r = { p, text: "", code: null }; p.stdout.on("data", (c) => (r.text += c)); p.stderr.on("data", (c) => (r.text += c));
-  const t = setTimeout(() => p.kill("SIGKILL"), 60000); r.end = new Promise((d) => p.on("close", (code) => { clearTimeout(t); r.code = code; d(r); }));
-  r.lines = () => { try { return fs.readFileSync(S, "utf8").trim().split("\n").map((l) => JSON.parse(l)); } catch { return []; } };
-  r.state = (n) => r.lines().filter((x) => x.t === "job" && (!n || x.name === n)).pop() || {};
-  return r;
-};
-const run = (...a) => start(...a).end;
-  await run(V, ["--manual"]);   // 설명서 버전을 기억해 둔다(본편 명령이 본다)
-  return { ...S1, ...N1, HOME, ENV, start, run };
-};
-const work = (name) => { const w = path.join(TMP, name); fs.mkdirSync(path.join(w, "05_prompts", "review"), { recursive: true }); return w; };
-const PROMPT = "【Generation Goal】Generate a florist opening her shop after the rain. The core subject is the florist, and the principal event is her setting out the sign.\n" +
-  "【Event Script】At the start she unlocks the door. Principal event: she carries a wooden sign outside and sets it on the wet pavement. At the end she stands beside the sign, the door open behind her.\n" +
-  "【Camera】A 35mm lens at eye level, slow push-in. Soft overcast light.\n【Sound】Light rain from the awning. No dialogue or narration; mouths stay naturally closed. No subtitles or on-screen text.";
-const jobsFile = (o) => { const f = path.join(TMP, `jobs${++seq}.json`); fs.writeFileSync(f, JSON.stringify(o)); return f; };
-const video = (w, names, prompt = PROMPT, x = {}) => jobsFile({ manual: VERSION, project: "시험", billing: CODE, work: w, code: "FW", defaults: { output_format: "mov", model: SD25, mode: "text_to_video", ratio: "16:9", duration: 5, output_count: 1, generate_audio: true, draft: true },
-  jobs: names.map((name, i) => ({ name, scene: "S010", cut: `C00${i + 1}0`, prompt: `${prompt.replace("opening her shop", `opening shop ${name}`)}\nTake ${name}.`, ...x })) });
-const image = (w, names) => jobsFile({ tab: "시험탭", billing: "시험팀 · 시험프로젝트", work: w, code: "FW", jobs: names.map((name, i) => ({ name, scene: "S010", cut: `C00${i + 1}0`, model: GP, prompt: `A quiet kitchen at dawn, soft window light from the left, take ${name}` })) });
-const V = "send-to-seedance.mjs", I = "send-to-nanobanana.mjs", again = (n, id) => [`--again=${n}`, `--again-id=${id}`], tail = (r) => `${r.text.slice(-900)}\n${JSON.stringify(r.lines().slice(-4))}`;
-const kill = async (r) => { r.p.kill("SIGKILL"); await r.end; };
+import fs from "node:fs"; import path from "node:path"; import { pathToFileURL } from "node:url";
+import { REPO, SCRIPTS, TMP, out, ok, sleep, until, VERSION, SD25, CODE, bench, work, PROMPT, video, image, V, I, again, tail, kill, nextSeq, finish as runAll } from "./fake-apps.mjs";
 const parts = [];
 // 1) 시댄스 — '또 만들기' 도중 강제로 끄고 같은 명령을 다시
 parts.push(async () => {
@@ -207,7 +60,7 @@ parts.push(async () => {
   const { A, calm, mkCard, finish, N, calmN, start, run } = await bench("fin");
   const w = work("fin"), dir = path.join(w, "03_video_draft", "S010", "C0010"); fs.mkdirSync(dir, { recursive: true });
   const draftOf = (n) => { const f = path.join(dir, `FW_S010_C0010_V00${n}_480.mov`); fs.writeFileSync(f, "초안"); const c = mkCard({ status: "succeeded", settings: { model: SD25, resolution: "480p", draft: true } });
-    const arg = path.join(TMP, `fin${++seq}.json`); fs.writeFileSync(arg, JSON.stringify({ id: c.id, billing: CODE })); return { f, c, args: ["--final", f, `@${arg}`], out: path.join(w, "04_video_final", "S010", "C0010", `FW_S010_C0010_V00${n}_1080.mov`) }; };
+    const arg = path.join(TMP, `fin${nextSeq()}.json`); fs.writeFileSync(arg, JSON.stringify({ id: c.id, billing: CODE })); return { f, c, args: ["--final", f, `@${arg}`], out: path.join(w, "04_video_final", "S010", "C0010", `FW_S010_C0010_V00${n}_1080.mov`) }; };
   const a = draftOf(1); let n = A.finals; const r1 = await run(V, a.args); ok(A.finals === n + 1 && r1.lines().some((x) => x.state === "done") && fs.existsSync(a.out), "본편: 올리기 → 기다리기 → 받기 한 번에", tail(r1));
   const r1b = await run(V, a.args); ok(A.finals === n + 1 && r1b.lines().some((x) => x.state === "done"), "본편: 다시 불러도 또 올리지 않고 받아 둔 것을 알려 줌", tail(r1b));
   const b = draftOf(2); n = A.finals; A.hold = true; const k = start(V, b.args); await until(() => A.finals === n + 1); await until(() => k.lines().some((x) => x.state === "sent"), 3000); await kill(k); A.hold = false;
@@ -222,7 +75,7 @@ parts.push(async () => {
   ok(n7 === n + 2 && A.finals === n + 2, "본편: 그 번호로 한 번만 더 올라가고, 같은 번호를 또 줘도 안 올라감", `${n7 - n} → ${A.finals - n}`);
 });
 // 6-2) 독립 검토(12/27)가 찾은 길 — 받은 뒤 앱이 꺼짐 · 사람이 취소 · 지난 번호 · 여러 작업 · 앱을 막 켰을 때
-const ONE = { model: SD25, resolution: "480p", draft: true }, argOf = (o) => { const f = path.join(TMP, `arg${++seq}.json`); fs.writeFileSync(f, JSON.stringify(o)); return `@${f}`; };
+const ONE = { model: SD25, resolution: "480p", draft: true }, argOf = (o) => { const f = path.join(TMP, `arg${nextSeq()}.json`); fs.writeFileSync(f, JSON.stringify(o)); return `@${f}`; };
 const draftIn = (b, w) => { const dir = path.join(w, "03_video_draft", "S010", "C0010"), f = path.join(dir, "FW_S010_C0010_V001_480.mov"); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f, "초안"); return { f, c: b.mkCard({ status: "succeeded", settings: ONE }) }; };
 const movs = (w) => { const d = path.join(w, "03_video_draft"); return fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).filter((x) => /mov$/.test(x)).length : 0; };
 parts.push(async () => {
@@ -254,6 +107,33 @@ parts.push(async () => {
 parts.push(async () => {
   const b = await bench("two"), w = work("two"), f = video(w, ["a", "b"]); Object.assign(b.A, { slow: 800, stuck: true }); const r = await b.run(V, [f]), n = b.A.posts, got = movs(w); b.calm(); await b.run(V, [f]);
   ok(n === 1 && got === 1 && r.state("a").state === "done" && b.A.posts === 2, "여러 작업: 둘째를 못 넣어도 이미 보낸 첫 작업은 끝까지 지켜보고 받음", `${n} → ${b.A.posts} · 파일 ${got}\n${tail(r)}`);
+});
+// 같은 요청을 둘이 겹쳐 지켜봐도(일부만 나간 뒤 다시 부름 · 도는 중에 다시 부름) 파일은 한 벌 — 받는 동안 목록에 없어 둘 다 받아 V001 · V002 로 놓았다
+parts.push(async () => {
+  const twice = async (id, args, count) => {
+    const b = await bench(id), { list, seen } = args(b); b.A.slow = 1e9;
+    const p1 = b.start(V, list); await until(seen); const p2 = b.start(V, list); await until(() => /이어서|이어 받/.test(p2.text)); await sleep(400);
+    b.A.dlSlow = 700; b.A.slow = 0; const [r1, r2] = await Promise.all([p1.end, p2.end]); return { b, r1, r2, files: count() };
+  };
+  const allMov = (d) => (fs.existsSync(d) ? fs.readdirSync(d, { recursive: true }).filter((x) => /mov$/.test(x)) : []);
+  const w = work("dup"), a = await twice("dup", (b) => ({ list: [video(w, ["a", "b"])], seen: () => b.A.posts === 2 }), () => allMov(path.join(w, "03_video_draft")));
+  const rows = fs.readFileSync(path.join(w, "05_prompts", "review", "목록.tsv"), "utf8").trim().split("\n").length - 1;
+  ok(a.b.A.posts === 2 && a.files.length === 2 && rows === 2 && a.b.A.downloads === 2, "겹쳐 지켜보기(작업 폴더): 영상마다 파일 · 목록 줄이 하나", `보냄 ${a.b.A.posts} · 받기 ${a.b.A.downloads} · 목록 ${rows}줄 · ${a.files.join(" ")}\n${tail(a.r2)}`);
+  ok([a.r1, a.r2].every((r) => ["a", "b"].every((n) => r.state(n).state === "done" && r.state(n).files?.length === 1 && fs.existsSync(r.state(n).files[0]))), "겹쳐 지켜보기: 둘 다 '완료'와 같은 파일 자리를 알려 줌", `${tail(a.r1)}\n${tail(a.r2)}`);
+  const s = path.join(TMP, "dupsave"), c = await twice("dupsave", (b) => { const f = video(undefined, ["a"]); return { list: [f, "--save-to", s], seen: () => b.A.posts === 1 }; }, () => allMov(s));
+  ok(c.b.A.posts === 1 && c.files.length === 1, "겹쳐 지켜보기(저장 폴더): 파일이 하나", `보냄 ${c.b.A.posts} · ${c.files.join(" ")}\n${tail(c.r2)}`);
+  const wf = work("dupfin"), d = await twice("dupfin", (b) => { const x = draftIn(b, wf); return { list: ["--final", x.f, argOf({ id: x.c.id, billing: CODE })], seen: () => b.A.finals === 1 }; }, () => allMov(path.join(wf, "04_video_final")));
+  ok(d.b.A.finals === 1 && d.files.length === 1 && [d.r1, d.r2].every((r) => r.lines().some((x) => x.state === "done")), "겹쳐 지켜보기(본편): 파일이 하나 · 둘 다 '완료'", `올림 ${d.b.A.finals} · ${d.files.join(" ")}\n${tail(d.r1)}\n${tail(d.r2)}`);
+});
+// 그림은 받는 시간이 짧아 드물게만 겹친다 — 빨리 감아 넷을 한꺼번에 돌린다
+parts.push(async () => {
+  const got = await Promise.all([0, 1, 2, 3].map(async (q) => {
+    const id = `dupnb${q}`, b = await bench(id), w = work(id), f = image(w, ["a", "b", "c"]); b.N.hold = true;
+    const p1 = b.start(I, [f], { speed: 400 }); await until(() => b.N.made === 3); const p2 = b.start(I, [f], { speed: 400 }); await until(() => /이어서|이어 받/.test(p2.text)); await sleep(500); b.N.hold = false;
+    const rs = await Promise.all([p1.end, p2.end]), pngs = fs.readdirSync(w, { recursive: true }).filter((x) => /_I\d+\.png$/.test(x));
+    return { good: b.N.made === 3 && pngs.length === 3 && rs.every((r) => ["a", "b", "c"].every((n) => r.state(n).state === "done" && r.state(n).files?.length === 1 && r.state(n).files[0].startsWith(w))), why: `만듦 ${b.N.made} · ${pngs.join(" ")}\n${tail(rs[1])}` };
+  }));
+  ok(got.every((x) => x.good), "겹쳐 지켜보기(이미지): 그림마다 파일이 하나 · 둘 다 작업 폴더의 같은 파일을 알려 줌", got.filter((x) => !x.good).map((x) => x.why).join("\n"));
 });
 parts.push(async () => {
   const b = await bench("back"), w = work("back"), f = video(w, ["a"]); b.A.slow = 1e9; const p = b.start(V, [f]); await until(() => /a: running/.test(p.text)); b.A.gone = true; const keep = [...b.A.cards]; b.A.cards.clear(); const r = await p.end;
@@ -405,7 +285,4 @@ if (!process.argv[2]) parts.push(async () => {
   const bad = [...leave.filter((p) => setLine(p, m)), ...loud.filter((p) => setLine(p, mm)), ...put.filter((p) => !/^No dialogue/.test(setLine(p, m))), ...hush.filter((p) => !/no BGM\. No dialogue/.test(setLine(p, mm))), ...(/spoken lines/.test(setLine("She whispers {괜찮아} in Korean. No music.", { ...m, noDialogue: false, noMusic: true })) ? [] : ["{대사} + 음악 없음"])];
   ok(!bad.length, "정해진 문장: 대사 · 노래 · 화면 글자 · 입 연기 · 부분 무음이 비치면 안 넣음", bad.join("\n"));
 });
-await Promise.all(parts.map((f) => f().catch((e) => ok(false, "시험이 멈춤", e.stack))));
-process.chdir(os.tmpdir());
-console.log(`\n${out.filter(Boolean).length} / ${out.length}`);
-process.exit(out.every(Boolean) ? 0 : 1);
+await runAll(parts);

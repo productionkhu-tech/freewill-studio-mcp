@@ -386,8 +386,9 @@ function worksUnder(root, depth = 0, out = []) {   // 대화 폴더 아래의 �
 // 12/8 — 채팅 안 결과 보드는 뺐다(사용자 "이미지 · 영상 많이 뽑는 사람이 쓰면 오류가 잦다 — 로컬의 한계"). 결과는 앱 화면(즐겨찾기 · ★), 고르기 · 저장은 검수 페이지(freewill_review)
 const SEND = { nanobanana: "scripts/send-to-nanobanana.mjs", seedance: "scripts/send-to-seedance.mjs" };
 const SEND_DIR = (w) => path.join(w, "05_prompts", "review", "보내기");   // 보낸 기록(목록.json) · 진행(<id>.jsonl) · 스크립트 출력(<id>.log)
-// 이만큼 지나도 끝 소식이 없으면 '실패(시간 초과)' — 스크립트가 죽은 뒤 그 PID 를 다른 프로그램이 다시 써도 영원히 '만드는 중'이 되지 않게(검토 12/3)
-const MAXAGE = { nanobanana: 75 * 60e3, seedance: 6 * 3600e3 };
+// 이만큼 지났고 살아 있다는 표시(스크립트가 30초마다 진행 파일의 시각을 새로 한다)도 끊겼으면 '확인 못 함' — 스크립트가 죽은 뒤 그 PID 를 다른 프로그램이 다시 써도
+// 영원히 '만드는 중'이 되지 않게(검토 12/3). 표시가 살아 있으면 몇 시간이 지나도 기다리는 중이다 — 전에는 시간만 보고 '안 나갔다(과금 없음)'고 했는데 그 뒤에 나갔다(12/27 넷째)
+const MAXAGE = { nanobanana: 75 * 60e3, seedance: 6 * 3600e3 }, BEAT_AGE = 5 * 60e3;
 const localStamp = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().replace(/[-:]/g, "").replace(/\..*/, "").replace("T", "-");
 const writeAtomic = (f, s) => { const t = `${f}.${process.pid}.${crypto.randomBytes(3).toString("hex")}.tmp`; try { fs.writeFileSync(t, s); fs.renameSync(t, f); } catch (e) { try { fs.rmSync(t, { force: true }); } catch {} throw e; } };   // 같이 읽는 쪽이 반쯤 쓴 파일을 보지 않게
 // 공유 보드 서버는 여러 대화가 같이 쓴다 — 오래 걸리는 자식 프로세스를 기다리며 서버를 멈추지 않게 비동기로, 시간이 지나면 끈다
@@ -514,8 +515,9 @@ function prepJobs(app, jobs, title, docs, { fill = false, own = {}, rewrote = ne
       const had = Object.hasOwn(own, x.name) ? own[x.name] : "", g = (k) => x[k] ?? d[k];
       const [noDialogue, noMusic] = [g("no_dialogue") ?? (had && had !== SET_LINE.quietTalk), g("no_music") ?? (had && had !== SET_LINE.talk)].map((v) => v === true || v === "true");
       for (const k of FLAGS) delete x[k];   // 도구만 아는 칸 — 앱에 보내는 파일에는 안 적는다
-      if (!fill || (x.user_format ?? d.user_format ?? j.user_format)) continue;
-      if (had && !rewrote.has(x.name)) x.prompt = String(x.prompt || "").replace(`\n${had}`, "");
+      if (!fill) continue;
+      if (had && !rewrote.has(x.name)) x.prompt = String(x.prompt || "").replace(`\n${had}`, "");   // user_format 보다 먼저 — 원치 않아 user_format 을 적었는데 이미 넣은 문장이 남아 그대로 나갔다(12/27 넷째)
+      if (x.user_format ?? d.user_format ?? j.user_format) continue;
       const { line, why } = setLine(String(x.prompt || ""), { model: g("model"), mode: g("mode"), lang: g("prompt_language"), audio: g("generate_audio"), noDialogue, noMusic });
       if (line) { x.prompt = putLine(x.prompt, line); lines[x.name] = line; put.set(line, [...(put.get(line) || []), x.name]); }
       else if (why) filled.push(`${x.name}: 정해진 문장을 안 넣음 — ${why}${why.startsWith('"') ? " 와 어긋날 수 있다. 장면에 맞는 말로 직접 적는다" : ""}`);
@@ -808,7 +810,10 @@ const sendsOf = (w) => { try { const a = JSON.parse(fs.readFileSync(listFile(w),
 const statusOf = (w, id) => { try { return fs.readFileSync(path.join(SEND_DIR(w), `${id}.jsonl`), "utf8").split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 const alive = (pid) => { if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === "EPERM"; } };
 // 멈춤(stop)은 끝이 아니다 — 작업 여럿 중 하나에서 멈춰도 스크립트는 이미 들어간 것을 끝까지 지켜본다(12/27: 그것까지 '실패'로 알렸다). 끝은 end 줄이나 프로세스로
-const sendEnded = (s, st) => st.some((x) => x.t === "end") || !alive(s.pid) || Date.now() - s.at > (MAXAGE[s.app] || 6 * 3600e3);
+const beatAt = (w, s) => { try { return fs.statSync(path.join(SEND_DIR(w), `${s.id}.jsonl`)).mtimeMs; } catch { return s.at; } };
+const sendEnded = (w, s, st) => st.some((x) => x.t === "end") || !alive(s.pid) || (Date.now() - s.at > (MAXAGE[s.app] || 6 * 3600e3) && Date.now() - beatAt(w, s) > BEAT_AGE);
+// 같은 작업인지 — 이름만 보면 이름이 같은 본편 둘(초안 · 해상도가 다름) · 이미지와 영상 · 다른 컷이 하나로 세어져 앞의 실패가 사라졌다(12/27 넷째)
+const jobKey = (s, j) => [s.app, s.final, j.folder, j.scene, j.cut, j.asset, j.name].map((v) => v || "").join("|");
 // 보낸 목록 — 12시간 안의 것은 다 남긴다(전에는 최근 30개만이라 많이 보내면 도는 중인 것이 빠졌다, 12/27). 그 밖에는 최근 30개
 const keepSends = (a) => a.filter((s, i) => i >= a.length - 30 || Date.now() - s.at < 12 * 3600e3).slice(-400);
 const putSends = (w, a) => writeAtomic(listFile(w), JSON.stringify(keepSends(a), null, 1));
@@ -887,27 +892,32 @@ const ticketRecovery = (text) => {   // 스크립트가 낸 '표 승인 필요' 
 function sendStates(work, s, rows = tsvRows(work), all = sendsOf(work)) {
   const st = statusOf(work, s.id), last = new Map(), ids = new Map(), kept = new Set(), ask = new Map();   // kept = 전에 보낸 것을 이어 받음 · ask = 확인 뒤 다시 보낼 때 쓸 번호
   for (const x of st) if (x.t === "job" && x.name) { last.set(x.name, x); if (x.resumed) kept.add(x.name); if (x.ask !== undefined) ask.set(x.name, String(x.ask)); if (x.ids?.length) ids.set(x.name, new Set([...(ids.get(x.name) || []), ...x.ids.map(String)])); }
-  const stop = st.find((x) => x.t === "stop"), ended = sendEnded(s, st), timedOut = !st.some((x) => x.t === "end") && alive(s.pid) && ended;
+  const stop = st.find((x) => x.t === "stop"), ended = sendEnded(work, s, st), timedOut = !st.some((x) => x.t === "end") && alive(s.pid) && ended;   // timedOut = 살아 있는지 모른다 — 안 나갔다고 말하지 않는다
   const jobs = s.jobs.map((j) => {
     const js = last.get(j.name), got = resultRows(work, s, j, ids.get(j.name) || new Set(), rows, all);
-    let state = js?.state || (stop || ended ? "failed" : "sending"), reason = js?.reason;   // 진행 줄이 하나도 없으면 앱에 넣기 전이다(넣기 직전에 'sending' 을 남긴다)
+    let state = js?.state || (stop || (ended && !timedOut) ? "failed" : timedOut ? "waiting" : "sending"), reason = js?.reason;   // 진행 줄이 하나도 없으면 앱에 넣기 전이다(넣기 직전에 'sending' 을 남긴다)
     if (state !== "skipped" && got.length >= (j.count || 1)) state = "done";   // 결과가 받기 목록에 들어왔으면 끝(진행 기록에 done 이 없어도 — 다시 보내 돈을 또 쓰지 않게)
+    else if (timedOut && state === "waiting") { state = "unknown"; reason = "오래 기다렸는데 보내기가 아직 도는지 모른다 — 차례가 오면 앱에 들어갈 수 있다"; }
     else if (ended && state === "waiting") { state = "failed"; reason = "차례를 기다리다 끊김 — 앱에 안 들어갔다(과금 없음)"; }
     else if (ended && (state === "sent" || state === "sending")) { state = "unknown"; reason = timedOut ? "오래 지켜봤는데 끝 소식이 없다 — 앱에서는 만들고 있을 수 있다" : "지켜보던 프로그램이 끊겼다 — 앱에서는 만들고 있을 수 있다"; }
     if (state === "failed" && !reason) reason = stop ? String(stop.reason || "").split("\n")[0].slice(0, 240) : "앱에 넣기 전에 끊김 — 안 나갔다(과금 없음)";
     const files = js?.files?.length ? js.files : got.map((r) => path.join(work, ...String(r["폴더"] || "").split("/"), r["파일"] || ""));
-    return { name: j.name, scene: j.scene || undefined, cut: j.cut || undefined, asset: j.asset || undefined, state, ids: [...(ids.get(j.name) || [])], ...(kept.has(j.name) ? { resumed: true } : {}), ...(ask.has(j.name) ? { ask: ask.get(j.name) } : {}), ...(files.length ? { files } : {}), ...(["failed", "unknown", "skipped", "waiting"].includes(state) && reason ? { reason: boardTalk(reason, s.app) } : {}) };
+    const short = state === "done" && got.length < (j.count || 1) ? js?.short || 0 : 0;   // 됐는데 모자란 개수 — '완료'에도 왜 모자란지 남긴다(12/27 넷째)
+    return { name: j.name, scene: j.scene || undefined, cut: j.cut || undefined, asset: j.asset || undefined, state, ...(short ? { short } : {}), key: jobKey(s, j), ids: [...(ids.get(j.name) || [])], ...(kept.has(j.name) ? { resumed: true } : {}), ...(ask.has(j.name) ? { ask: ask.get(j.name) } : {}), ...(files.length ? { files } : {}), ...((short || ["failed", "unknown", "skipped", "waiting"].includes(state)) && reason ? { reason: boardTalk(reason, s.app) } : {}) };
   });
   return { id: s.id, app: s.app, at: new Date(s.at).toISOString(), ended, stop: stop ? boardTalk(stop.reason || "", s.app).slice(0, 600) : undefined, jobs };
 }
 // 받기 목록에서 이 작업의 결과 — 보낸 번호(시댄스 카드 · 나노바나나 묶음 = '카드' 칸)로 찾는다. 번호를 모를 때만 이름 + 받은 시각으로 보되,
 // 같은 이름으로 또 보낸 것이 있어 누구 것인지 모르면 잇지 않는다(12/27 — 같은 이름으로 두 번 보내면 첫 결과를 두 번째의 '완료'로 알렸다)
 function resultRows(work, s, j, ids, rows, all) {
-  const inPlace = rows.filter((r) => r["작업"] === j.name && (!j.folder || String(r["폴더"] || "").startsWith(j.folder)));
-  const byId = inPlace.filter((r) => r["카드"] && ids.has(String(r["카드"])));
-  if (byId.length) return byId;
-  const same = all.filter((o) => o.id !== s.id && (o.jobs || []).some((x) => x.name === j.name && (x.folder || "") === (j.folder || "")));
-  const busyUntil = (o) => { if (!sendEnded(o, statusOf(work, o.id))) return Infinity; try { return fs.statSync(path.join(SEND_DIR(work), `${o.id}.jsonl`)).mtimeMs; } catch { return o.at; } };
+  const named = rows.filter((r) => r["작업"] === j.name), byId = named.filter((r) => r["카드"] && ids.has(String(r["카드"])));
+  // 카드(묶음) 번호를 아는데 목록에 없으면 아직 안 온 것이다 — 번호가 다른 줄을 이름으로 잇지 않는다. 시댄스는 요청 번호 하나만 있으면 카드 번호를 아직 모른다
+  if (byId.length || ids.size > (s.app === "seedance" && !s.final ? 1 : 0)) return byId;
+  // 번호를 모를 때만 이름으로 — 이름이 같은 다른 것(이미지와 영상 · 다른 컷 · 에셋과 컷)의 파일은 이 작업의 결과가 아니다(12/27 넷째)
+  const at = (x) => `${x.scene || ""}|${x.cut || ""}`, others = all.filter((o) => o.id !== s.id && o.app === s.app && (o.jobs || []).some((x) => x.name === j.name));
+  const inPlace = named.filter((r) => /\.(?:mov|mp4|webm|m4v)$/i.test(r["파일"] || "") === (s.app === "seedance") && (!j.folder || String(r["폴더"] || "").startsWith(j.folder)) && at({ scene: r["씬"], cut: r["컷"] }) === at(j));
+  const same = others.filter((o) => o.jobs.some((x) => x.name === j.name && at(x) === at(j)));
+  const busyUntil = (o) => (sendEnded(work, o, statusOf(work, o.id)) ? beatAt(work, o) : Infinity);
   if (same.some((o) => o.at <= s.at && busyUntil(o) > s.at)) return [];
   const next = Math.min(Infinity, ...same.filter((o) => o.at > s.at).map((o) => o.at));
   return inPlace.filter((r) => { const t = Date.parse(r["받은 시각"]) || 0; return t >= s.at && t < next; });
@@ -924,34 +934,40 @@ async function waitSends(work, id, timeoutSec) {
     let out = mine.map((s) => sendStates(work, s, rows, all)); const goneOf = new Map(all.filter((s) => s.gone).map((s) => [s.id, s.gone]));
     // 확인 못 했던 것을 나중 보내기가 같은 번호로 이어 받았으면 그 결과가 답이다 — 전에는 다 받고도 '확인 못 함'이 계속 남았다(12/27 검토)
     const line = [...out, ...(id && out[0].jobs.some((j) => j.state === "unknown") ? all.filter((s) => s.at > mine[0].at).map((s) => sendStates(work, s, rows, all)) : [])];
+    const finals = new Set(all.filter((s) => s.final).map((s) => s.id));
     line.forEach((s, i) => { for (const j of s.jobs) if (j.state === "unknown") {
-      const later = line.slice(i + 1).reverse().flatMap((o) => o.jobs.map((x) => ({ x, gone: goneOf.get(o.id) }))).filter(({ x }) => x.name === j.name), shares = (x) => x.ids.some((n) => j.ids.includes(n)), hit = ({ x }) => shares(x);
+      const shares = (x) => x.ids.some((n) => j.ids.includes(n));   // 번호가 겹치면 컷이 바뀌었어도 같은 것이다
+      const later = line.slice(i + 1).reverse().flatMap((o) => o.jobs.map((x) => ({ x, gone: goneOf.get(o.id), final: finals.has(o.id) }))).filter(({ x }) => x.key === j.key || shares(x)), hit = ({ x }) => shares(x);
+      // 본편은 초안 · 해상도마다 하나라, 같은 본편이 나중에 됐으면 앞의 '확인 못 함'(사람이 지운 카드)은 끝난 일이다
+      const redone = ({ x, final }) => final && x.key === j.key && x.state === "done";
       // 사용자가 앱에 없다고 확인하고(set.gone) 새로 보낸 것 — 그 번호로 막혔던 기록과 같은 것일 때만
-      const cleared = ({ gone }) => gone && (!j.ids.length || line.some((o) => o.jobs.some((y) => y.name === j.name && gone.includes(y.ask) && (y === j || shares(y)))));
-      const l = later.find((o) => !["unknown", "skipped", "failed"].includes(o.x.state) && (hit(o) || cleared(o))) || later.find((o) => o.x.state === "failed" && hit(o));
+      const cleared = ({ gone }) => gone && (!j.ids.length || line.some((o) => o.jobs.some((y) => y.key === j.key && gone.includes(y.ask) && (y === j || shares(y)))));
+      const l = later.find((o) => !["unknown", "skipped", "failed"].includes(o.x.state) && (hit(o) || cleared(o) || redone(o))) || later.find((o) => o.x.state === "failed" && hit(o));
       if (l && !id) j.old = true;   // 나중 것이 이 답에 같이 있다 — 두 건으로 세지 않는다
-      else if (l) { const { x } = l; j.state = x.state; delete j.reason; if (x.files) j.files = x.files; if (x.reason) j.reason = x.reason; }
+      else if (l) { const { x } = l; j.state = x.state; delete j.reason; if (x.files) j.files = x.files; if (x.reason) j.reason = x.reason; if (x.short) j.short = x.short; }
       else if (!id && later.some((o) => o.x.state === "unknown" && hit(o))) j.old = true;   // 막혀서 아무것도 안 보낸 부름까지 한 건씩 세지 않는다 — 마지막 것만
     } });
-    if (!id) {   // 같은 이름 작업을 다시 보냈으면 옛 것은 빼고 — 단 옛 것이 아직 도는 중이거나 확인 못 한 것이면 남긴다(값이 나갔을 수 있다).
-      const seen = new Set(), names = out.map((s) => new Set(s.jobs.filter((j) => j.state !== "failed").map((j) => j.name)));   // '이미 보냄'으로 건너뛴 것은 앞의 것을 가리지 않는다 — 결과는 앞의 것에 있다
+    if (!id) {   // 같은 작업(jobKey)을 다시 보냈으면 옛 것은 빼고 — 단 옛 것이 아직 도는 중이거나 확인 못 한 것이면 남긴다(값이 나갔을 수 있다).
+      const seen = new Set(), names = out.map((s) => new Set(s.jobs.filter((j) => j.state !== "failed").map((j) => j.key)));   // '이미 보냄'으로 건너뛴 것은 앞의 것을 가리지 않는다 — 결과는 앞의 것에 있다
       for (let i = out.length - 1; i >= 0; i--) { const s = out[i];
-        s.jobs = s.jobs.filter((j) => !j.old && !(j.name && seen.has(j.name) && TERMINAL.has(j.state) && j.state !== "unknown") && !(j.state === "skipped" && names.slice(0, i).some((n) => n.has(j.name))));
-        for (const j of s.jobs) if (j.name) seen.add(j.name); }
+        s.jobs = s.jobs.filter((j) => !j.old && !(j.name && seen.has(j.key) && TERMINAL.has(j.state) && j.state !== "unknown") && !(j.state === "skipped" && names.slice(0, i).some((n) => n.has(j.key))));
+        for (const j of s.jobs) if (j.name) seen.add(j.key); }
       out = out.filter((s) => s.jobs.length);
     }
-    for (const s of out) for (const j of s.jobs) { delete j.ids; delete j.ask; }
+    for (const s of out) for (const j of s.jobs) { delete j.ids; delete j.key; if (j.state !== "unknown") delete j.ask; }
     const done = out.every((s) => s.jobs.every((j) => TERMINAL.has(j.state)));
     if (done || Date.now() >= until) return { sends: out, all_terminal: done };
     await new Promise((r) => setTimeout(r, 1500));
   }
 }
-// send 없이 부르면 12시간치가 다 온다(많게는 3만 6천 자, 12/27) — 끝난 것은 개수만, 도는 중 · 실패 · 확인 못 함만 자세히. 파일이 몇 개 안 되면 바로 열어 보게 붙인다
+// 됐는데 모자란 것 — '완료 N' 바로 옆에 이름 · 개수 · 까닭
+const shortSay = (jobs) => { const xs = jobs.filter((j) => j.short); return xs.length ? `(이 가운데 모자람 ${xs.length} — ${xs.slice(0, 3).map((j) => `${j.name}: ${j.reason || `${j.short}개 모자람`}`).join(" / ")}${xs.length > 3 ? ` 외 ${xs.length - 3}개` : ""})` : ""; };
+// send 없이 부르면 12시간치가 다 온다(많게는 3만 6천 자, 12/27) — 끝난 것은 개수만, 도는 중 · 실패 · 확인 못 함 · 모자란 것만 자세히. 파일이 몇 개 안 되면 바로 열어 보게 붙인다
 const FILES_INLINE = 12;
 function briefSends(sends) {
   const files = sends.reduce((a, s) => a + s.jobs.reduce((b, j) => b + (j.files?.length || 0), 0), 0), few = files <= FILES_INLINE;
   return sends.map(({ jobs, ...s }) => {
-    const quiet = (j) => j.state === "done" || j.state === "skipped", c = {};
+    const quiet = (j) => (j.state === "done" && !j.short) || j.state === "skipped", c = {};
     for (const j of jobs) c[j.state] = (c[j.state] || 0) + 1;
     const open = jobs.filter((j) => !quiet(j)), got = few ? jobs.filter(quiet).flatMap((j) => j.files || []) : [];
     return { id: s.id, app: s.app, at: s.at, ended: s.ended, counts: c, ...(open.length && s.stop ? { stop: s.stop } : {}), ...(open.length ? { jobs: open } : {}), ...(got.length ? { files: got } : {}) };
@@ -1370,9 +1386,13 @@ export async function callTool(name, args = {}) {
     // 다 끝나면 알리기만(12/8 — 결과 보드는 뺐다): 결과는 앱 화면, 고르기 · 저장은 사용자가 원할 때 검수 페이지
     if (r.none) return text("없음 — 이 작업에서 최근 12시간 안에 보낸 것이 없다. 기다릴 것이 없다(다시 부르지 않는다). 만들려면 견적 → 확인 카드 → freewill_send 부터.", { structuredContent: { sends: [], none: true } });
     const unk = n("unknown"), brief = !args.send;
-    const sc = { ...r, ...(brief ? { sends: briefSends(r.sends) } : {}), ...(unk ? { unknown: UNKNOWN_SAY } : {}), ...(r.all_terminal ? { next: { say: SHOW, review: reviewNext(wk) } } : { poll_after_seconds: 20 }) };
+    // 다시 불러도 끝내 못 받을 때의 길 — 번호 없이는 새 견적의 again 도 앞 것만 이어 받아 영영 다시 못 만들었다(12/27 넷째 검토)
+    const held = jobs.filter((j) => j.state === "unknown" && j.ask !== undefined), tags = held.map((j) => j.ask).filter(Boolean).join(",");
+    const askSay = held.length ? `. 그래도 안 되고 사용자가 앱을 확인한 뒤 한 벌 더 만들라고 할 때만 같은 freewill_send 를 again="${[...new Set(held.map((j) => j.name))].join(",")}"${tags ? ` · set.gone="${tags}"` : ""} 로` : "";
+    for (const j of jobs) delete j.ask;
+    const sc = { ...r, ...(brief ? { sends: briefSends(r.sends) } : {}), ...(unk ? { unknown: UNKNOWN_SAY + askSay } : {}), ...(r.all_terminal ? { next: { say: SHOW, review: reviewNext(wk) } } : { poll_after_seconds: 20 }) };
     if (brief && n("done") && !sc.sends.some((s) => s.files)) sc.note = "끝난 것은 개수만 적었다 — 파일 자리는 send(위 id)를 주고 부른다";
-    const head = `${r.all_terminal ? "다 끝남" : "아직 도는 중"} — 완료 ${n("done")} · 실패 ${n("failed")}${unk ? ` · 확인 못 함 ${unk}(실패가 아니다 — 새로 만들지 않는다)` : ""} · 건너뜀 ${n("skipped")} · 남음 ${jobs.filter((j) => !TERMINAL.has(j.state)).length}${args.send && jobs.some((j) => j.resumed) ? ` · 이 가운데 ${jobs.filter((j) => j.resumed).length}개는 전에 보낸 것을 이어 받은 것(이번에 새로 만든 것이 아니다)` : ""}`;
+    const head = `${r.all_terminal ? "다 끝남" : "아직 도는 중"} — 완료 ${n("done")}${shortSay(jobs)} · 실패 ${n("failed")}${unk ? ` · 확인 못 함 ${unk}(실패가 아니다 — 새로 만들지 않는다)` : ""} · 건너뜀 ${n("skipped")} · 남음 ${jobs.filter((j) => !TERMINAL.has(j.state)).length}${args.send && jobs.some((j) => j.resumed) ? ` · 이 가운데 ${jobs.filter((j) => j.resumed).length}개는 전에 보낸 것을 이어 받은 것(이번에 새로 만든 것이 아니다)` : ""}`;
     return text(`${head}\n${JSON.stringify(sc)}`, { structuredContent: sc });
   }
   if (name === "freewill_send") {
@@ -1404,7 +1424,7 @@ export async function callTool(name, args = {}) {
       : r.failed && unk ? `확인 못 함 ${unk}개 — 앱에 들어갔는지 모른다.\n${why}`
       : r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다.\n${stopSay}`
       : r.finished && skip.length === total ? `새로 만들지 않음 — ${total === 1 ? "이 작업은" : `${total}개 모두`} 전에 이미 보냈다(이번에 나간 돈 없음): ${skip.slice(0, 5).map((j) => `${j.name} — ${j.reason || "이미 보냄"}`).join(" / ")}.${more}`
-      : r.finished ? `다 됨 — ${total}개 작업 · 완료 ${cnt("done")}${cnt("failed") ? ` · 실패 ${cnt("failed")}` : ""}${unk ? ` · 확인 못 함 ${unk}` : ""}${skip.length ? ` · 전에 이미 보내 새로 만들지 않음 ${skip.length}(${skip.slice(0, 5).map((j) => j.name).join(", ")})` : ""}${keptSay ? ` · ${keptSay}` : ""}. ${SHOW}.${unk ? ` ${UNKNOWN_SAY}${askSay}` : ""}${skip.length || (kept.length && args.again) ? more : ""}`
+      : r.finished ? `다 됨 — ${total}개 작업 · 완료 ${cnt("done")}${shortSay(js)}${cnt("failed") ? ` · 실패 ${cnt("failed")}` : ""}${unk ? ` · 확인 못 함 ${unk}` : ""}${skip.length ? ` · 전에 이미 보내 새로 만들지 않음 ${skip.length}(${skip.slice(0, 5).map((j) => j.name).join(", ")})` : ""}${keptSay ? ` · ${keptSay}` : ""}. ${SHOW}.${unk ? ` ${UNKNOWN_SAY}${askSay}` : ""}${skip.length || (kept.length && args.again) ? more : ""}`
       : !sent && !waiting && !cnt("done") ? `앱에 넣는 중 — 들어갔다는 앱 답이 아직 없다(보냈다고 알리지 않는다). freewill_wait 로 기다린다 — 들어갔는지 · 막혔는지도 그 답에 온다.`
       : kept.length && kept.length === sent && !waiting && !cnt("sending") ? `새로 만들지 않음 — ${keptSay}. 아직 만드는 중이니 freewill_wait 로 기다린다.${unk ? `\n${UNKNOWN_SAY}${askSay}` : ""}${args.again ? more : ""}`
       : `보냄 — ${total}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}${keptSay ? ` · ${keptSay}` : ""}${unk ? ` · 확인 못 함 ${unk}(보내지 않음)` : ""}, 아직 만드는 중. freewill_wait 로 기다린 뒤 다 끝나면 알린다(알리는 법은 그 답에 온다).`;
@@ -1461,7 +1481,7 @@ export async function callTool(name, args = {}) {
     const what = `${card}|${res}`, nextWait = (id) => ({ tool: "freewill_wait", args: { work, send: id }, then: SAY });
     const cardOf = (id) => statusOf(work, id).filter((x) => x.t === "job" && x.ids?.length).pop()?.ids?.[0] || "";
     // 같은 본편을 올리는 중이거나 받는 중이면 또 띄우지 않는다
-    const busy = sendsOf(work).find((s) => s.final === what && !sendEnded(s, statusOf(work, s.id)));
+    const busy = sendsOf(work).find((s) => s.final === what && !sendEnded(work, s, statusOf(work, s.id)));
     if (busy) return text(`이 초안의 ${res} 본편은 이미 올려서 기다리는 중 — 또 올리지 않았다. freewill_wait 로 기다린다.`, { structuredContent: { work, final: { card: cardOf(busy.id), send: busy.id, seen: true }, next: nextWait(busy.id) } });
     // 올리기 · 기다리기 · 받기를 뒤에서 한 번에(12/27) — 여기서 끝날 때까지 붙잡으면 60초에 끊기고, 앞에서 올리고 뒤에서 받으면 그 사이 끊겼을 때 카드 번호를 잃었다.
     // 목록에 먼저 적고 띄우므로 끊겨도 freewill_wait 로 이어진다. 다시 부르면 스크립트가 앱에서 이 초안의 본편을 찾아 새로 올리지 않고 이어 받는다
