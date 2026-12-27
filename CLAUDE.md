@@ -25,7 +25,7 @@
 ## 절대 하지 말 것
 
 1. **`plugins/freewill-studio/skills/freewill-generate/official/` 을 손으로 고치지 말 것.** 동기화가 덮어쓴다.
-   공식 스킬과 다르게 써야 할 부분은 `GUIDE.md` 4단계 대응표의 "건너뛰는 부분"에 적는다.
+   공식 스킬과 다르게 써야 할 부분은 `sync/sources.json` 의 `skip`(VERSIONS.md 표의 "건너뛰는 부분")과 사내 절에 적는다.
 2. **Claude 쪽(`.claude-plugin/`) plugin.json · marketplace.json 에 `version` 을 넣지 말 것.** 비워 두면 커밋마다 새 버전으로
    잡혀 자동 업데이트가 따라간다. 넣으면 매번 올려야 하고, 깜빡하면 아무도 업데이트를 못 받는다.
    **OpenAI 쪽(`.codex-plugin/plugin.json`)은 반대로 version 이 있어야 한다** — Codex 는 버전 번호로 폴더를 나눠서, 번호가 같으면
@@ -45,7 +45,7 @@
 
 ## 함께 고쳐야 하는 것
 
-- 공식 스킬 추가·삭제: `sync/sources.json` 의 `tracked` + `GUIDE.md` 4단계 대응표 (+ `models` 목록) + **`house` 칸**(그 공식을 옮겨 적은 사내 문서#절 — 예 `seedance-prompting#14`)
+- 공식 스킬 추가·삭제: `sync/sources.json` 의 `tracked`(`families` = 앱 모델 ID 와 잇는 글자) (+ `models` 목록) + **`house` 칸**(그 공식을 옮겨 적은 사내 문서#절 — 예 `seedance-prompting#14`)
 - **공식 글이 바뀌었다는 알림이 오면**(요구 R40) — 알림이 적은 사내 절을 새 글과 견줘 고치고 `node sync/sync.mjs --house <이름>` 으로 표시를 푼다. 풀기 전까지 모델 안내에 ★(공식이 바뀜 — 절보다 공식이 새것)이 붙고 알림이 남는다.
 - **쓰는 법 두 문서의 표**(`seedance-prompting.md` 8-0 · `image-prompting.md` 1절 '찾아보기', 두 문서 맨 위 '읽을 곳') — 절을 옮기거나 글을 많이 더하면 같이 고친다. 시험 `node tools/guide-tables-test.mjs`(부분 번호 · 가리키는 절 · 첫 문장). 지침 예문을 새로 쓰면 `tools/guide-examples-test.mjs` 표에도 한 줄(보내기 점검에 걸리는 예문을 막는다).
 - **추천 문서에 모델 이름을 박지 말 것** — "GPT 계열 SOTA"처럼 쓴다. 실제 이름은 `read-local-apps` 가 앱의 `SOTA_MODELS`(모델 메뉴 별표)에서, 없는 계열은 이름에서 고르고(등급 먼저, 그다음 버전), 설정은 보내기 스크립트가 그대로 넘긴다.
@@ -63,6 +63,7 @@
 - 긴 문서(시댄스 2.5 공식 스킬 9만 자)는 3.6만 자씩 `part` 로 나눈다 — 클라이언트 도구 응답 한도 때문. 이건 클로드 기준이고, 그 밖(GPT · 모르는 프로그램 — User-Agent 로 가린다)은
   35,000바이트씩 더 잘게 나누고 글 맨 위에 부분마다 든 절을 적는다(요구 R44). 바꾸면 `node tools/two-clients-test.mjs`.
   쓰는 법 두 문서는 프리윌 도구 `freewill_models(model, guide="need")` 가 절로 나눠, 그 모델에 필요한 것 가운데 이 대화에서 아직 안 준 절만 준다(요구 R42 — `logic.mjs` 의 `guidePieces` · `guideNeed`).
+  이미지 5·6·8·9절과 품질 5·7~10절은 이번 일이 맞을 때만 준다 — 문서의 '이럴 때만'과 `board-app/board/logic.mjs` 의 `GUIDE_LATER` 를 같은 말로 고친다(어느 일에나 쓰는 규칙은 그 절에 넣지 않는다).
   절 제목(`## N. `)과 영상 8절의 모드 머리(`**8-N. `)가 나누는 자리다 — 모양을 바꾸면 시험 `node tools/guide-read-test.mjs` 에 걸린다.
 - 도구를 더하거나 설명을 늘리면 `node tools/mcp-shape-test.mjs` — 도구 수 · 글 양 · 동시 한도 · 기다리기가 타사 MCP 와 견준 기준(R43) 안인지 본다.
 - 키·비밀값·바인딩 없음. 공개 저장소 내용만 내려주는 읽기 전용이다. 여기에 생성 기능이나 비밀값을 넣지 말 것.
@@ -175,7 +176,7 @@
   여러 작업이 한 파일을 가리켜도 되고, 읽은 글은 R33 대조를 똑같이 거친다. UTF-8 아닌 파일 · 상대 경로 · prompt 와 같이 주면 멈춤. 권하는 자리 `<작업>\05_prompts\원문\<이름>.txt`(검수 페이지는 05_prompts 바로 아래 .json 만 읽어 안 섞임).
   견적 번호(`freewill_estimate` → `freewill_send(quote)`)는 세션 상태와 함께 `~/.freewill-studio/board/quotes.json`(6시간)에도 둔다 — 12/6 시나리오 QA 에서 GPT 대화를 이어 하거나 연결이 새로 붙으면 "견적 번호를 모름"으로 멈췄다. 서버가 돌리는 스크립트는 샌드박스 밖이라 연결 실패를 "샌드박스가 막는다"고 말하지 않는다(`FREEWILL_FROM_BOARD`).
 - **단계 도구(12/3 — 힉스필드 · 매그니픽 조사 보고서대로)** — 사용자 "단계/서버화 · 지침은 순서대로". 단계마다 도구 하나, 결과는 데이터 + `next`(다음 도구) · `recovery`(막히면 바로 부를 도구):
-  커넥터 `freewill_start`(맨 먼저 — 시작 지침 + 단계 표 `START_STEPS`) → `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
+  커넥터 `freewill_start`(맨 먼저 — 시작 지침 글만. 커넥터 답에 `structuredContent` 를 붙이지 않는다: Claude Code · Codex 는 그것만 보여 주고 글을 버린다) → `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
   → `freewill_guide` → `freewill_estimate` → `freewill_send` → `freewill_wait`(최대 45초, all_terminal · poll_after_seconds) → **알리기**(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 카드 ★).
   고르기 · 정리 · 저장은 사용자가 원할 때 `freewill_review(work)` — make-review `--serve --force` 로 페이지를 쓰고, 꺼져 있으면 저장 서버(`--server-child`)를 서버가 직접 띄우고
   사용자 브라우저에 연다(예전엔 에이전트가 '띄우기' 명령을 돌렸다). 지난 작업은 `freewill_works`. 채팅 안 화면은 선택 카드(`freewill_choose`) 하나뿐.
@@ -228,8 +229,11 @@
   못 읽은 날은 지난 값(`stale`)을 두고 알림에 문서의 비슷한 이름 · 고칠 곳을 적는다. 시험 `node tools/price-follow-test.mjs` · 공식 문서로 `node sync/pricing-test.mjs`.
 - **커넥터**가 둘을 합쳐 스크립트의 `const FREEWILL_CATALOG = null;` 줄에 넣어 준다(`catalog()`). 스크립트는 바깥에 묻지 않는다. 시험은 `FREEWILL_CATALOG_FILE`.
 - read-local-apps: 카탈로그가 있으면 모델마다 한 줄 + "모델 고르기", 자세한 건 `--model <id>`(없으면 예전 출력 그대로). 보내기 dry-run 카드에 예상 값(공식 달러) 한 줄.
-- **시작 지침을 가볍게** — 6단계의 앱별 절차는 `references/send-nanobanana.md` · `send-seedance.md`(topic 같은 이름, VERSIONED 에도), 커뮤니티 가이드 표는 start 에서 뺌(versions 에만).
-  start 24,534자(12/3, 한도 36,000). 지침에 모델 이름 · 값 · 모드 표를 늘어놓지 말고 카탈로그 · 모델별 지침으로.
+- **시작 지침에는 시작에 꼭 필요한 것만**(12/25 사용자 "진짜 시작에 필요한 것만 안내하고 나머진 그 지침 찾아보기", 요구 R45) — `GUIDE.md` 는 순서(0~9단계 — 다른 문서 · 스크립트가 번호로 가리키니 그대로) ·
+  꼭 지킬 넷 · 단계마다 부를 도구 · "이럴 때 → 찾아볼 곳" 표만 둔다. 새 규칙은 GUIDE 에 붙이지 말고 그 단계의 문서에 적는다:
+  질문 · 확인 카드 → `interview.md` / 개인 스킬 · 로그인 · 한도 · 막힘 → `house-rules.md` / 도구가 없는 길 → `read-apps-without-node.md` / 앱별 보내기 → `send-*.md` / 폴더 · 검수 → `work-folder.md` /
+  프롬프트 → 모든 영상 모델에 늘 가는 절(`seedance-prompting.md` 0~2 · 4~7절) · 모든 이미지 모델에 가는 절(`image-prompting.md` 1~9절), 한 모델만이면 그 모델 절.
+  길이 한도 10,000자(`sync/start-len.mjs` 의 `START_MAX`) — 넘으면 한도를 올리지 말고 옮긴다. 예전엔 35,918자였다(공식 가이드 표 7천 자 + 단계마다 쌓인 세부). 시험 `node tools/start-guide-test.mjs`(옮긴 규칙이 제자리에 있는지까지).
 
 ## 확인
 

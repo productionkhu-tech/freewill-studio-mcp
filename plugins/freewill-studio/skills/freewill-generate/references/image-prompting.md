@@ -1,12 +1,19 @@
 # 이미지 프롬프트 쓰는 법 — 나노바나나 (스틸 · 플레이트 · 시트 · 편집)
 
-나노바나나로 만드는 그림의 **사내 기본값**이다 — 사용자가 다른 형식·개인 스킬을 말하면 그쪽이 먼저(지침 0절).
+나노바나나로 만드는 그림의 **사내 기본값**이다 — 사용자가 다른 형식·개인 스킬을 말하면 그쪽이 먼저(`house-rules.md` 6).
 에셋(인물 · 소품 · 탈것 · 배경 시트)의 틀은 `assets.md`, 모순 점검은 `prompt-logic.md`, 모델 말투는 이 문서의 그 모델 절(10~16절).
 이 문서는 그 사이 — 모델 고르기, 레퍼런스 부르기, 스틸 구도, 빛 · 색 · 사실감, 고치는 법 — 를 O-Side Media 의 이미지 실전 기록에서 골라
 우리 앱에 맞게 옮긴 것이다(사용자 10/14 "이미지/비디오 퀄리티 올려 주는 규칙은 꼼꼼히 보고 잘 따와라").
 근거는 대부분 다른 플랫폼(힉스필드)의 관찰이고 GPT 쪽은 2.0 세대 기록이다 — 2.6 에서는 같은 프롬프트로 A/B 해 보고 고른다(기본 2장).
 
-**읽을 곳 — 1~9절(부분 1)은 늘 읽고, 그다음은 쓸 모델의 절만.** **프리윌 도구가 있으면 이 표 대신 `freewill_models(model, guide="need")`** — 필요한 절만, 이미 준 절은 빼고 온다. 없을 때는 `freewill_guide` 로 받으면 '부분'(part) 번호로, 파일로 읽으면 절 제목을 찾아 그 절만. 받은 글 끝의 "끝까지 읽는다"보다 이 표가 먼저다.
+**늘 지키는 것**
+- **본문은 영어** — 그림 속 글자만 그 언어 그대로 따옴표 안에. 사용자가 한국어 프롬프트를 원할 때만 작업에 `"prompt_language": "ko"`. 비율 · 해상도 · 장수 · 품질은 설정으로 넘기고 본문에 쓰지 않는다.
+- **자세하고 정성스럽게** — 짧게 줄이지 않는다. 장식 형용사가 아니라 위치 · 수치 · 재질 · 빛으로 늘린다. 여러 장도 한 장씩 그 장면 내용으로 — 코드 틀로 찍어내면 장면마다의 목표가 빠진다.
+- **확정 에셋부터 찾는다** — 프로젝트 폴더 `01_assets` 의 OK(보류 · 탈락 말고) · 작업 페이지 기록을 먼저 본다. 옛 판 · 기억 · 추측으로 쓰지 않고, 없으면 에셋부터 만들지 묻는다.
+- **여러 장이 이어지는 작업(콘티 · 화보)은 연출 기준을 한 줄 먼저** — 샷 크기의 비율 · 표정 · 렌즈 응시. 사용자가 정한 게 없으면 확인 카드에 제안해 정한다.
+- 공식 문서와 부딪히면 이 문서가, 앱이 받는 값(해상도 · 레퍼런스 수 · 칸)은 앱 사양이 먼저다.
+
+**읽을 곳 — 1~4절은 늘, 5~9절은 이번 일이 아래 '이럴 때만'에 맞을 때, 그다음은 쓸 모델의 절만.** **프리윌 도구가 있으면 이 표 대신 `freewill_models(model, guide="need")`** — 필요한 절만, 이미 준 절은 빼고 온다. 없을 때는 `freewill_guide` 로 받으면 '부분'(part) 번호로(글 맨 위에 부분마다 든 절이 적혀 있으면 그 번호가 표보다 먼저), 파일로 읽으면 절 제목을 찾아 그 절만. 받은 글 끝의 "끝까지 읽는다"보다 이 표가 먼저다.
 
 | 쓸 모델 | 절 | 부분(part) |
 |---|---|---|
@@ -18,7 +25,9 @@
 | GPT Image | 15절 | 2 · 3 |
 | Nano Banana | 16절 | 3 |
 
-찾아보기의 "(11 표)"는 11절의 '할 일' 표다 — FLUX 것이 아니라 어느 모델에나 쓰니 그 표만 더 본다(부분 2).
+**이럴 때만** — 5절: 인물 · 소품 시트 · 공간 플레이트 · 콘티 · 영상에 쓸 첫/끝 프레임 · 간판이나 화면 속 글자 · 투명 요소 · 음식 · 흑백 · 손이 하는 일 · 사람이 많은 장면 / 6절: 있는 그림 고치기 · 다시 만들기 · 거절됐을 때 · 유명인이나 상표나 아이가 나올 때 / 8절: 아나모픽 룩 / 9절: GIF · SVG. 7절은 출처와 다르게 쓰는 곳을 적은 기록이다 — 읽지 않아도 된다.
+
+찾아보기의 "(11 표)"는 11절의 '할 일' 표다 — FLUX 것이 아니라 어느 모델에나 쓰니 그 표만 더 본다(도구로는 `guide="11"`, 커넥터로는 부분 2).
 
 ## 1. 모델 고르기 — 이 PC 앱에 있는 것
 
@@ -63,7 +72,7 @@
 | 물건 · 글자 고치기 | GPT, `complexity` low | 원본 | `Edit the first reference image. Change only [the sign].` (15) |
 | 지우기(사람 · 와이어 · 마이크) | 얼굴 있으면 NB 3, 없으면 GPT | 원본 | `Remove [the boom mic at the top edge] and show [the plain wall] behind it.` (11 표) |
 | 배경 · 시간 · 날씨 바꾸기 | NB 3 · Seedream | 원본 | `Replace the background with [a harbour at dusk] and relight her to match.` (11 표) |
-| 옷 입히기 | NB 3 · GPT | 사람 1 + 옷 1 | `Dress the woman in the first image in the coat from the second.` (15 · 16) |
+| 옷 입히기 | NB 3(얼굴을 지킬 때 — 기본) · GPT(옷의 글자 · 로고가 중요할 때) | 사람 1 + 옷 1 | `Dress the woman in the first image in the coat from the second.` (15 · 16) |
 | 자세 · 시선 · 표정 | NB 3 | 원본(+ 자세 그림) | `Turn his head to the camera, eyes open, mouth closed.` (11 표) |
 | 카메라 자리 바꾸기 | NB 3 · GPT | 원본 | `Show the same scene from [a low angle on her left].` (6) |
 | 얼굴 바꾸기(동의받은 배우만) | NB 3 | 장면 1 + 정면 얼굴 1 | `Give the man in the first image the face of the man in the second.` (6) |
@@ -146,6 +155,7 @@
   시드림은 그림체 참고 그림도 얼굴 검열에 걸린다.
   jobs.json refs 는 `{"path", "why"}` — why 에 가져올 것과 끌려올 것의 대처를 한 줄로(없으면 보내기 스크립트가 멈춤). 보내기 전에 작업 페이지
   '보낼 것'에 그림과 why 가 같이 뜬다(`work-folder.md` 4절).
+- **실제 사람 사진을 넣으면** 본인이 이 작업에 쓰도록 동의한 사진인지 확인 카드에서 한 번 확인한다(아이는 보호자 동의까지). 유명인은 안 된다(6절).
 - **그림마다 역할 하나, 범위까지** — `Use the first image for her face and hair only, the second for the jacket only, the third for the room's layout and light.`
   로고는 따로 한 장(`the third image is the strict logo identity and placement reference`).
 - **고정된 대상은 장면 프롬프트에서 다시 묘사하지 않는다** — 다시 쓰면 매번 새로 해석한다("모든 컷이 제품을 다시 그리는" 가장 흔한 원인). 이름과 역할만.
@@ -274,7 +284,7 @@
   `A storyboard page, 3 by 3 equal panels with thin white gaps, loose graphite sketch. Panel 1: wide, an empty bus stop in the rain. Panel 2: medium, she shakes out a red umbrella. … The same woman in every panel, short hair, long grey coat. No text.`
 - **컷마다 한 장** — 컷 하나가 작업 하나. 모든 작업에 **같은 시트를 같은 순서로** 넣고, 인물 · 장소 · 그림체 문장을 글자까지 같게 둔 채 컷 문장만 바꾼다. `count` 는 같은 컷의 다른 안이다.
   - 모델 — 안 보기 `gemini-3.1-flash-image`, 최종 Seedream 계열 SOTA. **Lite 는 인물 시트를 넣는 콘티에 쓰지 않는다**(16절).
-  - 순서 — 기준 컷 하나를 먼저 승인받고 나머지를 보낸다. 앞 컷 결과를 뒤 컷에 이어 넣지 않는다 — 매번 시트에서.
+  - 순서 — 기준 컷 하나를 먼저 승인받고 나머지를 보낸다(계획 카드로 한 번에 승인받았으면 그 계획대로). 앞 컷 결과를 뒤 컷에 이어 넣지 않는다 — 매번 시트에서.
 - **그림체** — 연필 `loose graphite sketch, construction lines left in` · 마커 `black ink outline, two grey marker tones` · 색 콘티 `flat colour keys, simple shapes` · 실사 `film still`. 한 작업에서 하나만.
 - **감독 손그림** — 정리만: `Redraw this rough storyboard cleanly in ink; same framing, positions and arrows of movement left out.` 실사로: `Turn the sketch in the first image into a film still, same framing; the woman is the one in the second image.`
 - **카메라 배치도** — `A top-down floor diagram of a kitchen, thin black lines on white: table in the centre, door at the bottom. Camera A at the lower left, pointing at the table. Labels: "A", "B", "Mina".` 치수가 맞아야 하면 3D 블록아웃 도구로.
@@ -293,14 +303,16 @@
 
 ## 6. 고칠 때
 
-- **다시 만들지 말고 고친다** — 로고 하나 · 색 하나는 한 줄 편집. 다시 뽑으면 맞았던 것까지 다시 굴린다. 편집 구조는 `assets.md` "고칠 때"
+- **다시 만들지 말고 고친다** — 로고 하나 · 색 하나는 한 줄 편집. 마음에 든 그림의 일부만 바꾸는 부탁("이거 좋은데 비만 더")이면 그 그림을 넣어 고치고, 구도 · 장면까지 새로 뽑아도 될 때만 프롬프트를 고쳐 다시 뽑는다 — 애매하면 카드에 어느 쪽인지 적는다. 다시 뽑으면 맞았던 것까지 다시 굴린다. 편집 구조는 `assets.md` "고칠 때"
   (CHANGE / PRESERVE EXACTLY).
 - 편집은 `Keep everything else exactly the same.` 로 끝낸다 — 없으면 GPT 가 주변까지 다시 그린다. GPT 2.6 은 `complexity` 도 `low` 부터(1절) — 기본 high 는 주변까지 바꿀 수 있다.
 - **GPT 편집은 할 때마다 피부가 뭉개진다** — 인물 원본을 여러 번 고칠 거면 Nano Banana 로 고치거나, 바뀐 부분만 원본 위에 합성한다.
 - **옷은 돌려 가며 고른다** — `Take the shirt from the second image, make it pink, keep the jeans from the first. Keep the face, skin and background unchanged.`
 - 버튼처럼 정확한 자리가 필요하면 그림 사본에 빨간 화살표를 그려 넣고 프롬프트가 그 화살표를 읽게 한다
   (`the red arrow points to the channel-up key directly above the "CH" label`). 화살표 없는 원본은 따로 둔다.
-- 결과 하나가 이상하면 — 같은 결함이 두 장 다면 프롬프트를, 한 장만이면 다시 뽑기를.
+- 결과 하나가 이상하면 — 같은 결함이 두 장 다면 프롬프트를, 한 장만이면 다시 뽑기를. **내가 쓴 문장부터 의심한다**: 뜻이 센 동사, 모든 장에 붙인 공통 문구, 빼 달라고 한 것의 이름(부정문도 그것을 부른다 — 말 자체를 지운다). 무엇을 바꿨는지 한 줄로 알린다.
+- **의도를 과하게 해석하지 않는다** — "조금 어둡게"를 밤으로 바꾸지 않는다. 한 단계씩 옮기고 얼마나 바꿨는지 카드에 적는다. 두 바람이 부딪히면("웅장하게" ↔ "자연스럽게") 어느 쪽에 더 무게를 둘지 묻거나 중간값으로 한 판 내서 비교하게 한다.
+- **작업마다 매번 따로 볼 것**(고증 체크리스트 — 예: 번호 · 의상 · 화면 방향 · 인원 수 · 로고)을 정해 두고 판마다 같은 순서로 본다.
 
 ### 자주 하는 고치기 — 어느 모델이든
 
@@ -366,7 +378,7 @@
 ## 8. 아나모픽 룩 — 렌즈 이름이 아니라 증거를 쓴다
 
 모델은 `anamorphic` 이라는 이름을 따르지 않고 그 렌즈의 **보이는 증거** — 초점 하나와 녹는 앞뒤, 세로 타원 보케, 가로 줄 플레어, 필름 — 를 따른다.
-증거를 다 적는다. 렌즈 · 카메라 · 필름 제조사 이름은 쓰지 않는다(7절). 사용자 로컬 스킬(아나모픽 룩, 10/26)에서 옮겼다.
+증거를 다 적는다. 렌즈 · 카메라 · 필름 제조사 이름은 쓰지 않는다. 사용자 로컬 스킬(아나모픽 룩, 10/26)에서 옮겼다.
 
 - **화각은 할 일에서 고른다** — 스틸은 mm 를 써도 된다. 영상 첫 프레임으로 쓸 그림이면 영상 OPTICS 와 같은 °(`seedance-prompting.md` 4절 표의 값)로.
 
@@ -563,7 +575,7 @@ jobs.json 에 `"output_format": "gif"` 또는 `"svg"` 를 적는다(`defaults` �
 - **짧게 쓰면 모델이 나머지를 채운다** — 정해 둔 것(색 · 옷 · 시간 · 소품)은 빠짐없이 적어야 그대로 나온다. 맡겨도 되는 것만 비운다.
 - **분위기는 동작과 함께** — 무엇을 하는지 + 그 동작이 어떻게 느껴지는지(`she sets the cup down slowly, a quiet, unhurried morning`).
 - **빛은 하는 일로 쓴다** — 광원 · 성질(딱딱함/부드러움) · 방향 · 색온도에 **대상에 무엇이 보이는지**를 붙인다(`low window light from the left rakes across the linen and picks out every fold`).
-- **스타일은 앞쪽에, 구체적으로** — `vintage` 대신 시대와 보이는 특징(`late-1970s snapshot look, faded reds, soft flash falloff`). 카메라 · 필름 제품명은 쓰지 않는다(7절).
+- **스타일은 앞쪽에, 구체적으로** — `vintage` 대신 시대와 보이는 특징(`late-1970s snapshot look, faded reds, soft flash falloff`). 카메라 · 필름 제품명은 쓰지 않는다 — 렌즈 성격을 말로.
 - **그림 · 일러스트** — 매체 + 기법 + 사조나 시대(`oil painting, thick palette-knife strokes, post-impressionist colour`). 둘을 섞으면 무엇을 어디에 쓰는지 정한다(`ink outlines, watercolour fills`). 서로 다투는 스타일을 셋 넘게 쌓지 않는다.
 - **사실감** — 카메라에 실제로 찍히는 것(피부 결 · 옷의 구김 · 고르지 않은 빛)으로 쓴다. `realistic photo` 같은 일반 말은 한 번이면 된다.
 - **효과는 하나, 많아야 둘** — 긴 노출 · 이중 노출 · 색 번짐 · 글리치. 어디에 걸리는지 적는다(`light trails only on the road, the building stays sharp`).
@@ -834,7 +846,7 @@ jobs.json 에 `"output_format": "gif"` 또는 `"svg"` 를 적는다(`defaults` �
 - 짧으면 문단 하나, 복잡하면 이름표를 붙인 덩어리(`Scene:` · `Subject:` · `Details:` · `Text:` · `Constraints:`). 특별한 문법은 없다 — 읽고 고치기 쉬운 쪽으로.
 - 밤 · 비 · 네온 · 넓은 풍경은 분위기 말 대신 규모 · 공기 · 색(`thin mist over wet asphalt, cyan sign light from the left`). 카메라 수치는 겉모습의 단서일 뿐이다.
 - 사람은 몸이 어디까지 보이는지 · 주변에 견준 크기 · 시선 · 손이 무엇을 어떻게 잡는지(`both hands around the mug, eyes on the steam`).
-- 제외는 끝에 짧은 한 줄, 처음부터(`No extra text, logos or watermarks.`). 그 밖의 금지 목록은 7절대로 원하는 상태로 바꿔 쓴다.
+- 제외는 끝에 짧은 한 줄, 처음부터(`No extra text, logos or watermarks.`). 그 밖의 금지 목록(`no redesign, no stylization …`)은 원하는 상태를 긍정으로 바꿔 쓴다.
 
 **새로 그리기**
 - **실사** — `a real photograph` 라고 분명히 적고 프레이밍 · 빛 · 질감을 잇는다. 꾸민 티가 나면 `candid, unposed, light retouching only`. 얼굴이 플라스틱 같으면 4절 필름 말과 A/B.
@@ -847,7 +859,7 @@ jobs.json 에 `"output_format": "gif"` 또는 `"svg"` 를 적는다(`defaults` �
 - **만화 · 콘티 한 장** — 칸 수와 배치 먼저, 칸마다 한 줄에 **보이는 사건 하나**(`Panel 2: she lifts the lid and freezes`). 속마음 대신 동작 · 자세. 모든 칸에서 같은 옷 · 머리라고 적는다.
 - **시대 · 실제 장소** — 곳과 날짜를 적으면 옷 · 소품을 모델이 채운다(`Jongno, Seoul, autumn 1988, period-accurate`). 찾아보고 그리는 게 아니라 아는 것으로 채우니 고증은 따로 확인한다.
 
-**글자** — 문구는 따옴표로 그대로 + 자리 · 굵기 · 정렬 + `rendered exactly once`. 드문 이름은 철자를 하나씩(`spelled M-A-R-U-O`). 작은 글자 · 촘촘한 정보 · 여러 서체는 배치를 그대로 두고 `quality` 만 올려 견준다. 받은 뒤 한 글자씩 본다.
+**글자** — 문구는 따옴표로 그대로 + 자리 · 굵기 · 정렬 + `rendered exactly once`. 드문 이름은 철자를 하나씩(`spelled M-A-R-U-O`), 한글은 글자마다 따옴표 안에(`the four letters "겨" "울" "산" "책"` — 따옴표 밖에 한글을 쓰면 견적이 본문이 한국어라고 멈춘다). 작은 글자 · 촘촘한 정보 · 여러 서체는 배치를 그대로 두고 `quality` 만 올려 견준다. 받은 뒤 한 글자씩 본다.
 예: `A square enamel shop sign on a brick wall, shot straight on. The sign reads "MARUO" (spelled M-A-R-U-O), rendered exactly once, in thick white condensed capitals centred on deep green, with "since 1987" in small thin letters directly beneath. No other text anywhere.`
 
 **고치기** — 고칠 그림을 첫 레퍼런스로, 비율 `auto`(첫 장을 따른다), `complexity` `low` 부터. 꼴은 `assets.md` "고칠 때"(CHANGE / PRESERVE EXACTLY).
@@ -938,7 +950,7 @@ Nano Banana 로 그릴 때 위 절과 다르면 이 절을 따른다.
 - **한 곳만** — `Change only the rug to a flat-woven blue one. Keep everything else exactly the same, including the toys lying on it.` 바뀌는 것 위나 옆에 붙은 물건까지 이름으로 남긴다.
 - **그림체 바꾸기** — 사진 전체를 다른 그림체로: 구도와 물건 자리는 그대로, 그림체는 붓질 · 선 · 색으로 풀어 쓴다(작가 이름 대신).
 - **스케치 → 완성** — 스케치에서 지킬 선 · 비율과 새로 더할 재질 · 빛 · 장소를 나눠 적는다.
-- **날씨 · 옷 · 글자 번역 · 지우기** — 지킬 것은 15절 표와 같다.
+- **날씨 · 옷 · 글자 번역 · 지우기** — 지킬 것을 이름으로 적는다. 날씨 · 시간은 구도 · 물건 자리 · 글자(그림자와 땅도 같이 바뀌었는지 본다) / 옷은 얼굴 · 표정 · 머리 · 피부 톤 · 체형 · 자세 · 배경, 장신구를 더하지 않게 / 글자 번역은 자리 · 크기 · 서체 느낌 · 색 / 지우기는 사람 · 자세 · 빛 · 구도, 빈자리 배경이 이어지는지.
 
 **얼굴 · 로고 지키기** — 남아야 할 특징을 **그 그림에 보이는 대로** 자세히 적는다(`the woman with short grey hair and round tortoiseshell glasses; her face stays completely unchanged`). 2절 "다시 묘사하지 않는다"는 그림에 없는 말을 보태지 말라는 뜻이다. 로고는 따로 한 장, 재질을 따르게(`printed on the canvas, bending with its folds`).
 

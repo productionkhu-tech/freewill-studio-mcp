@@ -11,8 +11,8 @@
 //
 // 2026-10-12 부터: 스킬을 내지 않는 회사(구글 나노바나나 등)는 공식 문서(docs)에서 프롬프트 절만 뽑아 같은 방식으로
 // 반영하고, adopt=true 원본에 새 프롬프트 스킬이 올라오면 사람 손 없이 tracked 에 붙인다(앱 모델 ID 계열은 이름·설명으로
-// 짐작). 끝에 official/VERSIONS.md 에 '앱 모델 → 가이드' 표를 새로 쓴다 — 커넥터가 이 표를 start 지침 4단계에 넣으므로
-// 새 모델·새 가이드가 지침 수정 없이 연결된다.
+// 짐작). 끝에 official/VERSIONS.md 에 '앱 모델 → 가이드' 표를 새로 쓴다 — 모델 안내(freewill_models 의 promptGuides)와 커넥터
+// topic versions 가 이 표를 읽으므로 새 모델·새 가이드가 지침 수정 없이 연결된다.
 //
 //   node sync/sync.mjs                 평소 실행 (GitHub Actions 가 매일)
 //   node sync/sync.mjs --accept a,b    검토 대기 중인 스킬을 사람이 보고 반영
@@ -720,23 +720,23 @@ export function pageText(html, { from, to }, url = "") {
   return text.slice(a, b).trim();
 }
 
-// 시작 지침 길이 — 공식 문서 표(VERSIONS.md)는 start 에 그대로 들어가서, 줄이 늘면 커넥터 한도를 넘어 두 부분으로 나간다
-// (11/18 시드림 5.5 줄로 36,263자가 됐는데 아무도 몰랐다 — 사용자 "자동 검사에 넣어"). 넘으면 알림 이슈(저장소 주인 배정), 돌아오면 지운다.
+// 시작 지침 길이 — 시작에 꼭 필요한 것만 두는 한도(start-len.mjs 의 START_MAX, 요구 R45). 11/18 에 표 줄이 늘어 두 부분으로 나가는데 아무도 몰랐던 뒤로
+// 매일 잰다(사용자 "자동 검사에 넣어"). 12/25 부터 공식 문서 표(VERSIONS.md)는 start 에 넣지 않는다. 넘으면 알림 이슈(저장소 주인 배정), 돌아오면 지운다.
 async function checkStartLength() {
   try {
     const { length, limit } = await startGuideLength();
     clearFailure("시작 지침 길이 재기");
     log(`  시작 지침 ${length}자 / 한도 ${limit}자`);
     if (length <= limit) return clearFailure("시작 지침 길이");
-    noteFailure("시작 지침 길이", `**시작 지침(start)이 ${length.toLocaleString("en-US")}자 — 커넥터 한도 ${limit.toLocaleString("en-US")}자를 ${length - limit}자 넘었다.** ` +
-      "두 부분으로 나가 에이전트가 뒷부분(보내기 · 프롬프트 북 등)을 놓칠 수 있다 → GUIDE.md(옛 앱 호환 문구 · 날짜 인용)나 `sync/sources.json` 의 use 설명을 줄이고 `node sync/start-len.mjs` 로 확인");
+    noteFailure("시작 지침 길이", `**시작 지침(start)이 ${length.toLocaleString("en-US")}자 — 한도 ${limit.toLocaleString("en-US")}자를 ${length - limit}자 넘었다.** ` +
+      "시작 지침에는 시작에 꼭 필요한 것만 둔다 → 한도를 올리지 말고, 그 단계에서만 필요한 것을 GUIDE.md 에서 `references/` 로 옮기고 `node sync/start-len.mjs` 로 확인");
   } catch (e) {
     noteFailure("시작 지침 길이 재기", `시작 지침 길이를 못 잼 — ${e.message}`);
   }
 }
 
 function writeVersions() {
-  // '앱 모델 → 가이드' 표. 커넥터가 start 지침 4단계에 그대로 넣는다(플러그인 사본에는 이 파일이 같이 들어간다).
+  // '앱 모델 → 가이드' 표. 커넥터 `freewill_guide("versions")` 로 내준다(플러그인 사본에는 이 파일이 같이 들어간다). 시작 지침에는 넣지 않는다(12/25).
   // 손으로 고칠 곳은 sources.json — 이 파일은 매일 새로 쓴다.
   const cell = (s) => String(s ?? "—").replace(/\|/g, "\\|").replace(/\r?\n/g, " ");
   const fam = (fs_) => (fs_ || []).map((f) => `\`${f}\``).join(" · ");

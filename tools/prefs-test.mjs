@@ -7,10 +7,12 @@ const HOME = fs.mkdtempSync(path.join(os.tmpdir(), "fw-prefs-home-")); fs.mkdirS
 // 가짜 보내기 — dry-run 이면 jobs 파일을 그대로 읽어 확인 카드 흉내만(돈 · 앱 없음)
 const FAKE_SEND = path.join(TMP, "fake-send.mjs");
 fs.writeFileSync(FAKE_SEND, "import fs from 'node:fs'; const f = process.argv[2]; const j = JSON.parse(fs.readFileSync(f, 'utf8'));\n" +
+  // 앱이 업데이트된 흉내 — 새 설명서 본문(긴 글)을 찍고 멈춘다(send-to-seedance 와 같은 모양)
+  "if (j.manual === 'old') { console.log('──── 새 설명서 ────\\n' + '### 다른 모델 사양 조각\\n'.repeat(3000) + '새 설명서 버전: 26.12.2502-new\\n이 설명서로 설정·확인 카드를 다시 정리해 사용자에게 보여 주고, jobs.json 의 \"manual\" 을 위 버전으로 바꿔 다시 보낼 것.'); console.error('멈춤: 앱이 업데이트됐다'); process.exit(1); }\n" +
   "console.log('확인 카드(가짜) — 모델 ' + (j.defaults?.model || '(앱 설정)') + ' · 형식 ' + (j.defaults?.output_format || '-')); process.exit(0);\n");
 // 가짜 앱 읽기 — 순서를 일부러 섞어 둔다(서버가 등급 · rank 로 골라야 한다)
 const FAKE_APPS = path.join(TMP, "fake-apps.mjs");
-fs.writeFileSync(FAKE_APPS, "console.log(JSON.stringify({ apps: { nanobanana: { running: true, version: 'x' }, seedance: { running: true, version: 'y' } }, models: [\n" +
+fs.writeFileSync(FAKE_APPS, "console.log(JSON.stringify({ apps: { nanobanana: { running: true, version: 'x' }, seedance: { running: true, version: 'y', manualVersion: '26.12.2502-new', notes: ['둘 곳은 send-to-seedance --choices 명단으로 묻는다'] } }, models: [\n" +
   "  { app: 'nanobanana', kind: 'image', id: 'img-other', name: 'Other', tier: 'other', rank: 1 },\n" +
   "  { app: 'nanobanana', kind: 'image', id: 'img-sota-2', name: 'Sota Two', tier: 'sota', rank: 2 },\n" +
   "  { app: 'nanobanana', kind: 'image', id: 'img-sota-1', name: 'Sota One', tier: 'sota', rank: 1 },\n" +
@@ -35,7 +37,7 @@ const p1 = await L.callTool("freewill_prefs", { set: { workRoot: ROOTDIR, videoF
 ok("취향: 저장 · 폴더 만듦 · 파일에 남음", p1.structuredContent?.saved && p1.structuredContent.prefs.workRoot === path.resolve(ROOTDIR) && p1.structuredContent.prefs.videoFormat === "mp4" && fs.existsSync(ROOTDIR) &&
   JSON.parse(fs.readFileSync(path.join(HOME, ".freewill-studio", "board", "prefs.json"), "utf8")).videoFormat === "mp4", JSON.stringify(p1.structuredContent?.prefs || {}));
 const pr = await L.callTool("freewill_prefs", { set: { review: false, book: true } }), mineF = path.join(HOME, ".freewill-studio", "settings.json"), mine = fs.existsSync(mineF) ? JSON.parse(fs.readFileSync(mineF, "utf8")) : {};
-ok("취향: 검수 화면 · 프롬프트 북 답도 이 도구로 남김(make-review 와 같은 사용자 설정)", !pr.isError && pr.structuredContent?.saved && mine.review === false && mine.book === true && pr.structuredContent.prefs.videoFormat === "mp4", `${T(pr).split("\n").slice(-2).join(" · ")} · ${JSON.stringify(mine)}`);
+ok("취향: 검수 화면 · 프롬프트 북 답도 이 도구로 남김(make-review 와 같은 사용자 설정)", !pr.isError && pr.structuredContent?.saved && mine.review === false && mine.book === true && pr.structuredContent.prefs.videoFormat === "mp4" && pr.structuredContent.prefs.review === false && pr.structuredContent.prefs.book === true, `${T(pr).split("\n").slice(-2).join(" · ")} · ${JSON.stringify(mine)}`);
 ok("취향: 검수 화면은 true · false 만", (await L.callTool("freewill_prefs", { set: { review: "가끔" } })).isError);
 const ap = await L.callTool("freewill_apps", {});
 ok("취향: 1단계(freewill_apps) 결과에 실림 — 다시 안 묻게", ap.structuredContent?.prefs?.workRoot === path.resolve(ROOTDIR) && /다시 묻지 않는다/.test(ap.structuredContent?.prefsNote || ""), JSON.stringify(ap.structuredContent?.prefs || {}));
@@ -56,6 +58,15 @@ const v2 = await L.callTool("freewill_estimate", { app: "seedance", jobs: { defa
 ok("영상: 2.5 가 아니면 출력 형식을 안 채움", !jobsOf(v2.structuredContent).defaults.output_format);
 const v3 = await L.callTool("freewill_estimate", { app: "seedance", jobs: { defaults: { model: "dreamina-seedance-2-5-260628", output_format: "mov" }, jobs: [{ name: "jump", prompt: "jumping" }] } });
 ok("영상: 말한 출력 형식은 안 바꿈", jobsOf(v3.structuredContent).defaults.output_format === "mov");
+
+// 9) 설명서 — 버전 하나 때문에 앱 설명서(2만 6천 자)를 통째로 받지 않게(12/25 실사용 검수, 요구 R45)
+ok("설명서: 버전을 안 적으면 지금 앱 것으로 채움", vj.manual === "26.12.2502-new", String(vj.manual));
+const m1 = await L.callTool("freewill_estimate", { app: "seedance", jobs: { manual: "26.12.2502-mine", defaults: { model: "dreamina-seedance-2-5-260628", output_format: "mov" }, jobs: [{ name: "sit", prompt: "sitting" }] } });
+ok("설명서: 적은 버전은 안 바꿈", jobsOf(m1.structuredContent).manual === "26.12.2502-mine");
+const m2 = await L.callTool("freewill_estimate", { app: "seedance", jobs: { manual: "old", defaults: { model: "dreamina-seedance-2-5-260628", output_format: "mov" }, jobs: [{ name: "lie", prompt: "lying" }] } });
+ok("설명서: 앱이 업데이트됐으면 새 버전과 할 일만 — 설명서 조각이 안 섞임", /^확인에서 멈춤/.test(T(m2)) && /앱이 업데이트됐다/.test(T(m2)) && /26\.12\.2502-new/.test(T(m2)) && /freewill_models\(model\)/.test(T(m2)) && !/사양 조각/.test(T(m2)) && T(m2).length < 3000, `${T(m2).length}자`);
+const nt = (await L.callTool("freewill_apps", {})).structuredContent?.apps?.seedance?.notes || [];
+ok("앱 상태: 할 일이 도구 이름으로 나옴(명령줄 옵션 아님)", nt.length === 1 && nt[0].includes('freewill_billing(app="seedance", action="list")') && !/--/.test(nt[0]), nt[0]);
 
 // 지난 작업 찾기가 저장된 둘 자리도 본다 · 에셋(01_assets)에 든 결과도 이미지 · 영상으로 센다(12/6 실물: 인물 시트 163개가 이미지 0)
 const AW = path.join(ROOTDIR, "에셋 작업"); fs.mkdirSync(path.join(AW, "05_prompts", "review"), { recursive: true });

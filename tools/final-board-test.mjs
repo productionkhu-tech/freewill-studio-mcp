@@ -56,7 +56,7 @@ const b2 = await L.callTool("freewill_billing", { app: "seedance", action: "set"
 const b3 = await L.callTool("freewill_billing", { app: "nanobanana", action: "set", tab: "K" }); ok("set 은 tab · team · project 다 필요", b3.isError);
 const b4 = await L.callTool("freewill_billing", { app: "nanobanana", action: "set", tab: "K", team: "TA팀", project: "TA Test" }); ok("set(사용자가 고른 값)", !b4.isError && /--tab K --team TA팀 --project TA Test/.test(T(b4)), T(b4).split("\n")[1]);
 // 앱 명령
-const c1 = await L.callTool("freewill_seedance", { command: "cards.list", args: { project: "K" } }); ok("앱 명령 cards.list → JSON 결과", !c1.isError && c1.structuredContent?.result?.cards?.length === 1);
+const c1 = await L.callTool("freewill_seedance", { command: "cards.list", args: { project: "K" } }); ok("앱 명령 cards.list → JSON 결과", !c1.isError && c1.structuredContent?.result?.cards?.length === 1 && !/"cards"/.test(c1.structuredContent.message) && /"cards"/.test(T(c1)));
 const c2 = await L.callTool("freewill_seedance", { command: "card.final", args: { id: "x" } }); ok("본편은 freewill_seedance 가 아니라 freewill_final 로", c2.isError && /freewill_final/.test(T(c2)));
 const c3 = await L.callTool("freewill_seedance", { command: "card.regenerate", args: { id: "c1" } }); ok("재생성 billing 없으면 멈춤(과금 코드 알려 줌)", c3.isError && /TA Test/.test(T(c3)));
 const c4 = await L.callTool("freewill_seedance", { command: "card.regenerate", args: { id: "c1", billing: "TA Test" } }); ok("재생성(billing) → 새 카드", !c4.isError && c4.structuredContent?.result?.card?.id === "regen-c1");

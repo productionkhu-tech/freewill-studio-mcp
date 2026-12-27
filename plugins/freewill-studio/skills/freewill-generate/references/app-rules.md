@@ -93,7 +93,7 @@ Nano Banana `gemini-nano-banana-3`(빠른 것 `gemini-3.1-flash-image` · 가장
 
 ## 시댄스 (영상)
 
-> **시댄스 26.10.304 이상이 켜져 있으면 이 절 대신 앱이 직접 낸 사용 설명서를 쓴다** (`send-to-seedance.mjs --manual`
+> **시댄스 26.10.304 이상이 켜져 있으면 이 절 대신 앱이 직접 낸 사용 설명서를 쓴다** (프리윌 도구가 있으면 쓸 모델만 `freewill_models(model)` — 설명서를 통째로 받지 않는다. 없으면 `send-to-seedance.mjs --manual`
 > 또는 `read-local-apps.mjs`). 앱 코드에서 자동으로 만들어져 늘 그 PC 의 앱과 같고, 보낼 때 그 버전을 `manual` 에 적는다.
 > 아래는 앱이 꺼져 있거나 옛 버전일 때, 또는 PC 밖(웹)에서 프롬프트만 정리할 때 쓰는 사본이다.
 >
@@ -245,6 +245,23 @@ FLUX 3.1 — 그림 20MB · 한 변 300~6000px · 8배까지, 영상 50MB · 4�
 앱이 보내지 않는 때: 열린 프로젝트·과금 프로젝트가 jobs.json 의 `project`·`billing` 과 다름 · 앱에 없는 값 · 레퍼런스를
 하나라도 못 붙임 · 앱이 경고로 멈춤(권한 없음 등 — 그 문구가 그대로 실패 이유). 비율은 앱이 따로 안 보고 BytePlus 가
 과금 전에 거절한다. 26.10.2002~ 는 입력 중 · 생성 중 · 갤러리 화면에서도 받고, 프로젝트 코드가 없으면 기다리다 10분이 지나면 취소된다.
+
+### 모드별 바인딩 — 그림 · 영상을 어떻게 묶고 무엇을 쓰나
+
+앱은 프롬프트의 `[Image N]` 을 그 레퍼런스의 알약(바인딩 표시)으로 바꿔 함께 보낸다. 첫 · 끝 프레임은 레퍼런스가 아니라 refs 의 `role` 로 묶여서 알약이 되지 않는다. 모드마다 쓰는 법 전체는 `seedance-prompting.md` 8절.
+
+| 시댄스 mode (Omni omniTask) | 그림을 묶는 방법 | 프롬프트에 쓸 것 | 쓰지 않을 것 |
+|---|---|---|---|
+| `text_to_video` (`text_to_video`) | — | 그림이 없으니 인물(나이·얼굴·옷)·공간·빛·동작·카메라·소리를 다 글로. 여러 컷에 같은 인물이면 레퍼런스로 | `[Image N]` |
+| `image_to_video_first` (`image_to_video`) | refs `role: first_frame` — 카드에 '시작 프레임' | 그 장면에서 이어지는 동작·카메라·소리. 첫 장면 모습을 길게 다시 묘사하지 않는다 | `[Image N]`, 공식 스킬의 `Use @ImageN as the first frame.` — 앱이 role 로 넘긴다(BytePlus API 가이드도 role 우선) |
+| `image_to_video_first_last` (`image_to_video`) | `role: first_frame` · `last_frame` | 처음에서 끝까지 무엇이 어떻게 바뀌는지 | `[Image N]` |
+| `multimodal_reference` (`reference_to_video`) | refs 순서 = `[Image N]` → 앱이 알약으로 바인딩 | 대상마다 한 줄 — 무엇인지 + 그 그림에서 쓸 것(생김새·재질·빛). 구도는 글로 쓴다(seedance-prompting 2절) · 그 컷에 안 나오는 대상의 그림은 넣지 않는다 | 한 줄에 여러 대상 묶기, "matching the camera position of [Image N]" 처럼 구도를 그림에 맡기기(예외: 첫·끝 고정 · 키프레임 · 콘티 · 블로킹 맵 · 사진 묶음 — seedance-prompting 8-4) |
+| `edit_video` (`edit`) | 고칠 원본 하나를 첫 문장에서 `[Video N]` 으로 지목. 2.5 는 영상 여럿 — 나머지는 가져올 것 한 줄씩(app-rules) | **8-5(그림) · 8-6(소리만) 순서대로** — 편집 동사(edit · add · remove · replace · change) + 바꿀 것 · 그대로 둘 것 + 닫는 문장(점검이 봄). Omni 는 "the source video" 로 | 길이·비율(자동), '대사 없음' |
+| `extend_video` (`extend`) | 이을 원본 하나 `[Video N]`. 2.5 는 영상 · 그림 · 소리를 더 넣어 새 구간에 쓸 것만 | **8-7(뒤) · 8-8(앞) 순서대로** — extend forward / backward + 이어받는 상태 → 새 사건 → 끝 상태 + 2.5 는 '같은 대상 하나' 문장(점검이 봄). Omni 는 "the source video" 로 | '대사 없음' 문장 |
+
+HappyWan 계열도 같은 mode · 같은 표기다(앱이 알리바바 표기로 바꿔 보낸다). 다른 점(여러 키프레임 · 화이트박스 · 녹음 립싱크 · 사이 채우기 · 편집 자리 잡기)은 seedance-prompting 13절.
+MiniMax 는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐(편집 · 연장 없음), 표기는 공식 `<Picture N>` · `<Video N>` · `<Audio N>`(`[Image N]` 아님) — 14절.
+클링은 같은 mode · 같은 표기 `[Image N]` · `[Video N]`(앱이 클링 표기로 바꿔 보낸다 — 공식 예시의 `@Image1` · `@image_1` 은 옮기지 않는다). 편집은 'Edit' — 15절. 지금은 잠겨 있다(앱 목록에 뜰 때만).
 
 ### 얼굴 · 에셋 · 기다리는 카드 · 끊김 (앱 26.11.2601~, 기다리는 이유는 26.11.2701~)
 

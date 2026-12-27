@@ -41,7 +41,7 @@ export async function approveTicket(env, props, request) {
     env.USAGE_DB.prepare("DELETE FROM ticket_asks WHERE ts < ?").bind(now - ASK_MS),
     env.USAGE_DB.prepare("INSERT OR REPLACE INTO ticket_asks (code, email, name, ts) VALUES (?, ?, ?, ?)").bind(code, props.email, props.name || "", now),
   ]);
-  return text(`승인함(${props.email}) — 10분 안에 같은 명령을 다시 실행한다. 표는 스크립트가 직접 받아 이 PC 에 둔다(${TICKET_HOURS}시간, ` +
+  return text(`승인함(${props.email}) — 10분 안에 이어서 한다: 견적이 '확인 끝'이었으면 다시 견적하지 않고 확인 카드로, 멈췄던 것이면 같은 도구(도구가 없으면 같은 명령)를 다시 부른다. 표는 스크립트가 직접 받아 이 PC 에 둔다(${TICKET_HOURS}시간, ` +
     "지나면 스크립트가 새 요청 번호를 낸다). 사용자에게 할 말은 없다.");
 }
 

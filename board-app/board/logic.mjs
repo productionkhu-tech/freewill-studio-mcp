@@ -32,7 +32,7 @@ export const origin = () => `${host()}/k/${KEY}`;
 // 대화별 상태 — 공유 보드 서버는 대화(MCP 세션)마다 작업 폴더 · 읽어 둔 모델 · 상대(Claude · Codex)가 따로다(globalThis.__fwSession 이 그 대화 것을 준다).
 // 대화마다 뜨는 옛 서버엔 그게 없어 한 벌(SHARED)을 쓴다. 기록은 서버 하나에 한 벌.
 const SHARED = (globalThis.__fw ||= { work: "", model: null, modelAt: 0, byId: new Map(), refs: new Map(), inflight: new Map(), slots: 0, queue: [], hits: [], swept: 0 });
-const PER = new Set(["work", "model", "modelAt", "allTakes", "autoWork", "quotes", "appCalls", "guideRead", "guidePlan", "guideDocRead"]);   // guideRead · guidePlan = 이 대화에 이미 준 쓰는 법 절(12/25, 요구 R42)   // appCalls = 이 대화의 화면이 서버 도구를 부를 수 있음이 확인됨(12/8)   // quotes = 이 대화의 견적 번호(12/6)   // autoWork = 이 대화에서 freewill_send 가 만든 기본 작업 폴더   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
+const PER = new Set(["work", "model", "modelAt", "allTakes", "autoWork", "quotes", "appCalls", "guideRead", "guidePlan"]);   // guideRead · guidePlan = 이 대화에 이미 준 쓰는 법 절(12/25, 요구 R42)   // appCalls = 이 대화의 화면이 서버 도구를 부를 수 있음이 확인됨(12/8)   // quotes = 이 대화의 견적 번호(12/6)   // autoWork = 이 대화에서 freewill_send 가 만든 기본 작업 폴더   // allTakes = 반영이 찾는 그 작업의 테이크 전부(대화마다 작업이 다르니 따로)
 const sess = () => { try { return globalThis.__fwSession?.() || SHARED; } catch { return SHARED; } };
 const G = new Proxy(SHARED, { get: (t, k) => (PER.has(k) ? sess()[k] : t[k]), set: (t, k, v) => { (PER.has(k) ? sess() : t)[k] = v; return true; } });
 
@@ -329,8 +329,8 @@ export function selfUpdate() {
 
 export const INSTRUCTIONS = [
   "프리윌 도구 — 이 PC 의 나노바나나(이미지) · 시댄스(영상) 앱으로 만든다. 단계마다 도구 하나: freewill_apps(앱 상태) → freewill_models(모델) → freewill_estimate(확인 · 돈 안 듦) → 확인 카드 → freewill_send(💰) → freewill_wait. 결과마다 '다음 도구'(next)가 온다.",
-  "1) 결과는 채팅 안 보드로 띄우지 않는다(12/8 에 뺐다). 다 되면 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게 알리고, 결과는 앱 화면에서 보라고 한 줄 — 고를 것은 나노바나나 즐겨찾기 · 시댄스 카드의 ★(컷 채택)로. 결과를 링크 목록으로 늘어놓지 않는다.",
-  "2) 사용자가 결과를 고르기 · 정리 · 저장(OK · 보류 · 탈락 · 프롬프트 북)하려 하면 freewill_review(work) — 예전 검수 페이지를 사용자 브라우저에 연다. 결과가 나올 때마다 저절로 열지 않는다(보내기 전에 레퍼런스를 그림으로 보여 줄 때는 연다 — 같은 레퍼런스면 한 번). '지난번 · 다른 작업'인데 작업 폴더를 모르면 freewill_works 로 최근 작업을 보고 고른다.",
+  "1) 결과는 채팅 안 보드로 띄우지 않는다. 다 되면 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게 알리고, 결과는 앱 화면에서 보라고 한 줄 — 고를 것은 나노바나나 즐겨찾기 · 시댄스 카드의 ★(컷 채택)로. 결과를 링크 목록으로 늘어놓지 않는다.",
+  "2) 사용자가 결과를 고르기 · 정리 · 저장(OK · 보류 · 탈락 · 프롬프트 북)하려 하면 freewill_review(work) — 검수 페이지를 브라우저에 연다. 결과가 나올 때마다 저절로 열지 않는다(보내기 전에 레퍼런스를 그림으로 보여 줄 때는 연다 — 같은 레퍼런스면 한 번 · 검수 화면 '안 씀'이면 카드에 파일 이름과 why). '지난번 · 다른 작업'인데 작업 폴더를 모르면 freewill_works 로 최근 작업을 보고 고른다.",
   "3) 보내기 · 본편(💰)은 확인 카드에서 사용자가 하라고 한 뒤에만. 이 PC 에 이 도구들이 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다(스크립트가 막는다).",
   "4) 이 안내가 플러그인 스킬 · 옛 지침 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다) — 옛 글에 나오는 freewill_board · '결과 보드 띄우기'는 따르지 않는다. 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "5) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
@@ -340,7 +340,7 @@ export const INSTRUCTIONS = [
   "긴 프롬프트(천 자 넘게) · 여러 작업이 같은 프롬프트(2.5 · 2.6 비교 등)면 파일(작업 폴더의 05_prompts\\원문\\<이름>.txt, UTF-8)에 한 번 적고 jobs 의 작업마다 prompt_file(절대 경로) — 도구 호출 안에 같은 프롬프트를 되풀이해 적지 않는다(12/21).",
   "8) 프롬프트를 쓰기 전에, 그리고 일 · 모델 · 모드가 바뀔 때마다 freewill_models(model, guide=\"need\") 로 쓰는 법을 받는다(시댄스는 mode 도) — 이 대화에서 아직 안 준 절만 와서 자주 불러도 느려지지 않는다. 영상이면 처음 한 번 guide=\"quality\" 도. 앞 모델의 틀 · 표기를 새 모델에 옮기지 않는다. " +
   "시작 지침 · 같은 문서를 freewill_guide 로 되풀이해 받지 않는다(12/25).",
-  "9) GPT(Codex)만: 답이 4만 바이트를 넘으면 가운데가 '…tokens truncated…' 로 사라진다 — 지침은 하나씩 찍고, '(1/2 부분' 이면 part=2 도. 잘린 시작 지침은 freewill_models(guide=\"start\"), 앱 규칙은 \"app-rules\", 쓰는 법은 절 번호로 다시.",
+  "9) GPT(Codex)만: 답이 4만 바이트를 넘으면 가운데가 '…tokens truncated…' 로 사라진다 — 지침은 하나씩 찍고, '(1/2 부분' 이면 part=2 도. 앱 규칙은 freewill_models(guide=\"app-rules\"), 쓰는 법은 절 번호로 다시.",
 ].join("\n");
 
 // ---------- 작업 폴더 ----------
@@ -501,7 +501,7 @@ function topModel(a, app) {
   return ms[0] || null;
 }
 async function estimate(app, jobs, title, o = {}) {
-  let baseQ = null, rewrote = null;
+  let baseQ = null, rewrote = null, cuts = new Map();
   // 프롬프트 파일(요구 R34)은 먼저 읽는다 — base 면 바뀐 칸 쪽이라, 지난 견적과 글자가 다르면 아래 대조가 '바뀐 곳'으로 보인다
   const rf = readPromptFiles(jobs); if (rf.error) return rf; jobs = rf.jobs;
   if (o.base) {   // 다시 견적 — 프롬프트는 지난 견적 글자 그대로(요구 R33)
@@ -509,7 +509,7 @@ async function estimate(app, jobs, title, o = {}) {
     if (!baseQ || Date.now() - baseQ.at > QUOTE_AGE) return { error: `지난 견적 번호를 모름: ${o.base} — 6시간 안에 낸 견적만. 지난 견적이 없으면 jobs 를 통째로(원문에서 글자 그대로 옮겨)` };
     if (baseQ.app !== app) return { error: `견적 번호 ${o.base} 는 ${baseQ.app} 견적이다 — app 을 맞춘다` };
     const r = applyBase(baseQ.jobs, { jobs, edits: o.edits, only: o.only, drop: o.drop }); if (r.error) return r;
-    jobs = r.jobs; rewrote = r.rewrote;
+    jobs = r.jobs; rewrote = r.rewrote; cuts = r.cuts;
   } else if (o.edits?.length || o.only?.length || o.drop?.length) return { error: "edits · only · drop 은 base(지난 견적 번호)와 함께 — 지난 견적의 프롬프트를 글자 그대로 가져와 고친다" };
   const broken = brokenNames(jobs); if (broken.length) return { error: brokenError(broken) };
   const docs = await docsDir(), cat = await catalogFile();
@@ -518,9 +518,13 @@ async function estimate(app, jobs, title, o = {}) {
   let jj = jobs;
   if (jobs && typeof jobs === "object" && Array.isArray(jobs.jobs)) {
     jj = JSON.parse(JSON.stringify(jobs));
-    if (!jj.defaults?.model && !jj.jobs.some((x) => x?.model)) {
-      const top = topModel(await readApps().catch(() => null), app);
-      if (top) { (jj.defaults ||= {}).model = top.id; pre.push(`모델 ${top.name || top.id}(추천 1순위 — 모델을 말하지 않아서, 바꾸려면 jobs 의 model 로 다시)`); }
+    const noModel = !jj.defaults?.model && !jj.jobs.some((x) => x?.model), noManual = app === "seedance" && !jj.manual;
+    const now = noModel || noManual ? await readApps().catch(() => null) : null;
+    // 설명서 버전이 비면 지금 앱 것으로 — 이 견적이 그 버전으로 점검한다. 앱이 그 뒤 업데이트되면 보낼 때 앱이 돌려보낸다(12/25 — 버전 하나 때문에 설명서를 통째로 받았다)
+    if (noManual && now?.apps?.seedance?.manualVersion) jj.manual = now.apps.seedance.manualVersion;
+    if (noModel) {
+      const top = topModel(now, app);
+      if (top) { (jj.defaults ||= {}).model = top.id; pre.push(`모델 ${top.name || top.id}(추천 1순위 — 모델을 적지 않아서. 하려는 일에 맞는 모델이 따로 있으면 jobs 의 model 로 다시)`); }
     }
     const fmt = readPrefs().videoFormat;
     if (app === "seedance" && fmt && !jj.defaults?.output_format && /2[-.]5/.test(String(jj.defaults?.model || ""))) { (jj.defaults ||= {}).output_format = fmt; pre.push(`출력 형식 ${fmt}(저장된 취향)`); }
@@ -533,16 +537,30 @@ async function estimate(app, jobs, title, o = {}) {
   // 지난 판과 대조(요구 R33): base 면 그 견적과(edits 로 고친 곳은 '고친 곳'), 아니면 이 작업 폴더의 지난 견적 · 보낸 것과(통째로 다시 적은 것 — 사용자가 카드에서 봐야 보냄)
   const lp = baseQ ? null : lastPrompts(p.work, app, quote);
   const prev = baseQ ? new Map(baseQ.jobs.jobs.map((x) => [x.name, x.prompt])) : lp.map;
-  const changes = promptChanges(p.jobs, prev, baseQ ? new Set(p.jobs.jobs.map((x) => x.name).filter((nm) => !rewrote.has(nm))) : new Set());
+  const changes = promptChanges(p.jobs, prev, baseQ ? new Set(p.jobs.jobs.map((x) => x.name).filter((nm) => !rewrote.has(nm))) : new Set(), cuts);
   const base = baseQ ? String(o.base) : lp.quote;
   (G.quotes ||= new Map()).set(quote, { app, jobs: p.jobs, at: Date.now(), changes, base });
   for (const [k, v] of G.quotes) if (Date.now() - v.at > QUOTE_AGE) G.quotes.delete(k);
   keepQuote(quote, { app, jobs: p.jobs, at: Date.now(), changes, base });
-  return { ...p, quote, changes, base, ok: r.status === 0, out: tail(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim()) };
+  return { ...p, quote, changes, base, ok: r.status === 0, out: tail(boardTalk(`${r.stdout || ""}${r.stderr ? `\n${r.stderr}` : ""}${r.error ? `\n${r.error.message}` : ""}`.trim(), app)) };   // 바꾼 뒤에 자른다 — 새 설명서 본문이 잘린 채 섞이지 않게
 }
 const QUOTE_AGE = 6 * 3600e3;
-// 스크립트 말(명령줄 --again=이름)을 도구 말로(12/6 시나리오 QA — 도구에선 freewill_send 의 again 인자)
-const boardTalk = (s) => String(s ?? "").replace(/node send-to-seedance\.mjs --manual\b/g, 'freewill_seedance(command="manual")').replace(/--again=작업 이름/g, 'freewill_send 의 again="작업 이름"').replace(/--again=([^\s)"']*[^\s)"'.,])/g, 'freewill_send 의 again="$1"').replace(/--again\b/g, "freewill_send 의 again");
+// 스크립트 말(명령줄 --옵션)을 도구 말로(12/6 시나리오 QA · 12/25 실사용 검수 — 명단 · 설명서 · 앱 명령까지). 도구가 있는 대화에
+// '--choices 로 물어' · '--manual 로 읽어' 가 그대로 나가 설명서 2만 6천 자를 통째로 받거나 스크립트를 찾았다. 새 멈춤 글을 더하면 tools/start-guide-test.mjs 가 남은 --옵션을 잡는다
+const LIST = (app) => `freewill_billing(app="${app}", action="list")`;
+export const boardTalk = (s, app = "seedance") => String(s ?? "")
+  .replace(/──── 새 설명서 ────[\s\S]*?(?=새 설명서 버전:)/, "(새 설명서 본문은 뺐다 — 쓸 모델의 사양만 freewill_models(model) 로 다시 받는다)\n")
+  .replace(/먼저 --manual 로 앱의 설명서를 읽고 그 버전을 적을 것/g, "freewill_apps 결과의 manualVersion 을 적을 것(설명서를 통째로 받지 않는다)")
+  .replace(/(?:이 스크립트 |send-to-(nanobanana|seedance) )?--choices\b/g, (_, a) => LIST(a || app))
+  .replace(/이 스크립트에 --set-billing --tab ("[^"]*") --team ("[^"]*") --project ("[^"]*")/g, 'freewill_billing(app="nanobanana", action="set", tab=$1, team=$2, project=$3)')
+  .replace(/--create-tab ("[^"]*")/g, 'freewill_billing(app="nanobanana", action="create_tab", tab=$1)').replace(/--create-tab 에/g, "tab 에")
+  .replace(/--change 를 붙일 것/g, "change=true 를 줄 것").replace(/--(tab|team|project) (에|")/g, "$1 $2")
+  .replace(/--do ([a-z]+\.[a-z_]+)(?: 에)? (\{[^{}]*\})/g, 'freewill_seedance("$1", $2)').replace(/--do ([a-z]+\.[a-z_]+)/g, 'freewill_seedance("$1")')
+  .replace(/(?:node send-to-seedance\.mjs )?--status(?: [0-9a-zA-Z-]{6,})*/g, "freewill_wait(work)").replace(/--save-final 이 /g, "").replace(/ · --save-to\b/g, "")
+  .replace(/부른 뒤 같은 명령을 다시 실행할 것/g, "부른 뒤 같은 도구를 다시 부를 것(견적이 '확인 끝'이면 다시 견적하지 않고 카드로 간다)")
+  .replace(/이 설명서로 설정·확인 카드를 다시 정리해 사용자에게 보여 주고, jobs\.json 의 "manual" 을 위 버전으로 바꿔 다시 보낼 것\./g, "새 사양으로 설정을 맞추고 manual 을 위 버전으로 바꿔 다시 견적한 뒤, 확인 카드부터 다시 보여 줄 것.")
+  .replace(/dry-run 부터 다시 돌릴 것/g, "freewill_estimate 부터 다시 할 것").replace(/dry-run · 보내기도 파일마다 따로/g, "견적 · 보내기도 탭마다 따로")
+  .replace(/node send-to-seedance\.mjs --manual\b/g, 'freewill_seedance(command="manual")').replace(/--again=작업 이름/g, 'freewill_send 의 again="작업 이름"').replace(/--again=([^\s)"']*[^\s)"'.,])/g, 'freewill_send 의 again="$1"').replace(/--again\b/g, "freewill_send 의 again");
 // 견적은 파일에도(12/6 시나리오 QA) — 대화 연결이 새로 붙으면(GPT 대화 이어 하기 · 앱 다시 켜기 · 보드 서버 다시 켜짐) 세션 상태가 비어
 // '견적 번호를 모름'으로 멈췄다. 번호는 그 대화만 아는 무작위 값이라 다른 대화가 못 쓴다. 6시간 · 최근 200개만.
 const QUOTES_FILE = () => path.join(STATE, "quotes.json");
@@ -601,12 +619,23 @@ export function diffHunks(oldS, newS, ctx = 10, maxD = 300) {
   for (const h of raw) { const l = merged[merged.length - 1]; if (l && h.a0 - l.a1 <= 3) { l.a1 = h.a1; l.b1 = h.b1; } else merged.push({ ...h }); }
   return merged.map((h) => ({ old: cut(a.slice(h.a0, h.a1).join("")), new: cut(b.slice(h.b0, h.b1).join("")), ...around(p + h.a0, p + h.a1) }));
 }
-export function promptChanges(jobs, prev, intended = new Set()) {
+// edits 로 여러 곳을 고치면 글자 대조가 '통째로 바뀜'이나 조각 수십 개로 나와 카드에 옮길 수 없었다(12/26 실사용 검수) — 무엇을 고쳤는지는 edits 가 이미 안다. 앞뒤 같은 말은 낱말 단위로 뺀다
+function editHunk(find, rep) {
+  let p = 0; while (p < find.length && p < rep.length && find[p] === rep[p]) p++;
+  while (p > 0 && !/\s/.test(find[p - 1])) p--;
+  let s = 0; while (s < find.length - p && s < rep.length - p && find[find.length - 1 - s] === rep[rep.length - 1 - s]) s++;
+  while (s > 0 && !/\s/.test(find[find.length - s])) s--;
+  const cut = (t) => short(t, 300);
+  return { old: cut(find.slice(p, find.length - s)), new: cut(rep.slice(p, rep.length - s)), before: find.slice(Math.max(0, p - 10), p), after: find.slice(find.length - s).slice(0, 10) };
+}
+export function promptChanges(jobs, prev, intended = new Set(), cuts = new Map()) {
   const out = [];
   for (const x of jobs?.jobs || []) {
     const o = prev.get(x?.name);
     if (typeof o !== "string" || typeof x.prompt !== "string" || x.prompt === o) continue;
-    out.push({ name: x.name, intended: intended.has(x.name), hunks: diffHunks(o, x.prompt) });
+    let hunks = diffHunks(o, x.prompt); const mine = intended.has(x.name) ? cuts.get(x.name) : null;
+    if (mine && (hunks.length > 6 || hunks.some((h) => h.whole))) hunks = mine.map(([f, r]) => editHunk(f, r)).filter((h) => h.old || h.new);
+    out.push({ name: x.name, intended: intended.has(x.name), hunks });
   }
   return out;
 }
@@ -624,7 +653,7 @@ function lastPrompts(work, app, skip = "") {
 }
 // 지난 견적에 바뀐 것만 얹는다 — 프롬프트는 edits 로 고친 곳 말고는 지난 견적 글자 그대로
 export function applyBase(baseJobs, o = {}) {
-  const j = JSON.parse(JSON.stringify(baseJobs)), over = o.jobs && typeof o.jobs === "object" ? o.jobs : {}, rewrote = new Set(), edited = new Set();
+  const j = JSON.parse(JSON.stringify(baseJobs)), over = o.jobs && typeof o.jobs === "object" ? o.jobs : {}, rewrote = new Set(), edited = new Set(), cuts = new Map();
   const names = () => j.jobs.map((y) => y.name).join(", "), strip = (t) => { for (const k of Object.keys(t)) if (t[k] === null) delete t[k]; };   // null = 그 칸을 뺀다(남겨 두면 스크립트가 '받지 않는 칸'으로 또 멈춘다 — 12/25)
   for (const [k, val] of Object.entries(over)) if (k !== "jobs" && k !== "defaults") j[k] = val;
   strip(j);
@@ -650,14 +679,14 @@ export function applyBase(baseJobs, o = {}) {
       const src = String(t.prompt || ""), c = src.split(find).length - 1;
       if (c === 0) return { error: `edits: ${t.name} 프롬프트에 "${short(find)}" 가 없음 — 지난 견적 프롬프트의 글자 그대로 적는다` };
       if (c > 1) return { error: `edits: ${t.name} 프롬프트에 "${short(find)}" 가 ${c}곳 — 앞뒤 글자를 더 넣어 한 곳만 가리키게` };
-      t.prompt = src.replace(find, () => rep); edited.add(t.name);
+      t.prompt = src.replace(find, () => rep); edited.add(t.name); cuts.set(t.name, [...(cuts.get(t.name) || []), [find, rep]]);
     }
   }
   const pick = Array.isArray(o.only) && o.only.length ? new Set(o.only.map(String)) : null, drop = new Set((Array.isArray(o.drop) ? o.drop : []).map(String));
   for (const nm of [...(pick || []), ...drop]) if (!j.jobs.some((y) => y.name === nm)) return { error: `only · drop 의 ${nm} 이 없음 — 이름: ${names()}` };
   j.jobs = j.jobs.filter((y) => (!pick || pick.has(y.name)) && !drop.has(y.name));
   if (!j.jobs.length) return { error: "only · drop 뒤에 남은 작업이 없음" };
-  return { jobs: j, rewrote, edited };
+  return { jobs: j, rewrote, edited, cuts };
 }
 const brokenNames = (jobs) => (Array.isArray(jobs?.jobs) ? jobs.jobs : []).filter((x) => /\uFFFD/.test(String(x?.prompt ?? ""))).map((x) => x?.name || "(이름 없음)");
 const brokenError = (ns) => `프롬프트에 깨진 글자(�)가 있음 — ${ns.join(", ")}. 옮겨 적다 깨진 것이니 아무것도 안 보냄: 지난 견적이 있으면 freewill_estimate(base=지난 견적 번호)로 다시(프롬프트를 다시 적지 않음), 없으면 원문에서 그 글자를 바로잡아 다시`;
@@ -751,7 +780,7 @@ async function send(app, jobs, title, again, chk = {}) {
   const stop = st.find((x) => x.t === "stop");
   let out = ""; try { out = fs.readFileSync(log, "utf8"); } catch {}
   const failed = !!stop || (exit !== null && exit !== 0 && !st.some((x) => x.t === "job" && (x.state === "sent" || x.state === "done")));
-  return { ...p, id, failed, finished: allDone(st), stop: stop?.reason || (failed ? tail(out, 1500) : ""), out: tail(out), status: st };
+  return { ...p, id, failed, finished: allDone(st), stop: boardTalk(stop?.reason, app) || (failed ? tail(boardTalk(out, app), 1500) : ""), out: tail(out), status: st };
 }
 // ---------- 앱 기능 명령 · 본편 · 과금(12/3 사용자 "본편 · 재생성 · 과금 고르기도 도구로") ----------
 // 명령줄 큰따옴표가 PowerShell 에서 깨지므로 인자는 늘 임시 파일(@경로)로
@@ -797,7 +826,7 @@ function sendStates(work, s, rows = tsvRows(work)) {
     const files = js?.files?.length ? js.files : got.map((r) => path.join(work, ...String(r["폴더"] || "").split("/"), r["파일"] || ""));
     return { name: j.name, scene: j.scene || undefined, cut: j.cut || undefined, asset: j.asset || undefined, state, ...(files.length ? { files } : {}), ...(reason ? { reason } : {}) };
   });
-  return { id: s.id, app: s.app, at: new Date(s.at).toISOString(), ended, stop: stop ? String(stop.reason || "").slice(0, 600) : undefined, jobs };
+  return { id: s.id, app: s.app, at: new Date(s.at).toISOString(), ended, stop: stop ? boardTalk(stop.reason || "", s.app).slice(0, 600) : undefined, jobs };
 }
 const TERMINAL = new Set(["done", "failed", "skipped"]);
 // 기다리기(jobs_wait · creations_wait 처럼): 보낸 것이 다 끝나거나 시간이 될 때까지(최대 45초 — Claude 는 도구 한 번에 60초가 넘으면 끊는다, 12/5) — 끝나지 않았으면 poll_after_seconds 뒤 다시
@@ -883,11 +912,17 @@ const MODE_KEYS = { text_to_video: ["8-1", "9"], image_to_video_first: ["8-2", "
 const MODE_SPOT = "글→영상 8-1 · 첫 프레임 8-2 · 첫·끝 8-3 · 레퍼런스 8-4 · 그림 편집 8-5 · 소리 편집 8-6 · 연장 8-7(뒤) · 8-8(앞)";
 export function guideNeed(id, kind, keys, mode = "") {   // 그 모델로 쓸 때 읽을 절 — 문서 맨 위 '읽을 곳' 표와 같다(모드를 안 주면 모든 모드)
   const [n, base] = guideSection(id, kind), pre = (k) => +String(k).split("-")[0];
-  const common = kind !== "video" ? (k) => k === "머리" || pre(k) <= 9
+  const common = kind !== "video" ? (k) => k === "머리" || pre(k) <= 4
+    : mode === "text_to_video" && keys.includes("2") ? (k) => k !== "2" && guideNeed(id, kind, keys.filter((x) => x !== "2"), mode).includes(k)   // 글로만 만드는 영상 — 레퍼런스 쓰는 법(2절)은 레퍼런스가 생기면
     : base || n === 8 ? (k) => k === "머리" || (pre(k) <= 12 && (!MODE_KEYS[mode] || !(/^8-[1-9]$/.test(k) || k === "9" || k === "10") || MODE_KEYS[mode].includes(k) || (k === "8-9" && /seedance-2-0/i.test(id))))
     : (k) => k === "머리" || (pre(k) <= 7 && k !== "3") || ["8", "8-0", "8-10", "11", "12"].includes(k);   // 8-1~8-9 는 시댄스 모드 — 다른 모델은 제 절에 모드마다 다 있다
   return keys.filter((k) => common(k) || (n && k === String(n)) || ([17, 18].includes(n) && k === "17공통"));
 }
+// 늘 주지 않는 절 — 이번 일이 여기 맞을 때만 더 받는다(12/25 사용자 "필요한 것만 안내하고 나머진 찾아보기"). 문서 '읽을 곳' 표와 같은 말로 둔다
+export const GUIDE_LATER = {
+  image: [["5", "인물 · 소품 시트 · 공간 플레이트 · 콘티 · 영상에 쓸 첫/끝 프레임 · 간판이나 화면 속 글자 · 투명 요소 · 음식 · 흑백 · 손이 하는 일 · 사람이 많은 장면"], ["6", "있는 그림 고치기 · 다시 만들기 · 거절됐을 때 · 유명인이나 상표나 아이가 나올 때"], ["8", "아나모픽 룩"], ["9", "GIF · SVG"]],
+  quality: [["5 7", "컷이 둘 이상 · 이어지는 클립 · 인물 여럿"], ["8", "걷기 · 싸움 · 깨지기 · 변신 · 춤 · 거울이나 물 반사 · 크기 비교 · 아이 · 블록아웃 영상 · 거절됐을 때"], ["9", "장르 틀 — 제품 · 음식 · 패션 · 추격 · 공포 · 동물 · 차 안 · 드론 · 타임랩스 · 세로 숏폼 · 광고"], ["10", "결과가 이상할 때"]],
+};
 const guideKind = (id) => (GUIDE_SECTIONS.video.some(([re]) => re.test(id)) && !GUIDE_SECTIONS.image.some(([re]) => re.test(id)) ? "video" : "image");
 const GUIDE_CHARS = 36000;   // 한 번에 주는 양 — 커넥터와 같다(클라이언트의 도구 답 한도)
 // GPT(Codex)는 도구 답이 10,000토큰(UTF-8 40,000바이트)을 넘으면 앞뒤 20,000바이트만 남기고 가운데를 지운다 — 한글 36,000자는 6만 바이트라
@@ -905,16 +940,14 @@ function guideSplit(blocks) {
   if (parts.length > 1 && size(parts.at(-1).text) < tail && size(parts.at(-2).text + parts.at(-1).text) <= over) { const last = parts.pop(); parts.at(-1).text += last.text; parts.at(-1).done.push(...last.done); }
   return parts;
 }
-// 지침 글을 이 도구로 — GPT 에서 가운데가 잘리는 것만: 시작 지침의 3~5단계(앞뒤는 freewill_start 로 온다) · 앱 규칙
+// 지침 글을 이 도구로 — GPT 에서 가운데가 잘리는 앱 규칙, 대화가 요약돼 안 보이는 시작 지침(12/25 부터 짧아서 한 번에 온다 — 요구 R45)
 const GUIDE_DOCS = { start: "GUIDE.md", "app-rules": "references/app-rules.md" };
 async function guideDoc(name, part) {
   const doc = await repoText(GUIDE_DOCS[name], GUIDE_DOCS[name].split("/").at(-1)), all = doc.replace(/\r/g, "").split(/(?=^## )/m).map((t) => ({ key: (t.match(/^## (\d+)\./) || [])[1] || t.slice(0, 20), text: t }));
   if (all.length < 3) return { error: `지침을 못 받았다(네트워크) — freewill_guide("${name}") 로` };
-  const pick = name === "start" ? all.filter((p) => ["3", "4", "5"].includes(p.key)) : all;
-  const parts = guideSplit(pick.map((p) => ({ key: p.key, text: p.text.replace(/<!-- MODEL_GUIDES:[^>]*-->/, "(모델 → 공식 가이드 표는 freewill_models(model) 의 promptGuides)") })));
+  const parts = guideSplit(all);
   const i = Math.min(Math.max(1, Math.floor(+part) || 1), parts.length);
-  if (name === "start") G.guideDocRead = true;
-  return { text: `[${name === "start" ? "시작 지침 3~5단계 — 나머지는 freewill_start 로 받은 그대로" : name}]\n\n${parts[i - 1].text.trimEnd()}\n\n---\n(${i}/${parts.length} — ${i < parts.length ? `이어서 freewill_models(guide="${name}", part=${i + 1})` : "끝"})` };
+  return { text: `[${name}]\n\n${parts[i - 1].text.trimEnd()}\n\n---\n(${i}/${parts.length} — ${i < parts.length ? `이어서 freewill_models(guide="${name}", part=${i + 1})` : "끝"})` };
 }
 async function guideText(name0, want = "need", part = 1, mode = "", app = "") {
   const id = String(name0).trim().replace(/\s+/g, "-"), known = ["image", "video"].some((k) => guideSection(id, k).length);
@@ -927,42 +960,55 @@ async function guideText(name0, want = "need", part = 1, mode = "", app = "") {
   const all = guidePieces(doc, qual ? "" : kind), keys = all.map((p) => p.key), sd = kind === "video" && (n === 8 || !!base);
   if (!qual && n && !keys.includes(String(n))) return { error: `받은 글에 ${n}절이 없다(받다 끊긴 듯) — 잠시 뒤 다시, 급하면 freewill_guide("${topic}")` };
   // 품질 문서(영상)는 쓰기 전에 볼 절만 — 10절 증상표는 결과가 이상할 때, 3절(대사 표시)은 시댄스만(그 문서 '읽을 곳' 표)
-  const need = qual ? keys.filter((k) => +k >= 1 && +k <= 9 && (sd || k !== "3")) : guideNeed(id, kind, keys, mode), read = (G.guideRead ||= new Map());
+  const need = qual ? keys.filter((k) => ["1", "2", "3", "4", "6"].includes(k) && (sd || k !== "3")) : guideNeed(id, kind, keys, mode), later = GUIDE_LATER[qual ? "quality" : kind] || [], read = (G.guideRead ||= new Map());
   const sig = (k) => crypto.createHash("sha1").update(all.find((p) => p.key === k).text).digest("hex").slice(0, 12), had = (k) => read.get(`${topic}#${k}`) === sig(k);
   // 이름은 짧게 — 잇따른 절은 "0~7절", 영상 8절의 모드들은 한 묶음
-  const name = (ks) => { const out = []; for (const k of ks) { const l = out.at(-1), m = String(k).match(/^(8-)?(\d+)$/); if (m && l && l.pre === (m[1] || "") && l.to + 1 === +m[2]) l.to = +m[2]; else out.push(m ? { pre: m[1] || "", from: +m[2], to: +m[2] } : { raw: k === "17공통" ? "17절 공통" : k }); }
+  const name = (ks) => { const out = []; for (const k of ks) { const l = out.at(-1), m = String(k).match(/^(8-)?(\d+)$/); if (m && l && l.pre === (m[1] || "") && l.to + 1 === +m[2]) l.to = +m[2]; else out.push(k === "8" && kind === "video" && !qual ? { raw: "8절 머리말(모드 절은 아래 적힌 것만)" } : m ? { pre: m[1] || "", from: +m[2], to: +m[2] } : { raw: k === "17공통" ? "17절 공통" : k }); }
     return out.map((x) => x.raw || `${x.pre}${x.from}${x.to > x.from ? `~${x.pre}${x.to}` : ""}절`).join(" · "); }, call = (g, p) => `freewill_models(model="${id}", guide="${g}"${mode && /^(need|all)$/.test(g) ? `, mode="${mode}"` : ""}${p ? `, part=${p}` : ""})`;
   // 모델을 바꾸면 앞 모델의 쓰는 법이 대화에 남아 있다 — 어느 절의 틀로 쓸지 늘 먼저 적는다(12/25 사용자 "모델끼리 안 꼬이니?")
   const before = (kind === "video" ? [13, 14, 15, 16, 17, 18, 19] : [10, 11, 12, 13, 14, 15, 16]).filter((k) => k !== n && read.has(`${topic}#${k}`));
-  const rule = qual ? `다 쓰고 나서 1절 열 가지로 대조한다. 결과가 이상하면 증상표 ${call("quality 10")}.${sd ? "" : " 여기 시댄스만의 것 — 1절 6 '부정문은 쓰지 않는다' · 정수 초(해피완 · 클링) · 대사 { } 같은 표시 — 은 옮기지 않는다: 대사 · 소리 · 빼 달라는 말은 그 모델 절대로."}` : !n ? "" : `이번 일은 ${sd ? `시댄스 틀(3절 블록 · 8절 모드${n === 16 ? " · 16절" : ""})` : `${n}절의 틀`}로 쓴다.${before.length ? ` 앞서 준 다른 모델의 절(${before.map((k) => `${k}절`).join(" · ")})의 틀 · 표기는 섞지 않는다.` : ""}` +
+  const rule = qual ? `다 쓰고 나서 1절 열 가지로 대조한다.${sd ? "" : " 여기 시댄스만의 것 — 1절 6 '부정문은 쓰지 않는다' · 정수 초(해피완 · 클링) · 대사 { } 같은 표시 — 은 옮기지 않는다: 대사 · 소리 · 빼 달라는 말은 그 모델 절대로."}` : !n ? "" : `이번 일은 ${sd ? `시댄스 틀(3절 블록 · 8절 모드${n === 16 ? " · 16절" : ""})` : `${n}절의 틀`}로 쓴다.${before.length ? ` 앞서 준 다른 모델의 절(${before.map((k) => `${k}절`).join(" · ")})의 틀 · 표기는 섞지 않는다.` : ""}` +
     (kind === "video" && !sd ? " 3절 블록 이름 · 대사 { } · 효과음 < > · 【】 은 시댄스 것이다 — 제 절이 된다고 할 때만." : "");
-  let plan = part > 1 && G.guidePlan?.id === id && G.guidePlan.want === want && G.guidePlan.mode === mode ? G.guidePlan : null;
+  const laterNote = () => { const l = later.filter(([k]) => !k.split(" ").every(had)); return l.length ? `\n[이번 일이 여기 맞으면 그 절도 먼저 받는다 — ${l.map(([k, w]) => `${w} → guide="${qual ? "quality " : ""}${k}"`).join(" / ")}]` : ""; };
+  // 나눈 글은 지침마다 따로 기억한다 — 자리가 하나라, 1부분 뒤에 품질(quality)을 받고 part=2 를 부르면 "이미 다 줬다"만 가고 11~12절(연기)이 빠졌다(12/26 실사용 검수)
+  const plans = G.guidePlan instanceof Map ? G.guidePlan : (G.guidePlan = new Map()), pkey = [id, want, mode].join("|");
+  let plan = part > 1 ? plans.get(pkey) : null;
   if (!plan) {
-    const one = String(want).replace(/^quality\s*/, "").replace(/절$/, "").trim(), fill = want === "need" || want === "quality", pick = want === "all" ? need : fill ? need.filter((k) => !had(k)) : keys.filter((k) => k === one || (one === "8" && /^8-/.test(k)) || (one === "17" && k === "17공통"));
+    const one = String(want).replace(/^quality\s*/, "").replace(/절$/, "").trim(), fill = want === "need" || want === "quality", ones = one.split(/[\s,·]+/).filter(Boolean), known1 = ones.every((o) => keys.includes(o) || (o === "8" && keys.some((k) => /^8-/.test(k)))),
+      pick = want === "all" ? need : fill ? need.filter((k) => !had(k)) : known1 ? keys.filter((k) => ones.some((o) => k === o || (o === "8" && /^8-/.test(k)) || (o === "17" && k === "17공통"))) : [];   // "5 7" 처럼 여러 절도 한 번에
     if (!pick.length && !fill) return { error: `${topic} 에 '${want}' 절이 없다 — 있는 절: ${keys.slice(1).join(" · ")}. 아직 안 준 것만은 guide="need", 전부 다시는 "all"` };
-    if (!pick.length) return { text: `이 모델에 필요한 절(${name(need.filter((k) => k !== "머리"))})은 이 대화에서 이미 다 줬다 — 다시 받지 않고 그대로 쓴다. ${rule} ${qual ? "" : "'찾아보기' 표에서 이번 일의 줄만 다시 짚는다."}\n` +
+    // 이번 일이 맞으면 더 읽을 절 — 처음뿐 아니라 '이미 다 줬다'고 할 때도 알린다(12/25 재시험: 같은 대화의 두 번째 일 '옷 입히기'에서 목록이 없어 고치기 절을 기억으로 찾아갔다)
+    if (!pick.length) return { text: `이 모델에 필요한 절(${name(need.filter((k) => k !== "머리"))})은 이 대화에서 이미 다 줬다 — 다시 받지 않고 그대로 쓴다. ${rule} ${qual ? "" : `이번 일이 앞의 일과 다르면 앞서 받은 ${kind === "video" ? "8-0" : "1절"} '찾아보기' 표에서 이번 일의 줄을 다시 본다.`}${laterNote()}\n` +
       `${sd && !qual ? `이번 모드의 것만 다시 보려면 절 번호로(${MODE_SPOT}) — ${call(mode ? MODE_KEYS[mode][0] : "8-5")}. ` : ""}그 글이 지금 안 보이면(대화가 요약됐거나 다른 에이전트가 받은 것) ${qual ? `볼 절만 ${call("quality 2")} 처럼.` : `볼 절 하나만 ${call(sd ? "8-5" : String(n || 1))} 처럼, 통째로는 ${call("all")}.`}` };
     // '읽을 곳' 표는 부분 번호로 받을 때의 것이라 여기서는 뺀다
     const parts = guideSplit(pick.map((k) => ({ key: k, text: all.find((p) => p.key === k).text.replace(/^\*\*읽을 곳[^\n]*\n\n?(?:\|[^\n]*\n)*\n?/m, "").replace(/^## 17\. .*/, (h) => (k === "17공통" && n === 18 ? "## 17 · 18절 공통 — FLUX 와 Muse 가 같이 쓰는 것(FLUX 만의 내용은 빠져 있다)" : h))
         .replace(/^/, k === "17" && !pick.includes("17공통") ? "## 17. FLUX Video 일 때(앞머리 '공통'은 이 대화에서 이미 준 것)\n\n" : "") })));
     plan = { id, want, mode, parts, pick, sigs: Object.fromEntries(pick.map((k) => [k, sig(k)])), skip: fill ? need.filter((k) => k !== "머리" && !pick.includes(k)) : [] };
-    G.guidePlan = plan;
+    plans.delete(pkey); plans.set(pkey, plan); while (plans.size > 6) plans.delete(plans.keys().next().value);
+    if (part > 1 && fill && pick.length < need.length) part = 1;   // 나눈 기억이 없는데 아직 안 준 절이 있다 — 그 절들을 처음부터 준다
   }
+  const left = Array.from(plan.parts.keys()).find((x) => plan.parts[x].done.some((k) => !had(k)));   // 건너뛴 부분이 있으면 '다 줬다'고 하지 않는다
+  if (part > 1 && Math.floor(+part) > plan.parts.length) return { text: `이 글은 ${plan.parts.length}부분뿐이다 — ${left === undefined ? `이미 다 줬다. 받은 글 그대로 쓴다(지금 안 보이면 ${call("all")}).` : `아직 안 준 부분이 있다: ${call(want, left + 1)}`}` };   // 없는 부분을 부르면 같은 5만 바이트가 다시 갔다(12/25 LLM 시험)
   const i = Math.min(Math.max(1, Math.floor(+part) || 1), plan.parts.length), p = plan.parts[i - 1];
   for (const k of p.done) read.set(`${topic}#${k}`, plan.sigs[k]);   // 준 글의 지문 — 받는 사이 문서가 바뀌었으면 다음에 새 절이 온다
   const star = i === plan.parts.length && want === "need" ? (await guideTopicsFor(id, kind)).filter((g) => /★|꼭 읽기/.test(g.why)).map((g) => `freewill_guide("${g.topic}")`) : [];
-  const head = i === 1 ? `[${topic} — ${id}] ${rule}\n[준 절: ${name(plan.pick.filter((k) => k !== "머리"))}${plan.skip.length ? ` · 이 대화에서 이미 준 절(다시 안 줌): ${name(plan.skip)}` : ""}]${n ? "" : " 이 모델만의 절은 없다 — 공통 절과 freewill_models(model) 의 promptGuides 로 쓴다"}\n\n` : "";
+  const head = i === 1 ? `${plan.parts.length > 1 ? `(1/${plan.parts.length} 부분 — 끝의 안내대로 이어서 받는다) ` : ""}[${topic} — ${id}] ${rule}\n[준 절: ${name(plan.pick.filter((k) => k !== "머리"))}${plan.skip.length ? ` · 이 대화에서 이미 준 절(다시 안 줌): ${name(plan.skip)}` : ""}]${n ? "" : " 이 모델만의 절은 없다 — 공통 절과 freewill_models(model) 의 promptGuides 로 쓴다"}` +
+    `${/^(need|quality|all)$/.test(want) ? laterNote() : ""}\n\n` : "";
   const tail = i < plan.parts.length ? `\n---\n(${i}/${plan.parts.length} — 이어서 ${call(want, i + 1)})` : `\n---\n(${plan.parts.length > 1 ? `${i}/${plan.parts.length} — ` : ""}끝) ${qual ? "" : star.length ? `공식이 바뀌었으니 이번엔 ${star.join(" · ")} 도 읽는다. ` : "공식 가이드는 예시를 더 볼 때만. "}` +
-    `다른 절이 필요하면 guide 에 절 번호(예: "${qual ? "quality 10" : kind === "video" ? "8-5" : "11"}"). ${sd && mode && !qual ? "모드가 바뀌면 mode 만 바꿔 다시. " : ""}${kind === "video" && !qual && !read.has("seedance-quality#2") ? `연기 · 대사 · 카메라 품질은 ${call("quality")} — 이 대화에 아직 안 줬다. ` : ""}다음: 프롬프트 → freewill_estimate`;
+    `다른 절이 필요하면 guide 에 절 번호(예: "${qual ? "quality 10" : kind === "video" ? "8-5" : "11"}"). ${sd && mode && !qual ? "모드가 바뀌면 mode 만 바꿔 다시. " : ""}${kind === "video" && !qual && !read.has("seedance-quality#2") ? `연기 · 대사 · 카메라 품질은 ${call("quality")} — 이 대화에 아직 안 줬다. ` : ""}다음: 프롬프트 → 보내는 법(freewill_guide("${kind === "video" ? "send-seedance" : "send-nanobanana"}") — 이 대화에서 아직 안 읽었으면) → freewill_estimate`;
   return { text: head + p.text.trimEnd() + "\n" + tail };
 }
 // 모델을 고르기 전 — '하려는 일 → 모델' 표가 든 절 하나만(12/25 시험: 표가 어디 있는지만 알려 주고 받을 길이 없었다). 준 것으로 적어 나중에 다시 안 준다
 async function guidePick(app) {
   const kind = app === "seedance" ? "video" : "image", topic = kind === "video" ? "seedance-prompting" : "image-prompting", key = kind === "video" ? "8-0" : "1";
-  const p = guidePieces(await repoText(`references/${topic}.md`, `${topic}.md`), kind).find((x) => x.key === key);
+  const [doc, a] = await Promise.all([repoText(`references/${topic}.md`, `${topic}.md`), readApps().catch(() => ({}))]), p = guidePieces(doc, kind).find((x) => x.key === key);
+  // 표는 '계열 SOTA' 로 적혀 있다 — 이 PC 앱의 실제 이름을 같이 줘서 목록을 또 부르지 않게(12/25 실사용 검수)
+  const ms = (a.models || []).filter((m) => m.app === app), sota = ms.map((m) => [String(m.summary || "").match(/^([^(.]{2,24}?) 계열 SOTA/)?.[1], m.id]).filter(([f]) => f);
+  const names = !ms.length ? "이 PC 앱에서 모델 이름을 못 읽었다(앱이 꺼졌으면 켜 달라고 한다) — 공식 이름은 freewill_guide(\"models\")"
+    : `이 PC 앱에 있는 모델(여기 없는 것은 권하지 않는다) — ${sota.length ? `계열 SOTA: ${sota.map(([f, id]) => `${f} = ${id}`).join(" · ")}. ` : ""}전체: ${ms.map((m) => m.id).join(" · ")}`;
   if (!p || p.text.length < 200) return { error: `고르는 표를 못 받았다(네트워크) — freewill_guide("${topic}") 로` };
   (G.guideRead ||= new Map()).set(`${topic}#${key}`, crypto.createHash("sha1").update(p.text).digest("hex").slice(0, 12));
-  return { text: `하려는 일에 맞는 모델을 이 표에서 고른다(사용자가 말한 모델이 먼저). 고른 뒤 쓰는 법은 freewill_models(model, guide="need")${kind === "video" ? ", 시댄스는 mode 도" : ""}.\n\n${p.text}` };
+  return { text: `하려는 일에 맞는 모델을 이 표에서 고른다(사용자가 말한 모델이 먼저). 고른 뒤 사양은 freewill_models(model), 쓰는 법은 freewill_models(model, guide="need")${kind === "video" ? " — 시댄스는 mode 도" : ""}. 추천 이유 · 값까지 보려면 freewill_models(app).\n${names}\n\n${p.text}` };
 }
 // 확인할 때 — 그 모델 절을 이 대화에서 준 적이 없으면 한 번만 짚는다(자기 프롬프트를 그대로 쓰는 일은 빼고)
 function guideNudge(jobs) {
@@ -1026,7 +1072,7 @@ export const TOOLS = [
       "저장된 값은 freewill_apps 결과의 prefs 에도 실리니 그게 있으면 다시 묻지 않는다. 사용자가 '앞으로 늘 …' 하고 정하면 set 으로 저장, '다시 물어 줘'면 clear. " +
       "과금 · 탭은 저장하지 않는다(사람이 매번 고름). set · clear 없이 부르면 지금 값만. 돈 안 듦 · 화면 없음.",
     inputSchema: obj({ set: { type: "object", description: "저장할 값만", properties: { workRoot: { type: "string", description: "새 작업 폴더를 만들 자리(절대 경로)" }, videoFormat: { type: "string", enum: ["mov", "mp4"] },
-        review: { type: "boolean", description: "검수 화면 — true 늘 쓰기 · false 안 쓰기" }, book: { type: "boolean", description: "프롬프트 북 — true OK 한 것만 · false 만들지 않음" } } },
+        review: { type: "boolean", description: "검수 화면 — true 늘 쓰기(사용자가 고르겠다고 할 때 브라우저에서 OK · 보류 · 탈락 — 저절로 뜨지는 않는다) · false 안 쓰기(받은 그대로 작업 폴더에). 받는 파일은 어느 쪽이든 같다" }, book: { type: "boolean", description: "프롬프트 북 — true OK 한 것만 · false 만들지 않음" } } },
       clear: { type: "array", items: { type: "string", enum: ["workRoot", "videoFormat"] }, description: "지울 것(다시 묻게)" } }),
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } },
   // 단계 도구(12/3 — 힉스필드 get_preferences · models_explore · jobs_wait, 매그니픽 account_defaults · models_list · creations_wait 처럼). 결과는 데이터 + 다음 도구.
@@ -1035,11 +1081,11 @@ export const TOOLS = [
       "보낼 수 있는지(sendable), 이 도구 서버 상태를 데이터로 준다. 꺼져 있으면 켜 달라고 하고, 과금이 안 골라졌으면 짐작하지 말고 사용자에게 묻는다(명단은 notes). 돈 안 듦 · 아무것도 안 바꿈. 다음: freewill_models.",
     inputSchema: obj({}), annotations: { readOnlyHint: true, openWorldHint: false } },
   { name: "freewill_models", title: "2단계 · 모델 고르기",
-    description: "이 PC 앱에 실제로 있는 모델과 추천(등급 sota → 낮은 rank 가 먼저, useFor · summary 가 고르는 이유), 공식 값을 준다. 사용자가 모델을 말 안 했으면 이 순서대로 고르고, 말한 모델이 없으면 지어내지 말고 알린다. " +
+    description: "이 PC 앱에 실제로 있는 모델과 추천(등급 sota → 낮은 rank 가 먼저, useFor · summary 가 고르는 이유), 공식 값을 준다. 사용자가 모델을 말 안 했으면 하려는 일로 고르고(guide=\"pick\" 표 — 표에 없는 일이면 이 순서), 말한 모델이 없으면 지어내지 말고 알린다. " +
       "model 을 주면 그 모델 하나의 사양 전체(비율 · 해상도 · 레퍼런스 한도 · 길이 · 모드)와 따를 프롬프트 지침 이름 — 프롬프트를 쓰기 전에 guide=\"need\" 로 쓰는 법을 받는다 — 그 모델에 필요한 절 가운데 이 대화에서 아직 안 준 것만 와서, 일 · 모델 · 모드가 바뀔 때마다 불러도 된다. 돈 안 듦. 다음: freewill_estimate.",
     inputSchema: obj({ app: { type: "string", enum: ["nanobanana", "seedance"], description: "한 앱만(비우면 둘 다)" }, kind: { type: "string", enum: ["image", "video"], description: "이미지만 · 영상만" },
       model: { type: "string", description: "이 모델 하나의 사양 전체(앱 모델 ID)" },
-      guide: { type: "string", description: 'model 과 함께 — 사양 대신 쓰는 법을 준다. "need" = 이 대화에서 아직 안 준 절만(기본으로 이것) · "all" = 필요한 절 전부 다시(글이 안 보일 때) · 절 번호("8-5" · "11") = 그 절 하나 · "pick" = 모델을 고르기 전에 app 과 함께(하려는 일 → 모델 표) · "quality" = 영상 품질 규칙(연기 · 대사 · 카메라 — 대화에 한 번). GPT(Codex)만, model 없이: "start" = 시작 지침 3~5단계 · "app-rules" = 앱 규칙' },
+      guide: { type: "string", description: 'model 과 함께 — 사양 대신 쓰는 법을 준다. "need" = 이 대화에서 아직 안 준 절만(기본으로 이것) · "all" = 필요한 절 전부 다시(글이 안 보일 때) · 절 번호("8-5" · "11" · 여럿이면 "5 6") = 그 절만 · "pick" = 모델을 고르기 전에 app 과 함께(하려는 일 → 모델 표) · "quality" = 영상 품질 규칙(연기 · 대사 · 카메라 — 대화에 한 번). model 없이: "app-rules" = 앱 규칙(GPT 에서 잘릴 때) · "start" = 시작 지침 다시(대화가 요약돼 안 보일 때)' },
       mode: { type: "string", description: "guide 와 함께 — 고른 시댄스 모드 ID(text_to_video · multimodal_reference · edit_video …). 그 모드의 절만 와서 훨씬 짧다. 모드가 바뀌면 이것만 바꿔 다시" },
       part: { type: "integer", minimum: 1, description: "guide 가 길어 나뉘면 이어서 받을 번호(답 끝에 적혀 있다)" }, all: { type: "boolean", description: "추천 밖 모델까지 전부(기본은 추천 · 상위만)" } }),
     annotations: { readOnlyHint: true, openWorldHint: false } },
@@ -1123,8 +1169,10 @@ const text = (t, extra = {}) => {
 };
 const fail = (t) => text(t, { isError: true });
 // 결과를 알리는 법(12/8 — 채팅 안 결과 보드를 빼며, 사용자 "나노바나나 앱에서 즐겨찾기로 · 원래 검수 보드(로컬 서버) 있었으니까")
-const SHOW = "알리는 법 — 먼저 받은 파일을 직접 열어 보고 요청과 다르면 그것부터 한 줄(열어 보지 않고 잘 나왔다고 하지 않는다 · 도구의 '완료'는 앱이 파일을 줬다는 뜻일 뿐이다). 다를 때 묻지 않고 다시 만들지 않는다 — 값은 이미 나갔으니 무엇이 다른지와 고칠 곳(내 문장부터)을 말하고 다시 할지 묻는다. 크기 · 길이 · 형식까지 딴판이면 앱 쪽 일이라 다시 만들지 묻지 말고, 네가 보낸 설정과 견줘(시댄스는 freewill_seedance cards.list) 앱 담당에게 그대로 붙여 넣을 한 문장(앱 · 작업 이름 · 보낸 값 → 받은 값)을 준다. 그다음 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게, 결과는 앱 화면에서 보라고 한 줄" +
+const SHOW = "알리는 법 — 먼저 받은 파일을 직접 열어 보고(검수를 써서 안 받은 영상은 work-folder 2절의 접촉 시트로) 요청과 다르면 그것부터 한 줄(열어 보지 않고 잘 나왔다고 하지 않는다 · 도구의 '완료'는 앱이 파일을 줬다는 뜻일 뿐이다). 다를 때 묻지 않고 다시 만들지 않는다(계획 카드로 승인받은 작업만 적어 둔 상한 안에서 묻지 않고 고친다) — 값은 이미 나갔으니 무엇이 다른지와 고칠 곳(내 문장부터)을 말하고 다시 할지 묻는다. 그림이 부탁과 아예 딴것이거나(인물 · 장소 · 물건이 하나도 안 맞음) 크기 · 길이 · 형식까지 딴판이거나 편집을 시켰는데 원본 그대로 돌아왔으면(같은 파일) 앱 쪽 일이라(계획 카드로 승인받은 작업도 여기서 멈춘다) 다시 만들지 묻지 말고, 네가 보낸 설정과 견줘(시댄스는 freewill_seedance cards.list) 앱 담당에게 그대로 붙여 넣을 한 문장(앱 · 작업 이름 · 보낸 값 → 받은 값)을 준다. 그 문제가 풀리기 전에 같은 앱으로 다음 일을 보내게 되면 또 잘못 올 수 있고 값은 나간다고 카드에 먼저 적는다. 그다음 몇 개가 어디(작업 폴더 · 앱) 왔는지 · 실패 까닭만 짧게, 결과는 앱 화면에서 보라고 한 줄" +
   "(고를 것은 나노바나나 즐겨찾기 · 시댄스 카드 ★ — 채팅 안 보드는 없다). 링크 목록으로 늘어놓지 않는다. 사용자가 고르기 · 정리 · 저장을 원하면 freewill_review(work)";
+// 같은 글이 message 와 next 에 두 번 가지 않게 — next 에는 짧게만(12/25 실사용 검수)
+const SAY = "받은 파일을 열어 본 뒤 몇 개가 어디 왔는지 짧게 알리고, 결과는 앱 화면에서 보라고 한 줄(나노바나나 즐겨찾기 · 시댄스 ★). 자세한 법은 다 끝났을 때 온 답의 '알리는 법'";
 // 보낼 때 꼭 있어야 하는데 jobs 에 없는 카드 값(과금 · 영상 앱 프로젝트) — 확인 출력에 찍힌 이름 그대로 set 으로 채워 준다.
 // 12/25 LLM 시험: '견적 번호만'이라고 적어 놓고 첫 보내기를 늘 billing 없음으로 막았다. 그사이 앱에서 과금이 바뀌면 스크립트가 이 이름과 대조해 멈춘다.
 const cardSet = (app, jobs, out) => {
@@ -1144,23 +1192,25 @@ export async function callTool(name, args = {}) {
     if (r.error) return fail(r.error);
     const needOk = r.changes.some((c) => !c.intended), told = r.changes.filter((c) => c.intended);
     const chg = [needOk ? `⚠ 지난 판과 글자가 다른 프롬프트 — 확인 카드에 아래 바뀐 곳을 그대로 보여 준다. 사용자가 일부러 바꾼 거라고 하면 보낼 때 set.changes_ok=true(안 주면 안 나감 · 견적이 짚어서 네가 고친 것도 똑같이 카드에 보여 주고, 그 카드로 보내라고 하면 true. 사용자가 앞 판을 못 봤으면 '고쳤다'가 아니라 지금 무엇이 들어 있는지로 말한다). ${changesFix(r.base)}\n${changeLines(r.changes.filter((c) => !c.intended))}` : "",
-      told.length ? `고친 곳(edits — 나머지 글자는 지난 견적 그대로) — 확인 카드에 보여 준다:\n${changeLines(told)}` : ""].filter(Boolean).join("\n");
+      told.length ? `고친 곳(edits — 나머지 글자는 지난 견적 그대로) — 사용자가 이미 본 프롬프트를 고친 것이면 확인 카드에 보여 준다(첫 카드 전에 네가 다듬은 것은 안 보여 줘도 된다 · changes_ok 필요 없음):\n${changeLines(told)}` : ""].filter(Boolean).join("\n");
     const card = r.ok ? cardSet(String(args.app || ""), r.jobs, r.out) : null;
     const head = [`작업 폴더: ${r.work}`, r.ok ? `견적 번호: ${r.quote} — 보낼 땐 freewill_send(app, quote="${r.quote}"${card ? `, set=${JSON.stringify(card)}` : ""}) 만(${card ? "set 은 확인 카드에 보여 준 이름 그대로 · " : ""}jobs 를 다시 적지 않는다 · 카드에서 바꾼 게 있으면 base="${r.quote}" 로 이 도구를 다시 — 프롬프트는 다시 적지 않고 바뀐 칸 · edits 만)` : `견적 번호: ${r.quote} — 멈춘 견적이라 이 번호로는 보내지 않는다. 고친 칸 · edits 만 base="${r.quote}" 로 이 도구를 다시(빼려는 칸은 null)`,
       r.filled.length ? `이 도구가 채움 — ${r.filled.join(" · ")}` : "", r.ok ? guideNudge(r.jobs) : "", chg].filter(Boolean).join("\n");
-    const recovery = r.ok ? null : ticketRecovery(r.out);
-    const next = r.ok ? { tool: "freewill_send", when: needOk ? "확인 카드에 '바뀐 곳'까지 보여 주고 사용자가 보내라고 하면(일부러 바꾼 것이라고 했을 때만 set.changes_ok=true)" : "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote, ...(card ? { set: card } : {}) },
+    // 확인은 됐는데 이 PC 의 표가 없을 때도 온다 — 카드 전에 승인하고, 다시 견적하지 않는다(12/25 실사용 검수: 글에만 있고 칸이 없어 다음 도구가 보내기로 보였다)
+    const need = ticketRecovery(r.out), recovery = need && r.ok ? { ...need, then: "다시 견적하지 않고 확인 카드로" } : need;
+    const next = r.ok ? { tool: "freewill_send", ...(recovery ? { first: "recovery 의 freewill_ticket 부터(묻지 않고)" } : {}), when: needOk ? "확인 카드에 '바뀐 곳'까지 보여 주고 사용자가 보내라고 하면(일부러 바꾼 것이라고 했을 때만 set.changes_ok=true)" : "확인 카드를 보여 주고 사용자가 보내라고 하면", args: { app: String(args.app || ""), quote: r.quote, ...(card ? { set: card } : {}) },
       set: "카드에서 정한 과금 · 탭 · 프로젝트 · 설명서 버전이 jobs 에 없으면 set 에(billing · tab · project · manual)" } : null;
-    return text(`${r.ok ? "확인 끝(아무것도 안 보냄)" : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${boardTalk(r.out)}`,
+    return text(`${r.ok ? `확인 끝(아무것도 안 보냄)${recovery ? ` — 카드 전에 freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 부른다. 그 뒤 다시 견적하지 않고 카드로` : ""}` : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 이 도구를 다시` : "확인에서 멈춤 — 아래 까닭대로 고친 뒤 다시 확인"}\n${head}\n\n${boardTalk(r.out, String(args.app || ""))}`,
       { structuredContent: { ok: r.ok, quote: r.quote, work: r.work, code: r.jobs.code, file: r.file, filled: r.filled, ...(r.changes.length ? { changes: r.changes, changesNeedOk: needOk } : {}), ...(next ? { next } : {}), ...(recovery ? { recovery } : {}) } });
   }
   if (name === "freewill_apps") {
     const a = await readApps(); if (a.error) return fail(a.error);
     const sends = G.work ? sendsOf(G.work).filter((s) => Date.now() - s.at < 12 * 3600e3).map((s) => sendStates(G.work, s)).filter((s) => s.jobs.some((j) => !TERMINAL.has(j.state))) : [];
+    for (const k of Object.keys(SEND)) if (Array.isArray(a.apps?.[k]?.notes)) a.apps[k].notes = a.apps[k].notes.map((x) => boardTalk(x, k));   // 도구가 있으니 도구 이름으로
     const { models: _m, rules: _r, ...lean } = a;   // 모델 목록은 freewill_models 로(이 결과를 가볍게)
     const prefs = readPrefs();   // 저장된 취향(12/6) — 있으면 그 항목은 다시 묻지 않는다
     const sc = { ...lean, concurrency: CONCURRENCY, modelCount: (a.models || []).length, chat: { work: G.work || null, autoWork: G.autoWork || null, sending: sends.length ? sends.map((s) => ({ id: s.id, app: s.app, jobs: s.jobs.length })) : undefined },
-      prefs, prefsNote: Object.keys(prefs).length ? "저장된 취향 — 이 항목(둘 자리 · 출력 형식)은 다시 묻지 않는다. 바꾸라면 freewill_prefs" : "저장된 취향 없음 — 새 작업 때 둘 자리 · 출력 형식을 묻고, '앞으로 늘'이면 freewill_prefs(set)", next: { tool: "freewill_models", ...(isCodex() && !G.guideDocRead && (G.guideDocRead = true) ? { then: "GPT: 시작 지침을 끝 부분(part=2)까지 받아 읽었으면 바로 모델을 고른다. 아직이거나 가운데가 '…tokens truncated…' 로 잘려 있으면(3~5단계 — 묻기 · 프롬프트 · 확인 카드) freewill_models(guide=\"start\") 를 먼저 받아 읽는다(대화에 한 번)" } : {}) } };
+      prefs, prefsNote: Object.keys(prefs).length ? "저장된 취향 — 이 항목(둘 자리 · 출력 형식)은 다시 묻지 않는다. 바꾸라면 freewill_prefs" : "저장된 취향 없음 — 새 작업 때 둘 자리 · 출력 형식을 묻고, '앞으로 늘'이면 freewill_prefs(set)", next: { tool: "freewill_models", args: { app: "<nanobanana(이미지) · seedance(영상)>", guide: "pick" }, when: "모델이나 영상 모드를 아직 못 정했으면(표 + 이 PC 의 모델 이름). 정해졌으면 바로 freewill_models(model)" } };
     const nb = a.apps?.nanobanana, sd = a.apps?.seedance;
     const line = [`나노바나나 ${nb?.running ? `켜짐 ${nb.version || ""}${nb.updateAvailable ? " ⬆" : ""}` : "꺼짐"}`, `시댄스 ${sd?.running ? `켜짐 ${sd.version || ""}${sd.updateAvailable ? " ⬆" : ""}` : "꺼짐"}`].join(" · ");
     return text(`${line}\n${JSON.stringify(sc)}`, { structuredContent: sc });
@@ -1175,6 +1225,13 @@ export async function callTool(name, args = {}) {
       const guides = a.model?.app ? await guideTopicsFor(String(args.model), a.model.kind) : [];
       // 앱 설명서가 아직 모르는 모델이라도 우리 쪽엔 공식 문서가 있다 — '없음'이라는 앱 글이 promptGuides 와 부딪히지 않게(12/25 LLM 시험)
       if (guides.some((g) => /^official:/.test(g.topic))) for (const k of ["detail", "raw"]) if (typeof a.model?.[k] === "string") a.model[k] = a.model[k].replace(/\(연결된 공식 가이드 없음[^)\n]*\)/, "promptGuides 의 official 문서");
+      // 앱 설명서는 레퍼런스를 @Video 로 부르는데 우리 프롬프트 표기는 [Video N] 이다 — 한 답 안에서 다르게 보이지 않게
+      const say = (s) => (typeof s === "string" ? s.replace(/프롬프트에서 @(Video|Image|Audio) 로 지목/g, "프롬프트에서 [$1 N] 으로 지목") : s);
+      if (a.model?.detail) a.model.detail = say(a.model.detail);
+      for (const m of a.model?.specs?.modes || []) m.conditions = say(m.conditions);
+      if (a.model?.detail && a.model.specs?.raw) delete a.model.specs.raw;
+      // 사양의 defaultAspect 는 앱 화면의 시작값이지 비워 보낼 때의 값이 아니다(app-rules '비운 칸') — 그대로 두면 16:9 로 나갈 줄 안다(12/26 실사용 검수)
+      if (a.model?.specs?.defaultAspect) { a.model.specs.screenStartAspect = a.model.specs.defaultAspect; delete a.model.specs.defaultAspect; a.model.specs.aspectNote = "screenStartAspect 는 앱 화면의 시작값이다. 비율을 비워 보내면 GPT 1:1 · 그 밖 auto(레퍼런스가 있으면 그 비율, 없으면 모델이 정한다) — 그래서 비율은 늘 적는다"; }   // 같은 설명서 글이 두 번 가지 않게
       const sc = { ...a, ...(guides.length ? { promptGuides: guides } : {}), next: { tool: "freewill_models", args: { model: String(args.model), guide: "need", ...(/seedance/i.test(String(args.model)) ? { mode: "<고른 모드 ID>" } : {}) }, then: a.inApp === false ? "앱에 없는 모델 — 사용자에게 먼저 알리고 프롬프트만(freewill_estimate · 보내기 없음)" : `${guides.some((g) => /꼭 읽기/.test(g.why)) ? "공식이 바뀌었으니 promptGuides 의 ★ 공식 가이드도 읽고 " : "(promptGuides 의 공식 가이드는 예시를 더 볼 때만) "}프롬프트를 쓴 뒤 freewill_estimate` } };
       return text(JSON.stringify(sc), { structuredContent: sc });
     }
@@ -1186,7 +1243,10 @@ export async function callTool(name, args = {}) {
     const off = ["nanobanana", "seedance"].filter((k) => (!args.app || args.app === k) && a.apps?.[k] && !a.apps[k].running).map((k) => (k === "nanobanana" ? "나노바나나" : "시댄스"));
     const empty = !total ? { why: `${off.length ? `${off.join(" · ")} 꺼짐 — ` : ""}이 PC 앱에서 모델을 못 읽었다. 사용자에게 앱을 켜 달라고 하고, 그동안 추천 · 값은 freewill_guide("models")(공식 값표) — 웹에서 값을 찾지 않는다`,
       next: { tool: "freewill_guide", args: { topic: "models" } } } : {};
-    const sc = { models: ms.map(({ specs, ...m }) => m), shown: ms.length, total, rules: a.rules || [], instruction: a.instruction || "등급 sota → 낮은 rank 순. 사용자가 말한 모델이 없으면 지어내지 말 것.", next: { tool: "freewill_models", args: { model: "<고른 모델 ID>" }, then: "freewill_estimate" }, ...empty };
+    const only = args.kind || { nanobanana: "image", seedance: "video" }[args.app] || "";   // 이미지를 묻는데 영상 모델 규칙(4천 자)까지 오지 않게
+    const rules = (a.rules || []).filter((r) => !(only === "image" && /^(Seedance|HappyWan|MiniMax|Kling|FLUX Video) /.test(r)) && !(only === "video" && /^(FLUX · Recraft|글자 · 라벨)/.test(r)))
+      .map((r) => r.replace("이미지는 image-prompting 1절, 영상은 seedance-prompting 8-0 의 '찾아보기' 표", 'freewill_models(app, guide="pick") 의 \'찾아보기\' 표'));
+    const sc = { models: ms.map(({ specs, ...m }) => m), shown: ms.length, total, rules, instruction: a.instruction || "등급 sota → 낮은 rank 순. 사용자가 말한 모델이 없으면 지어내지 말 것.", next: { tool: "freewill_models", args: { model: "<고른 모델 ID>" }, then: "freewill_estimate" }, ...empty };
     return text(JSON.stringify(sc), { structuredContent: sc });
   }
   if (name === "freewill_wait") {
@@ -1214,17 +1274,18 @@ export async function callTool(name, args = {}) {
     const sent = r.status.filter((x) => x.t === "job" && (x.state === "sent" || x.state === "done")).length, waiting = r.status.filter((x) => x.t === "job" && x.state === "waiting").length;
     const done = r.status.filter((x) => x.t === "job" && x.state === "done").length, bad = r.status.filter((x) => x.t === "job" && x.state === "failed").length;
     // 화면 없음(12/6) · 결과 보드 없음(12/8) — 상태와 다음 할 일만. 여러 번 나눠 보내도 보낼 때마다 알리지 말고 다 끝난 뒤 한 번
-    const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다.\n${boardTalk(r.stop)}`
+    const lead = r.failed ? `보내지 못함 — 아래 까닭대로 한 뒤 freewill_send 를 다시 부른다.\n${boardTalk(r.stop, String(args.app || ""))}`
       : r.finished ? `다 됨 — ${r.jobs.jobs.length}개 작업 · 완료 ${done}${bad ? ` · 실패 ${bad}` : ""}. ${SHOW}.`
-      : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}, 아직 만드는 중. freewill_wait 로 기다린 뒤 다 끝나면 알린다(${SHOW}).`;
+      : `보냄 — ${r.jobs.jobs.length}개 작업${sent ? ` · 앱에 들어감 ${sent}` : ""}${waiting ? ` · 차례 기다림 ${waiting}` : ""}, 아직 만드는 중. freewill_wait 로 기다린 뒤 다 끝나면 알린다(알리는 법은 그 답에 온다).`;
     const recovery = r.failed ? ticketRecovery(r.stop) : null;
-    const nextSc = r.failed ? (recovery ? { recovery } : {}) : r.finished ? { next: { say: SHOW, review: reviewNext(r.work) } }
-      : { next: { tool: "freewill_wait", args: { work: r.work, send: r.id }, then: SHOW } };
+    const nextSc = r.failed ? (recovery ? { recovery } : {}) : r.finished ? { next: { say: SAY, review: reviewNext(r.work) } }
+      : { next: { tool: "freewill_wait", args: { work: r.work, send: r.id }, then: SAY } };
     const entry = sendsOf(r.work).find((s) => s.id === r.id), js = entry ? sendStates(r.work, entry).jobs : [];
+    const got = r.finished && !r.failed ? js.flatMap((j) => j.files || []) : [];   // 바로 열어 볼 수 있게(12/25 LLM 시험 — '열어 보고'라면서 폴더만 줘 freewill_wait 를 한 번 더 불렀다)
     const cnt = (k) => js.filter((j) => j.state === k).length, total = r.jobs.jobs.length;
     const card = { kind: "send", app: String(args.app || ""), title: path.basename(r.work), total, done: cnt("done"), failed: recovery ? 0 : cnt("failed"),
       approval: !!recovery, why: r.failed && !recovery ? String(r.stop || "").split("\n").map((l) => l.trim()).filter(Boolean)[0]?.slice(0, 160) || "" : "", finished: !!r.finished && !r.failed };
-    return text(`${recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 freewill_send 를 다시.\n` : ""}${lead}\n작업 폴더: ${r.work}${r.filled.length ? ` (이 도구가 채움 — ${r.filled.join(" · ")})` : ""}`,
+    return text(`${recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 freewill_send 를 다시.\n` : ""}${lead}\n작업 폴더: ${r.work}${r.filled.length ? ` (이 도구가 채움 — ${r.filled.join(" · ")})` : ""}${got.length ? `\n열어 볼 파일(네가 볼 것 — 사용자에게 목록으로 늘어놓지 않는다): ${got.slice(0, 12).join(" · ")}${got.length > 12 ? ` 외 ${got.length - 12}개` : ""}` : ""}`,
       { structuredContent: { work: r.work, send: { id: r.id, failed: r.failed, stop: r.failed ? String(r.stop).slice(0, 600) : "" }, sendCard: card, ...nextSc } });
   }
   if (name === "freewill_seedance") {
@@ -1237,7 +1298,9 @@ export async function callTool(name, args = {}) {
     const head = r.status === 0 ? `${cmd} 끝` : recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 명령을 다시` : `${cmd} 멈춤 — 아래 까닭대로${/과금/.test(r.out) ? "(과금 코드를 물으면 확인 카드에 보여 주고 args 에 billing 을 적어 다시)" : ""}`;
     let shown = tail(r.status === 0 ? r.out : boardTalk(r.out), 30000);
     if (isCodex() && Buffer.byteLength(shown) > 34000) { const f = path.join(STATE, `out-${cmd.replace(/[^\w.-]/g, "_")}.txt`); fs.mkdirSync(STATE, { recursive: true }); fs.writeFileSync(f, r.out); shown = `${shown.slice(0, 6000)}\n…\n(길어서 앞부분만 — 전체는 ${f} 를 필요한 곳만 읽는다)`; }
-    return text(`${head}\n${shown}`, { ...(r.status === 0 || recovery ? {} : { isError: true }), structuredContent: { ok: r.status === 0, ...(lastJson(r.stdout) ? { result: lastJson(r.stdout) } : {}), ...(recovery ? { recovery } : {}) } });
+    // 결과 JSON 은 result 칸에 한 번만 — message 에도 통째로 넣어 cards.list 의 긴 프롬프트가 두 번 갔다(12/26 실사용 검수). GPT 에 너무 길면 칸에서 빼고 파일 자리만
+    const result = r.status === 0 && !/\(길어서 앞부분만/.test(shown) ? lastJson(r.stdout) : null;
+    return text(`${head}\n${shown}`, { ...(r.status === 0 || recovery ? {} : { isError: true }), structuredContent: { ok: r.status === 0, ...(result ? { message: `${head} — 결과는 result 칸`, result } : {}), ...(recovery ? { recovery } : {}) } });
   }
   if (name === "freewill_billing") {
     const app = String(args.app || ""), action = String(args.action || "");
@@ -1249,7 +1312,7 @@ export async function callTool(name, args = {}) {
     else if (action === "create_tab") { if (!args.tab) return fail("create_tab 은 tab(새 탭 이름)이 필요"); argv = ["--create-tab", String(args.tab)]; }
     else return fail("action 은 list · set · create_tab");
     const r = await scriptRun(app, argv, 90000);
-    return text(`${r.status === 0 ? `${app} ${action} 끝` : `${app} ${action} 멈춤`}\n${tail(r.out, 20000)}`, { ...(r.status === 0 ? {} : { isError: true }), structuredContent: { ok: r.status === 0, next: action === "list" ? { say: "명단을 선택지로 보여 주고 사용자가 고르게(짐작하지 않음)" } : action === "create_tab" ? { tool: "freewill_billing", args: { app, action: "list" } } : { tool: "freewill_estimate" } } });
+    return text(`${r.status === 0 ? `${app} ${action} 끝` : `${app} ${action} 멈춤`}\n${tail(boardTalk(r.out, app), 20000)}`, { ...(r.status === 0 ? {} : { isError: true }), structuredContent: { ok: r.status === 0, next: action === "list" ? { say: "명단을 선택지로 보여 주고 사용자가 고르게(짐작하지 않음)" } : action === "create_tab" ? { tool: "freewill_billing", args: { app, action: "list" } } : { tool: "freewill_estimate" } } });
   }
   if (name === "freewill_final") {
     const draft = String(args.draft || "");
@@ -1262,7 +1325,7 @@ export async function callTool(name, args = {}) {
     const r = await scriptRun("seedance", ["--do", "card.final", `@${af}`]); try { fs.rmSync(af, { force: true }); } catch {}
     if (r.status !== 0) {
       const recovery = ticketRecovery(r.out);
-      return text(`${recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 freewill_final 다시` : "본편 못 올림 — 아래 까닭대로(과금 코드를 알려 주면 확인 카드에 보여 주고 billing 을 적어 다시)"}\n${tail(r.out, 3000)}`,
+      return text(`${recovery ? `표 승인 필요 — freewill_ticket(request "${recovery.args.request}") 을 묻지 말고 바로 부른 뒤 같은 freewill_final 다시` : "본편 못 올림 — 아래 까닭대로(과금 코드를 알려 주면 확인 카드에 보여 주고 billing 을 적어 다시)"}\n${tail(boardTalk(r.out), 3000)}`,
         { ...(recovery ? {} : { isError: true }), structuredContent: { ok: false, ...(recovery ? { recovery } : {}) } });
     }
     const js = lastJson(r.stdout) || {};
@@ -1276,8 +1339,8 @@ export async function callTool(name, args = {}) {
       prompt: "", model: row?.["모델"] || "", res, ratio: "", dur: "", count: 1 }];
     const id = track(work, "seedance", ["--save-final", draft, finalId, "--wait"], jobs, await catalogFile());
     useWork(work);
-    return text(`본편 올림 — 카드 ${finalId}(${res}). 끝나면 04_video_final 에 같은 번호로 놓인다(뒤에서 기다렸다 받음). freewill_wait 로 기다린 뒤 알린다(${SHOW}) — 본편을 여럿 올리면 다 끝난 뒤 한 번.`,
-      { structuredContent: { work, final: { card: finalId, send: id }, next: { tool: "freewill_wait", args: { work, send: id }, then: SHOW },
+    return text(`본편 올림 — 카드 ${finalId}(${res}). 끝나면 04_video_final 에 같은 번호로 놓인다(뒤에서 기다렸다 받음). freewill_wait 로 기다린 뒤 알린다(알리는 법은 그 답에 온다) — 본편을 여럿 올리면 다 끝난 뒤 한 번.`,
+      { structuredContent: { work, final: { card: finalId, send: id }, next: { tool: "freewill_wait", args: { work, send: id }, then: SAY },
         sendCard: { kind: "final", app: "seedance", title: path.basename(work), total: 1, done: 0, failed: 0, approval: false, why: "", finished: false } } });
   }
   if (name === "freewill_prefs") {
@@ -1302,7 +1365,7 @@ export async function callTool(name, args = {}) {
     const changed = set.workRoot !== undefined || set.videoFormat !== undefined || clear.length;
     if (changed) { fs.mkdirSync(STATE, { recursive: true }); writeAtomic(prefsFile(), JSON.stringify(cur, null, 1)); }
     const lines = [...Object.keys(PREF_KEYS).map((k) => `${PREF_KEYS[k]}: ${cur[k] ?? "(저장 안 됨 — 새 작업 때 묻는다)"}`), ...picked], saved = !!(changed || picked.length);
-    return text(`${saved ? "저장함" : "지금 취향"}\n${lines.join("\n")}`, { structuredContent: { prefs: cur, saved, ...(picked.length ? { userSettings: picked } : {}) } });
+    return text(`${saved ? "저장함" : "지금 취향"}\n${lines.join("\n")}`, { structuredContent: { prefs: { ...cur, ...Object.fromEntries(["review", "book"].filter((k) => typeof set[k] === "boolean").map((k) => [k, set[k]])) }, saved, ...(picked.length ? { userSettings: picked } : {}) } });
   }
   if (name === "freewill_works") {
     const docs = await docsDir(), seen = new Set(), list = [];
@@ -1336,10 +1399,11 @@ export async function callTool(name, args = {}) {
     useWork(wk);
     const r = await review(wk, args.open !== false);
     if (r.error) return fail(r.error);
-    const sc = { work: wk, url: r.url, opened: r.opened, page: r.page || undefined,
+    const plan = readJson(path.join(wk, "05_prompts", "review", "보낼것.json")), waiting = !plan.sent ? (plan.jobs || []).reduce((n, j) => n + (j.refs || []).length, 0) : 0;   // 카드 전에 연 것이면 무엇이 떠 있는지 말해 준다(12/25 — '컷 0개'만 와서 그림이 보이는지 알 수 없었다)
+    const sc = { work: wk, url: r.url, opened: r.opened, page: r.page || undefined, ...(waiting ? { toSend: { jobs: plan.jobs.length, refs: waiting } } : {}),
       next: { say: r.opened ? "검수 페이지를 사용자 브라우저에 열었다고 한 줄 — 고르고 '저장'을 누르면 그 자리에서 정리된다고. 주소를 링크 목록으로 늘어놓지 않는다" : "이 주소를 사용자에게 주고 브라우저에서 열어 달라고",
         after: "사용자가 저장했다고 하면 references/work-folder.md 5 · 6절대로(회차 · 다시 만들 것 · 프롬프트 북). 다시 만들기는 freewill_estimate → 확인 카드 → freewill_send" } };
-    return text(`${r.opened ? "검수 페이지를 열었다(사용자 브라우저)" : "검수 페이지 주소"} — ${r.url}\n${r.summary}\n` +
+    return text(`${r.opened ? "검수 페이지를 열었다(사용자 브라우저)" : "검수 페이지 주소"} — ${r.url}\n${waiting ? `맨 위 '보낼 것'에 이번 작업 ${plan.jobs.length}개의 레퍼런스 ${waiting}장이 그림으로 떠 있다 — 확인 카드를 이어서 낸다. ` : ""}${r.summary}\n` +
       "OK · 보류 · 탈락을 고르고 '저장'을 누르면 그 자리에서 정리된다(OK 제자리 · 보류 hold/ · 탈락은 우리 사본만 지움 — 앱 원본은 앱에 남음 · 받지 않은 영상은 OK · 보류만 받음 · 회차 기록). " +
       "저장 서버는 45분 동안 아무도 안 열면 스스로 꺼진다 — 다시 볼 땐 이 도구를 다시.", { structuredContent: sc });
   }

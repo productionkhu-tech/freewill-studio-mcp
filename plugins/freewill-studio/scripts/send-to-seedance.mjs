@@ -1184,7 +1184,7 @@ async function readManual() {
 // (그때 fourK 는 2.0 4K 권한). 기억해 두지 않는다 — 보낼 때마다(작업마다 · 본편마다) 앱에 다시 묻고, 못 읽으면 막는다. 낮춰 보내지 않는다(값이 다르다).
 const grant4k = (o) => (!o ? undefined : "fourK25" in o ? o.fourK25 : "allow4k25" in o ? o.allow4k25 : "fourK" in o ? o.fourK : o.allow4k);
 const NO_4K = (code) => `과금 코드 "${code}" 에 4K 권한이 없다(크레딧 시트의 4K 허용 칸 — 지금은 F열 '4K 허용', 기본 꺼짐) — 보내지 않았다. ` +
-  "낮춰 보내지 않는다 — 1080p 로 할지, 시트에서 권한을 켤지 사용자에게 물을 것(켜면 앱이 1분 안에 읽는다). 과금 코드를 고르는 것도 사람이 앱에서";
+  "낮춰 보내지 않는다 — 1080p 로 할지, 시트에서 권한을 켤지 사용자에게 물을 것(켜면 앱이 1분 안에 읽는다). 과금 코드도 사람이 앱에서 고른다.";
 // 본편 · 재생성(💰 --do) — card 는 card.get 결과, code 는 실제 과금 코드(본편은 초안을 만든 코드)
 async function check4k(manual, card, code, name) {
   if (!card?.settings?.model) fail(`${name}: 카드를 못 읽어 4K 권한을 확인하지 못했다 — 보내지 않았다(카드 id 를 cards.list 로 다시 찾을 것)`);
@@ -1580,6 +1580,7 @@ async function main() {
   let s = await appStatus(spec.manual);
   if (!s.screenAlive) fail("시댄스 서버는 켜져 있지만 앱 화면이 응답하지 않는다 — 앱 창이 열려 있는지 확인해 달라고 할 것");
   if (s.manualStale) await staleStop(s.notice || "앱이 업데이트됐다");
+  rememberManual(spec.manual);   // 이 버전으로 점검했다 — 이어서 본편 · 재생성(--do)할 때 설명서를 다시 읽으라고 멈추지 않게(12/25)
   // 새 앱(26.10.2002~, features "send-any-project"): 열린 프로젝트를 바꾸지 않고 지정한 프로젝트(projectId)로 보낸다 — 작성 칸·설정·
   // 레퍼런스 칸도 그대로, 카드만 그 프로젝트에 생긴다(사용자 10/20 "탭 이동 없이"). 과금('프로젝트 코드')은 앱 전체에 하나고(26.10.2004~),
   // 코드가 없거나 확인 카드와 다르면 보내지 않고 사람에게 묻는다((가) 과금은 사람만).
@@ -1682,7 +1683,7 @@ async function main() {
   for (const m of modelsTable) if (m?.draft?.resolution) DRAFT_RES.set(m.id, String(m.draft.resolution));   // 초안 해상도는 설명서대로(2.6 은 480p 가 없다)
   const modeInfo = (j) => modelOf(j)?.modes?.find((m) => m.id === settingsOf(j).mode);
   const gated4k = modelsTable.filter((m) => m.fourKNeedsGrant).map((m) => m.name || m.id);
-  if (gated4k.length) log(`  ${gated4k.join(" · ")} 4K: ${fourK === true ? "이 과금 코드로 됨" : "이 과금 코드로 안 됨(크레딧 시트의 4K 허용 칸이 꺼짐 — 4K 는 보내지 않는다)"}`);
+  if (gated4k.length) log(`  ${gated4k.join(" · ")} 의 4K: ${fourK === true ? "이 과금 코드로 됨" : "이 과금 코드로 안 됨(4K 만 막힌다 — 모델과 다른 해상도는 된다. 크레딧 시트의 4K 허용 칸이 꺼짐)"}`);
   // 본편 해상도 — 초안을 고른 뒤 card.final 로 올릴 해상도(앱엔 안 보낸다). 안 적으면 1080p
   const finalRes = (j) => { const v = j.final ?? defaults.final; return v === undefined || v === null || v === "" ? undefined : String(v).toLowerCase(); };
   // 이 작업이 권한을 묻는 4K 를 쓰나 — 바로 4K 이거나, 초안 → 4K 본편
@@ -1840,7 +1841,8 @@ async function main() {
       const d = Number(st.duration), fitsDur = (x) => !(Number.isInteger(d) && d > 0) || (d >= (x.duration?.min ?? 0) && d <= (x.duration?.max ?? Infinity));
       const free4k = (x) => (x.resolutions || []).some((r) => String(r).toLowerCase() === "4k") && !x.fourKNeedsGrant && inTable(x) && fitsDur(x);
       const sd = modelsTable.find((x) => x.provider === "byteplus" && x.id !== m.id && free4k(x));
-      if (sd) return ` 4K 가 꼭 필요하면 ${sd.name || sd.id}(${sd.id}) 4K 는 권한 없이 된다(이 과금 코드에 있음 — 바꿀지 사용자에게 묻는다)`;
+      const hw0 = j.refs.some(isAsset) ? null : modelsTable.find((x) => x.provider === "alibaba" && fourKRule(x) && free4k(x));
+      if (sd) return ` 4K 가 꼭 필요하면 ${sd.name || sd.id}(${sd.id}) 4K 는 권한 없이 된다(이 과금 코드에 있음 — 바꿀지 사용자에게 묻는다${hw0 ? ` · 그다음은 ${hw0.name || hw0.id}` : ""})`;
       if (j.refs.some(isAsset)) return "";
       const hw = modelsTable.find((x) => x.provider === "alibaba" && fourKRule(x) && free4k(x));
       return hw ? ` 4K 가 꼭 필요하면 ${hw.name || hw.id}(${hw.id}) 4K 는 권한 없이 된다(이 과금 코드에 있음 · 바로 최종 · mp4 만 · HDR 도 고를 수 있음 · 기다림이 길다 · 프롬프트는 13절 틀로 — 바꿀지 사용자에게 묻는다)` : "";
@@ -2073,7 +2075,7 @@ async function main() {
       "다시 쓰는 인물·장소·소품이면 엘리먼트로 등록(elements.add, 설명에 그림 내용 한 줄)해 @{이름} 으로");
   }
   const noteText = notes.length ? `\n  확인할 것 (논리 점검 — references/prompt-logic.md · seedance-quality.md · 맞는 경우면 그대로 둔다):\n${notes.map((n) => `  - ${n}`).join("\n")}` : "";
-  if (problems.length) fail(`프롬프트를 고칠 것 (지침 4단계 '앱에 맞춘 규칙'):\n${problems.map((p) => `  - ${p}`).join("\n")}${noteText}`);
+  if (problems.length) fail(`프롬프트를 고칠 것 (seedance-prompting 0절 '앱에 맞춘 규칙'):\n${problems.map((p) => `  - ${p}`).join("\n")}${noteText}`);
   if (noteText) log(noteText.slice(1));
 
   // 보낸 기록 — 24시간 안에 같은 것을 보냈으면 다시 보내지 않는다(끊긴 대화가 다시 실행 · 앱을 다시 켬). 안 끝난 것은 이어서 지켜보고 놓는다.

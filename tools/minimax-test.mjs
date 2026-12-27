@@ -68,7 +68,7 @@ ok(/\| 768P · \*\*2K\*\*\(480P 는 앱에서 뺌\) \| 480P · 768P\(2K 없음\)
   !/H3 480P · 768P · 2K/.test(read(path.join(GEN, "references", "app-rules.md"))),
   "해상도: H3 는 768P · 2K(480P 뺌), Highspeed 는 480P · 768P — 사용자 12/14", JSON.stringify({ rule: rule.slice(0, 200) }));
 const guide = read(path.join(GEN, "GUIDE.md"));
-ok(/MiniMax\(H3 · H3 Highspeed\)는 같은 문서 14절/.test(guide) && /MiniMax 는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐/.test(guide) && /MiniMax 계열\(MiniMax-H3 · MiniMax-H3-Highspeed/.test(read(path.join(GEN, "references", "app-rules.md"))),
+ok(/MiniMax 14절/.test(guide) && /MiniMax 는 글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스뿐/.test(read(path.join(GEN, "references", "app-rules.md"))) && /MiniMax 계열\(MiniMax-H3 · MiniMax-H3-Highspeed/.test(read(path.join(GEN, "references", "app-rules.md"))),
   "지침: 시작 지침 · 앱 규칙에 MiniMax 갈래(14절)");
 
 // 값 — MiniMax 값표(HTML 표를 편 글). 대표 모델만, H3 480P 는 RH 줄, 이미지 5장 무료
@@ -205,7 +205,7 @@ ok(/HappyWan mov 는 ProRes 4444 편집용 원본이다/.test(t), "해피완: mo
 t = await dry([{ ...hwJob(), name: "sd", model: sd25.id, draft: true, prompt: "SCENE CONTEXT\nA florist sets a sign outside after the rain.\n\nACTION\nShe sets it down.\n\nFINAL FRAME\nThe sign stands on the wet pavement. No dialogue or narration; mouths stay naturally closed. No subtitles or on-screen text." }]);
 ok(/mov\(편집용\)가 기본/.test(t) && !/HappyWan 은 mp4 가 기본/.test(t), "시댄스: 형식 안내는 그대로 'mov(편집용)가 기본'(회귀)", t);
 const sp13 = sp.slice(sp.indexOf("## 13."), sp.indexOf("## 14."));
-ok(/출력 형식은 \*\*mp4\*\*/.test(sp13) && /콕 집어 말했을 때만/.test(sp13) && /HappyWan 은 묻지 않고 \*\*mp4\*\*/.test(guide), "해피완: 지침에 'mp4 · mov 는 콕 집었을 때만'(13절 · 시작 지침)");
+ok(/출력 형식은 \*\*mp4\*\*/.test(sp13) && /콕 집어 말했을 때만/.test(sp13) && /HappyWan 은 묻지 않고 \*\*mp4\*\*/.test(read(path.join(GEN, "references", "interview.md"))), "해피완: 지침에 'mp4 · mov 는 콕 집었을 때만'(13절 · 질문 문서)");
 
 server.close();
 fs.rmSync(TMP, { recursive: true, force: true });

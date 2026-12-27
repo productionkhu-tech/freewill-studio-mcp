@@ -40,7 +40,7 @@ const rows = (d) => { const ls = d.slice(d.indexOf("**읽을 곳")).split("\n"),
 const nums = (s) => { const n = new Set(); for (const m of s.replace(/\([^)]*\)/g, "").matchAll(/(\d+)\s*~\s*(\d+)|(\d+)/g)) if (m[1]) for (let i = +m[1]; i <= +m[2]; i++) n.add(i); else n.add(+m[3]); return n; };
 const off = [];
 for (const { id, kind } of models) {
-  const w = WHO.find(([re]) => re.test(id)), row = rows(docs[kind]).find((r) => w?.[1].test(r[0])), want = nums(row?.[1] || ""); if (kind === "image") for (let i = 1; i <= 9; i++) want.add(i);
+  const w = WHO.find(([re]) => re.test(id)), row = rows(docs[kind]).find((r) => w?.[1].test(r[0])), want = nums(row?.[1] || ""); if (kind === "image") for (let i = 1; i <= 4; i++) want.add(i);   // 5 · 6 · 8 · 9절은 이번 일이 맞을 때만(문서의 '이럴 때만' — start-guide-test 가 도구 안내와 맞춰 본다)
   const got = new Set(L.guideNeed(id, kind, L.guidePieces(docs[kind], kind).map((p) => p.key)).filter((k) => k !== "머리").map((k) => parseInt(k, 10)));
   if (!row || want.size !== got.size || [...want].some((n) => !got.has(n))) off.push(`${id}: 표 ${[...want].sort((a, b) => a - b)} / 도구 ${[...got]}`);
 }
@@ -68,18 +68,29 @@ for (const [kind, base] of [["video", SD], ["image", "seedream-5-5-261028"]]) fo
 }
 ok(mine > 0 && mine < old / 2 && !heavy.length, "양: 모델을 바꿔도 커넥터로 받을 때의 절반이 안 됨", `도구 ${mine} / 커넥터 ${old} · ${heavy.join(", ")}`);
 
+// 12/26 실사용 검수 — 1부분 뒤에 품질(quality)을 받고 "이어서 part=2" 를 부르니 "이미 다 줬다"만 와서 연기 절(11절)이 빠졌다. 사이에 무엇을 받든, mode 를 빠뜨리든 뒷부분은 온다
+const mr = (a) => L.callTool("freewill_models", { model: SD, guide: "need", ...a }).then(T), MR = { mode: "multimodal_reference" }, h11 = headOf(docs.video, 11);
+fresh(); await L.callTool("freewill_models", { app: "seedance", guide: "pick" }); const r1 = await mr(MR), skip9 = await mr({ ...MR, part: 9 }); await whole(SD, "quality"); await whole(SD, "8-5"); const r2 = await mr({ ...MR, part: 2 }), done9 = await mr({ ...MR, part: 9 });
+fresh(); await mr(MR); const r3 = await mr({ part: 2 });
+ok(/이어서 freewill_models\([^)]*part=2\)/.test(r1) && !r1.includes(h11) && r2.includes(h11) && r3.includes(h11) && /아직 안 준 부분/.test(skip9) && /part=2/.test(skip9) && /이미 다 줬다/.test(done9), "나눠 받기: 사이에 다른 지침을 받아도 · mode 를 빠뜨려도 뒷부분이 빠지지 않음",
+  [r1.slice(-200), skip9.slice(0, 200), r2.slice(0, 200), r3.slice(0, 200), done9.slice(0, 200)].join("\n---\n"));
+
 const tiny = []; for (const { id, kind } of models) for (const m of kind === "video" ? ["", "text_to_video", "image_to_video_first", "multimodal_reference", "edit_video", "extend_video"] : [""]) { fresh(); const ts = []; for (let p = 1; p < 9; p++) { const t = T(await L.callTool("freewill_models", { model: id, guide: "need", ...(m ? { mode: m } : {}), part: p })); ts.push(t); if (!/이어서 freewill_models\(/.test(t)) break; } if (ts.length > 1 && ts.at(-1).length < 1200 || ts.some((t) => t.length > 37500)) tiny.push(`${id} ${m}: ${ts.map((t) => t.length)}`); }
 ok(!tiny.length, "나누기: 몇 줄 받으러 한 번 더 부르지 않음", tiny.join("\n"));
+
+fresh(); const i1 = await whole("seedream-5-5-261028"), i5 = await whole("seedream-5-5-261028", "5 6"), over = T(await L.callTool("freewill_models", { model: "seedream-5-5-261028", guide: "5 6", part: 9 })), again1 = await L.callTool("freewill_models", { model: "seedream-5-5-261028", guide: "need" });
+ok(len(i1) < 34000 && /guide="5"/.test(i1[0]) && /guide="6"/.test(i1[0]) && [5, 6].every((n) => i5.join("\n").includes(headOf(docs.image, n))) && ![1, 7].some((n) => i5.join("\n").includes(headOf(docs.image, n))) && /부분뿐이다/.test(over) && over.length < 300 && (() => { const g = T(again1); return /이미 다 줬다/.test(g) && /guide="8"/.test(g) && !/guide="6"/.test(g); })(),
+  "이럴 때만: 이미지는 늘 보는 절만 오고 더 읽을 절을 이름으로 알려 줌 · 여러 절을 한 번에 · 없는 부분을 부르면 짧게 · 같은 대화의 다음 일에도 아직 안 준 절을 알려 줌", `${len(i1)} · ${i5.map((t) => t.length)} · ${over.slice(0, 120)}`);
 
 // 5-1) 모드 · 품질 — 시댄스는 모드를 같이 주면 그 모드 것만, 품질 규칙은 모델에 맞는 절만
 const withMode = async (mode, model = SD) => { const ts = []; for (let p = 1; p < 9; p++) { const t = T(await L.callTool("freewill_models", { model, guide: "need", mode, part: p })); ts.push(t); if (!/이어서 freewill_models\(/.test(t)) break; } return ts; }, modesIn = (t) => [...t.matchAll(/^\*\*(8-[1-9])\. /gm)].map((m) => m[1]).join(" ");
 fresh(); const t1 = await withMode("text_to_video"), t2 = await withMode("edit_video"), t3 = await withMode("extend_video"), t4 = await withMode("edit_video"), all2 = await whole(SD);
-ok(modesIn(t1.join("\n")) === "8-1" && t1.join("\n").includes(headOf(docs.video, 9)) && len(t1) < 42000 && modesIn(t2.join("\n")) === "8-5 8-6" && len(t2) < 10000 && modesIn(t3.join("\n")) === "8-7 8-8" && len(t3) < 4500 && /이미 다 줬다/.test(t4[0]) && /guide="8-5"/.test(t4[0]) && t4[0].length < 900 && modesIn(all2.join("\n")) === "8-2 8-3 8-4 8-9",
+ok(modesIn(t1.join("\n")) === "8-1" && t1.join("\n").includes(headOf(docs.video, 9)) && !t1.join("\n").includes(headOf(docs.video, 2)) && t2.join("\n").includes(headOf(docs.video, 2)) && len(t1) < 36000 && modesIn(t2.join("\n")) === "8-5 8-6" && len(t2) < 15000 && modesIn(t3.join("\n")) === "8-7 8-8" && len(t3) < 4500 && /이미 다 줬다/.test(t4[0]) && /guide="8-5"/.test(t4[0]) && t4[0].length < 900 && modesIn(all2.join("\n")) === "8-2 8-3 8-4 8-9",
   "모드: 시댄스는 고른 모드의 절만 오고, 모드가 바뀌면 그 모드 것만 더 옴", [t1, t2, t3, t4, all2].map((t) => `${modesIn(t.join("\n"))} · ${len(t)}`).join("\n"));
 fresh(); const m20 = await withMode("text_to_video", "dreamina-seedance-2-0-260128"); fresh(); const m26 = await withMode("multimodal_reference", "dreamina-seedance-2-6-261215"); fresh(); const odd = await withMode("<고른 모드 ID>");
 ok(modesIn(m20.join("\n")) === "8-1 8-9" && modesIn(m26.join("\n")) === "8-4" && m26.join("\n").includes(headOf(docs.video, 16)) && len(odd) > 50000, "모드: 2.0 은 2.0 절까지 · 2.6 은 16절까지 · 모르는 모드면 전부", [m20, m26, odd].map((t) => `${modesIn(t.join("\n"))} · ${len(t)}`).join("\n"));
 const Q = read(GEN, "references", "seedance-quality.md"); fresh(); await whole(SD); const qs = await whole(SD, "quality"), qa = await whole(SD, "quality"), q10 = await whole(SD, "quality 10"), after = T(await L.callTool("freewill_models", { model: "kling-4.0", guide: "need" })); fresh(); const before2 = T(await L.callTool("freewill_models", { model: "kling-4.0", guide: "15" })), qk = await whole("kling-4.0", "quality");
-ok(qs.length === 1 && [1, 2, 3, 9].every((n) => qs[0].includes(headOf(Q, n))) && !qs[0].includes(headOf(Q, 10)) && /이미 다 줬다/.test(qa[0]) && q10[0].includes(headOf(Q, 10)) && len(q10) < 6000 && !qk[0].includes(headOf(Q, 3)) && qk[0].includes(headOf(Q, 2)) && /옮기지 않는다/.test(qk[0]) &&
+ok(qs.length === 1 && [1, 2, 3, 4, 6].every((n) => qs[0].includes(headOf(Q, n))) && [5, 7, 8, 9, 10].every((n) => !qs[0].includes(headOf(Q, n))) && /guide="quality 5 7"/.test(qs[0]) && len(qs) < 27000 && /이미 다 줬다/.test(qa[0]) && q10[0].includes(headOf(Q, 10)) && len(q10) < 6000 && !qk[0].includes(headOf(Q, 3)) && qk[0].includes(headOf(Q, 2)) && /옮기지 않는다/.test(qk[0]) &&
   /guide="quality"\)/.test(before2) && !/guide="quality"\)/.test(after) && (await ask("seedream-5-5-261028", "quality")).isError, "품질: 모델에 맞는 절만 한 번 · 증상표는 따로 · 이미 줬으면 다시 권하지 않음", `${qs.map((t) => t.length)} · ${qk[0].slice(0, 400)}\n${after.slice(-300)}`);
 
 // 5-2) 고르기 전 — 표만, 그리고 그 절은 나중에 다시 안 줌

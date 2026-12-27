@@ -274,7 +274,7 @@ const FINE = ["모드마다 쓰는 법은 이 절에 다 있다 — 공식 가�
 const g6 = Object.entries(docs).flatMap(([k, d]) => deferring(d).map((s) => `${DOC[k]}: ${s}`));
 ok(!g6.length, "떠넘기기: 두 쓰는 법 문서에 '공식 문서를 읽고 그 방식대로' 같은 말이 없음", g6.join("\n"));
 const g6b = [...guides.filter(([f]) => !Object.values(DOC).includes(f.replace(/\.md$/, "")) && f.endsWith(".md")), ["official/VERSIONS.md", versions]].flatMap(([f, d]) => deferring(d).map((s) => `${f}: ${s}`));
-ok(!g6b.length, "떠넘기기: 시작 지침 · 다른 참고 문서 · 시작 지침에 끼워 넣는 표(VERSIONS.md)에도 없음", g6b.join("\n"));
+ok(!g6b.length, "떠넘기기: 시작 지침 · 다른 참고 문서 · 공식 가이드 표(VERSIONS.md)에도 없음", g6b.join("\n"));
 ok(BAD.every((s) => deferring(s).length) && FINE.every((s) => !deferring(s).length), "떠넘기기: 예전에 있던 표현은 걸리고 '예시를 더 볼 때'는 통과", [...BAD.filter((s) => !deferring(s).length).map((s) => `못 잡음: ${s}`), ...FINE.filter((s) => deferring(s).length).map((s) => `잘못 잡음: ${s}`)].join("\n"));
 
 // 7) 시험이 진짜로 잡는가 — 메모리 안 사본에서 절 · 대목 · 예문을 하나씩 지우고 같은 검사를 다시 돌린다(지금 통과하는 칸 전부)

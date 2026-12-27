@@ -98,7 +98,7 @@ ok(!/클링|kling/i.test(ip) && !/kling-image/.test(read(path.join(GEN, "GUIDE.m
   /클링 이미지는 쓰지 않는다/.test(read(path.join(REPO, "CLAUDE.md"))) && /official:kling-ai-generate-image/.test(s15) === false,
   "클링 이미지는 쓰지 않음 — 이미지 지침 · 문서 · 스킬 · 값 · 추천표에 없음(사용자 12/15)");
 const guide = read(path.join(GEN, "GUIDE.md"));
-ok(/클링\(Kling 3\.0 ~ 4\.5 — 어느 세대 · 이름 꼴이든\)은 같은 문서 15절/.test(guide) && /'세대마다' 표/.test(guide) && /클링은 같은 mode · 같은 표기/.test(guide) &&
+ok(/클링 15절/.test(guide) && /클링은 같은 mode · 같은 표기/.test(read(path.join(GEN, "references", "app-rules.md"))) &&
   /클링\(Kling 4\.0 · 4\.0 Flash\)/.test(read(path.join(GEN, "references", "send-seedance.md"))),
   "지침: 시작 지침 · 보내기 안내에 클링 갈래(15절)");
 

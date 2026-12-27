@@ -14,7 +14,7 @@ const L = await import(pathToFileURL(path.join(ROOT, "board", "logic.mjs")).href
 const out = [], ok = (c, name, why = "") => out.push(`${c ? "✓" : "✗"} ${name}${c ? "" : `\n    ${String(why).slice(0, 1500)}`}`), bytes = (x) => Buffer.byteLength(typeof x === "string" ? x : JSON.stringify(x));
 const all = async (who, a) => { as(who); const ts = []; let max = 0; for (let p = 1; p < 15; p++) { const r = await L.callTool("freewill_models", { ...a, ...(p > 1 ? { part: p } : {}) }); max = Math.max(max, bytes(r)); ts.push(r.content[0].text); if (!/이어서 freewill_models\(/.test(ts.at(-1).slice(-300))) break; } return { ts, max }; };
 // 받은 글에서 안내 줄을 빼고 본문 줄만 — 나누는 자리만 다르고 내용은 같아야 한다
-const lines = (ts) => ts.join("\n").split("\n").map((l) => l.trim()).filter((l) => l && l !== "---" && !/^\((?:\d+\/\d+ — |끝\))/.test(l));
+const lines = (ts) => ts.join("\n").split("\n").map((l) => l.trim().replace(/^\(1\/\d+ 부분[^)]*\) /, "")).filter((l) => l && l !== "---" && !/^\((?:\d+\/\d+ — |끝\))/.test(l));
 
 const models = Object.entries(JSON.parse(read(path.join(GEN, "models.json"))).models), big = [], lost = []; let cells = 0, more = 0, was = 0;
 for (const [id, m] of models) for (const mode of /seedance/.test(id) ? ["", "text_to_video", "multimodal_reference", "edit_video"] : [""]) for (const guide of m.kind === "video" ? ["need", "quality"] : ["need"]) {
@@ -26,15 +26,14 @@ ok(cells > 60 && !big.length, "GPT: 어느 모델 · 모드 · 품질 규칙도 
 ok(!lost.length, "GPT: 잘게 나눠도 클로드가 받는 글과 같은 내용", lost.slice(0, 8).join("\n"));
 ok(was < more && more < was * 2.2, "클로드: 지금처럼 한 번에 많이 받아 되풀이가 늘지 않음", `GPT ${more}번 · 클로드 ${was}번`);
 
-// 시작 지침은 커넥터가 한 번에 준다 — GPT 에서 사라지는 가운데가 guide="start" 에 다 들어 있나(앞뒤로 넉넉히 3,000바이트씩 더 잘린다고 보고)
-const st = await all(GPT, { guide: "start" }), b = Buffer.from(start), gone = b.subarray(CUT / 2 - 3000, b.length - CUT / 2 + 3000).toString("utf8").split("\n").slice(1, -1), guide = new Set(read(path.join(GEN, "GUIDE.md")).split("\n")), have = new Set(st.ts.join("\n").split("\n"));
-const hole = gone.filter((l) => l.trim() && guide.has(l) && !have.has(l) && !/MODEL_GUIDES/.test(l));
-ok(st.max <= CUT && gone.length > 50 && !hole.length, "GPT: 시작 지침에서 잘리는 가운데를 따로 다 받음", `사라지는 ${gone.length}줄 가운데 못 받는 것 ${hole.length}줄\n${hole.slice(0, 5).join("\n")}`);
+// 시작 지침은 짧아서(요구 R45) GPT 도 커넥터에서 한 번에 받는다 — 대화가 요약돼 안 보이면 이 도구로도 통째로 다시
+const st = await all(GPT, { guide: "start" }), GL = read(path.join(GEN, "GUIDE.md")).split("\n").map((l) => l.trim()).filter((l) => l && l !== "---"), stGot = new Set(lines(st.ts));
+ok(bytes(start) <= 35000 && st.ts.length === 1 && st.max <= CUT && GL.every((l) => stGot.has(l)), "GPT: 시작 지침을 한 번에 다 받음", `${bytes(start)}바이트 · ${st.ts.length}부분 · ${GL.find((l) => !stGot.has(l))}`);
 const ar = await all(GPT, { guide: "app-rules" }), AR = read(path.join(GEN, "references", "app-rules.md")).split("\n").map((l) => l.trim()).filter(Boolean), arGot = new Set(lines(ar.ts));
 ok(ar.max <= CUT && AR.filter((l) => l !== "---").every((l) => arGot.has(l)), "GPT: 앱 규칙도 잘리지 않고 다 옴", `${ar.max} · ${AR.find((l) => !arGot.has(l))}`);
 
-as(GPT); const n1 = (await L.callTool("freewill_apps", {})).structuredContent.next; const n2 = (await L.callTool("freewill_apps", {})).structuredContent.next; as(CLAUDE); const n3 = (await L.callTool("freewill_apps", {})).structuredContent.next;
-ok(/guide=\"start\"/.test(n1.then || "") && /part=2/.test(n1.then) && !n2.then && !n3.then && /tokens truncated/.test(L.INSTRUCTIONS), "첫 도구가 GPT 에게만, 대화에 한 번 빠진 단계를 받으라고 알림", JSON.stringify([n1, n2, n3]));
+as(GPT); const n1 = (await L.callTool("freewill_apps", {})).structuredContent.next; as(CLAUDE); const n2 = (await L.callTool("freewill_apps", {})).structuredContent.next;
+ok(JSON.stringify(n1) === JSON.stringify(n2) && n1.tool === "freewill_models" && /tokens truncated/.test(L.INSTRUCTIONS) && /guide="app-rules"/.test(L.INSTRUCTIONS), "첫 도구가 GPT 에게도 군말 없이 다음 도구만 · 잘리는 글 받는 법은 연결 안내에", JSON.stringify([n1, n2]));
 
 // ------------------------------------------------------------------ 도구 서버가 없는 곳(맥 · 웹) — 커넥터에서 바로 받을 때. Cloudflare 패키지는 빈 껍데기로
 const CONN = path.join(HOME, "conn"), STUB = path.join(CONN, "node_modules", "@cloudflare", "workers-oauth-provider"); fs.mkdirSync(STUB, { recursive: true });
@@ -44,7 +43,9 @@ fs.writeFileSync(path.join(STUB, "index.js"), "export class OAuthProvider {}\nex
 const { mcpHandler } = await import(pathToFileURL(path.join(CONN, "mcp.js")).href);
 const UA = { gpt: "codex-mcp-client/0.173.0", web: "openai-mcp/1.0.0", none: "", chat: "Claude-User", code: "claude-code/2.1.355 (cli)" };
 const rpc = async (ua, method, params) => (await (await mcpHandler.fetch(new Request("https://x/mcp", { method: "POST", headers: { "content-type": "application/json", "user-agent": UA[ua] }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }) }), {}, { props: {} })).json()).result;
-const pages = async (ua, topic) => { const ts = []; let max = 0; for (let p = 1; p < 40; p++) { const r = await rpc(ua, "tools/call", topic ? { name: "freewill_guide", arguments: { topic, part: p } } : { name: "freewill_start", arguments: { part: p } }); if (r.isError) return { err: r.content[0].text }; max = Math.max(max, bytes(r)); ts.push(r.content[0].text); const m = r.content[0].text.match(/\((\d+)\/(\d+) 부분[^\n]*\)$/); if (!m || m[1] === m[2]) break; } return { ts, max }; };
+// Claude Code · Codex 는 답에 structuredContent 가 있으면 그것만 모델에 주고 글을 버린다 — 글이 그 안에도 없으면 '안 보이는 답'이다(12/25 — 시작 지침이 진짜 Claude Code 에 한 글자도 안 갔는데 이 시험은 글만 봐서 몰랐다)
+const hidden = [], seen = (what, r) => { const t = r.content?.[0]?.text || ""; if (r.structuredContent && !JSON.stringify(r.structuredContent).includes(JSON.stringify(t.trim().split("\n")[0].trim().slice(0, 120)).slice(1, -1))) hidden.push(`${what}: 글 ${t.length}자가 structuredContent 에 없다`); };
+const pages = async (ua, topic) => { const ts = []; let max = 0; for (let p = 1; p < 40; p++) { const r = await rpc(ua, "tools/call", topic ? { name: "freewill_guide", arguments: { topic, part: p } } : { name: "freewill_start", arguments: { part: p } }); if (r.isError) return { err: r.content[0].text }; seen(`커넥터 ${topic || "freewill_start"}`, r); max = Math.max(max, bytes(r)); ts.push(r.content[0].text); const m = r.content[0].text.match(/\((\d+)\/(\d+) 부분[^\n]*\)$/); if (!m || m[1] === m[2]) break; } return { ts, max }; };
 const plain = (ts) => ts.map((t) => t.replace(/^\(\d+\/\d+ 부분 — 이 앱은[^\n]*\n(?:부분\(part\) 번호[^\n]*\n)?\n/, "").replace(/\n\n---\n\(\d+\/\d+ 부분[^\n]*\)$/, "")).join("\n");
 const live = new Set(Object.entries(JSON.parse(read(path.join(REPO, "sync", "official.lock.json"))).skills).filter(([, v]) => v.live).map(([n]) => `official:${n}`));   // 원문에서 바로 받는 공식 문서는 네트워크가 있어야 해서 뺀다
 const topics = (await rpc("gpt", "tools/list", {})).tools.find((t) => t.name === "freewill_guide").inputSchema.properties.topic.enum.filter((t) => !live.has(t)), fat = [], gap = [], old = [], bigC = [];
@@ -55,11 +56,14 @@ for (const t of ["", ...topics]) {
   if (c.ts.some((x) => x.length > 36300) || c.ts.some((x) => /이 앱은 한 번에/.test(x))) old.push(t);
   if (g.ts.length > Math.ceil(bytes(plain(c.ts)) / 35000) + 1) bigC.push(`${t}: ${g.ts.length}부분`);
 }
+as(CLAUDE); for (const [n, a] of [["freewill_apps", {}], ["freewill_models", { model: "gpt-image-2", guide: "need" }], ["freewill_prefs", {}], ["freewill_works", {}], ["freewill_estimate", { app: "seedance", jobs: { jobs: [] } }]]) seen(`도구 ${n}`, await L.callTool(n, a));
+const lsrc = read(path.join(REPO, "board-app", "board", "logic.mjs"));   // 도구 서버의 모든 답은 글을 message 에도 넣는 한 곳(text)을 지난다
+ok(topics.length > 100 && !hidden.length && (lsrc.match(/content: \[\{ type: "text"/g) || []).length === 1 && /structuredContent: \{ message: msg, \.\.\.sc \}/.test(lsrc), "보이는 답: 시작 지침도 도구 답도 글이 사라지지 않음(structuredContent 만 보여 주는 앱에서도)", [...new Set(hidden)].slice(0, 6).join("\n"));
 ok(topics.length > 100 && !fat.length, "커넥터 GPT: 모든 지침의 모든 부분이 잘리지 않는 크기", `${topics.length}개 · ${fat.slice(0, 8).join("\n")}`);
 ok(!gap.length && !bigC.length, "커넥터 GPT: 나눈 부분을 이으면 클로드가 받는 글과 똑같고 쓸데없이 잘게 나누지 않음", [...gap, ...bigC].slice(0, 8).join("\n"));
 const s1 = await pages("gpt", ""), s2 = await pages("chat", ""), s3 = await pages("code", ""), s4 = await pages("web", ""), s5 = await pages("none", "");
-ok(!old.length && s2.ts.length === 1 && s3.ts.length === 1 && s1.ts.length === 2 && s4.ts.length === 2 && s5.ts.length === 2 && /freewill_start\(part=2\) 를 반드시/.test(s1.ts[0]),
-  "커넥터 클로드: 시작 지침을 한 번에 그대로, GPT · 모르는 프로그램은 두 부분으로(끝까지 받으라고 적음)", `${old.slice(0, 5)} · ${[s1, s2, s3, s4, s5].map((x) => x.ts.length)}`);
+ok(!old.length && s2.ts.length === 1 && s3.ts.length === 1 && [s1, s4, s5].every((x) => x.ts.length === 1 && x.ts[0] === s2.ts[0]),
+  "커넥터: 시작 지침을 클로드 · GPT · 모르는 프로그램 모두 같은 글로 한 번에", `${old.slice(0, 5)} · ${[s1, s2, s3, s4, s5].map((x) => x.ts.length)}`);
 // 맨 위에 적어 준 부분 번호가 그 절이 정말 든 부분인가 — 문서의 '읽을 곳' 표는 36,000자 기준 번호라 GPT 에게는 이것이 대신한다
 const nope = [];
 for (const t of ["seedance-prompting", "image-prompting", "seedance-quality"]) {

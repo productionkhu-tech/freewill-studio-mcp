@@ -128,7 +128,7 @@ plugins/freewill-studio/
   scripts/make-prompt-book.mjs         컨펌된 결과를 HTML 프롬프트 북으로(book.json → HTML 한 장)
   skills/freewill-generate/            ← 두 쪽이 같이 쓰는 스킬
     SKILL.md                           시작점 — 로그인, 그리고 "최신 지침은 커넥터에서"
-    GUIDE.md                           전체 지침(질문 → 공식 가이드 → 확인 카드 → 앱) — 커넥터가 이걸 내려준다
+    GUIDE.md                           시작 지침(순서 · 꼭 지킬 것 · 무엇을 어디서 찾아 읽을지) — 커넥터가 이걸 내려준다
     references/
       read-apps-without-node.md        Node 없는 PC 에서 앱 읽는 법
       app-rules.md                     앱 규칙 스냅샷 (마지막 수단)
@@ -171,7 +171,7 @@ node sync/sync.mjs --accept higgsfield-generate
 ### 새 모델이 나오면
 
 1. 이슈로 새 공식 스킬 알림이 온다 (예: `sd3-pe`).
-2. `sync/sources.json` 의 `tracked` 에 추가하고, `GUIDE.md` 4단계 대응표에 모델 ID ↔ 스킬을 연결한다.
+2. `sync/sources.json` 의 `tracked` 에 추가하고, `families` 에 앱 모델 ID 에 들어가는 글자를 적어 스킬과 잇는다.
 3. 앱에 새 모델이 들어가면 `references/app-rules.md` 도 갱신한다 (앱 MCP 가 생기면 불필요).
 
 ## 개인 스킬

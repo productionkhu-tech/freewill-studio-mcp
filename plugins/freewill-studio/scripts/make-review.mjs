@@ -336,7 +336,7 @@ const ASK_REVIEW = "검수 화면을 쓸지 아직 안 정함 — 이 대화에�
 // 프롬프트 북도 같은 식으로 처음 한 번 고른다(10/22 "프롬프트북이랑 검수 둘다 처음에 선택") — OK 한 것만 / 만들지 않음
 // (11/2 "'넘길 때만' 말이 애매함 — 만들지 않음 vs OK 한 것만이면 됨, 모든 프롬프트 저장은 필요 없음")
 const ASK_BOOK = "프롬프트 북을 아직 안 정함 — 이 대화에서 아직 안 물었으면 한 번 묻는다(이미 물었으면 다시 묻지 않고 이번엔 끔) (\"프롬프트 북(사내 양식 HTML)을 만들까요? " +
-  "OK 한 것만 — OK 를 저장할 때마다 그 컷의 프롬프트·설정·결과를 채움 / 만들지 않음\") → make-review --book on|off 로 남기면 다음부터 묻지 않는다";
+  "OK 한 것만 — OK 를 저장할 때마다 그 컷의 프롬프트·설정·결과를 채움 / 만들지 않음\") → freewill_prefs(set: book)(그 도구가 없으면 make-review --book on|off) 로 남기면 다음부터 묻지 않는다";
 function userChoice(w, key) {
   const here = w ? readJson(layoutOf(w).settings)[key] : undefined;
   const mine = readJson(ME_SETTINGS)[key];

@@ -1023,7 +1023,7 @@ async function main() {
   const korean = jobs.filter((j) => (j.prompt_language ?? defaults.prompt_language) !== "ko" &&
     /[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(String(j.prompt).replace(/\\"/g, "").replace(/"(?:[^"\n]|\n(?!\n))*"|“[^”]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』/g, "")));
   if (korean.length) {
-    fail(`프롬프트를 고칠 것 (지침 4단계 '앱에 맞춘 규칙'): ${korean.map((j) => j.name || "(이름 없음)").join(", ")} — ` +
+    fail(`프롬프트를 고칠 것 (image-prompting 1절 '늘 지키는 것'): ${korean.map((j) => j.name || "(이름 없음)").join(", ")} — ` +
       "본문이 한국어다. 영어로 쓴다(그림에 넣을 글자만 따옴표 안에 그 언어로). 사용자용 한국어 요약은 확인 카드에");
   }
 

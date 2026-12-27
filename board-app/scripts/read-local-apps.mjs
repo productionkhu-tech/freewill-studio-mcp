@@ -110,7 +110,7 @@ async function nanobanana() {
     const fresh = [...new Set(parsed.flatMap((m) => m.fields))].filter((f) => !KNOWN_SPEC_FIELDS.has(f));
     if (fresh.length) {
       out.push(`- **사내 문서에 아직 없는 앱 옵션: ${fresh.map((f) => `\`${f}\` (${parsed.filter((m) => m.fields.includes(f)).map((m) => m.id).join(", ")})`).join(" · ")}** — ` +
-        "쓰는 법은 그 모델의 공식 가이드(지침 4단계 표)에서 본다. jobs.json 에 앱 설정 이름으로 적으면 보내기 스크립트가 그대로 넘긴다");
+        "쓰는 법은 image-prompting 의 그 모델 절에서 본다. jobs.json 에 앱 설정 이름으로 적으면 보내기 스크립트가 그대로 넘긴다");
     }
   }
   if (specs && CATALOG && parsed.length) {
@@ -336,7 +336,7 @@ async function onlyModel(id) {
     const res = { at: new Date().toISOString(), model: entry, instruction: INSTRUCTION };
     // 앱을 읽었는데 그 목록에 없으면 '없다'고 못 박는다 — 추천표엔 앱에 들어올 모델도 미리 적혀 있어(FLUX Video · Muse Video, 12/25) 되는 모델로 보일 수 있다
     const seen = { nanobanana: specs ? parseSpecs(specs) : null, seedance: manual?.ok && manual.text ? seedanceSplit(manual.text)?.models : null };
-    res.inApp = nb || sd ? true : seen[app]?.length ? false : null;
+    res.inApp = nb || sd ? true : (app ? seen[app]?.length : seen.nanobanana?.length && seen.seedance?.length) ? false : null;   // 추천표에도 없는 이름(kling 같은 것)은 두 앱을 다 읽었을 때만 '없다'(12/25 LLM 시험 — 앱이 켜져 있는데 '꺼져 있거나'라고 했다)
     if (res.inApp === false) res.note = "이 모델은 지금 이 PC 앱 목록에 없다 — 앱으로 만들 수 없으니 확인 카드 · 보내기로 가지 않는다. 사용자에게 먼저 알리고 프롬프트만 써 주거나 앱에 있는 모델을 권한다(추천 · 값은 카탈로그 기준)";
     else if (!nb && !sd) res.note = "이 PC 앱에서 이 모델을 못 읽었다(앱이 꺼져 있거나 앱에 없는 모델) — 추천 · 값은 카탈로그 기준";
     console.log(JSON.stringify(res));

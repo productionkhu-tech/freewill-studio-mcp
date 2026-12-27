@@ -55,7 +55,7 @@ ok([F31, F31F, F3, MV].every((id) => models.models[id]?.app === "seedance" && mo
 const vr = Object.values(models.models).filter((x) => x.kind === "video").map((x) => x.rank);
 ok(new Set(vr).size === vr.length, "추천표: 영상 순위가 겹치지 않음", vr.join(" "));
 const g4 = read(GEN, "GUIDE.md");
-ok(/\*\*FLUX Video · Muse Video\(영상\)는 같은 문서 17 · 18절\*\* — 앱 목록에 있으면 평소대로[^\n]*, 없으면 \*\*프롬프트만\*\*/.test(g4) && /FLUX Video · Muse Video\*\*\(앱 목록에 나올 때만/.test(read(GEN, "references", "send-seedance.md")),
+ok(/FLUX Video 17절 · Muse Video 18절/.test(g4) && /^## 17\. .*앱 목록에 있으면 앱으로, 없으면 프롬프트만/m.test(read(GEN, "references", "seedance-prompting.md")) && /^## 18\. .*앱 목록에 있으면 앱으로, 없으면 프롬프트만/m.test(read(GEN, "references", "seedance-prompting.md")) && /FLUX Video · Muse Video\*\*\(앱 목록에 나올 때만/.test(read(GEN, "references", "send-seedance.md")),
   "지침: 시작 지침 · 보내기 안내가 17 · 18절을 가리킴");
 const { sotaParts } = await imp("sync/app-tables.js");
 const fam = sotaParts([F3, F31, MV, SD25, "gemini-omni-1.2-flash"]), rla = read(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs");
@@ -162,8 +162,8 @@ const one = (id, url = `http://127.0.0.1:${server.address().port}`) => new Promi
   const p = spawn(process.execPath, [path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs"), "--json", "--model", id], { env: { ...process.env, FREEWILL_SD_URL: url, FREEWILL_NB_URL: "http://127.0.0.1:9", USERPROFILE: HOME, HOME, FREEWILL_CATALOG_FILE: catalog } });
   let o = ""; p.stdout.on("data", (c) => (o += c)); p.on("close", () => { try { done(JSON.parse(o)); } catch { done({ raw: o }); } });
 });
-const [has, lacks, off] = await Promise.all([one(MV), one(F31), one(F31, "http://127.0.0.1:9")]);
-ok(has.inApp === true && !has.note && lacks.inApp === false && /앱 목록에 없다/.test(lacks.note) && /프롬프트만/.test(lacks.note) && off.inApp === null && /못 읽었다/.test(off.note) && /a\.inApp === false \? "앱에 없는 모델/.test(logic),
+const [has, lacks, off, odd1] = await Promise.all([one(MV), one(F31), one(F31, "http://127.0.0.1:9"), one("kling")]);
+ok(has.inApp === true && !has.note && lacks.inApp === false && /앱 목록에 없다/.test(lacks.note) && /프롬프트만/.test(lacks.note) && off.inApp === null && /못 읽었다/.test(off.note) && odd1.inApp === null /* 이미지 앱은 안 읽혀 아직 모른다 */ && /seen\.nanobanana\?\.length && seen\.seedance\?\.length/.test(fs.readFileSync(path.join(REPO, "plugins", "freewill-studio", "scripts", "read-local-apps.mjs"), "utf8")) && /a\.inApp === false \? "앱에 없는 모델/.test(logic),
   "모델 안내: 앱 목록에 있음 · 없음 · 앱이 꺼져 모름을 가름(없으면 보내기로 안 감)", JSON.stringify({ has: [has.inApp, has.note], lacks: [lacks.inApp, lacks.note], off: [off.inApp, off.note] }));
 ok(sent === 0, "보내기 요청은 한 번도 나가지 않음(확인만)");
 

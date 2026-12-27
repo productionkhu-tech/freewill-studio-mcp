@@ -22,14 +22,37 @@
 ## 0. 무엇이 먼저인가
 
 1. 사용자 지시 — 개인 스킬("CINEDANCE 로"), 붙여 준 프롬프트, 다른 형식("공식 템플릿으로", "짧게")을 말하면 **그대로 따르고**, 이 문서는
-   그 스킬이 다루지 않는 빈 곳에만 쓴다. 그렇게 보낼 때는 jobs.json 에 `"user_format": true`(지침 0절 "개인 스킬·다른 지침")
-2. 앱에 맞춘 규칙(지침 4단계) — 영어 본문, 레퍼런스 표기 `[Image N]`·`[Video N]`·`[Audio N]`, 엘리먼트 `@{이름}`, 첫·끝 프레임은
+   그 스킬이 다루지 않는 빈 곳에만 쓴다. 그렇게 보낼 때는 jobs.json 에 `"user_format": true`(`house-rules.md` 6)
+2. 앱에 맞춘 규칙(아래) — 영어 본문, 레퍼런스 표기 `[Image N]`·`[Video N]`·`[Audio N]`, 엘리먼트 `@{이름}`, 첫·끝 프레임은
    refs 의 role, 비율·길이·해상도·개수·오디오는 설정으로(본문에 쓰지 않음), **소수 초 금지**
 3. **이 문서** — 형식·밀도·연출, **`references/seedance-quality.md`** — 그 블록 안에 실패를 막으려고 쓸 것(연기·대사·카메라·빛·여러 컷·증상표),
    그리고 `references/prompt-logic.md` 논리 점검
 4. 공식 `official:sd25-pe/<mode>`(2.0 은 `official:sd2-pe`) — 그 모드가 무엇을 받고 무엇을 잠그는지, 표기(대사 `{ }`·효과음 `< >`·
    음악 `( )`), 편집·연장이 잠그는 값. 모드마다 쓰는 법은 8절에 다 있다 — 공식은 확인용이다. **단, 공식의 "사용자가 말하지 않은 스타일·카메라·소리는 지어내지 말라"는 따르지 않는다** — 카메라·렌즈·
    빛·색·연기는 감독으로서 정해 쓴다. 사용자가 정한 인물·사건·대사·결말·개수는 바꾸지 않는다.
+
+### 앱에 맞춘 규칙 — 공식 문서와 부딪히면 이게 먼저
+
+공식 문서는 각 회사 자기 환경 기준이라 우리 앱과 다른 곳이 있다. 보내기 전 확인(견적 · dry-run)이 1~3 · 6 을 점검하고, 걸리면 보내지 않는다("프롬프트를 고칠 것").
+
+1. **본문은 영어.** 공식의 "Match the user's output language"(해피완의 "사용자 언어로"도)는 따르지 않는다. 대사 · 화면 속 글자만 그 언어 그대로 쓴다. **감싸는 표시는 모델마다 다르다** —
+   시댄스 대사는 `{ }`(`She whispers {괜찮아} in Korean.`) · 시댄스 화면 자막은 `【 】`(장면 속 간판 · 라벨 글자는 따옴표 — 정확해야 하면 글자 그림을 넣는다) · MiniMax 대사는 `<d>`(14절) · 그 밖 모델의 대사와 글자는 따옴표. 사용자가 읽을 한국어는 확인 카드 요약에 쓴다.
+   사용자가 한국어 프롬프트를 원할 때만 작업에 `"prompt_language": "ko"`.
+2. **레퍼런스는 앱 표기로** — `[Image N]` · `[Video N]` · `[Audio N]`(대괄호, 띄어 씀). 번호는 refs 에 넘긴 순서대로 종류별로 센다. 공식의 `@Image1` · `@image_1` 은 이것으로 바꿔 쓴다. 어셋 라이브러리 엘리먼트는 `@{이름}`(레퍼런스→영상 · 영상 편집 · 2.5 연장).
+   HappyWan · 클링도 같은 표기다(앱이 그 회사 표기로 바꿔 보낸다). MiniMax 는 `<Picture N>` · `<Video N>` · `<Audio N>`(14절).
+3. **모드마다 묶는 법이 다르다** — 첫 · 끝 프레임은 refs 의 `role` 로 묶이니 본문에 `[Image N]` 을 쓰지 않는다. 레퍼런스→영상은 대상마다 한 줄. 편집 · 연장은 원본 하나를 첫 문장에서 `[Video N]` 으로 지목한다(Omni 는 "the source video").
+   모드마다 쓰는 법은 8절, 시댄스가 아니면 그 모델 절. 한눈에 보는 표는 `app-rules.md` '모드별 바인딩'.
+4. **"이 그림으로" 는 두 가지다** — 그 그림이 첫 장면 그대로면 첫 프레임, 그림 속 인물 · 대상을 따라 새 장면이면 레퍼런스→영상. 애매하면 선택지로 묻는다(그림 장수로 정하지 않는다).
+5. **파라미터는 본문에 쓰지 않는다** — 비율 · 길이 · 해상도 · 개수 · 오디오는 설정으로 넘긴다. 앱 쪽 제약(해상도 · 레퍼런스 수 · 모드별 고정값)은 공식 문서가 아니라 `freewill_models(model)` 사양 · `app-rules.md` 를 따른다.
+6. **여러 컷도 한 컷씩 그 장면 내용으로 쓴다 — 프롬프트를 코드 틀로 찍어내지 않는다.** 공통 문장을 끼워 넣거나 정규식으로 한꺼번에 바꾸면 장면별 목표 · 끝 상태가 빠지고 "architecture or furniture" 같은 틀 문구가 남는다.
+   장면마다 목표(주 대상 · 주 사건), 레퍼런스 역할(시트면 "배경 · 패널 배치는 쓰지 않음"까지), 첫 · 끝 프레임, 대사가 없으면 대사 없음 줄을 그 장면 내용으로 채운다(시댄스는 3절의 문장 · 다른 모델은 그 모델 절의 소리 쓰는 법 — MiniMax 는 `<d>` 없이 들리는 소리만, FLUX 는 소리 나는 것만 적는다).
+
+### 쓰기 전에 — 확정 에셋 · 연출 기준
+
+- **확정 에셋부터 찾는다** — 시퀀스 · 프롬프트를 짜기 전에 그 작업의 확정본을 먼저 본다: 프로젝트 폴더 `01_assets` 의 OK(보류 · 탈락 말고), 앱 어셋 라이브러리 엘리먼트(`collections.list`), 작업 페이지 기록.
+  확정본이 있는데 옛 판 · 기억 · 추측으로 쓰지 않는다. 없으면 에셋부터 만들지 묻는다.
+- **연출 기준을 한 줄씩 정한다** — 정해 두면 판마다 무엇을 고칠지 빨리 정해진다: 카메라(늘 움직이나 · 고정 컷을 어디에), 슬로(쓰는 곳), 샷 크기(풀샷 · 인서트 · 단독샷의 비율), 반응 컷 길이, 표정 · 렌즈 응시.
+  사용자가 정한 게 없으면 확인 카드에 한 줄로 제안해 정하고, 작업 페이지 기록과 작업 설정에 남긴다. 이 팀이 쓴 예: 카메라는 늘 움직임 · 슬로는 결정적 순간 한 곳 · 풀샷보다 인서트와 단독샷 · 반응 컷은 짧게 · 웃음과 렌즈 응시는 뺌.
 
 ## 1. 다섯 가지 원칙
 
@@ -51,13 +74,15 @@
 
 **인물·장소·소품은 어셋 라이브러리 엘리먼트 `@{이름}` 으로 부르는 게 기본이다**(send-seedance 0단계 — 등록·연결 방법).
 한 번 등록하면 컷·작업이 바뀌어도 같은 이름으로 다시 부르고, 번호가 섞이지 않으며, 앱이 그 엘리먼트의 그림(시트·여러 방향)을 알아서 붙인다.
-그림 파일 `[Image N]` 은 그 컷에만 한 번 쓰는 그림(구도 참고·블로킹 맵), 빠른 시험, 엘리먼트가 안 되는 모드일 때만 — 줄 쓰는 법은 같다.
+그림 파일 `[Image N]` 은 그 컷에만 한 번 쓰는 그림(구도 참고·블로킹 맵·이번 한 편에만 나오는 인물 사진), 빠른 시험, 엘리먼트가 안 되는 모드일 때만 — 줄 쓰는 법은 같다.
 
-**레퍼런스 개수 한도는 이 PC 앱 설명서(`--manual`)의 모드 표가 정답이다.** 시댄스 2.5 레퍼런스→영상은 **이미지 30 · 영상 10 · 오디오 10**
+**레퍼런스 개수 한도는 이 PC 앱의 모드 표(`freewill_models(model)` · 도구가 없으면 설명서 `--manual`)가 정답이다.** 시댄스 2.5 레퍼런스→영상은 **이미지 30 · 영상 10 · 오디오 10**
 (26.10.2002 설명서). "9장까지"는 시댄스 2.0 기준이다 — 공식 · Higgsfield 문서나 기억으로 한도를 말하지 않는다(사용자 10/20 "이렇게 얘기를 왜 하지? 아니잖아").
 엘리먼트 `@{이름}` 은 그 엘리먼트에 등록된 그림 수만큼 이미지 한도를 쓴다. 그래서 인물이 많으면 엘리먼트마다 그림 수를 더해 30 안에 드는지 본다
 (`collections.list` 의 이미지 수). 다만 한 화면에 사람이 많을 때 막히는 건 한도가 아니라 품질이다 — 번호 · 얼굴이 섞인다. 사람 수를 줄이거나
 CUT 을 나눠 그 CUT 에 나오는 사람만 부른다(`seedance-quality.md`).
+
+실제 사람 사진 · 목소리를 넣으면 본인이 이 작업에 쓰도록 동의한 것인지 확인 카드에서 한 번 확인한다(아이는 보호자 동의까지).
 
 레퍼런스마다 한 줄: **무엇인지 + 그 그림에서 쓸 것 + (시트면) 배경·칸·글자는 배치일 뿐 + 개수.**
 
@@ -261,7 +286,7 @@ POSITIVE LOCKS
 
 모드가 다르면 첫 문장부터 다르다 — 글→영상 글을 편집 · 연장에 그대로 쓰지 않는다. 공식 `sd25-pe` · `sd2-pe` 의 모드별 쓰는 법을 여기로 옮겼다(12/25 공식 원문 전체와
 항목별로 대조 — 우리 앱에서 실제로 만들어 확인한 것은 아니다). 2.5 · 2.6 계열 기준이고, 2.0 계열은 맨 끝 '2.0 계열에서 다른 것' 을 먼저 본다.
-글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스→영상은 3절 블록에 쓴다(첫 프레임 · 첫·끝은 ACTIVE REFERENCES · LOCATION MAP · FIRST FRAME / BLOCKING 을 빼고 OPTICS · CAMERA · ACTION · FINAL FRAME · PERFORMANCE · AUDIO · POSITIVE LOCKS 만 — 첫·끝은 8-3 의 첫 문장이 블록보다 앞). 편집 · 연장은 아래 순서의 문장이 먼저고, 블록은 새로 생기는 부분에 필요한 것만 붙인다.
+글→영상 · 첫 프레임 · 첫·끝 · 레퍼런스→영상은 3절 블록에 쓴다(첫 프레임 · 첫·끝은 ACTIVE REFERENCES · LOCATION MAP · FIRST FRAME / BLOCKING 을 빼고 OPTICS · CAMERA · ACTION · FINAL FRAME · PERFORMANCE · AUDIO · POSITIVE LOCKS 만, 여기에 컷 규칙 한 줄과 인원 수 한 줄(`seedance-quality` 1절)을 더한다 — 첫·끝은 8-3 의 첫 문장이 블록보다 앞). 편집 · 연장은 아래 순서의 문장이 먼저고, 블록은 새로 생기는 부분에 필요한 것만 붙인다.
 
 **8-0. 모드 고르기 — 사용자 말에서**
 
@@ -412,6 +437,7 @@ POSITIVE LOCKS
 **⑥ 영상에서 동작 · 카메라만** — `[Video 1] supplies only the footwork and its timing; the dancer, clothes and stage come from the other references.`
 그 영상이 이미 정확히 보여 주는 동작은 글로 다시 풀어 쓰지 않는다 — 물려받을 것만 적는다. 같은 동작을 글로 또 쓰면 영상과 부딪힌다.
 
+- 카메라만 — `[Video 1] supplies only the camera move — its path, speed and where it stops; the people, place and action come from the text and the other references.` CAMERA 블록에는 시작 화면과 끝 화면만 적고, 움직임은 `follows the camera move of [Video 1]` 한 줄로 둔다. 만들 길이에 맞게 그 움직임 구간만 자르고 소리는 뺀다.
 - 효과만 — `[Video 1] supplies only the way the frost spreads — its speed, edge and direction; on Mina's sleeve it starts at the cuff.`
 - 컷 리듬 · 전환만 — `[Video 1] supplies only the cut timing and the whip-pan transitions; every person, place and action comes from the text.`
 - 표정만 — `[Video 1] supplies only when and how the smile arrives and fades; the face is Mina's.` 얼굴이 크게 나온 구간만 잘라 넣는다.
@@ -456,7 +482,7 @@ POSITIVE LOCKS
   - **화풍 통째로** — 매체의 표면을 셋쯤: `Edit [Video 1], changing only its rendering to hand-painted watercolour animation: visible paper grain, loose ink edges, flat washes of blue and ochre.` 사람 수 · 동작 · 구도 · 컷은 닫는 문장으로. 룩 그림이 있으면 `[Image 1] supplies only the brushwork and palette.`
   - **박힌 자막 지우기** — `Edit [Video 1]: remove the burned-in subtitles along the bottom for the whole clip; the floor and the hem of her coat run on cleanly behind them.` 간판 · 제목처럼 남길 글자는 닫는 문장에 이름으로.
   - **로고 · 워터마크** — 우리 영상이거나 지워도 된다고 한 것만(남의 표시는 지우지 않는다). 자리와 뒤에 보일 것: `remove the logo at the upper right for the whole clip; the plain sky runs on behind it.`
-  - **간판 글자** — `Change only the words on the shop sign from "OPEN" to "CLOSED"; the same paint, size, angle and wear.`
+  - **간판 글자** — `Change only the words on the shop sign from "OPEN" to "CLOSED"; the same paint, size, angle and wear.` 지우기는 `Remove only the lettering on the shop sign; the blank board keeps the same colour, grain, edges and light.`
   - **초록 화면(합성용)** — `Edit [Video 1], changing only the background to one flat, evenly lit green screen; her outline, hair edges, movement and the light on her skin stay as in [Video 1].` 초록 옷 · 소품이 있으면 파란 화면으로.
     배경이 투명한 영상은 어느 모델도 못 낸다 — 이렇게 만들어 후반에서 뺀다. 처음부터 합성할 것이면 새로 만들 때부터 `a flat, evenly lit green screen` 으로. 머리카락 · 연기 가장자리는 깨끗이 안 빠질 수 있다고 알린다.
   - **순서가 중요한 일**(잡기 · 건네기 · 드나듦) — 원본에서 똑똑히 본 것만 한두 줄: `Only once the cup has left his hand does she turn to the window.`
@@ -674,7 +700,7 @@ Character acting as MINJA. Late 50s, a retired school principal, narrow-shoulder
 - 목록 · 소제목 · 라벨 없이 그 인물의 결로 쓴 산문.
 
 **③ 목소리는 고정 — 장면마다 바꾸지 않는다.** 인물마다 목소리 문장 하나(1–2문장):
-`"A [age]-year-old [origin · accent]. [Timbre and register]; [pace and delivery]; [temper — and how it shifts under pressure]."`
+`"A [age]-year-old [origin · accent]. [Timbre and register]; [pace and delivery]; [temper — and how it shifts under pressure]."` (지역 억양은 사용자가 말했을 때만)
 그 인물이 말하는 컷이면 AUDIO 의 그 대사 줄에 **글자 그대로** 붙이고, 말하지 않으면 뺀다. 연기 문단의 목소리 성질(빨라짐 · 갈라짐 · 속삭임)과 어긋나지 않게.
 말의 결 — 가장 무서운 말은 가장 조용하게(소리 지르기는 약한 쪽의 것) · 멈춤은 그 안에서 무언가 일어날 때만(판단 · 결정 · 대답 거부) ·
 대사 글자는 사용자가 준 그대로 두고, 전달에 끊김 · 겹침 · 흐린 끝을 적는다(너무 반듯한 전달은 길거리 인물을 죽인다).

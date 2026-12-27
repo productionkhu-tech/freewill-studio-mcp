@@ -88,22 +88,15 @@ const START_PREAMBLE = `> **원격 커넥터로 받은 지침이다** (GitHub �
 
 `;
 
-// 시작(12/3 — 매그니픽 magnific_start 처럼 "먼저 부른다" 한 곳): 시작 지침(단계 순서) + 단계마다 부를 도구 표
-const START_STEPS = [
-  { step: 1, what: "무엇을 만드는지 파악", tools: [] },
-  { step: 2, what: "이 PC 앱 상태 · 모델", tools: ["freewill_apps", "freewill_models"], where: "프리윌 도구(Windows)", fallback: "freewill_script(\"read-local-apps\") 를 node 로 · 웹/Chat: freewill_guide(\"models\")" },
-  { step: 3, what: "묻기(새 작업에 한 번)", tools: ["freewill_ask — 질문 도구가 없는 앱(Codex) · 창이 안 뜨면 freewill_choose", "freewill_billing(list · set · create_tab) — 탭 · 과금 명단과 사용자가 고른 값"] },
-  { step: 4, what: "프롬프트", tools: ["freewill_models(model, guide=\"need\") — 그 모델에 필요한 절만"], where: "프리윌 도구", fallback: "freewill_guide(\"seedance-prompting\" · \"image-prompting\") 에서 쓸 모델의 부분만" },
-  { step: 5, what: "확인 카드(돈 안 듦)", tools: ["freewill_estimate"], where: "프리윌 도구", fallback: "send-to-*.mjs --dry-run" },
-  { step: 6, what: "보내기 · 기다리기 → 알리기(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 ★)", tools: ["freewill_send", "freewill_wait"], where: "프리윌 도구", fallback: "send-to-*.mjs(도구가 없을 때만)" },
-  { step: 7, what: "고르기 · 정리 · 저장(원할 때) · 고치기 · 본편", tools: ["freewill_review(검수 페이지)", "freewill_works(지난 작업)", "freewill_final(💰 시댄스 본편)", "freewill_seedance(앱 기능 명령 · 💰 재생성)"], where: "프리윌 도구", fallback: "make-review.mjs --serve" },
-];
+// 시작(12/3 — 매그니픽 magnific_start 처럼 "먼저 부른다" 한 곳): 시작 지침 글만 준다. 단계마다 부를 도구는 그 글 안에 있다.
+// 답에 structuredContent 를 붙이지 않는다 — Claude Code · Codex 는 그것이 있으면 그것만 모델에 주고 글을 버린다. 단계 표를 붙였더니
+// 진짜 Claude Code 에는 표만 가고 시작 지침이 한 글자도 안 갔다(12/25 실사용 검수). 도구 서버(board-app)는 글을 message 에도 넣어 괜찮다.
 const START_TOOL = {
   name: "freewill_start",
   title: "프리윌 스튜디오 시작",
   description:
     "맨 먼저 부른다(대화마다 한 번) — 사용자가 나노바나나 · 시댄스로 이미지 · 영상을 만들거나, 그 프롬프트를 쓰고 다듬으려 할 때. " +
-    "시작 지침(1~9단계 순서 · 지킬 것)과 단계마다 부를 도구 표를 준다. 이 PC 에 프리윌 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓰고, " +
+    "시작 지침(단계 순서 · 지킬 것 · 단계마다 부를 도구와 찾아볼 곳)을 준다. 이 PC 에 프리윌 도구(freewill_apps · freewill_models · freewill_estimate · freewill_send · freewill_wait)가 있으면 단계마다 그 도구를 쓰고, " +
     "없으면 지침의 '도구 없으면' 길. freewill_guide(topic=\"start\") 와 같은 내용.",
   inputSchema: { type: "object", properties: { part: { type: "integer", minimum: 1, description: "긴 문서는 나눠서 준다 — 응답 끝에 다음 part 가 적혀 있으면 이어서(기본 1)" } } },
   annotations: { readOnlyHint: true, openWorldHint: false },
@@ -384,8 +377,7 @@ function paginateSmall(text, part, topic) {
 
 async function callTool(name, args, env, props) {
   if (name === "freewill_start") {
-    const r = await callTool("freewill_guide", { topic: "start", ...(args?.part ? { part: args.part } : {}) }, env, props);
-    return r?.isError ? r : { ...r, structuredContent: { ...(r.structuredContent || {}), steps: START_STEPS } };
+    return callTool("freewill_guide", { topic: "start", ...(args?.part ? { part: args.part } : {}) }, env, props);
   }
   if (name === "freewill_guide") {
     const topic = String(args?.topic || "");

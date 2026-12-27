@@ -22,7 +22,7 @@
    node "<플러그인 폴더>/scripts/send-to-nanobanana.mjs" <jobs.json> --dry-run
    ```
 3. 5단계 확인 카드에 **탭 이름**과 과금(dry-run 의 "과금 TA팀 · [26P47]…" 이름 그대로)을 함께 보여주고 답을 받는다.
-   그 과금 이름을 jobs.json 의 `"billing"` 에 꼭 적는다(없으면 안 보낸다) — 카드 뒤나 보내는 도중에 탭 과금이 바뀌면 스크립트가 멈춘다.
+   그 과금 이름을 jobs.json 의 `"billing"` 에 꼭 적는다(없으면 안 보낸다 — 도구로 보내면 `freewill_send` 의 `set.billing`) — 카드 뒤나 보내는 도중에 탭 과금이 바뀌면 스크립트가 멈춘다.
 4. 보낸다. `--watch` 로 끝날 때까지 지켜본다:
    ```bash
    node "<플러그인 폴더>/scripts/send-to-nanobanana.mjs" <jobs.json> --watch
@@ -36,6 +36,7 @@
    생성을 시작하자마자 사용자에게 "앱 ○○ 탭에서 ○장이 진행 중"이라고 알린다. 앱 전체에서 동시에 10장까지만
    진행되게 스크립트가 앞의 것이 끝나길 기다렸다가 다음 작업을 넣으므로(하루 1,000장까지 — 사내 규칙 2), 10장이 넘으면
    처음부터 백그라운드로 돌리고 진행만 알린다.
+   - 앱 주소를 직접 찔러 보지 않는다 — 특히 `/api/status` · `/api/events` 는 앱의 결과 소식을 가로챈다. 상태는 `freewill_wait` · `freewill_apps`(없으면 이 스크립트)로.
 5. 끝나면 출력된 새 파일(작업별로 나온다)을 직접 열어 보고 짧게 보고한다 — 요청과 다른 점, 깨진 곳, 다음에 고칠 만한 것.
    **밖으로 보낼 파일** — 앱이 저장한 PNG 안에는 **프롬프트 전문과 모델 이름**이 들어 있다(FLUX · Muse · GIF · SVG 는 앱이 넣지 않는다). 클라이언트에게 줄 때는 원본을 두고 사본을 만든다:
    PNG 는 `ffmpeg -v error -y -i <원본.png> -vf "sidedata=mode=delete" -map_metadata -1 -update 1 <전달.png>`(화질 그대로 — `-map_metadata -1` 만으로는 프롬프트가 남는다),

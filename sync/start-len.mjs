@@ -5,6 +5,10 @@
 //
 //   node sync/start-len.mjs          길이와 한도를 출력, 넘으면 종료 코드 1
 //
+// 12/25 부터 한도는 커넥터가 나누는 크기(PART_CHARS)가 아니라 START_MAX 다 — 시작 지침에는 시작에 꼭 필요한 것만 두고 나머지는 그 단계에서
+// 찾아 읽는다(요구 R45, 사용자 "진짜 시작에 필요한 것만"). 규칙이 하나씩 쌓여 35,918자까지 불어났던 것이라, 넘치면 한도를 올리지 말고 references/ 로 옮긴다.
+// 이 크기면 GPT(Codex, 답 40,000바이트)도 한 번에 받는다.
+//
 // 커넥터 코드를 임시 폴더에 복사해 길이를 재는 함수 하나만 덧붙여 부른다(Cloudflare 전용 패키지는 빈 껍데기로) — 지침을 만드는 규칙이
 // 바뀌어도 여기는 안 고친다. 저장소 파일은 이 폴더 것을 로컬 주소로 내준다(네트워크 안 씀).
 import http from "node:http";
@@ -13,12 +17,13 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+export const START_MAX = 10000;
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 export async function startGuideLength(repo = REPO) {
   const conn = path.join(repo, "connector");
-  const limit = Number(/const PART_CHARS = (\d+)/.exec(fs.readFileSync(path.join(conn, "mcp.js"), "utf8"))?.[1]);
-  if (!limit) throw new Error("connector/mcp.js 에서 PART_CHARS 를 못 찾음 — 나눠 주는 한도를 바꿨으면 여기도 확인");
+  const part = Number(/const PART_CHARS = (\d+)/.exec(fs.readFileSync(path.join(conn, "mcp.js"), "utf8"))?.[1]);
+  if (!part) throw new Error("connector/mcp.js 에서 PART_CHARS 를 못 찾음 — 나눠 주는 한도를 바꿨으면 여기도 확인");
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "startlen_"));
   const srv = http.createServer((req, res) => {
     const rel = decodeURIComponent(new URL(req.url, "http://x").pathname).replace(/^\/+/, "");
@@ -42,7 +47,7 @@ export async function startGuideLength(repo = REPO) {
     await new Promise((r) => srv.listen(0, "127.0.0.1", r));
     const m = await import(pathToFileURL(path.join(tmp, "mcp.js")).href);
     const text = await m.__startText(`http://127.0.0.1:${srv.address().port}`);
-    return { length: text.length, limit, text };
+    return { length: text.length, limit: Math.min(START_MAX, part), text };
   } finally {
     srv.close();
     fs.rmSync(tmp, { recursive: true, force: true });
@@ -52,6 +57,6 @@ export async function startGuideLength(repo = REPO) {
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { length, limit } = await startGuideLength();
   const over = length > limit;
-  console.log(`시작 지침 ${length.toLocaleString("en-US")}자 / 한도 ${limit.toLocaleString("en-US")}자 — ${over ? `★ ${length - limit}자 넘음: 두 부분으로 나간다. GUIDE.md(옛 앱 호환 문구 · 날짜 인용)나 sources.json 의 use 설명을 줄일 것` : `한 번에 나감(여유 ${limit - length}자)`}`);
+  console.log(`시작 지침 ${length.toLocaleString("en-US")}자 / 한도 ${limit.toLocaleString("en-US")}자 — ${over ? `★ ${length - limit}자 넘음: 한도를 올리지 말고, 그 단계에서만 필요한 것을 GUIDE.md 에서 references/ 로 옮길 것` : `시작에 필요한 것만(여유 ${limit - length}자)`}`);
   process.exitCode = over ? 1 : 0;
 }
