@@ -118,6 +118,15 @@ const ch = await L.callTool("freewill_choose", { message: "사과 1장", questio
 const chT = L.TOOLS.find((t) => t.name === "freewill_choose");
 ok("선택 카드: 카드 데이터 · 화면 코드 · 턴 끝 안내 · 읽기 전용 · 화면 주소", !ch.isError && ch.structuredContent?.choice?.questions?.[0]?.options?.length === 3 && ch.structuredContent.choice.note === "고칠 점" &&
   !!ch._meta?.["freewill/app"]?.js && /턴은 여기서 끝내고/.test(ch.content?.[0]?.text || "") && chT?.annotations?.readOnlyHint === true && !!chT?._meta?.ui?.resourceUri, (ch.content?.[0]?.text || "").slice(0, 60));
+// 12/28 사용자 "gpt랑 클로드 자체 선택카드 쓰는 거 아니엇음?" — 앱 자체 질문 창 → freewill_ask → freewill_choose 순서를 모든 안내가 같은 말로. GPT 창의 accepted 는 답이 아니다(답 전에 과금되지 않게)
+{
+  const rd = (f) => fs.readFileSync(path.join(ROOT, "..", f), "utf8"), G = "plugins/freewill-studio/skills/freewill-generate/", iv = rd(G + "references/interview.md"), mcp = rd("connector/mcp.js"), ask = rd("connector/ask.js");
+  const order = (t) => { const a = t.indexOf("request_user_input_async"), b = t.indexOf("freewill_ask", a), c = t.indexOf("freewill_choose", b); return a >= 0 && b > a && c > b; };
+  const six = L.INSTRUCTIONS.slice(L.INSTRUCTIONS.indexOf("6) "), L.INSTRUCTIONS.indexOf("7) ")), three = rd(G + "GUIDE.md").split("## 3. ")[1].split("## 4. ")[0], tool = iv.split("## 묻는 도구")[1].split("\n## ")[0], conn = mcp.split("const INSTRUCTIONS = [")[1].split('].join(" ")')[0];
+  const bad = Object.entries({ "도구 서버 안내": six, "시작 지침 3단계": three, interview: tool, "커넥터 안내": conn }).filter(([, t]) => !order(t) || !/AskUserQuestion/.test(t)).map(([k]) => k);
+  ok("묻는 창: 앱 자체 질문 창이 먼저 · 우리 카드는 맨 마지막(모든 안내가 같은 순서)", !bad.length && /마지막/.test(chT.description) && /request_user_input_async/.test(chT.description) && /request_user_input_async/.test(ask.split("inputSchema")[0]), bad.join(", "));
+  ok("묻는 창: GPT 창의 accepted 는 답이 아님 — 답이 온 뒤에만 보냄", [six, tool, conn].every((t) => /accepted/.test(t)) && /답이 오기 전에는 보내지 않는다/.test(tool));
+}
 const chBad = await L.callTool("freewill_choose", { message: "x", questions: [{ title: "선택지 하나뿐", options: ["예"] }] });
 ok("선택 카드: 선택지 2개 미만이면 거절", chBad.isError === true, (chBad.content?.[0]?.text || "").slice(0, 60));
 // 5g) 12/8 사용자 "원래 우리 진짜 검수 보드(로컬 서버 띄우는 거) 있었으니까" — 고르기 · 정리 · 저장은 검수 페이지(freewill_review)

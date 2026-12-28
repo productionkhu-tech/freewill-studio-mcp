@@ -1673,7 +1673,7 @@ async function showChoices() {
   log(`사이드바 프로젝트 ${list.length}개 (지금 열림 "${s.project || "없음"}"):`);
   list.forEach((p, i) => log(`  ${i + 1}) ${p.name}${p.group ? ` — 그룹 ${p.group}` : ""}${list.filter((x) => x.name === p.name).length > 1 ? ` (id ${p.id})` : ""}`));
   log("사용자에게 물을 것 — 이 작업을 어느 프로젝트에 둘지:\n" +
-    "  - 선택지가 버튼에 들어가면 버튼으로(Claude AskUserQuestion 4개 · Codex freewill_ask 6개까지, \"새로 만들기\" 포함), 넘으면 위 번호 목록을 대화에 그대로 보여 주고 번호나 이름으로 받는다. 너무 길면 그룹이나 이름 일부를 먼저 묻고 좁혀 보여 준다.\n" +
+    "  - 선택지가 버튼에 들어가면 버튼으로(앱 자체 질문 창 — Claude AskUserQuestion 4개 · GPT request_user_input_async, 없으면 freewill_ask 6개까지, \"새로 만들기\" 포함), 넘으면 위 번호 목록을 대화에 그대로 보여 주고 번호나 이름으로 받는다. 너무 길면 그룹이나 이름 일부를 먼저 묻고 좁혀 보여 준다.\n" +
     "  - 고르면 jobs.json \"project\" 에 이름 그대로(같은 이름이 둘이면 \"projectId\" 에 id). \"새로 만들기\"면 --do project.create 에 {\"name\",\"group\",\"open\":false} — 화면은 안 바뀐다.");
 }
 

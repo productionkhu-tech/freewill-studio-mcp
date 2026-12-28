@@ -875,7 +875,7 @@ async function billingChoices(tabName) {
     `프로젝트 ${c.projects.length}개:`, ...numbered(c.projects),
     "사용자에게 물을 것 — 과금은 사람이 고른다:",
     "  - 미리 고른 값 · 추천 없이 묻는다. 지난번 값이나 탭 · 폴더 이름으로 짐작해 넣지 않는다(비용이 그 프로젝트로 기록된다).",
-    "  - 선택지가 버튼에 들어가면 버튼으로(Claude AskUserQuestion 4개 · Codex freewill_ask 6개까지, default 없이), 넘으면 위 번호 목록을 대화에 그대로 보여 주고 번호나 이름으로 받는다. 답이 애매하면 다시 묻는다.",
+    "  - 선택지가 버튼에 들어가면 버튼으로(앱 자체 질문 창 — Claude AskUserQuestion 4개 · GPT request_user_input_async, 없으면 freewill_ask 6개까지, default 없이), 넘으면 위 번호 목록을 대화에 그대로 보여 주고 번호나 이름으로 받는다. 답이 애매하면 다시 묻는다.",
     `  - 답을 받으면 이 스크립트에 --set-billing --tab "${tabName || "탭 이름"}" --team "팀 이름" --project "프로젝트 이름" (명단 이름 그대로) — 화면 탭은 안 바뀐다.`,
     `  - 사용자가 앱에서 고르겠다고 하면 ${inApp}. 탭을 옮기지 않아도 된다.`,
     "  - 프로젝트(탭)가 여럿이면 탭마다 따로 묻는다 — 한 답을 여러 탭에 넣지 않는다(사용자가 \"다 같은 걸로\"라고 했을 때만). 보낼 때는 탭마다 jobs.json 한 파일(맨 위에 tab · billing), 확인 카드는 탭마다 한 줄, dry-run · 보내기도 파일마다 따로.",

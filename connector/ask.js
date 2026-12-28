@@ -1,5 +1,6 @@
 // 대화 중 사용자에게 선택 창을 띄우는 freewill_ask — MCP elicitation(서버가 클라이언트에 입력을 청함).
 //
+// 12/28 부터 GPT 앱 자체 질문 창(request_user_input_async)이 먼저고 이것은 그게 없을 때 쓴다(요구 R7). 만든 까닭:
 // Codex 일반 모드에는 Claude 의 AskUserQuestion 같은 선택지 도구가 없어서, 확인 카드·질문에 사용자가 "예" 를 글로 쳐야
 // 했다(10/8). Codex 는 MCP elicitation 폼을 앱 화면에 선택지 + 제출 버튼으로 띄운다. 입력 칸이 있는 폼은 '나 대신 승인'
 // (자동 검토)이 대신 답하지 않고 사람에게 간다 — 그래서 선택지 칸을 꼭 하나 이상 둔다(빈 폼은 전체 액세스에서 저절로 수락됨).
@@ -17,7 +18,7 @@ export const ASK_TOOL = {
   title: "선택 창으로 묻기",
   description:
     "확인 카드(\"이대로 생성할까요?\")나 선택지 질문을 사용자 화면에 선택 창(버튼)으로 띄우고, 고른 답을 돌려받는다. " +
-    "질문 도구가 없는 클라이언트(Codex 등)용 — Claude 는 자체 AskUserQuestion 을 쓴다. 질문 1~4개, 질문마다 선택지 2~6개" +
+    "앱 자체 질문 창이 있으면 그걸 먼저 쓴다(Claude AskUserQuestion · GPT request_user_input_async) — 이것은 그 도구가 없을 때, 또는 여러 개 고르기(multi)일 때. 질문 1~4개, 질문마다 선택지 2~6개" +
     "(multi 면 여러 개 고르기). " +
     "창을 못 띄우면 그렇다고 돌려주니, 그때는 프리윌 도구의 freewill_choose(같은 인자 — 채팅 안 버튼 카드)로 묻고 그 턴을 끝낸다(그 도구가 없을 때만 대화로 번호 선택지). " +
     "Codex 승인 정책이 never(권한 '전체 액세스')면 쓰지 않는다 — Codex 가 창을 띄우지 않고 곧장 거절로 답한다. 처음부터 freewill_choose 로 묻는다.",

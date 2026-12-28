@@ -180,7 +180,8 @@
   커넥터 `freewill_start`(맨 먼저 — 시작 지침 글만. 커넥터 답에 `structuredContent` 를 붙이지 않는다: Claude Code · Codex 는 그것만 보여 주고 글을 버린다) → `freewill_apps`(앱 상태, read-local-apps `--json` 사본) → `freewill_models`(추천 · 값 · model 주면 사양 + 읽을 지침 topic — official/VERSIONS.md 표)
   → `freewill_guide` → `freewill_estimate` → `freewill_send` → `freewill_wait`(최대 45초, all_terminal · poll_after_seconds) → **알리기**(결과는 앱 화면 — 나노바나나 즐겨찾기 · 시댄스 카드 ★).
   고르기 · 정리 · 저장은 사용자가 원할 때 `freewill_review(work)` — make-review `--serve --force` 로 페이지를 쓰고, 꺼져 있으면 저장 서버(`--server-child`)를 서버가 직접 띄우고
-  사용자 브라우저에 연다(예전엔 에이전트가 '띄우기' 명령을 돌렸다). 지난 작업은 `freewill_works`. 채팅 안 화면은 선택 카드(`freewill_choose`) 하나뿐.
+  사용자 브라우저에 연다(예전엔 에이전트가 '띄우기' 명령을 돌렸다). 지난 작업은 `freewill_works`. 채팅 안 화면은 선택 카드(`freewill_choose`) 하나뿐이고 그것도 마지막 수단 —
+  묻는 순서는 앱 자체 질문 창(Claude `AskUserQuestion` · GPT `request_user_input_async`) → 커넥터 `freewill_ask` → `freewill_choose`(12/28 요구 R7). 이 순서는 logic.mjs · mcp.js · ask.js · GUIDE 3단계 · interview.md 에 같은 말로 적는다.
   옛 지침대로 보드 도구(freewill_board · board_*)를 부르면 오류 대신 갈 곳(앱 화면 · freewill_review)을 준다.
   표 승인 안내(recovery → freewill_ticket)는 스크립트가 낸 줄이고 그 번호가 이 PC 의 `ticket-ask.json` 것일 때만. 공유 서버를 멈추지 않게 새 도구의 자식 프로세스는 비동기(runAsync).
   본편 · 앱 명령 · 과금도 도구로: `freewill_final`(💰 card.final → 뒤에서 `--save-final … --wait` 를 보내기와 같은 목록 · 진행 줄로 → `freewill_wait` → 04_video_final),

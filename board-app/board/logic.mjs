@@ -334,7 +334,7 @@ export const INSTRUCTIONS = [
   "3) 보내기 · 본편(💰)은 확인 카드에서 사용자가 하라고 한 뒤에만. 이 PC 에 이 도구들이 있으면 보내기 스크립트를 명령으로 직접 돌리지 않는다(스크립트가 막는다).",
   "4) 이 안내가 플러그인 스킬 · 옛 지침 글과 다르면 이 안내가 최신이다(서버는 새 채팅마다 최신 판을 받는다) — 옛 글에 나오는 freewill_board · '결과 보드 띄우기'는 따르지 않는다. 사용자에게 플러그인 업데이트 · 앱 다시 켜기를 시키지 않는다.",
   "5) 사용자가 '앞으로 · 늘' 작업 폴더(둘 자리) · 영상 출력 형식(mov · mp4)을 정하면 freewill_prefs(set) 로 저장한다 — 다른 메모리 · 설정 파일 말고. 새 대화마다 freewill_apps 의 prefs 로 돌아오니 다시 묻지 않는다.",
-  "6) 선택지는 어느 권한에서든 버튼으로 받는다 — 선택 창(freewill_ask)이 '바로 닫혔다 · 못 띄운다'고 돌아오거나 GPT 권한이 '전체 액세스'면 번호로 글로 묻지 말고 freewill_choose(같은 인자)로 채팅 안 버튼 카드를 띄우고 그 턴을 끝낸다. 사용자가 누르면 고른 답이 채팅 글로 온다.",
+  "6) 묻는 건 어느 권한이든 앱 자체 질문 창으로 — Claude AskUserQuestion · GPT request_user_input_async(accepted 는 답이 아니다 — 턴을 끝내고, 답이 오면 보낸다). 없을 때만 freewill_ask, 그것도 안 되면 freewill_choose 카드를 띄우고 턴을 끝낸다.",
   "7) 프롬프트는 한 글자도 다시 옮겨 적지 않는다(12/21 — 통째로 다시 적다 한자가 바뀜). 카드에서 바꾼 게 있거나 일부만 다시 만들면 freewill_estimate(base=지난 견적 번호) + 바뀐 칸 · edits(고칠 곳)만. " +
   "견적 결과에 '바뀐 곳'이 오면 확인 카드에 그대로 보여 주고, 사용자가 일부러 바꾼 거라고 할 때만 freewill_send 의 set.changes_ok=true. " +
   "긴 프롬프트(천 자 넘게) · 여러 작업이 같은 프롬프트(2.5 · 2.6 비교 등)면 파일(작업 폴더의 05_prompts\\원문\\<이름>.txt, UTF-8)에 한 번 적고 jobs 의 작업마다 prompt_file(절대 경로) — 도구 호출 안에 같은 프롬프트를 되풀이해 적지 않는다(12/21).",
@@ -1169,9 +1169,8 @@ export const TOOLS = [
   // 선택 카드(12/6 사용자 "무슨 권한이든 당연히 옵션이") — GPT '전체 권한'은 MCP 선택 창(freewill_ask)을 띄우지 않고 저절로 닫는다.
   // 같은 질문을 채팅 안 카드의 버튼으로: 누르면 답이 채팅 글로 온다(GPT 는 바로 들어감 · Claude 는 입력칸). 돈 · 파일 안 건드림.
   { name: "freewill_choose", title: "선택 카드(버튼)",
-    description: "확인 카드(\"이대로 생성할까요?\")나 선택지 질문을 채팅 안 버튼 카드로 띄운다 — 사용자가 누르면 고른 답이 이 대화에 글로 온다. " +
-      "freewill_ask(선택 창)가 '바로 닫혔다 · 못 띄운다'고 돌아오면(GPT 권한 '전체 액세스' 등) 번호로 글로 묻지 말고 같은 인자로 이것을 부른 뒤 그 턴을 끝내고 답을 기다린다. " +
-      "Claude 는 자체 질문 도구(AskUserQuestion)를 쓴다. 질문 1~4개, 질문마다 선택지 2~6개(multi 면 여러 개), 자유 입력이 필요하면 note.",
+    description: "마지막 수단 — 앱 자체 질문 창(Claude AskUserQuestion · GPT request_user_input_async)이 있으면 이것을 쓰지 않는다. 그 창도 없고 freewill_ask(선택 창)도 없거나 '바로 닫혔다 · 못 띄운다'고 돌아올 때만, " +
+      "확인 카드나 선택지 질문을 채팅 안 버튼 카드로 띄우고 그 턴을 끝낸다(번호로 글로 묻지 않는다) — 사용자가 누르면 고른 답이 이 대화에 글로 온다. 질문 1~4개, 질문마다 선택지 2~6개(multi 면 여러 개), 자유 입력이 필요하면 note.",
     inputSchema: obj({ message: { type: "string", description: "카드 위에 보일 글 — 확인 카드 요약 또는 질문 설명" },
       questions: { type: "array", minItems: 1, maxItems: 4, items: { type: "object", properties: {
         title: { type: "string", description: "질문 — 예: \"이대로 생성할까요?\"" },
