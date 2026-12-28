@@ -47,6 +47,7 @@
 
 - 공식 스킬 추가·삭제: `sync/sources.json` 의 `tracked`(`families` = 앱 모델 ID 와 잇는 글자) (+ `models` 목록) + **`house` 칸**(그 공식을 옮겨 적은 사내 문서#절 — 예 `seedance-prompting#14`)
 - **공식 글이 바뀌었다는 알림이 오면**(요구 R40) — 알림이 적은 사내 절을 새 글과 견줘 고치고 `node sync/sync.mjs --house <이름>` 으로 표시를 푼다. 풀기 전까지 모델 안내에 ★(공식이 바뀜 — 절보다 공식이 새것)이 붙고 알림이 남는다.
+  링크 주소만 바뀐 것은 알리지 않는다(`sync.mjs` `noLinks` · 기록의 `print` = 링크 주소를 뺀 글 지문, 12/28).
 - **쓰는 법 두 문서의 표**(`seedance-prompting.md` 8-0 · `image-prompting.md` 1절 '찾아보기', 두 문서 맨 위 '읽을 곳') — 절을 옮기거나 글을 많이 더하면 같이 고친다. 시험 `node tools/guide-tables-test.mjs`(부분 번호 · 가리키는 절 · 첫 문장). 지침 예문을 새로 쓰면 `tools/guide-examples-test.mjs` 표에도 한 줄(보내기 점검에 걸리는 예문을 막는다).
 - **추천 문서에 모델 이름을 박지 말 것** — "GPT 계열 SOTA"처럼 쓴다. 실제 이름은 `read-local-apps` 가 앱의 `SOTA_MODELS`(모델 메뉴 별표)에서, 없는 계열은 이름에서 고르고(등급 먼저, 그다음 버전), 설정은 보내기 스크립트가 그대로 넘긴다.
   새 모델 · 옵션은 매일 동기화가 이슈로 알린다(`sync.mjs` `watchApps`). 사람이 할 일은 사용 요령 · 비용 차이 적기와 등급 이름이 새로 생겼을 때 `tierOf` 고치기(`read-local-apps.mjs`).

@@ -6,19 +6,17 @@
 쓰는 법은 사내 절(`seedance-prompting.md` · `image-prompting.md` — 지침 4단계)이 먼저고 거기에 모드마다 다 있다. 이 표는 그 절의 근거인 공식 원문이다 —
 예시를 더 보거나 새 기능을 확인할 때 앱 모델 ID 에 왼쪽 글자(정규식)가 들어가는 줄의 가이드를 `freewill_guide("<topic>")` 로 받는다(길면 part 이어서). 사내 절과 다르면 새로 바뀐 것일 수 있으니 한도는 앱 설명서로 확인한다.
 
-★ = 사내 절을 맞춘 뒤 공식이 바뀌었다 — 사내 절 다음에 이것도 읽고, 다른 곳은 앱 규칙 안에서 공식 쪽으로.
-
 | 앱 모델 ID 에 이게 들어가면 | 가이드 (topic) | 만든 곳 | 쓰는 부분 | 건너뛰는 부분 | 버전 · 반영일 |
 |---|---|---|---|---|---|
 | `seedance-2-5` | `official:sd25-pe/<앱 mode>` — `text_to_video` · `image_to_video_first` · `image_to_video_first_last` · `multimodal_reference` · `edit_video` · `extend_video` (그 모드에 필요한 절만) · 전체 `official:sd25-pe` | BytePlus 공식 스킬 | 모드별 topic(공통 원칙 + 그 모드 템플릿만). 모드가 정해지지 않았으면 전체 | "Self-update before triggering" | 0.1.1 · 2026-10-02 |
 | `seedance-2-0` | `official:sd2-pe` | BytePlus 공식 스킬 | 전체 | — | #301a03be · 2026-10-02 |
 | `gemini-omni` | `official:gemini-omni-flash-api` | Google 공식 스킬 | "Prompting Gemini Omni Flash" 이하 | SDK·스크립트·업로드·의존성 | #a63f49aa · 2026-12-07 |
 | `happywan` | `official:happywan-pe-en` | HappyWan(알리바바) 공식 스킬 | 모드별 쓰는 법은 seedance-prompting 13절에 다 있다 — 긴 완성 예 · 설정표 · 레퍼런스 한도를 더 볼 때 | 스킬 갱신 안내(npx), 본문을 사용자 언어로(사내는 영어 본문), @Image1 표기(앱은 [Image 1]), 길이 · 비율 · 해상도(앱 설정) | #9ccea54f · 2026-12-08 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-ai-generate-video` | Kling(공식 Claude 플러그인 · MIT) 공식 스킬 | 움직임 · 카메라 · 여러 컷 · 화면 글자 어휘와 장면 꼴(references) — 모드별 쓰는 법은 seedance-prompting 15절에 다 있다 | MCP 도구 · 로그인 · 크레딧 · 제출 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID · 인자 이름, 기본값 '4.5 Preview · 30초' | #5bc1af5f · 2026-12-21 |
+| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-ai-generate-video` | Kling(공식 Claude 플러그인 · MIT) 공식 스킬 | 움직임 · 카메라 · 여러 컷 · 화면 글자 어휘와 장면 꼴(references) — 모드별 쓰는 법은 seedance-prompting 15절에 다 있다 | MCP 도구 · 로그인 · 크레딧 · 제출 절차(생성은 앱이 한다 — 절대 하지 말 것 4), 모델 ID · 인자 이름, 기본값 '4.5 Preview · 30초' | #db07d1c3 · 2026-12-28 |
 | `gpt-image` | `official:gpt-image` | OpenAI 공식 문서(원문에서 바로) | 맨 앞 2.6 절 — 모델 고르기 · complexity · 프롬프트 기본 · 만들기·편집·여러 턴 예시. 뒤의 2.5 · 2 절은 그 모델일 때만 | 코드 예시(SDK) | #da2dacef · 2026-12-11 |
 | `seedream` | `official:seedream` | BytePlus 공식 문서(원문에서 바로) | 일반 원칙 · 새로 그리기 · 편집 · 레퍼런스 · 여러 장(본문은 4.5 · 4.0 기준, 쓰는 순서는 5.x 도 같다) | — | #12cb9b77 · 2026-12-16 |
 | `seedream-5-` | `official:seedream-edit` | BytePlus 공식 문서(원문에서 바로) | 5.0 · 5.5 좌표로 고치기 — <point> · <bbox> | 화면 만드는 코드 | #60c2ff29 · 2026-12-25 |
-| `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #9391c5a7 · 2026-12-28 ★ |
+| `seedream-5-5` | `official:seedream-5-5` | BytePlus 공식 문서(원문에서 바로) | 5.5 에서 달라진 것 — 이어 고치기(바꿀 것 · 지킬 것), 투명 배경(RGBA) · 오려 내기 예시. 일반 원칙은 official:seedream | 레이어 분해 · OCR(앱에 없음), SDK 예시 | #9391c5a7 · 2026-12-28 |
 | `gemini-.*image` · `nano-banana` | `official:nano-banana` | Google 공식 문서 | 모델 고르기 · 기능별 쓰는 법(여러 장 · 부분 고치기 · 투명) · 만들기·편집 템플릿과 예시 · Best practices · Limitations | 검색 그라운딩 예시(우리 앱에 검색 없음) · 코드 탭 — 8K 는 사용자가 말할 때만(앱 시작 4K) | #f89912b4 · 2026-12-25 |
 | `veo` | `official:veo` | Google 공식 문서 | 전체 | — | #30e30850 · 2026-12-15 |
 | `gemini-omni` | `official:gemini-omni-docs` | Google 공식 문서 | 한계 · 프롬프트 쓰는 법. seedance-prompting 19절과 같이 | 코드 · 꼬리표(앱이 붙인다) | #f7939967 · 2026-12-25 |

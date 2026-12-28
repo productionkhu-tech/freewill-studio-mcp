@@ -5,6 +5,7 @@
 ## 2026-12-28
 
 - **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #72d8bd26 → #9391c5a7 · 11518자
+- **kling-ai-generate-video** (Kling(공식 Claude 플러그인 · MIT)) #5bc1af5f → #db07d1c3 · 파일 1개, +4 −4줄
 
 ## 2026-12-25
 

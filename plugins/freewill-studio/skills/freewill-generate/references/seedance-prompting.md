@@ -1395,6 +1395,7 @@ No dialogue. Ambient: soft echo of footsteps, a distant bell. Music: a solo cell
   (`She speaks English with an Indian accent, brisk and amused.`). 한국어 사투리는 공식 목록에 없다. **3.0 계열은 다섯 언어뿐**(아래 '3.0 · 3.0 Omni · O1').
   **목소리 프로필(4.0 만)** — 누구 목소리인지 본문에 붙인다: 인물 설명 줄에 `speaks with the supplied voice` 한 마디, 둘이면 인물마다 따로. 대사 · 감정 · 빠르기는 그래도 글로 쓴다. 한 작업에 3개까지, 만들 때 쓰는 녹음은 5~30초 · 50MB 까지. 본문에서 부르는 표기는 앱 설명서를 따른다.
   **컷을 넘는 소리** — 여러 컷이면 소리는 이어진다고 쓴다: `The same room tone and piano run unbroken under every cut; the music dips under each line and comes back after it.` 안 쓰면 컷마다 소리가 새로 시작할 수 있다.
+  소리 없는 영상 · 나중에 더빙할 영상이면 프롬프트에 `No dialogue, no music.` 처럼 적고, 남은 소리는 편집에서 지운다(4.5 Preview — 공식 플러그인 12/28).
 - **화면 글자** — 정확한 문구 · 자리 · 정렬 · 떠 있는 시간 · 말과 맞출지까지.
   **자막을 굽는가, 따로 얹는가** — 기본은 따로 얹는다(아래 플러그인 줄 — `no burned-in subtitles, clean frame`). 사용자가 "자막까지 영상에" 라고 했을 때만 굽는다.
   굽을 때 꼭 쓸 것: 글자 그대로 · 자리 · 정렬 · 크기 · 뜨고 사라지는 때 · **말과 한 글자도 다르지 않게** · 모양은 끝까지 하나.

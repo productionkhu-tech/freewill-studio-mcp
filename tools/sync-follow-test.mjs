@@ -33,7 +33,7 @@ const NOCOPY = /복사하지 않|밝히지 않|표시 없음/, live = src.docs.f
 const copied = [...src.docs.filter((d) => NOCOPY.test(d.license || "") && d.store !== false).map((d) => `${d.name}: store:false 가 없음`), ...live.filter((d) => dirs.includes(d.name)).map((d) => `${d.name}: 사본 폴더가 있음`), ...src.docs.filter((d) => !d.license).map((d) => `${d.name}: 라이선스를 안 적음`),
   ...live.filter((d) => lock0.skills[d.name] && !(lock0.skills[d.name].live && /^[0-9a-f]{64}$/.test(lock0.skills[d.name].hash))).map((d) => `${d.name}: 지문이 아님`), ...src.docs.filter((d) => d.store !== false && !/CC BY|MIT|Apache/i.test(d.license || "")).map((d) => `${d.name}: 복사해도 되는 라이선스가 아님`)];
 ok(live.length > 20 && !copied.length, "라이선스: 복사하면 안 되는 문서는 지문만 두고 사본 폴더가 없음", copied.join("\n"));
-const wf = src.watchFiles.filter((w) => dirs.includes(w.name) || names.has(w.name) || (lock0.watchFiles[w.name] && Object.keys(lock0.watchFiles[w.name]).some((k) => !["hash", "seen"].includes(k)))).map((w) => w.name);
+const wf = src.watchFiles.filter((w) => dirs.includes(w.name) || names.has(w.name) || (lock0.watchFiles[w.name] && Object.keys(lock0.watchFiles[w.name]).some((k) => !["hash", "seen", "print"].includes(k)))).map((w) => w.name);
 ok(src.watchFiles.length > 3 && !wf.length && src.watchFiles.every((w) => w.house && w.note && w.urls?.length), "라이선스: 지문만 보는 글(watchFiles)은 저장소에 사본도 글 조각도 없고, 어느 절을 맞출지 적혀 있음", wf.join(", "));
 const orphan = dirs.filter((d) => !names.has(d)), noLic = src.tracked.filter((t) => /MIT/.test(t.license || "") && dirs.includes(t.skill) && !fs.readdirSync(path.join(REPO, SKILL, "official", t.skill)).some((f) => /^LICENSE/i.test(f))).map((t) => t.skill);
 ok(!orphan.length && !noLic.length, "라이선스: 사본 폴더는 모두 목록에 있고, MIT 사본에는 라이선스 글이 같이 있음", `목록에 없음: ${orphan.join(", ")}\n라이선스 글 없음: ${noLic.join(", ")}`);
@@ -74,7 +74,7 @@ const LIVE = "flux-video", TRACK = "sd25-pe", WATCH = "h3-prompt-writing", house
 reset(); S.checkHouse();
 ok(!S.attention.length && [LIVE, TRACK, WATCH].every((n) => lock.house[n]?.hash === (lock.skills[n] || lock.watchFiles[n]).hash) && Object.keys(lock.house).length === S.houseItems().length, "알림: 처음에는 지금 지문을 '맞춘 때'로만 적고 조용함", S.attention.join("\n"));
 S.checkHouse(); ok(!S.attention.length, "알림: 안 바뀌면 조용함");
-const change = () => { lock.skills[LIVE] = { ...lock.skills[LIVE], hash: "b".repeat(64), heads: { ...h1, "New part": "12345678", Lens: undefined } }; lock.house[LIVE].heads = { ...h0 }; delete lock.skills[LIVE].heads.Lens; lock.skills[TRACK] = { ...lock.skills[TRACK], hash: "c".repeat(64) }; lock.watchFiles[WATCH] = { hash: "d".repeat(64), seen: "2027-01-05" }; };
+const change = () => { lock.skills[LIVE] = { ...lock.skills[LIVE], hash: "b".repeat(64), print: "b".repeat(64), heads: { ...h1, "New part": "12345678", Lens: undefined } }; lock.house[LIVE].heads = { ...h0 }; delete lock.skills[LIVE].heads.Lens; lock.skills[TRACK] = { ...lock.skills[TRACK], hash: "c".repeat(64), print: "c".repeat(64) }; lock.watchFiles[WATCH] = { hash: "d".repeat(64), print: "d".repeat(64), seen: "2027-01-05" }; };
 S.setToday("2027-01-05"); change(); S.checkHouse();
 const a1 = alarm(LIVE)[0] || "", a2 = alarm(TRACK)[0] || "", a3 = alarm(WATCH)[0] || "";
 ok(S.attention.length === 3 && [[a1, LIVE], [a2, TRACK], [a3, WATCH]].every(([a, n]) => a.includes(secText(n)) && a.includes(`node sync/sync.mjs --house ${n}\``)), "알림: 바뀐 공식마다 고칠 사내 문서 · 절과 맞춘 뒤 할 명령이 나옴", S.attention.join("\n"));
@@ -102,7 +102,7 @@ await hush(() => S.markHouse([TRACK, WATCH])); S.setToday("2027-02-20"); S.check
 const before = JSON.stringify(LOCKED()), was = process.exitCode; await hush(() => S.markHouse(["없는-이름", LIVE])); const c1 = process.exitCode, m1 = said.join("\n"); process.exitCode = 0; await hush(() => S.markHouse([])); const c2 = process.exitCode; process.exitCode = was;
 ok(c1 === 1 && c2 === 1 && /모르는 이름: 없는-이름/.test(m1) && m1.includes(TRACK) && JSON.stringify(LOCKED()) === before, "맞춤(--house): 모르는 이름 · 빈 이름은 실패하고 아무것도 안 바꾸며 쓸 수 있는 이름을 알려 줌", m1);
 ok(/^\s*if \(HOUSE\) return markHouse\(HOUSE\);/m.test(code.slice(code.indexOf("async function main()"), code.indexOf("async function main()") + 120)) && /args\.indexOf\("--house"\)/.test(code), "맞춤(--house): 받기 · 네트워크 일보다 먼저 갈라짐(글로 봄)");
-reset(); S.checkHouse(); const orig = lock.skills[LIVE]; lock.skills[LIVE] = { ...orig, hash: "e".repeat(64) }; S.checkHouse(); lock.skills[LIVE] = orig; S.checkHouse(); lock.skills[LIVE] = { ...orig, hash: "f".repeat(64) }; S.checkHouse();
+reset(); S.checkHouse(); const orig = lock.skills[LIVE]; lock.skills[LIVE] = { ...orig, hash: "e".repeat(64), print: "e".repeat(64) }; S.checkHouse(); lock.skills[LIVE] = orig; S.checkHouse(); lock.skills[LIVE] = { ...orig, hash: "f".repeat(64), print: "f".repeat(64) }; S.checkHouse();
 ok(alarm(LIVE).length === 2, "알림: 되돌아온 뒤 또 바뀌면 14일을 기다리지 않고 새로 알림", S.attention.join("\n"));
 
 // 2-5) 받기 — 스킬
@@ -121,6 +121,21 @@ let turn = 0; web.set(doc.url, () => (++turn < 3 ? (turn === 1 ? new Error("fetc
 ok(turn === 3 && d1.chars > 500 && Object.keys(d1.heads).includes("Lighting") && !S.attention.length, "문서: 한 번 끊기거나 웹 화면이 와도 다시 받아 옴", `${turn}번 · ${JSON.stringify(d1)}`);
 web.set(doc.url, HTML); const broken = await throws(() => hush(() => S.fetchDoc({ ...doc, sections: undefined }))); web.set(doc.url, PAGE.replace("## Camera", "## Framing")); reset(); await hush(() => S.fetchDoc(doc));
 ok(/웹 화면이 옴/.test(broken) && S.attention.some((a) => /절을 못 찾음: Camera\b/.test(a)), "문서: 계속 웹 화면이면 실패, 절 제목이 바뀌면 어느 절인지 알림", `${broken}\n${S.attention.join("\n")}`);
+
+// 2-6b) 링크 주소만 바뀐 것은 공식이 바뀐 게 아니다(12/28 이슈 #25 — BytePlus 가 문서 안 링크의 # 뒤만 바꿔 네 쪽이 한꺼번에 알림이 왔다). 글이 바뀌면 그대로 알린다
+{
+  const LINKED = (hash, word = "warm") => `${PAGE}\n## Links\n\nSee [Text-to-video](https://docs.example.com/tutorial#${hash}) for ${word} light.\n`;
+  const D = { ...doc, name: LIVE, sections: undefined }, W = { name: WATCH, vendor: "NewCo", urls: ["https://docs.example.com/w.md"], house: houseOf(WATCH), note: "맞춘다" }, keep = sources.watchFiles;
+  const day = async (body) => { web.set(D.url, body); web.set(W.urls[0], body); const g = await hush(() => S.fetchDoc(D)); lock.skills[LIVE] = { ...lock.skills[LIVE], hash: g.hash, heads: g.heads, print: g.print }; await hush(() => S.watchFiles()); S.checkHouse(); return [alarm(LIVE).length, alarm(WATCH).length].join(); };
+  reset(); sources.watchFiles = [W]; const first = await day(LINKED("9695d195")), h = [lock.skills[LIVE].hash, lock.watchFiles[WATCH].hash], moved = await day(LINKED("text-to-video"));
+  ok(first === "0,0" && moved === "0,0" && h[0] !== lock.skills[LIVE].hash && h[1] !== lock.watchFiles[WATCH].hash && !S.houseStale(LIVE) && !S.houseStale(WATCH), "알림: 문서 안 링크 주소만 바뀌면 조용함(★ 도 없음)", `${first} → ${moved}\n${S.attention.join("\n")}`);
+  const real = await day(LINKED("text-to-video", "cold")), a = alarm(LIVE)[0] || "";
+  ok(real === "1,1" && S.houseStale(LIVE) && S.houseStale(WATCH) && /바뀐 절: Links( |$|\n)/.test(a), "알림: 링크가 바뀐 뒤에 글이 바뀌면 그 절만 짚어 알림", `${real}\n${a}`);
+  // 옛 기록(글 지문이 없던 때) — 같은 글이면 조용히 글 지문을 채우고, 그다음 링크만 바뀌어도 조용
+  reset(); await day(LINKED("9695d195")); for (const x of [lock.house[LIVE], lock.house[WATCH], lock.skills[LIVE], lock.watchFiles[WATCH]]) delete x.print; await day(LINKED("9695d195"));
+  ok(lock.house[LIVE].print && lock.house[WATCH].print && (await day(LINKED("text-to-video"))) === "0,0", "알림: 글 지문이 없던 옛 기록도 저절로 채워짐", JSON.stringify([lock.house[LIVE], lock.house[WATCH]]));
+  sources.watchFiles = keep;
+}
 
 // 2-7) 지문만 보는 글
 const watch = { name: "시험-글", vendor: "NewCo", urls: ["https://docs.example.com/a.md", "https://docs.example.com/b.md"], house: "seedance-prompting#14", note: "14절을 맞춘다" }, keepW = sources.watchFiles;

@@ -130,17 +130,18 @@
       ],
       "live": false,
       "heads": {
-        "Model selection": "e10eeda3",
-        "Features of Nano Banana": "e99084d8",
+        "Model selection": "9b7c66f0",
+        "Features of Nano Banana": "e75c19e2",
         "Native alpha transparency": "f3824650",
         "Object segmentation": "ba3ac1f1",
         "Use up to 14 reference images": "1d3a1501",
         "Prompting guide and strategies": "ba0e3b61",
-        "Prompts for generating images": "df11eea9",
+        "Prompts for generating images": "e4ed0e2f",
         "Prompts for editing images": "75a0f774",
         "Best Practices": "485e8204",
-        "Limitations": "be400459"
-      }
+        "Limitations": "0866cff1"
+      },
+      "print": "3d0120ebf7bf9130eac3b6b9d76e15eb0444a725a58941e0416e4d618816787b"
     },
     "veo": {
       "kind": "doc",
@@ -160,17 +161,18 @@
       ],
       "live": false,
       "heads": {
-        "Limitations": "3966f09c",
+        "Limitations": "819c644f",
         "Veo prompt guide": "5b4fae71",
-        "Safety filters": "8ee3975c",
-        "Prompt writing basics": "95648699",
-        "Prompting for audio": "f7d5a40e",
-        "Prompting with reference images": "f8b3a0a5",
-        "Prompting for extension": "3943c47d",
-        "Example prompts and output": "ed8a1df5",
+        "Safety filters": "8eb157b2",
+        "Prompt writing basics": "a865dd48",
+        "Prompting for audio": "16c68716",
+        "Prompting with reference images": "d150e0e7",
+        "Prompting for extension": "7517cd8a",
+        "Example prompts and output": "fa42189d",
         "Examples by writing elements": "d96c475e",
         "Aspect ratios": "e5449877"
-      }
+      },
+      "print": "ac35effaf710757bd07da52e0ea3fb74a624f239b28f0b5ddb826148fb3944a3"
     },
     "seedream": {
       "kind": "doc",
@@ -196,7 +198,8 @@
         "Image-to-Image": "4dd8b239",
         "Multi-image input": "7090317e",
         "Multi-image output": "d6497361"
-      }
+      },
+      "print": "5e3f5c30326f741fb4f29453cb013f84265f37d9e0ccc00cb3c68833ed16b995"
     },
     "gpt-image": {
       "kind": "doc",
@@ -215,48 +218,49 @@
       "chars": 89049,
       "files": [],
       "heads": {
-        "Image prompting": "7ed0678f",
+        "Image prompting": "8312abd2",
         "GPT-Image-2.6 prompting guide": "db7134b2",
-        "Overview": "f366b851",
+        "Overview": "3c4e60ba",
         "Choose a model": "0fe90f1c",
-        "Model parameters": "088eec51",
-        "Migrate an existing workflow": "7c3dca0f",
+        "Model parameters": "1ab2f7fa",
+        "Migrate an existing workflow": "b20d4f79",
         "Prompting fundamentals": "751fc500",
         "Generate images": "bfcb51eb",
         "Compare complexity": "a11b7077",
-        "Generate SVG output": "9ad34fb0",
-        "Generate a looping GIF": "77f1690f",
+        "Generate SVG output": "13ea203a",
+        "Generate a looping GIF": "52c44ca4",
         "Control style and lighting": "97fb3abc",
         "Explain a process visually": "d7d5300f",
         "Render exact text": "5674929a",
-        "Design a reusable logo": "6f59a83b",
+        "Design a reusable logo": "94fd5ec6",
         "Use historical and real-world context": "6089cc48",
         "Turn a story into a comic strip": "a68dc1f9",
         "Create an interface preview": "bd2c9f4e",
         "Create scientific and educational visuals": "2eba6319",
         "Build slides, diagrams, and charts": "5eebd664",
-        "Edit images": "bb4cc3ed",
-        "Guide an edit with markup": "81a5fd2a",
-        "Translate while preserving layout": "0c020a22",
+        "Edit images": "dd0cbb9c",
+        "Guide an edit with markup": "390ad613",
+        "Translate while preserving layout": "e925ed70",
         "Transfer a visual style": "05fa4672",
         "Preserve identity and change clothing": "9c9147fe",
         "Combine references": "ebe4b778",
         "Create a transparent product cutout": "ad0bb6fc",
         "Turn a drawing into a realistic image": "73cce3ea",
         "Remove an object": "406d9682",
-        "Insert a person into a scene": "9f9f60d8",
+        "Insert a person into a scene": "7c7442a9",
         "Refine an image across turns": "07d77cb4",
-        "Create the starting image": "2fcba70a",
+        "Create the starting image": "fa4ab56e",
         "Change one condition": "febb1981",
         "Keep a character consistent": "fdcb7878",
         "More workflows": "487c156e",
         "Change furniture in a room": "a8554943",
         "Design a holiday card": "a1eb26fb",
         "Design collectible merchandise": "dd4c7b0c",
-        "Run a complete example": "f2da05c0",
-        "View the complete example": "bc4c262e",
-        "Check the result": "e7fc8c6b"
-      }
+        "Run a complete example": "9503bc5e",
+        "View the complete example": "dc944b61",
+        "Check the result": "4bcae795"
+      },
+      "print": "ccc7a42132fec5c99fb2586c0b4d8fb3e8fe9a35e73905649a7c12b9505cee3a"
     },
     "higgsfield-seedance-2-5": {
       "kind": "skill",
@@ -650,19 +654,20 @@
       "appliedAt": "2026-12-28",
       "chars": 11518,
       "heads": {
-        "Featured capabilities": "b56ae54e",
-        "Capability overview": "3e0d22f1",
-        "Basic usage": "9db3b0b3",
+        "Featured capabilities": "370fb686",
+        "Capability overview": "10c4eec2",
+        "Basic usage": "a5761c79",
         "Multi-turn editing consistency": "ab1e9c38",
         "Native RGBA images": "a844da6b",
         "Text-to-RGBA": "912a23d0",
         "Image-to-RGBA": "8e31cbcf",
         "Customize image output": "12c8cf9a",
-        "Image size": "ad7f31c5",
+        "Image size": "f296c198",
         "Output format": "6a275cc8",
         "Background type": "b1e356fc"
       },
-      "files": []
+      "files": [],
+      "print": "0777954b92672e1c476cd0790f10e2c50d72db357e76789e4fd33a33a2e6f814"
     },
     "seed-audio-1-5-pe": {
       "kind": "skill",
@@ -738,14 +743,15 @@
         "Supported Generation Modes": "e0a90eaa",
         "MiniMax-H3": "e9d58217",
         "Model Specs & Input Requirements": "b9862aff",
-        "Output Specs": "5991a156",
+        "Output Specs": "213d356e",
         "Input Requirements": "ae4c3ea9",
         "Control Video Audio": "af2d7fd6",
         "Video Generation Results": "e27df04d",
         "Text-to-Video": "d1667c7b",
         "First/Last-Frame Image-to-Video": "3bacb36e",
         "Reference Generation": "47bb95a7"
-      }
+      },
+      "print": "8c57ce2b818986514047807c7cea8ff352fcee434ead51514f3746bb7fc266bb"
     },
     "minimax-video-prompts": {
       "kind": "doc",
@@ -769,8 +775,9 @@
         "AI Narrative Content": "d83d6ad7",
         "Product & E-commerce": "2099fb60",
         "Digital Experience & Game Creative": "c64bf21c",
-        "Animation & Stylized Visuals": "1447e331"
-      }
+        "Animation & Stylized Visuals": "71da22ca"
+      },
+      "print": "9288105cb5ad8940c54f36ed8083fde57212e0fd77f7542223ace830ce96ad20"
     },
     "kling-video": {
       "kind": "doc",
@@ -793,7 +800,7 @@
       "heads": {
         "2. Before You Start": "3be7da43",
         "2.1 Task Types and Limits": "7eab62c3",
-        "2.2 Configuration Guide": "74da54da",
+        "2.2 Configuration Guide": "e94e1549",
         "4. What's New in Kling 4.0": "0e7113b0",
         "4.1 Audio-Visual Performance": "09fa6815",
         "4.2 Omni Reference": "752e560c",
@@ -813,11 +820,11 @@
         "6.6 Multilingual Content and Voice Profiles": "7cc67c02",
         "6.7 Text Generation": "01d63542",
         "6.8 Stylized Generation": "4ff1b84b",
-        "6.9 Keyframe Control": "d7e02443",
+        "6.9 Keyframe Control": "2ecd81b3",
         "6.10 Support for 4K / 4K HDR / 1080p HDR": "d5034362",
         "6.11 Video Extension": "ec083350",
         "7. Custom Video Output Specifications": "9814e5b2",
-        "7.1 Resolution and Dynamic Range": "e8d50050",
+        "7.1 Resolution and Dynamic Range": "0d11c277",
         "7.2 Aspect Ratio": "f1ac34d3",
         "7.3 Video Duration": "fdf3589e",
         "8. Prompt Tips and Writing Suggestions": "0fec5735",
@@ -834,7 +841,8 @@
         "10. FAQ": "e2e16197",
         "10.1 Assets and Capabilities": "957f1061",
         "10.2 Prompt Optimization": "3dad4299"
-      }
+      },
+      "print": "456e62e3a852ea98e703e99ec6a69a6e34b7485616818c9695012d01367735b2"
     },
     "kling-video-prompts": {
       "kind": "doc",
@@ -866,7 +874,8 @@
         "7.Video Style Editing": "207c70de",
         "8.Text Generation": "43c6e3c9",
         "9.Keyframes": "25cc6ffa"
-      }
+      },
+      "print": "47465e2421b13d06a57a4615b94c91d916f30471b8075947286043c0308cf343"
     },
     "kling-ai-generate-video": {
       "kind": "skill",
@@ -880,9 +889,9 @@
         "kling-video-v4"
       ],
       "version": null,
-      "hash": "5bc1af5f172ac3c4abb05885c25ce2568f5bcecb9fca4fca104c187fc0e4c1cb",
+      "hash": "db07d1c3c2f99ede93e677f1ec11bda528a6f33dd606f92178c39e66651792d2",
       "digest": null,
-      "appliedAt": "2026-12-21",
+      "appliedAt": "2026-12-28",
       "files": [
         "LICENSE.md",
         "SKILL.md",
@@ -910,8 +919,9 @@
       "files": [],
       "heads": {
         "Create Task": "a3963e0f",
-        "Request Body": "8c38ed63"
-      }
+        "Request Body": "2980bdff"
+      },
+      "print": "85079fd8c6e0f9c78f8ff01f64793392bdf0723a87e052880a838c7925c9b957"
     },
     "kling-video-o1": {
       "kind": "doc",
@@ -932,8 +942,9 @@
       "files": [],
       "heads": {
         "Create Task": "a3963e0f",
-        "Request Body": "2fb3148c"
-      }
+        "Request Body": "2ac0f8c1"
+      },
+      "print": "178d89dd3821d1bdff2dd3bad4d20dcc95883f1db85d28714da1cae30455e3eb"
     },
     "flux-image": {
       "kind": "doc",
@@ -953,25 +964,26 @@
       "files": [],
       "heads": {
         "Prompt length": "18a4415f",
-        "Structure helps": "181bf752",
+        "Structure helps": "bbcf0b18",
         "Add specific details": "eac228d1",
         "The prompt components": "844a0c5a",
         "Image type": "eed0929b",
         "Subject": "15a26408",
         "Location": "275d9256",
-        "Style": "9f7d790a",
+        "Style": "62f7da56",
         "Art form and style": "599c9bff",
         "Camera settings": "f5d6b56f",
-        "Framing": "a8d264c1",
-        "Lighting": "074c7a8f",
+        "Framing": "3b953485",
+        "Lighting": "b937f6a1",
         "Colors": "c56e2c69",
-        "Color scheme": "b58aee6e",
+        "Color scheme": "632be0ed",
         "Effect": "2ee7b148",
         "Additional elements": "29d723a6",
         "Detail and realism": "0a4d6e43",
-        "Build one prompt step by step": "f389ea65",
-        "Practical advice": "383ec7a0"
-      }
+        "Build one prompt step by step": "5312d5af",
+        "Practical advice": "bdc4d84a"
+      },
+      "print": "fcb259a899354a29c4b3988d7afa560a9de40ad416560f1185d972f2ac97b178"
     },
     "flux-image-text": {
       "kind": "doc",
@@ -990,18 +1002,19 @@
       "chars": 15153,
       "files": [],
       "heads": {
-        "Photorealistic Styles": "72b6654d",
+        "Photorealistic Styles": "90756978",
         "Camera and Lens Simulation": "4aa3976c",
         "Art Styles & Illustration": "71f97028",
-        "Style from a reference image": "01f5619f",
+        "Style from a reference image": "8a7a7e97",
         "Lighting": "bc76b3ff",
         "Exact colors with hex codes": "58135b34",
-        "Text in Images": "232443a6",
-        "How the FLUX 3 examples specify text": "c3bffa20",
+        "Text in Images": "55ef424f",
+        "How the FLUX 3 examples specify text": "3a9d5cff",
         "Short text in a plain prompt": "f6b9fe6c",
-        "Text Rendering Tips": "aa107fa5",
-        "Typography Styles Reference": "c99d77e7"
-      }
+        "Text Rendering Tips": "4404d21e",
+        "Typography Styles Reference": "acd8064d"
+      },
+      "print": "93e7468cbaf38abf043ae7e4c5223a64b0d422f9aaab76759970cea82c804c9e"
     },
     "flux-image-edit": {
       "kind": "doc",
@@ -1021,22 +1034,23 @@
       "files": [],
       "heads": {
         "Write the instruction": "43343e2c",
-        "FLUX 3 example: recolor two elements, keep the rest": "c92bf9bb",
+        "FLUX 3 example: recolor two elements, keep the rest": "3bda6ecb",
         "Specify colors, text, and positions": "9e60d6ed",
         "Make several changes in one prompt": "705fb2a1",
-        "FLUX 3 example: three replacements at once": "c7b445c4",
-        "When to switch to box rows": "1a8f96f3",
+        "FLUX 3 example: three replacements at once": "ef9efa7e",
+        "When to switch to box rows": "a8fc1a41",
         "Edit types": "53b67510",
         "Background Replacement": "2e28b8d9",
         "Style Transfer": "38e4e21d",
-        "Object Manipulation": "cbf9306b",
+        "Object Manipulation": "687a6c31",
         "Color & Material Changes": "13fce3a2",
         "Lighting, Weather & Season Changes": "ecbbcede",
         "Text Editing": "09a16dce",
         "Virtual Try-On & Clothing": "df63b8dc",
         "Pose & Expression Changes": "56eccbf3",
-        "Checklist: vague to specific": "7efa35a0"
-      }
+        "Checklist: vague to specific": "1f8fd19a"
+      },
+      "print": "beb64b169b7b204a32bc33fb1ac64c8d85f9879a3271aa46c3dfcee31321c6f4"
     },
     "recraft": {
       "kind": "doc",
@@ -1064,8 +1078,9 @@
         "Illustration Strength": "ec391274",
         "3D & Dimensional Visual Strength": "6e355d9c",
         "Working with Text": "21089152",
-        "Designer Photorealism": "96331cec"
-      }
+        "Designer Photorealism": "e9a5215e"
+      },
+      "print": "095c5fc9b6391505190be06c30c43cf8e6f771cf125ddfbc0d85f704390b7260"
     },
     "ideogram": {
       "kind": "doc",
@@ -1084,23 +1099,24 @@
       "chars": 8495,
       "files": [],
       "heads": {
-        "A reusable image prompt template": "50da5a35",
+        "A reusable image prompt template": "0374e5c3",
         "The parts of a prompt": "9ba32c1b",
-        "1. Image summary": "5310f113",
-        "2. Main subject details": "dab5d746",
+        "1. Image summary": "ef0d7362",
+        "2. Main subject details": "8681fb4e",
         "3. Pose or action": "9486236b",
         "4. Secondary elements": "c37effd1",
         "5. Setting and background": "f69d2cc3",
         "6. Lighting and atmosphere": "07535cb9",
-        "7. Framing and composition": "13156390",
+        "7. Framing and composition": "cc1f6b8e",
         "8. Finish": "af93d6f5",
         "Putting it together": "3f437f9b",
         "How long to make it": "0f7844e4",
         "Literal, loose or both": "1a8327e4",
         "Visually grounded": "b134e49a",
         "Abstract": "114c1d24",
-        "Hybrid": "3ddb2eeb"
-      }
+        "Hybrid": "c725ce35"
+      },
+      "print": "5629f3568d152264445c7ec39f5e9ccfd970edd41def5e884b9ea83faccce628"
     },
     "ideogram-text": {
       "kind": "doc",
@@ -1120,13 +1136,14 @@
       "files": [],
       "heads": {
         "Write the text into the prompt": "b560d932",
-        "Describe the lettering": "1bd77174",
-        "More than one block of text": "9c505395",
+        "Describe the lettering": "7fcf4798",
+        "More than one block of text": "5071c4a3",
         "Limits": "f0beb3e8",
-        "Fix misspelled text": "2cb0e514",
+        "Fix misspelled text": "1e74f515",
         "Fix the text in Studio": "1e733ec5",
-        "Generated lettering or an editable text layer?": "361b62fc"
-      }
+        "Generated lettering or an editable text layer?": "4c3f6e47"
+      },
+      "print": "98b2fb1808eb0c70b08d82bc62cdf6b332a504b6e84adab0d8f447abc704b45c"
     },
     "ideogram-json": {
       "kind": "doc",
@@ -1146,7 +1163,7 @@
       "files": [],
       "heads": {
         "When to use JSON": "629a4505",
-        "How Magic Prompt and JSON work together": "ef83acc9",
+        "How Magic Prompt and JSON work together": "1224dd50",
         "The schema": "188ed10b",
         "`high_level_description`": "4abd07e0",
         "`style_description`": "963b9fc0",
@@ -1154,8 +1171,9 @@
         "Bounding boxes": "0fd8960e",
         "Color tips": "a6f8c053",
         "Example: no bounding boxes": "d7c8b8cc",
-        "Example: text with bounding boxes": "7f71eea9"
-      }
+        "Example: text with bounding boxes": "be2a0c20"
+      },
+      "print": "c92fc6644aaafce1fdfdb4c0391f40462bd693a243e438593e7e2a2d0418dd70"
     },
     "muse-image": {
       "kind": "doc",
@@ -1180,7 +1198,8 @@
         "Film-style shots": "cbb819fc",
         "Output size and framing": "039da802",
         "Precise editing": "5356bd13"
-      }
+      },
+      "print": "524300916cdde65dc320b945c60347fd193c842984e0f59b46dfc64d33dbfb36"
     },
     "flux-video": {
       "kind": "doc",
@@ -1201,14 +1220,15 @@
       "heads": {
         "Before you prompt": "9cefd84f",
         "Short vs long prompt": "8223a267",
-        "Prompt schema": "1d3b54b2",
+        "Prompt schema": "bc927f89",
         "Prompt formats": "ad69e727",
         "Natural-language one-liner": "d20ac787",
         "Structured / labeled fields": "42218341",
-        "Timestep prompting": "053b787a",
+        "Timestep prompting": "61d0a12f",
         "Iterate on your ideas": "9f32e564",
-        "If you want audio": "31a05b5c"
-      }
+        "If you want audio": "a981d1a1"
+      },
+      "print": "507141819e8839960482856b33d0fcf1d3975bf7320cfd7302575b6a0e232531"
     },
     "flux-video-refs": {
       "kind": "doc",
@@ -1233,7 +1253,8 @@
         "Audio, voice, and dialogue": "3bd98f53",
         "Video editing with references": "97f79024",
         "Troubleshooting": "f5380ed8"
-      }
+      },
+      "print": "68129eba686bfd4db06eea501d97e067690a4d263bc81a3c7168eef54f852a85"
     },
     "flux-video-audio": {
       "kind": "doc",
@@ -1264,7 +1285,8 @@
         "Use native-script dialogue": "3a5c8989",
         "Keeping a voice across clips": "1de230aa",
         "Troubleshooting": "e30cdd19"
-      }
+      },
+      "print": "03b88ce5bb72ae151bb50e73ccaa71c0c6ff7e09836d92f1564d702d6b2809dc"
     },
     "flux-video-edit": {
       "kind": "doc",
@@ -1290,7 +1312,8 @@
         "Apply another edit": "7fde3a94",
         "Change the setting": "a19e33bd",
         "Restyle a clip": "4f071e7f"
-      }
+      },
+      "print": "4500e39bb8c9c824f31140434f408c9204ce67234294093e730711a69bfca167"
     },
     "muse-video": {
       "kind": "doc",
@@ -1320,7 +1343,8 @@
         "8. Extending a video": "9d66b7f7",
         "9. Long videos and multi-clip stories": "d9d031d9",
         "10. Quick troubleshooting": "63061d31"
-      }
+      },
+      "print": "3af8b85aa891c49ceb9df163c34f5cd81786e2acb92c048d368b1d34d34e1e44"
     },
     "seedream-edit": {
       "kind": "doc",
@@ -1340,9 +1364,10 @@
       "files": [],
       "heads": {
         "Key step: Convert the target area into normalized coordinate": "394bd159",
-        "Scenarios": "075b1340",
+        "Scenarios": "c71180cc",
         "Tips for specifying the subject": "a2a7e882"
-      }
+      },
+      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c"
     },
     "gemini-omni-docs": {
       "kind": "doc",
@@ -1372,7 +1397,8 @@
         "Meta prompting": "510b2581",
         "Text in videos": "8ab4db39",
         "Prompts for extending a video": "f8bbaf85"
-      }
+      },
+      "print": "5df5398583cce480bc39c14523ed701474b59d55d2bfa72b7de2fb52f4fed52e"
     },
     "flux-image-layout": {
       "kind": "doc",
@@ -1392,14 +1418,15 @@
       "files": [],
       "heads": {
         "What you can do with boxes": "00f8f8bd",
-        "Generate a layout": "c2769e75",
+        "Generate a layout": "9daf9ba2",
         "Edit an image box by box": "325a81a5",
         "Move an element": "a8e875a1",
         "Replace or recolor": "d9a39273",
         "Remove an element": "898ef137",
         "Format": "c859a8ff",
         "Tips and limits": "536d5ca8"
-      }
+      },
+      "print": "6187855e07735dddd7a3dd520e33161e5ec9a67e51ac8505be3e8e62b73105c2"
     },
     "flux-image-refs": {
       "kind": "doc",
@@ -1420,7 +1447,7 @@
       "heads": {
         "FLUX 3 example: put an object from one image into another": "be64a0a5",
         "How FLUX 3 reads multiple references": "084ed6ba",
-        "Specify an object’s position": "41c3995f",
+        "Specify an object’s position": "2dde0219",
         "More examples": "3b980f5e",
         "Paintings on coins, from four references": "d6349a7a",
         "A tower sinking into the sea": "0fbf4d7d",
@@ -1431,8 +1458,9 @@
         "Style & Material Transfer": "455b4fb3",
         "Object Replacement": "a802aa71",
         "Logo & Branding": "d0682677",
-        "Checklist: vague to specific": "e8a8b9d9"
-      }
+        "Checklist: vague to specific": "3f01bdbb"
+      },
+      "print": "87c820866040f81114d0fc145efba6c51d1cab20651455fb3c2b4e4bcd186f9d"
     },
     "flux-video-image": {
       "kind": "doc",
@@ -1456,7 +1484,8 @@
         "Examples": "49422033",
         "Start + end frame": "364de77f",
         "Keyframes": "7e685289"
-      }
+      },
+      "print": "7f06b1789fbb9c924bf2d807375addb99c73d5fde1a3693771d235f82da2772d"
     },
     "flux-3-cinematic-inserts": {
       "kind": "skill",
@@ -1745,27 +1774,33 @@
   "watchFiles": {
     "h3-prompt-writing": {
       "hash": "83b912513cfa510d5f60d23d1402264d26fd36700ce23d4c81214e074401f384",
-      "seen": "2026-12-25"
+      "seen": "2026-12-25",
+      "print": "3f31725a27b9276b28ce9c31d594970fa4a3f1febd69db479bb47ab19fd5f312"
     },
     "kling-user-guides": {
       "hash": "dd27062f9569adc2ee70a096af19a4581bbd33656c1bc925366378a8fea61a2d",
-      "seen": "2026-12-25"
+      "seen": "2026-12-25",
+      "print": "6c825f3e3b2e495af22d48d067d5c044a0dae0172989326726b28021179f7520"
     },
     "happywan-prompt-guide": {
       "hash": "eb180e40f19ce381e8c653dbc61da9d9350599fc3977754130adfdf2b5a3396d",
-      "seen": "2026-12-25"
+      "seen": "2026-12-25",
+      "print": "6c3c094a206f71216bfb48fe5fb08eded33c643ef76e4b1f56a165978675be0a"
     },
     "seedance-2-5-prompt-guide": {
       "hash": "d60e7b07bcfab3d4d239308790aa0b4846c1311fb88cd05878d81c31af180f39",
-      "seen": "2026-12-28"
+      "seen": "2026-12-28",
+      "print": "6386cfe79f9ca5fd541619c22783604816352b17f36bc6358736855b43f0a375"
     },
     "seedance-2-0-prompt-guide": {
       "hash": "c76e8682ae9e60e645d901015fbf9224bb01cf857326485c0cf19bd41e3f59cb",
-      "seen": "2026-12-28"
+      "seen": "2026-12-28",
+      "print": "f57e41a7fec717c3a69191cddf25c4affc4d556502a6e1acb807bdcd0b149616"
     },
     "seedance-2-6-page": {
       "hash": "ba5f08a4e4c126a13f45e3f27bfe603b8dc10ba5e1290cdd73a494a25bb0a5b0",
-      "seen": "2026-12-28"
+      "seen": "2026-12-28",
+      "print": "b06094c3b0be37368ec571db6a30e2ef51d34582f4fb876f0fb6f9cc1e437f0c"
     }
   },
   "index": {
@@ -1928,8 +1963,8 @@
       "at": "2026-12-25"
     },
     "kling-ai-generate-video": {
-      "hash": "5bc1af5f172ac3c4abb05885c25ce2568f5bcecb9fca4fca104c187fc0e4c1cb",
-      "at": "2026-12-25"
+      "hash": "db07d1c3c2f99ede93e677f1ec11bda528a6f33dd606f92178c39e66651792d2",
+      "at": "2026-12-28"
     },
     "flux-3-cinematic-inserts": {
       "hash": "c35737d6e8077a40ae12a928c2bcdc49e6fa0e10d5df14cb8b3f27d5d071e702",
@@ -1947,48 +1982,49 @@
       "hash": "da2dacef08af655d05d7b3bbc8da1fd5cd0d09ca82135173b4e9562b156fecb9",
       "at": "2026-12-25",
       "heads": {
-        "Image prompting": "7ed0678f",
+        "Image prompting": "8312abd2",
         "GPT-Image-2.6 prompting guide": "db7134b2",
-        "Overview": "f366b851",
+        "Overview": "3c4e60ba",
         "Choose a model": "0fe90f1c",
-        "Model parameters": "088eec51",
-        "Migrate an existing workflow": "7c3dca0f",
+        "Model parameters": "1ab2f7fa",
+        "Migrate an existing workflow": "b20d4f79",
         "Prompting fundamentals": "751fc500",
         "Generate images": "bfcb51eb",
         "Compare complexity": "a11b7077",
-        "Generate SVG output": "9ad34fb0",
-        "Generate a looping GIF": "77f1690f",
+        "Generate SVG output": "13ea203a",
+        "Generate a looping GIF": "52c44ca4",
         "Control style and lighting": "97fb3abc",
         "Explain a process visually": "d7d5300f",
         "Render exact text": "5674929a",
-        "Design a reusable logo": "6f59a83b",
+        "Design a reusable logo": "94fd5ec6",
         "Use historical and real-world context": "6089cc48",
         "Turn a story into a comic strip": "a68dc1f9",
         "Create an interface preview": "bd2c9f4e",
         "Create scientific and educational visuals": "2eba6319",
         "Build slides, diagrams, and charts": "5eebd664",
-        "Edit images": "bb4cc3ed",
-        "Guide an edit with markup": "81a5fd2a",
-        "Translate while preserving layout": "0c020a22",
+        "Edit images": "dd0cbb9c",
+        "Guide an edit with markup": "390ad613",
+        "Translate while preserving layout": "e925ed70",
         "Transfer a visual style": "05fa4672",
         "Preserve identity and change clothing": "9c9147fe",
         "Combine references": "ebe4b778",
         "Create a transparent product cutout": "ad0bb6fc",
         "Turn a drawing into a realistic image": "73cce3ea",
         "Remove an object": "406d9682",
-        "Insert a person into a scene": "9f9f60d8",
+        "Insert a person into a scene": "7c7442a9",
         "Refine an image across turns": "07d77cb4",
-        "Create the starting image": "2fcba70a",
+        "Create the starting image": "fa4ab56e",
         "Change one condition": "febb1981",
         "Keep a character consistent": "fdcb7878",
         "More workflows": "487c156e",
         "Change furniture in a room": "a8554943",
         "Design a holiday card": "a1eb26fb",
         "Design collectible merchandise": "dd4c7b0c",
-        "Run a complete example": "f2da05c0",
-        "View the complete example": "bc4c262e",
-        "Check the result": "e7fc8c6b"
-      }
+        "Run a complete example": "9503bc5e",
+        "View the complete example": "dc944b61",
+        "Check the result": "4bcae795"
+      },
+      "print": "ccc7a42132fec5c99fb2586c0b4d8fb3e8fe9a35e73905649a7c12b9505cee3a"
     },
     "seedream": {
       "hash": "12cb9b770a3b4f3695ee5241a06126d13a8454d36c2bdd326eb8c5aa1a6f48ae",
@@ -2001,50 +2037,53 @@
         "Image-to-Image": "4dd8b239",
         "Multi-image input": "7090317e",
         "Multi-image output": "d6497361"
-      }
+      },
+      "print": "5e3f5c30326f741fb4f29453cb013f84265f37d9e0ccc00cb3c68833ed16b995"
     },
     "seedream-edit": {
       "hash": "60c2ff29ff7743f7e8980f3a4016f4268fc73a8ac1c3f672f40c57d8c20cb1d9",
       "at": "2026-12-25",
       "heads": {
         "Key step: Convert the target area into normalized coordinate": "394bd159",
-        "Scenarios": "075b1340",
+        "Scenarios": "c71180cc",
         "Tips for specifying the subject": "a2a7e882"
-      }
+      },
+      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c"
     },
     "seedream-5-5": {
-      "hash": "72d8bd26054485d669747c201a7c9c85b819adbf9a8cc0dfc84048fb860f3482",
-      "at": "2026-12-25",
+      "hash": "9391c5a77893cad295a91e89f2c428589e9d7e86904e1ad32b1f171aab7a2cdc",
       "heads": {
-        "Featured capabilities": "b56ae54e",
-        "Capability overview": "6848ebea",
-        "Basic usage": "58f94290",
+        "Featured capabilities": "370fb686",
+        "Capability overview": "10c4eec2",
+        "Basic usage": "a5761c79",
         "Multi-turn editing consistency": "ab1e9c38",
         "Native RGBA images": "a844da6b",
         "Text-to-RGBA": "912a23d0",
         "Image-to-RGBA": "8e31cbcf",
         "Customize image output": "12c8cf9a",
-        "Image size": "ad7f31c5",
+        "Image size": "f296c198",
         "Output format": "6a275cc8",
         "Background type": "b1e356fc"
       },
-      "told": "2026-12-28"
+      "at": "2026-12-28",
+      "print": "0777954b92672e1c476cd0790f10e2c50d72db357e76789e4fd33a33a2e6f814"
     },
     "nano-banana": {
       "hash": "f89912b4d66b92d0e302679eb408f3e1e68bd8459b0ff7a5d27d46b0f8ceef8e",
       "at": "2026-12-25",
       "heads": {
-        "Model selection": "e10eeda3",
-        "Features of Nano Banana": "e99084d8",
+        "Model selection": "9b7c66f0",
+        "Features of Nano Banana": "e75c19e2",
         "Native alpha transparency": "f3824650",
         "Object segmentation": "ba3ac1f1",
         "Use up to 14 reference images": "1d3a1501",
         "Prompting guide and strategies": "ba0e3b61",
-        "Prompts for generating images": "df11eea9",
+        "Prompts for generating images": "e4ed0e2f",
         "Prompts for editing images": "75a0f774",
         "Best Practices": "485e8204",
-        "Limitations": "be400459"
-      }
+        "Limitations": "0866cff1"
+      },
+      "print": "3d0120ebf7bf9130eac3b6b9d76e15eb0444a725a58941e0416e4d618816787b"
     },
     "gemini-omni-docs": {
       "hash": "f793996721b5b7b516227308c32e2eee0284248927e3d6d8396ebe907e6950d8",
@@ -2060,85 +2099,90 @@
         "Meta prompting": "510b2581",
         "Text in videos": "8ab4db39",
         "Prompts for extending a video": "f8bbaf85"
-      }
+      },
+      "print": "5df5398583cce480bc39c14523ed701474b59d55d2bfa72b7de2fb52f4fed52e"
     },
     "flux-image": {
       "hash": "bfd35aa4f43006d9a059f72f1c275cbcfc8bee96b059b1c5b7dc365844ea3c4a",
       "at": "2026-12-25",
       "heads": {
         "Prompt length": "18a4415f",
-        "Structure helps": "181bf752",
+        "Structure helps": "bbcf0b18",
         "Add specific details": "eac228d1",
         "The prompt components": "844a0c5a",
         "Image type": "eed0929b",
         "Subject": "15a26408",
         "Location": "275d9256",
-        "Style": "9f7d790a",
+        "Style": "62f7da56",
         "Art form and style": "599c9bff",
         "Camera settings": "f5d6b56f",
-        "Framing": "a8d264c1",
-        "Lighting": "074c7a8f",
+        "Framing": "3b953485",
+        "Lighting": "b937f6a1",
         "Colors": "c56e2c69",
-        "Color scheme": "b58aee6e",
+        "Color scheme": "632be0ed",
         "Effect": "2ee7b148",
         "Additional elements": "29d723a6",
         "Detail and realism": "0a4d6e43",
-        "Build one prompt step by step": "f389ea65",
-        "Practical advice": "383ec7a0"
-      }
+        "Build one prompt step by step": "5312d5af",
+        "Practical advice": "bdc4d84a"
+      },
+      "print": "fcb259a899354a29c4b3988d7afa560a9de40ad416560f1185d972f2ac97b178"
     },
     "flux-image-text": {
       "hash": "55f2eea613b463c57eda9a4da3cc523eb09d843409e0ca2f5219b20e67c02d4d",
       "at": "2026-12-25",
       "heads": {
-        "Photorealistic Styles": "72b6654d",
+        "Photorealistic Styles": "90756978",
         "Camera and Lens Simulation": "4aa3976c",
         "Art Styles & Illustration": "71f97028",
-        "Style from a reference image": "01f5619f",
+        "Style from a reference image": "8a7a7e97",
         "Lighting": "bc76b3ff",
         "Exact colors with hex codes": "58135b34",
-        "Text in Images": "232443a6",
-        "How the FLUX 3 examples specify text": "c3bffa20",
+        "Text in Images": "55ef424f",
+        "How the FLUX 3 examples specify text": "3a9d5cff",
         "Short text in a plain prompt": "f6b9fe6c",
-        "Text Rendering Tips": "aa107fa5",
-        "Typography Styles Reference": "c99d77e7"
-      }
+        "Text Rendering Tips": "4404d21e",
+        "Typography Styles Reference": "acd8064d"
+      },
+      "print": "93e7468cbaf38abf043ae7e4c5223a64b0d422f9aaab76759970cea82c804c9e"
     },
     "flux-image-edit": {
       "hash": "1c510e99215713c0e2b8e4019623733058e2ec938eddd6487de5517c14848011",
       "at": "2026-12-25",
       "heads": {
         "Write the instruction": "43343e2c",
-        "FLUX 3 example: recolor two elements, keep the rest": "c92bf9bb",
+        "FLUX 3 example: recolor two elements, keep the rest": "3bda6ecb",
         "Specify colors, text, and positions": "9e60d6ed",
         "Make several changes in one prompt": "705fb2a1",
-        "FLUX 3 example: three replacements at once": "c7b445c4",
-        "When to switch to box rows": "1a8f96f3",
+        "FLUX 3 example: three replacements at once": "ef9efa7e",
+        "When to switch to box rows": "a8fc1a41",
         "Edit types": "53b67510",
         "Background Replacement": "2e28b8d9",
         "Style Transfer": "38e4e21d",
-        "Object Manipulation": "cbf9306b",
+        "Object Manipulation": "687a6c31",
         "Color & Material Changes": "13fce3a2",
         "Lighting, Weather & Season Changes": "ecbbcede",
         "Text Editing": "09a16dce",
         "Virtual Try-On & Clothing": "df63b8dc",
         "Pose & Expression Changes": "56eccbf3",
-        "Checklist: vague to specific": "7efa35a0"
-      }
+        "Checklist: vague to specific": "1f8fd19a"
+      },
+      "print": "beb64b169b7b204a32bc33fb1ac64c8d85f9879a3271aa46c3dfcee31321c6f4"
     },
     "flux-image-layout": {
       "hash": "b170b03701d919b16546801a9cff7c94ac5450fd3fa41257e9cce87f292f434c",
       "at": "2026-12-25",
       "heads": {
         "What you can do with boxes": "00f8f8bd",
-        "Generate a layout": "c2769e75",
+        "Generate a layout": "9daf9ba2",
         "Edit an image box by box": "325a81a5",
         "Move an element": "a8e875a1",
         "Replace or recolor": "d9a39273",
         "Remove an element": "898ef137",
         "Format": "c859a8ff",
         "Tips and limits": "536d5ca8"
-      }
+      },
+      "print": "6187855e07735dddd7a3dd520e33161e5ec9a67e51ac8505be3e8e62b73105c2"
     },
     "flux-image-refs": {
       "hash": "5c9be8e208c9672cd9de53c0927543cd19839cbb9d8b4e98050fec6fd01580ae",
@@ -2146,7 +2190,7 @@
       "heads": {
         "FLUX 3 example: put an object from one image into another": "be64a0a5",
         "How FLUX 3 reads multiple references": "084ed6ba",
-        "Specify an object’s position": "41c3995f",
+        "Specify an object’s position": "2dde0219",
         "More examples": "3b980f5e",
         "Paintings on coins, from four references": "d6349a7a",
         "A tower sinking into the sea": "0fbf4d7d",
@@ -2157,8 +2201,9 @@
         "Style & Material Transfer": "455b4fb3",
         "Object Replacement": "a802aa71",
         "Logo & Branding": "d0682677",
-        "Checklist: vague to specific": "e8a8b9d9"
-      }
+        "Checklist: vague to specific": "3f01bdbb"
+      },
+      "print": "87c820866040f81114d0fc145efba6c51d1cab20651455fb3c2b4e4bcd186f9d"
     },
     "flux-video": {
       "hash": "2683be26ad3dc81e0f3585f2b27bca8335434a547a4145d5555af215e5d4fb91",
@@ -2166,14 +2211,15 @@
       "heads": {
         "Before you prompt": "9cefd84f",
         "Short vs long prompt": "8223a267",
-        "Prompt schema": "1d3b54b2",
+        "Prompt schema": "bc927f89",
         "Prompt formats": "ad69e727",
         "Natural-language one-liner": "d20ac787",
         "Structured / labeled fields": "42218341",
-        "Timestep prompting": "053b787a",
+        "Timestep prompting": "61d0a12f",
         "Iterate on your ideas": "9f32e564",
-        "If you want audio": "31a05b5c"
-      }
+        "If you want audio": "a981d1a1"
+      },
+      "print": "507141819e8839960482856b33d0fcf1d3975bf7320cfd7302575b6a0e232531"
     },
     "flux-video-image": {
       "hash": "56d3f6be69f680e1a8222583a735fa8a0d29bb595dfc6499b7272dbd88fb281d",
@@ -2184,7 +2230,8 @@
         "Examples": "49422033",
         "Start + end frame": "364de77f",
         "Keyframes": "7e685289"
-      }
+      },
+      "print": "7f06b1789fbb9c924bf2d807375addb99c73d5fde1a3693771d235f82da2772d"
     },
     "flux-video-refs": {
       "hash": "9339d0370d77ae7d55c3fcc1c7230ebedf1309a38a964f7fd391c83bd27bd141",
@@ -2196,7 +2243,8 @@
         "Audio, voice, and dialogue": "3bd98f53",
         "Video editing with references": "97f79024",
         "Troubleshooting": "f5380ed8"
-      }
+      },
+      "print": "68129eba686bfd4db06eea501d97e067690a4d263bc81a3c7168eef54f852a85"
     },
     "flux-video-audio": {
       "hash": "8eb1ef5ee7bae7010408212dc69f4966b8a9ff0f853649310f26729f77ce30f7",
@@ -2214,7 +2262,8 @@
         "Use native-script dialogue": "3a5c8989",
         "Keeping a voice across clips": "1de230aa",
         "Troubleshooting": "e30cdd19"
-      }
+      },
+      "print": "03b88ce5bb72ae151bb50e73ccaa71c0c6ff7e09836d92f1564d702d6b2809dc"
     },
     "flux-video-edit": {
       "hash": "9efe15eaeab1cdf645d4108ab9e8ec6500c507b65d0b3208763fb9baf4714fc7",
@@ -2227,7 +2276,8 @@
         "Apply another edit": "7fde3a94",
         "Change the setting": "a19e33bd",
         "Restyle a clip": "4f071e7f"
-      }
+      },
+      "print": "4500e39bb8c9c824f31140434f408c9204ce67234294093e730711a69bfca167"
     },
     "recraft": {
       "hash": "a1b57d04f6d209c6ecf2d9af08187d315ec3daf99fc6ebc26a09509bca571298",
@@ -2242,50 +2292,53 @@
         "Illustration Strength": "ec391274",
         "3D & Dimensional Visual Strength": "6e355d9c",
         "Working with Text": "21089152",
-        "Designer Photorealism": "96331cec"
-      }
+        "Designer Photorealism": "e9a5215e"
+      },
+      "print": "095c5fc9b6391505190be06c30c43cf8e6f771cf125ddfbc0d85f704390b7260"
     },
     "ideogram": {
       "hash": "165a3f68d21a0171c35e707f46e48587dca220cc58d3a5886e30cd80c8a1bb74",
       "at": "2026-12-25",
       "heads": {
-        "A reusable image prompt template": "50da5a35",
+        "A reusable image prompt template": "0374e5c3",
         "The parts of a prompt": "9ba32c1b",
-        "1. Image summary": "5310f113",
-        "2. Main subject details": "dab5d746",
+        "1. Image summary": "ef0d7362",
+        "2. Main subject details": "8681fb4e",
         "3. Pose or action": "9486236b",
         "4. Secondary elements": "c37effd1",
         "5. Setting and background": "f69d2cc3",
         "6. Lighting and atmosphere": "07535cb9",
-        "7. Framing and composition": "13156390",
+        "7. Framing and composition": "cc1f6b8e",
         "8. Finish": "af93d6f5",
         "Putting it together": "3f437f9b",
         "How long to make it": "0f7844e4",
         "Literal, loose or both": "1a8327e4",
         "Visually grounded": "b134e49a",
         "Abstract": "114c1d24",
-        "Hybrid": "3ddb2eeb"
-      }
+        "Hybrid": "c725ce35"
+      },
+      "print": "5629f3568d152264445c7ec39f5e9ccfd970edd41def5e884b9ea83faccce628"
     },
     "ideogram-text": {
       "hash": "288fe205f9576bb4c338b6974d5603b4c14086c757eb1825e8dd8fc262baca9c",
       "at": "2026-12-25",
       "heads": {
         "Write the text into the prompt": "b560d932",
-        "Describe the lettering": "1bd77174",
-        "More than one block of text": "9c505395",
+        "Describe the lettering": "7fcf4798",
+        "More than one block of text": "5071c4a3",
         "Limits": "f0beb3e8",
-        "Fix misspelled text": "2cb0e514",
+        "Fix misspelled text": "1e74f515",
         "Fix the text in Studio": "1e733ec5",
-        "Generated lettering or an editable text layer?": "361b62fc"
-      }
+        "Generated lettering or an editable text layer?": "4c3f6e47"
+      },
+      "print": "98b2fb1808eb0c70b08d82bc62cdf6b332a504b6e84adab0d8f447abc704b45c"
     },
     "ideogram-json": {
       "hash": "42e069a545c766d24b0b35e31e1f958c3fc2f254bb0826635ec295bad4ab439d",
       "at": "2026-12-25",
       "heads": {
         "When to use JSON": "629a4505",
-        "How Magic Prompt and JSON work together": "ef83acc9",
+        "How Magic Prompt and JSON work together": "1224dd50",
         "The schema": "188ed10b",
         "`high_level_description`": "4abd07e0",
         "`style_description`": "963b9fc0",
@@ -2293,8 +2346,9 @@
         "Bounding boxes": "0fd8960e",
         "Color tips": "a6f8c053",
         "Example: no bounding boxes": "d7c8b8cc",
-        "Example: text with bounding boxes": "7f71eea9"
-      }
+        "Example: text with bounding boxes": "be2a0c20"
+      },
+      "print": "c92fc6644aaafce1fdfdb4c0391f40462bd693a243e438593e7e2a2d0418dd70"
     },
     "muse-image": {
       "hash": "38d7a6632ebdfb9575088a88f510262a0fd7dac65253944c5a523b72f06aeb89",
@@ -2306,7 +2360,8 @@
         "Film-style shots": "cbb819fc",
         "Output size and framing": "039da802",
         "Precise editing": "5356bd13"
-      }
+      },
+      "print": "524300916cdde65dc320b945c60347fd193c842984e0f59b46dfc64d33dbfb36"
     },
     "muse-video": {
       "hash": "5463dc6a05700aac520ec32894c8d421d3cc1eacf65e6f9acddafd26091117ce",
@@ -2323,7 +2378,8 @@
         "8. Extending a video": "9d66b7f7",
         "9. Long videos and multi-clip stories": "d9d031d9",
         "10. Quick troubleshooting": "63061d31"
-      }
+      },
+      "print": "3af8b85aa891c49ceb9df163c34f5cd81786e2acb92c048d368b1d34d34e1e44"
     },
     "minimax-video": {
       "hash": "d8ce8da05c872e3a5e82939970a7548bdcd5d41713af995c85bddf62fc65a827",
@@ -2332,14 +2388,15 @@
         "Supported Generation Modes": "e0a90eaa",
         "MiniMax-H3": "e9d58217",
         "Model Specs & Input Requirements": "b9862aff",
-        "Output Specs": "5991a156",
+        "Output Specs": "213d356e",
         "Input Requirements": "ae4c3ea9",
         "Control Video Audio": "af2d7fd6",
         "Video Generation Results": "e27df04d",
         "Text-to-Video": "d1667c7b",
         "First/Last-Frame Image-to-Video": "3bacb36e",
         "Reference Generation": "47bb95a7"
-      }
+      },
+      "print": "8c57ce2b818986514047807c7cea8ff352fcee434ead51514f3746bb7fc266bb"
     },
     "minimax-video-prompts": {
       "hash": "64426d1797f562a59225adbc8ddbef83b5d9fc28ee0d3fdc1dee56affe746b3d",
@@ -2350,8 +2407,9 @@
         "AI Narrative Content": "d83d6ad7",
         "Product & E-commerce": "2099fb60",
         "Digital Experience & Game Creative": "c64bf21c",
-        "Animation & Stylized Visuals": "1447e331"
-      }
+        "Animation & Stylized Visuals": "71da22ca"
+      },
+      "print": "9288105cb5ad8940c54f36ed8083fde57212e0fd77f7542223ace830ce96ad20"
     },
     "kling-video": {
       "hash": "3dda8113080106b1da5cb4e326bd4cb939e84bc2a75081cdded344428712416b",
@@ -2359,7 +2417,7 @@
       "heads": {
         "2. Before You Start": "3be7da43",
         "2.1 Task Types and Limits": "7eab62c3",
-        "2.2 Configuration Guide": "74da54da",
+        "2.2 Configuration Guide": "e94e1549",
         "4. What's New in Kling 4.0": "0e7113b0",
         "4.1 Audio-Visual Performance": "09fa6815",
         "4.2 Omni Reference": "752e560c",
@@ -2379,11 +2437,11 @@
         "6.6 Multilingual Content and Voice Profiles": "7cc67c02",
         "6.7 Text Generation": "01d63542",
         "6.8 Stylized Generation": "4ff1b84b",
-        "6.9 Keyframe Control": "d7e02443",
+        "6.9 Keyframe Control": "2ecd81b3",
         "6.10 Support for 4K / 4K HDR / 1080p HDR": "d5034362",
         "6.11 Video Extension": "ec083350",
         "7. Custom Video Output Specifications": "9814e5b2",
-        "7.1 Resolution and Dynamic Range": "e8d50050",
+        "7.1 Resolution and Dynamic Range": "0d11c277",
         "7.2 Aspect Ratio": "f1ac34d3",
         "7.3 Video Duration": "fdf3589e",
         "8. Prompt Tips and Writing Suggestions": "0fec5735",
@@ -2400,7 +2458,8 @@
         "10. FAQ": "e2e16197",
         "10.1 Assets and Capabilities": "957f1061",
         "10.2 Prompt Optimization": "3dad4299"
-      }
+      },
+      "print": "456e62e3a852ea98e703e99ec6a69a6e34b7485616818c9695012d01367735b2"
     },
     "kling-video-prompts": {
       "hash": "4cecee1d650c95bc0fe52930a33df35b0de9ec69e860d61b6e3fc4d5382077ff",
@@ -2417,50 +2476,56 @@
         "7.Video Style Editing": "207c70de",
         "8.Text Generation": "43c6e3c9",
         "9.Keyframes": "25cc6ffa"
-      }
+      },
+      "print": "47465e2421b13d06a57a4615b94c91d916f30471b8075947286043c0308cf343"
     },
     "kling-video-3-omni": {
       "hash": "0373d08fdd8fce81a7a37eb4133bbbe51c2e57ea483350fdbdf6c121ec507c6c",
       "at": "2026-12-25",
       "heads": {
         "Create Task": "a3963e0f",
-        "Request Body": "8c38ed63"
-      }
+        "Request Body": "2980bdff"
+      },
+      "print": "85079fd8c6e0f9c78f8ff01f64793392bdf0723a87e052880a838c7925c9b957"
     },
     "kling-video-o1": {
       "hash": "806778648e00ca3bff50d36b52a9088c1a52437cf445458430a08a9865d35929",
       "at": "2026-12-25",
       "heads": {
         "Create Task": "a3963e0f",
-        "Request Body": "2fb3148c"
-      }
+        "Request Body": "2ac0f8c1"
+      },
+      "print": "178d89dd3821d1bdff2dd3bad4d20dcc95883f1db85d28714da1cae30455e3eb"
     },
     "h3-prompt-writing": {
       "hash": "83b912513cfa510d5f60d23d1402264d26fd36700ce23d4c81214e074401f384",
-      "at": "2026-12-25"
+      "at": "2026-12-25",
+      "print": "3f31725a27b9276b28ce9c31d594970fa4a3f1febd69db479bb47ab19fd5f312"
     },
     "kling-user-guides": {
       "hash": "dd27062f9569adc2ee70a096af19a4581bbd33656c1bc925366378a8fea61a2d",
-      "at": "2026-12-25"
+      "at": "2026-12-25",
+      "print": "6c825f3e3b2e495af22d48d067d5c044a0dae0172989326726b28021179f7520"
     },
     "happywan-prompt-guide": {
       "hash": "eb180e40f19ce381e8c653dbc61da9d9350599fc3977754130adfdf2b5a3396d",
-      "at": "2026-12-25"
+      "at": "2026-12-25",
+      "print": "6c3c094a206f71216bfb48fe5fb08eded33c643ef76e4b1f56a165978675be0a"
     },
     "seedance-2-5-prompt-guide": {
-      "hash": "a088f8c6feafcff86787a4744dd3621b965a3331abe1f18fa4d6410b51441581",
-      "at": "2026-12-25",
-      "told": "2026-12-28"
+      "hash": "d60e7b07bcfab3d4d239308790aa0b4846c1311fb88cd05878d81c31af180f39",
+      "at": "2026-12-28",
+      "print": "6386cfe79f9ca5fd541619c22783604816352b17f36bc6358736855b43f0a375"
     },
     "seedance-2-0-prompt-guide": {
-      "hash": "ec4d790f72cea4b754565a30ba7b4582280f5a323b31eb13b4e34015640ce583",
-      "at": "2026-12-25",
-      "told": "2026-12-28"
+      "hash": "c76e8682ae9e60e645d901015fbf9224bb01cf857326485c0cf19bd41e3f59cb",
+      "at": "2026-12-28",
+      "print": "f57e41a7fec717c3a69191cddf25c4affc4d556502a6e1acb807bdcd0b149616"
     },
     "seedance-2-6-page": {
-      "hash": "9b32109381553634b8b3189a8b7d801cb2b0271b86ba7d8bfc2d6b266cf48b4b",
-      "at": "2026-12-25",
-      "told": "2026-12-28"
+      "hash": "ba5f08a4e4c126a13f45e3f27bfe603b8dc10ba5e1290cdd73a494a25bb0a5b0",
+      "at": "2026-12-28",
+      "print": "b06094c3b0be37368ec571db6a30e2ef51d34582f4fb876f0fb6f9cc1e437f0c"
     }
   }
 }

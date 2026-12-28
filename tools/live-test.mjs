@@ -76,7 +76,7 @@ ok("플러그인 밖 경로(../)가 든 판은 안 씀", (await who(L)) === "bun
 
 // 10~11) 진짜 server.mjs — 새 채팅처럼 띄워서 initialize: 받은 판의 안내문이 나오는지 · 받은 판이 깨졌으면 플러그인 판으로 도는지
 async function chat(stateName) {
-  const env = { ...process.env, FREEWILL_LIVE_TEST: "1", FREEWILL_LIVE_PUB: PUB, FREEWILL_LIVE_RAW: RAW, FREEWILL_LIVE_STATE: path.join(TMP, stateName) };
+  const env = { ...process.env, FREEWILL_LIVE_TEST: "1", FREEWILL_LIVE_PUB: PUB, FREEWILL_LIVE_RAW: RAW, FREEWILL_LIVE_STATE: path.join(TMP, stateName), USERPROFILE: path.join(TMP, "home"), HOME: path.join(TMP, "home") };   // 서버 속 기록(mcp.log)도 진짜 홈에 안 남게(R16)
   delete env.FREEWILL_LIVE_ROOT;   // 진짜 플러그인 뿌리
   const p = spawn(process.execPath, [path.join(PLUG, "board", "server.mjs"), "--port", "7990"], { env, stdio: ["pipe", "pipe", "pipe"] });
   let out = ""; p.stdout.on("data", (c) => (out += c));

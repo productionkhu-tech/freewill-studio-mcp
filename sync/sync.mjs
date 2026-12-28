@@ -176,13 +176,18 @@ ${body}`
       : `<!-- 원본: ${d.url} · ${d.vendor} · ${d.license || "원본 라이선스를 따름"} — sync/sync.mjs 가 매일 받아 프롬프트 절만 뽑은 것. 손으로 고치지 말 것. -->
 
 ${body}`);
-  return { dir, hash: contentHash(dir), digest: null, version: null, chars: body.length, heads: headHashes(body) };
+  return { dir, hash: contentHash(dir), digest: null, version: null, chars: body.length, heads: headHashes(body), print: textPrint(body) };
 }
+
+// 글만의 지문 — 링크가 가리키는 주소는 빼고 본다. BytePlus 가 문서 안 링크의 # 뒤만 바꿔(#9695d195 → #text-to-image) 글은 그대로인데 네 쪽이
+// 한꺼번에 '사내 절 맞추기'로 알려졌다(12/28 이슈 #25). 링크 글자는 남기니 새 안내서가 걸리면 그대로 잡힌다.
+const noLinks = (text) => text.replace(/\]\((?:[^()\s]|\([^()\s]*\))*(?:\s+"[^"]*")?\)/g, "]");
+const textPrint = (text) => crypto.createHash("sha256").update(noLinks(text)).digest("hex");
 
 // 절마다 지문 — 원문을 보관하지 않는 문서도 '어느 절이 바뀌었는지' 는 알려 줄 수 있게(글은 저장하지 않는다)
 function headHashes(body) {
   const out = {};
-  for (const part of body.split(/^(?=#{1,3} )/m)) {
+  for (const part of noLinks(body).split(/^(?=#{1,3} )/m)) {
     const t = (/^#{1,3} (.*)/.exec(part)?.[1] || "(머리)").trim().slice(0, 60);
     out[t] = crypto.createHash("sha256").update((out[t] || "") + part.trim()).digest("hex").slice(0, 8);
   }
@@ -333,7 +338,7 @@ function apply(t, got, note) {
     changelog.push(`- **${t.skill}** (${t.vendor} 공식 문서 · 커넥터가 원문에서 바로) ${prev ? `${short(prev.hash)} → ` : "처음 연결 "}${short(got.hash)} · ${got.chars}자${note ? ` · ${note}` : ""}`);
     lock.skills[t.skill] = {
       kind: "doc", live: true, vendor: t.vendor, source: t.source, mode: t.mode, models: [], families: t.families || [],
-      version: null, hash: got.hash, digest: null, appliedAt: today, chars: got.chars, heads: got.heads,
+      version: null, hash: got.hash, digest: null, appliedAt: today, chars: got.chars, heads: got.heads, print: got.print,
     };
     delete lock.held[t.skill];
     return;
@@ -349,7 +354,7 @@ function apply(t, got, note) {
   changelog.push(`- **${t.skill}** (${t.vendor}) ${from}${got.version || short(got.hash)} · 파일 ${d.files}개, +${d.add} −${d.del}줄${note ? ` · ${note}` : ""}`);
   lock.skills[t.skill] = {
     kind: t.kind || "skill", vendor: t.vendor, source: t.source, mode: t.mode, models: t.models, families: t.families || [],
-    version: got.version, hash: got.hash, digest: got.digest, appliedAt: today, ...(got.heads ? { heads: got.heads } : {}),
+    version: got.version, hash: got.hash, digest: got.digest, appliedAt: today, ...(got.heads ? { heads: got.heads, print: got.print } : {}),
   };
   delete lock.held[t.skill];
 }
@@ -515,7 +520,7 @@ async function main() {
     // 기준은 기록(lock)이 아니라 플러그인에 실제로 들어 있는 내용이다. 같으면 할 일이 없다.
     const current = t.live ? (fs.existsSync(path.join(OFFICIAL_DIR, t.skill)) ? null : prev?.hash) : contentHash(path.join(OFFICIAL_DIR, t.skill));
     if (!accepted && got.hash === current) {
-      if (prev && got.heads && !prev.heads) prev.heads = got.heads; // 처음 한 번 — 절 지문만 채운다
+      if (prev && got.heads) Object.assign(prev, { heads: got.heads, print: got.print }); // 같은 글 — 절 · 글 지문 계산 방식이 바뀌어도 조용히 맞춘다
       if (prev && prev.hash !== got.hash) prev.hash = got.hash; // 지문 계산 방식이 바뀐 경우 조용히 맞춘다
       delete lock.held[t.skill];
       log(`  같음   ${t.skill} ${got.version || short(got.hash)}`);
@@ -615,12 +620,13 @@ const houseItems = () => [
   ...(sources.docs || []).map((d) => ({ name: d.name, house: d.house, at: d.url, now: lock.skills[d.name], stored: d.store !== false })),
   ...(sources.watchFiles || []).map((w) => ({ name: w.name, house: w.house, at: w.urls[0], now: lock.watchFiles?.[w.name], note: w.note })),
 ].filter((x) => x.house && x.now);
-const houseStale = (name) => { const h = lock.house?.[name], now = lock.skills[name] || lock.watchFiles?.[name]; return !!(h && now && h.hash !== now.hash); };
+const houseStale = (name) => { const h = lock.house?.[name], now = lock.skills[name] || lock.watchFiles?.[name]; return !!(h && now && h.hash !== now.hash && !(h.print && h.print === now.print)); };
+const houseMark = (now) => ({ hash: now.hash, ...(now.print ? { print: now.print } : {}), ...(now.heads ? { heads: now.heads } : {}) });
 function checkHouse() {
   lock.house ??= {};
   for (const x of houseItems()) {
-    const h = (lock.house[x.name] ??= { hash: x.now.hash, at: today, ...(x.now.heads ? { heads: x.now.heads } : {}) });   // 처음 — 지금 사내 절이 맞는 것으로 친다
-    if (!houseStale(x.name)) { delete h.told; continue; }
+    const h = (lock.house[x.name] ??= { ...houseMark(x.now), at: today });   // 처음 — 지금 사내 절이 맞는 것으로 친다
+    if (!houseStale(x.name)) { delete h.told; Object.assign(h, houseMark(x.now)); continue; }   // 링크 주소만 바뀐 것도 여기 — 기록만 새것으로
     if (h.told && Date.parse(today) - Date.parse(h.told) < 14 * 864e5) continue;
     const a = h.heads || {}, b = x.now.heads || {};
     const diff = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((t) => a[t] !== b[t]).map((t) => (a[t] ? (b[t] ? t : `${t}(없어짐)`) : `${t}(새로)`));
@@ -633,7 +639,7 @@ function markHouse(names) {
   const items = houseItems(), bad = names.filter((n) => !items.some((x) => x.name === n));
   if (!names.length || bad.length) { log(`house 칸이 없거나 모르는 이름: ${bad.join(", ") || "(비어 있음)"}\n쓸 수 있는 이름: ${items.map((x) => x.name).join(", ")}`); process.exitCode = 1; return; }
   lock.house ??= {};
-  for (const x of items.filter((i) => names.includes(i.name))) { lock.house[x.name] = { hash: x.now.hash, at: today, ...(x.now.heads ? { heads: x.now.heads } : {}) }; log(`  맞춤   ${x.name} → ${x.house}절`); }
+  for (const x of items.filter((i) => names.includes(i.name))) { lock.house[x.name] = { ...houseMark(x.now), at: today }; log(`  맞춤   ${x.name} → ${x.house}절`); }
   writeJson(LOCK_PATH, lock);
   writeVersions();
 }
@@ -679,7 +685,7 @@ async function watchFiles() {
   lock.watchFiles ??= {};
   for (const w of sources.watchFiles || []) {
     try {
-      const h = crypto.createHash("sha256");
+      const h = crypto.createHash("sha256"), words = [];
       for (const u of w.urls) {
         const res = await fetch(u, { headers: { "User-Agent": "freewill-sync" } });
         if (!res.ok) throw new Error(`${u} ${res.status}`);
@@ -687,11 +693,13 @@ async function watchFiles() {
         const got = w.doc ? extractDoc(body, w.doc) : w.text ? pageText(body, w.text, u) : body;
         if (brokenDoc(got)) throw new Error(`${u} ${brokenDoc(got)}`);
         h.update(u).update("\0").update(got).update("\0");
+        words.push(got);
       }
-      const hash = h.digest("hex"), prev = lock.watchFiles[w.name];
+      const hash = h.digest("hex"), print = textPrint(words.join("\0")), prev = lock.watchFiles[w.name];
       clearFailure(`지문:${w.name}`);
       if (prev && prev.hash !== hash && !w.house) attention.push(`- 🔄 **${w.name}** 원문이 바뀜(${prev.hash.slice(0, 8)} → ${hash.slice(0, 8)}) — 복사하지 않는 공식 글이라 사람이 맞춘다: ${w.note}`);
-      if (!prev || prev.hash !== hash) lock.watchFiles[w.name] = { hash, seen: today };
+      if (!prev || prev.hash !== hash) lock.watchFiles[w.name] = { hash, print, seen: today };
+      else prev.print = print;
       log(`  지문   ${w.name} ${prev ? (prev.hash === hash ? "같음" : "바뀜") : "처음 — 기록만"}`);
     } catch (e) {
       noteFailure(`지문:${w.name}`, `**${w.name}** 원문 지문을 못 받음: ${e.message}`);
