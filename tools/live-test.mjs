@@ -109,6 +109,8 @@ ok("깨진 판은 기록에 남김", /안 돌아 플러그인 판으로/.test(lo
   let conf = null; for (let i = 0; i < 80 && !conf; i++) { await new Promise((r) => setTimeout(r, 150)); try { conf = JSON.parse(fs.readFileSync(path.join(STD, "daemon.json"), "utf8")); } catch {} }
   const base = `http://127.0.0.1:${conf?.port}`;
   for (let i = 0; i < 60; i++) { try { if ((await fetch(`${base}/health`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 150)); }
+  // 켜지면서 받기 시작한 판 하나를 다 받을 때까지 기다린다 — 받는 중에 대화를 열면 설치된 판으로 시작한다(PC 가 바쁠 때만 떨어지던 까닭)
+  for (let i = 0; i < 60; i++) { try { if (Number((await (await fetch(`${base}/health`)).json()).live?.live) === SEQ1) break; } catch {} await new Promise((r) => setTimeout(r, 100)); }
   const H = { "Content-Type": "application/json", "X-Freewill-Board": conf?.token || "" };
   const rpc = async (body, sid) => { const r = await fetch(`${base}/mcp`, { method: "POST", headers: { ...H, ...(sid ? { "Mcp-Session-Id": sid } : {}) }, body: JSON.stringify(body) }); return { sid: r.headers.get("mcp-session-id"), j: await r.json().catch(() => null) }; };
   const start = async (name) => (await rpc({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name, version: "1" } } })).sid;
