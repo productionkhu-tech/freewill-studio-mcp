@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T11:53:38Z",
+  "updated": "2026-12-30T09:04:50Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -702,6 +702,18 @@
       },
       "withVideoSeconds": "max(2×출력, 넣은 영상+출력)",
       "basis": "출력 초당 · 넣은 영상(레퍼런스 · 편집 원본 · 영상 엘리먼트)이 있으면 낮은 초당 값 × (출력 2배, 넣은 영상이 더 길면 넣은+출력)",
+      "source": "kling-video"
+    },
+    "kling-4.5-preview": {
+      "vendor": "Kling",
+      "kind": "video",
+      "unit": "per_second",
+      "currency": "USD",
+      "byResolution": {
+        "480p": 0.066,
+        "1080p": 0.246
+      },
+      "basis": "출력 초당",
       "source": "kling-video"
     },
     "flux-3-video": {

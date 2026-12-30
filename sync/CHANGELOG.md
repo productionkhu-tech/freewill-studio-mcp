@@ -6,6 +6,9 @@
 
 - **gpt-image** (OpenAI 공식 문서 · 커넥터가 원문에서 바로) #da2dacef → #80a8926b · 89018자
 - **seedream-edit** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #60c2ff29 → #a4a70ec1 · 3800자
+- **kling-v45-preview-prompt** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #d08c5f87 · 22859자
+- **kling-video-4-5-preview** (Kling 공식 문서 · 커넥터가 원문에서 바로) 처음 연결 #ed4e3f61 · 10017자
+- **값** — `official/pricing.json` 을 공식 값 문서에서 다시 씀 (모델 43개)
 
 ## 2026-12-28
 

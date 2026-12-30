@@ -299,10 +299,10 @@ export function parseKling(md) {
   const video = {}, image = {};
   const twice = /output duration\s*[×x*]\s*2/i.test(md) && /input video duration\s*\+\s*output duration/i.test(md);
   // 영상 기능 칸 → 어느 표인지(12/15 3세대까지): 넣은 영상(레퍼런스 영상 · 편집 원본) 있음 → withVideoByResolution, 소리 없음 → silentByResolution,
-  // HDR → hdrByResolution(더함), 그 밖(넣은 영상 없음 · 소리 있음 · 둘 다 안 적힘) → byResolution. 목소리 레퍼런스 · 동작 따라 하기 · 아바타 같은 다른 기능 줄은 안 읽음
+  // HDR → hdrByResolution(더함), 그 밖(넣은 영상 없음 · 소리 있음 · 둘 다 안 적힘) → byResolution. 목소리 레퍼런스 · 동작 따라 하기 · 아바타 · 4.5 의 초안 → 본편(Draft to Video) 같은 다른 기능 줄은 안 읽음
   const videoSlot = (f) => {
     if (/^hdr/.test(f)) return "hdrByResolution";
-    if (/motion control|with voice reference|avatar|lip sync|tts|recognition|custom voice|text to audio|video to audio|multi-element/.test(f)) return null;
+    if (/draft to video|motion control|with voice reference|avatar|lip sync|tts|recognition|custom voice|text to audio|video to audio|multi-element/.test(f)) return null;
     if (/^with (input|reference) video/.test(f)) return "withVideoByResolution";
     if (/no native audio/.test(f)) return "silentByResolution";
     return "byResolution";

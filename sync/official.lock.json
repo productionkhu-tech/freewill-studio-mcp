@@ -787,9 +787,9 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-4",
-        "kling-v4",
-        "kling-video-v4"
+        "kling-4.0",
+        "kling-v4.0",
+        "kling-video-v4.0"
       ],
       "version": null,
       "hash": "3dda8113080106b1da5cb4e326bd4cb939e84bc2a75081cdded344428712416b",
@@ -852,9 +852,9 @@
       "mode": "auto",
       "models": [],
       "families": [
-        "kling-4",
-        "kling-v4",
-        "kling-video-v4"
+        "kling-4.0",
+        "kling-v4.0",
+        "kling-video-v4.0"
       ],
       "version": null,
       "hash": "4cecee1d650c95bc0fe52930a33df35b0de9ec69e860d61b6e3fc4d5382077ff",
@@ -1536,6 +1536,76 @@
         "LICENSE.md",
         "SKILL.md"
       ]
+    },
+    "kling-v45-preview-prompt": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://raw.githubusercontent.com/klingai-dev/kling-v45-preview-prompt/main/SKILL.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-4.5",
+        "kling-v4.5",
+        "kling-v45",
+        "kling-video-v4.5"
+      ],
+      "version": null,
+      "hash": "d08c5f87a91591dbb066300a912cb7e165a50ca3088c5d8e1f86366d4f02384a",
+      "digest": null,
+      "appliedAt": "2026-12-30",
+      "chars": 22859,
+      "heads": {
+        "(머리)": "22f05693",
+        "kling-v45-preview video prompt assistant": "759e600d",
+        "1. Determine whether this skill applies": "9b70bf08",
+        "2. Determine what to preserve and what to change for this re": "1093ca4e",
+        "3. Build the visuals from the input": "990af59a",
+        "4. Add only details that affect the finished video": "58cb1612",
+        "Action, performance, and art direction": "f89f2073",
+        "Continuing from the first frame (image-to-video only)": "6deaae9b",
+        "Camera movement, cuts, and pacing": "e3c87e99",
+        "Dialogue, text, and sound": "66ae9d76",
+        "5. Check feasibility and make targeted adjustments based on ": "215f2097",
+        "6. Choose the output format": "0031347b",
+        "Multi-shot format": "61558363",
+        "Character design (optional)": "003a89ec",
+        "Music design (optional)": "9f171a90",
+        "7. Input and delivery examples": "bd2b1d17",
+        "Example 1: Text-to-video, two shots explicitly requested, bo": "9af2d266",
+        "Example 2: Image-to-video, controlling the timing of a revea": "44dee312",
+        "Example 3: Revising only one shot based on feedback on the f": "96c1cde7",
+        "8. Self-check before delivery": "6513eb52",
+        "9. Output conventions": "c39b6b79"
+      },
+      "print": "675b818270eeb9ab3e792579af5df9076e4e530509b7828d07881733e64b0aa2",
+      "files": []
+    },
+    "kling-video-4-5-preview": {
+      "kind": "doc",
+      "live": true,
+      "vendor": "Kling",
+      "source": "https://kling.ai/document-api/api/video/4-5-preview/image-to-video/create-image-to-video.md",
+      "mode": "auto",
+      "models": [],
+      "families": [
+        "kling-4.5",
+        "kling-v4.5",
+        "kling-v45",
+        "kling-video-v4.5"
+      ],
+      "version": null,
+      "hash": "ed4e3f61b90d3959a625264c400daaf44c2307bd6fd5e36f5c9b6ee99e88f027",
+      "digest": null,
+      "appliedAt": "2026-12-30",
+      "chars": 10017,
+      "heads": {
+        "Create Task": "a3963e0f",
+        "Description": "994735d6",
+        "Request Body": "c303be1d"
+      },
+      "print": "e58572fb6bb00bca4ef73cedf72ec024a34368ed21b1b686a78cf2640eae2afa",
+      "files": []
     }
   },
   "held": {},
@@ -1801,6 +1871,16 @@
       "hash": "ba5f08a4e4c126a13f45e3f27bfe603b8dc10ba5e1290cdd73a494a25bb0a5b0",
       "seen": "2026-12-28",
       "print": "b06094c3b0be37368ec571db6a30e2ef51d34582f4fb876f0fb6f9cc1e437f0c"
+    },
+    "kling-45-reference-sheet": {
+      "hash": "5624ae3eb9683030117364f852788620a081326b5768ec79bc8e2c33dafd17c3",
+      "print": "ef59d008f23c2792ff746133161208c51d5e2367468cd8987eced3a1664d73b5",
+      "seen": "2026-12-30"
+    },
+    "kling-skills-page": {
+      "hash": "1abbe409f81084d472d856123d36f9049716f3f1d4bfda9256d108ce5947e427",
+      "print": "26ff25ffbab866c695293336e33e3b179d35f4eeb0675db35c0fb14544f195f1",
+      "seen": "2026-12-30"
     }
   },
   "index": {
@@ -1913,7 +1993,35 @@
       "https://kling.ai/document-api/api/usage-guide/kling-4-0-prompt-guide.md",
       "https://kling.ai/document-api/api/usage-guide/kling-4-0.md",
       "https://kling.ai/document-api/api/usage-guide/kling-image-4-0-prompt-guide.md",
-      "https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md"
+      "https://kling.ai/document-api/api/usage-guide/kling-image-4-0.md",
+      "https://kling.ai/document-api/api/video/2-5-turbo/image-to-video.md",
+      "https://kling.ai/document-api/api/video/2-5-turbo/text-to-video.md",
+      "https://kling.ai/document-api/api/video/2-6/image-to-video.md",
+      "https://kling.ai/document-api/api/video/2-6/motion-control.md",
+      "https://kling.ai/document-api/api/video/2-6/text-to-video.md",
+      "https://kling.ai/document-api/api/video/2-6/voice-customization.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/elements.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/image-to-video.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/motion-control.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/text-to-video.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/video-omni.md",
+      "https://kling.ai/document-api/api/video/3-0-omni/voice-customization.md",
+      "https://kling.ai/document-api/api/video/3-0-turbo/image-to-video.md",
+      "https://kling.ai/document-api/api/video/3-0-turbo/text-to-video.md",
+      "https://kling.ai/document-api/api/video/4-0-flash/elements.md",
+      "https://kling.ai/document-api/api/video/4-0-flash/image-to-video.md",
+      "https://kling.ai/document-api/api/video/4-0-flash/text-to-video.md",
+      "https://kling.ai/document-api/api/video/4-0-flash/video-omni.md",
+      "https://kling.ai/document-api/api/video/4-0/elements.md",
+      "https://kling.ai/document-api/api/video/4-0/image-to-video.md",
+      "https://kling.ai/document-api/api/video/4-0/text-to-video.md",
+      "https://kling.ai/document-api/api/video/4-0/video-omni.md",
+      "https://kling.ai/document-api/api/video/4-0/voice-customization.md",
+      "https://kling.ai/document-api/api/video/4-5-preview/draft-to-video.md",
+      "https://kling.ai/document-api/api/video/4-5-preview/image-to-video.md",
+      "https://kling.ai/document-api/api/video/4-5-preview/text-to-video.md",
+      "https://kling.ai/document-api/api/video/o1/elements.md",
+      "https://kling.ai/document-api/api/video/o1/video-omni.md"
     ],
     "OpenAI": [
       "https://developers.openai.com/api/docs/guides/image-cost-calculator.md",
@@ -2527,6 +2635,54 @@
       "hash": "ba5f08a4e4c126a13f45e3f27bfe603b8dc10ba5e1290cdd73a494a25bb0a5b0",
       "at": "2026-12-28",
       "print": "b06094c3b0be37368ec571db6a30e2ef51d34582f4fb876f0fb6f9cc1e437f0c"
+    },
+    "kling-v45-preview-prompt": {
+      "hash": "d08c5f87a91591dbb066300a912cb7e165a50ca3088c5d8e1f86366d4f02384a",
+      "print": "675b818270eeb9ab3e792579af5df9076e4e530509b7828d07881733e64b0aa2",
+      "heads": {
+        "(머리)": "22f05693",
+        "kling-v45-preview video prompt assistant": "759e600d",
+        "1. Determine whether this skill applies": "9b70bf08",
+        "2. Determine what to preserve and what to change for this re": "1093ca4e",
+        "3. Build the visuals from the input": "990af59a",
+        "4. Add only details that affect the finished video": "58cb1612",
+        "Action, performance, and art direction": "f89f2073",
+        "Continuing from the first frame (image-to-video only)": "6deaae9b",
+        "Camera movement, cuts, and pacing": "e3c87e99",
+        "Dialogue, text, and sound": "66ae9d76",
+        "5. Check feasibility and make targeted adjustments based on ": "215f2097",
+        "6. Choose the output format": "0031347b",
+        "Multi-shot format": "61558363",
+        "Character design (optional)": "003a89ec",
+        "Music design (optional)": "9f171a90",
+        "7. Input and delivery examples": "bd2b1d17",
+        "Example 1: Text-to-video, two shots explicitly requested, bo": "9af2d266",
+        "Example 2: Image-to-video, controlling the timing of a revea": "44dee312",
+        "Example 3: Revising only one shot based on feedback on the f": "96c1cde7",
+        "8. Self-check before delivery": "6513eb52",
+        "9. Output conventions": "c39b6b79"
+      },
+      "at": "2026-12-30"
+    },
+    "kling-video-4-5-preview": {
+      "hash": "ed4e3f61b90d3959a625264c400daaf44c2307bd6fd5e36f5c9b6ee99e88f027",
+      "print": "e58572fb6bb00bca4ef73cedf72ec024a34368ed21b1b686a78cf2640eae2afa",
+      "heads": {
+        "Create Task": "a3963e0f",
+        "Description": "994735d6",
+        "Request Body": "c303be1d"
+      },
+      "at": "2026-12-30"
+    },
+    "kling-45-reference-sheet": {
+      "hash": "5624ae3eb9683030117364f852788620a081326b5768ec79bc8e2c33dafd17c3",
+      "print": "ef59d008f23c2792ff746133161208c51d5e2367468cd8987eced3a1664d73b5",
+      "at": "2026-12-30"
+    },
+    "kling-skills-page": {
+      "hash": "1abbe409f81084d472d856123d36f9049716f3f1d4bfda9256d108ce5947e427",
+      "print": "26ff25ffbab866c695293336e33e3b179d35f4eeb0675db35c0fb14544f195f1",
+      "at": "2026-12-30"
     }
   }
 }

@@ -12,7 +12,7 @@ fs.rmSync(TMP, { recursive: true, force: true }); fs.mkdirSync(TMP, { recursive:
 const out = []; const ok = (c, s, why = "") => out.push(`${c ? "✓" : "✗"} ${s}${c || !why ? "" : `\n    ${String(why).slice(0, 900).replace(/\n/g, "\n    ")}`}`);
 const read = (p) => fs.readFileSync(p, "utf8").replace(/\r/g, "");
 const imp = (p) => import(new URL(`file:///${path.join(REPO, p).replace(/\\/g, "/")}`).href);
-const K4 = "kling-4.0", KF = "kling-4.0-flash", KI = "kling-image-4.0";
+const K4 = "kling-4.0", KF = "kling-4.0-flash", K45 = "kling-4.5-preview", KI = "kling-image-4.0";
 
 // ------------------------------------------------------------------ 1) 저장소
 const models = JSON.parse(read(path.join(GEN, "models.json")));
@@ -50,13 +50,13 @@ const topicsFor = (id) => {
   }
   return out.sort().join(",");
 };
-const V4T = "kling-ai-generate-video,kling-video,kling-video-prompts";
-const want = { [K4]: V4T, [KF]: V4T, "kling-video-v4_0": V4T, "kling-video-v4_0_flash": V4T, "kling-video-v4_5_preview": V4T, "kling-v3-omni": "kling-video-3-omni", "kling-3.0": "kling-video-3-omni",
+const V4T = "kling-ai-generate-video,kling-video,kling-video-prompts", V45T = "kling-ai-generate-video,kling-v45-preview-prompt,kling-video-4-5-preview";   // 4.5 는 4.0 설명서(키프레임 10장 · HDR)를 안 받는다 — 되는 것이 다르다
+const want = { [K4]: V4T, [KF]: V4T, "kling-video-v4_0": V4T, "kling-video-v4_0_flash": V4T, "kling-video-v4_5_preview": V45T, [K45]: V45T, "kling-v4-5-preview": V45T, "kling-v3-omni": "kling-video-3-omni", "kling-3.0": "kling-video-3-omni",
   "kling-3.0-turbo": "kling-video-3-omni", "kling-video-o1": "kling-video-o1", "kling-image-o1": "", "kling-image-v3-omni": "" };
 const kDocs = sources.docs.filter((d) => d.vendor === "Kling");
 const allPats = [...kDocs, ...sources.tracked.filter((t) => /klingai-tech/.test(t.source || ""))].flatMap((d) => d.families);
 const gotT = Object.fromEntries(Object.keys(want).map((id) => [id, topicsFor(id)]));
-ok(Object.entries(want).every(([id, w]) => gotT[id] === w) && allPats.every((p) => /^[\w.*-]{1,60}$/.test(p)) && kDocs.length === 4 && !kDocs.some((d) => /image/.test(d.name + d.url)) && kDocs.every((d) => d.store === false && d.html === "strip") &&
+ok(Object.entries(want).every(([id, w]) => gotT[id] === w) && allPats.every((p) => /^[\w.*-]{1,60}$/.test(p)) && kDocs.length === 6 && !kDocs.some((d) => /image(?!-to-video)/.test(d.name + d.url)) && kDocs.every((d) => d.store === false && (d.html === "strip" || /raw\.githubusercontent\.com/.test(d.url))) &&
   !fs.existsSync(path.join(GEN, "official", "kling-video")),
   "공식 문서: 세대 · 이름 꼴마다 맞는 가이드(서버가 고르는 방식 그대로 — 4.x · 3.0 · O1, kling-4.0 · kling-video-v4_0 · kling-v3-omni … · 이미지 ID 는 안 감)", JSON.stringify(gotT, null, 1));
 // 공식 Claude 플러그인(MIT) — 쓰는 법만 받음(실행 절차는 안 씀) · ClawHub 실행 스킬은 안 받음
@@ -90,9 +90,23 @@ ok(s15.length > 2000 && ["[Asset roles]", "[Overall settings]", "[Sequence of ev
   /3~30초 정수/.test(s15) && /3~20초 정수/.test(s15) && /\*\*HDR\*\*\(1080p · 4K\)/.test(s15) && /과금 초가 출력의 2배/.test(s15) && /실측 전/.test(s15) && /ClawHub/.test(s15) && /소수 초 점검은 클링에 쓰지 않는다/.test(s15) &&
   /`@image_1`/.test(s15) && /26,000/.test(s15) &&
   /\*\*편집 원본 · 레퍼런스 영상 조건\*\*/.test(s15) && /\*\*짧은 변 700px 이상\*\*/.test(s15) && /\*\*시댄스 480p 초안은 원본으로 못 쓴다\*\*/.test(s15) && /3~15\.5초 · 가로 · 세로 700~4,553px/.test(s15) && /3~10초 · 가로 · 세로 700~2,160px/.test(s15) && /30초 넘는 영상은 잘라서/.test(s15) && /가로세로 비 2:5~5:2/.test(s15) &&
-  /\*\*세대마다\*\*/.test(s15) && /\*\*클링 자기 앱에서만\*\*/.test(s15) && /\*\*3,072자\*\*/.test(s15) && /\*\*2,500자\*\*/.test(s15) && /shot 1, 3, …; shot 2, 4, …;/.test(s15) &&
+  /\*\*세대마다\*\*/.test(s15) && /클링 웹 · 앱과 API/.test(s15) && !/클링 자기 앱에서만\*\*/.test(s15) && /\*\*3,072자\*\*/.test(s15) && /\*\*2,500자\*\*/.test(s15) && /shot 1, 3, …; shot 2, 4, …;/.test(s15) &&
   /움직임 먼저 순서/.test(s15) && /5초 컷에 카메라 동사를 쌓지 않는다/.test(s15) && /\*\*길이 합 = 전체\*\*/.test(s15) && /no burned-in subtitles, clean frame/.test(s15) && /훅 · 맥락 · 증거 · 마무리/.test(s15) && /official:kling-ai-generate-video/.test(s15),
   "사내 쓰는 법: 영상 15절 — 공식 네 칸 · 편집은 Edit · 편집 원본 조건(700px · 480p 초안 안 됨) · 콘티는 완성 화면 · 자막 · 음악 · 한도 · 세대마다 · 플러그인 요령 · 값 · 실측 전", s15.slice(0, 300));
+// 12/30 사용자 "일단 우리도 이 4.5 mcp에 넣긴 해둬야할듯" — 웹은 키프레임 모드뿐이라 레퍼런스를 한 장에 모으는 길, API 는 그림 9장
+const s45 = s15.slice(s15.indexOf("**4.5 Preview — 레퍼런스를 한 장에 모아"), s15.indexOf("**틀 — 공식 네 칸.**"));
+ok(s45.length > 800 && /클링 웹은 키프레임 모드뿐/.test(s45) && /9장까지/.test(s45) && /첫 · 끝 프레임과 같이 못 넣는다/.test(s45) && /합친 그림 전체의 비율이 영상 비율/.test(s45) && /글자 · 번호 · 테두리/.test(s45) &&
+  /자리로 부른다/.test(s45) && /reference only/.test(s45) && /already fills the frame at 00:00/.test(s45) && !/@image_|\[Image \d/.test(s45.replace(/`\[Image N\]` · `@image_1`/g, "")) && /실측 전/.test(s45),
+  "4.5: 레퍼런스를 한 장에 모아 첫 프레임으로 — 언제 · 그림 만들기 · 프롬프트 순서", s45.slice(0, 400));
+ok(/다시 인코딩/.test(s45) && /-c copy/.test(s45) && /영상마다 다르/.test(s45) && /trim=start_frame=/.test(s45) && /atrim=start=/.test(s45) && /원본은 그대로/.test(s45) && /14일/.test(s45) && /같은 초안/.test(s45),
+  "4.5: 앞에 비친 시트 잘라 내기 · 초안 → 1080p 본편", s45.slice(-600));
+ok(/앱 목록에 없으면 프롬프트만/.test(s45) && /official:kling-v45-preview-prompt/.test(s15) && /official:kling-video-4-5-preview/.test(s15) && models.models[K45]?.tier === "other" && models.models[K45].kind === "video" && /앱 목록에 없으면 권하지 않는다/.test(models.models[K45].summary),
+  "4.5: 앱 목록에 없으면 프롬프트만 — 기본 추천이 아니고 공식 스킬 · API 문서로 이어짐", JSON.stringify(models.models[K45] || null));
+const w45 = (sources.watchFiles || []).filter((w) => /^kling-(?:45-reference-sheet|skills-page)$/.test(w.name)), idxK = sources.index.find((w) => w.vendor === "Kling");
+ok(w45.length === 2 && w45.every((w) => w.house === "seedance-prompting#15" && w.urls.every((u) => /^https:\/\/(?:raw\.githubusercontent\.com\/klingai-dev|kling\.ai\/document-api)\//.test(u))) &&
+  new RegExp(idxK.match, "i").test("https://kling.ai/document-api/api/video/5-0/image-to-video.md") && !["kling-v45-preview-prompt", "kling-v45-preview-multi-image-ref-video", "kling-v45-preview-intro-trim"].some((n) => fs.existsSync(path.join(GEN, "official", n))) &&
+  !/docs\.google\.com|qingque/.test(JSON.stringify(sources)),
+  "4.5: 새 세대 API 문서 · 클링 스킬 쪽 · 한 장 모으기 스킬을 감시(라이선스 표시가 없어 사본은 없음)", JSON.stringify(w45.map((w) => w.name)));
 const ip = read(path.join(GEN, "references", "image-prompting.md"));
 ok(!/클링|kling/i.test(ip) && !/kling-image/.test(read(path.join(GEN, "GUIDE.md"))) && !(sources.pricing || []).some((p) => p.key === "kling-image") &&
   /클링 이미지는 쓰지 않는다/.test(read(path.join(REPO, "CLAUDE.md"))) && /official:kling-ai-generate-image/.test(s15) === false,
@@ -122,6 +136,7 @@ const VID = "Kling 4.0 and Kling 4.0 Flash are billed ...\n\n- No input video: p
   "| Kling 3.0 Omni | No Reference Video Input x No Native Audio (Reference videos include …) | Per second | 0.6 Units ($0.084) /s | 0.8 Units ($0.112) /s | 3.0 Units ($0.42) /s |\n" +
   "| Kling 3.0 Omni | No Reference Video Input x With Native Audio | Per second | 0.8 Units ($0.112) /s | 1.0 Unit ($0.14) /s | 3.0 Units ($0.42) /s |\n" +
   "| Kling 3.0 Omni | With Reference Video Input x No Native Audio | Per second | 0.9 Units ($0.126) /s | 1.2 Units ($0.168) /s | 3.0 Units ($0.42) /s |\n" +
+  "| Kling 4.5 Preview | Draft to Video | Per second (Total duration = Output duration) | - | 1.2 Units ($0.199) /s | - |\n| Kling 4.5 Preview | No Input Video | Per second (Total duration = Output duration) | - | 1.57 Units ($0.246) /s | - |\n" +
   "| Kling 2.6 | With Native Audio x With Voice Reference | Per second | - | 1.2 Units ($0.168) /s | - |\n| Avatar | Avatar | Per second | 0.4 Units ($0.056) /s | 0.8 Units ($0.112) /s | - |\n";
 const IMG = "| Model | Function | Billing Method | Reference Image/Element Input Price | Output Specs - Length | Output Specs - Resolution | Output Price |\n| --- | --- | --- | --- | --- | --- | --- |\n" +
   "| Kling Image 4.0 | Single Image (Text-to-Image, Image-to-Image) | Total | 0.8 Units ($0.003) / image | - | 2K | 16 Units ($0.063) / image |\n" +
@@ -137,13 +152,16 @@ ok(pv["Kling 4.0"]?.byResolution["1080p"] === 0.235 && pv["Kling 4.0"].withVideo
 const { modelKey } = await imp("sync/pricing.mjs");
 const sameKey = (a, b) => modelKey(a) === modelKey(b);
 ok(sameKey("kling-video-v4_0", "Kling 4.0") && sameKey(K4, "Kling 4.0") && sameKey("kling-video-v4_0_flash", "Kling 4.0 Flash") && sameKey("kling-v3-omni", "Kling 3.0 Omni") &&
-  sameKey("kling-video-o1", "Kling O1") && sameKey("kling-image-o1", "Kling Image O1") && sameKey(KI, "Kling Image 4.0") && !sameKey("kling-video-v4_0", "Kling 4.0 Flash") &&
+  sameKey("kling-video-v4_5_preview", "Kling 4.5 Preview") && sameKey(K45, "Kling 4.5 Preview") && !sameKey(K45, "Kling 4.0") && sameKey("kling-video-o1", "Kling O1") && sameKey("kling-image-o1", "Kling Image O1") && sameKey(KI, "Kling Image 4.0") && !sameKey("kling-video-v4_0", "Kling 4.0 Flash") &&
   modelKey("dreamina-seedance-2-5-260628") === "dreamina seedance 2 5" && modelKey("gemini-3-pro-image") === "gemini 3 pro image",
   "값: 앱 ID 꼴이 달라도 같은 값(kling-video-v4_0 · kling-v3-omni · kling-video-o1 ↔ 값표 이름), 다른 회사 이름은 그대로");
 const pricing = JSON.parse(read(path.join(GEN, "official", "pricing.json")));
 ok(pricing.models[K4]?.source === "kling-video" && pricing.models[K4].withVideoByResolution && pricing.models[KF]?.byResolution?.["720p"] > 0 && 
   sources.pricing.filter((p) => p.vendor === "Kling").map((p) => p.key).join() === "kling-video" && !pricing.models[KI],
   "값: 공식 값표에 클링 영상 둘(앱 배포 전에도 추천표에 있어 미리 · 이미지 값표는 안 받음)", JSON.stringify({ k4: pricing.models[K4]?.byResolution, kf: pricing.models[KF]?.byResolution, ki: pricing.models[KI]?.byResolution }));
+
+ok(pv["Kling 4.5 Preview"]?.byResolution["1080p"] === 0.246 && pricing.models[K45]?.source === "kling-video" && pricing.models[K45].byResolution["480p"] > 0 && pricing.models[K45].byResolution["1080p"] > pricing.models[K45].byResolution["480p"],
+  "값: 4.5 Preview — 480p 초안 · 1080p(초안 → 본편 줄은 따로라 섞지 않음)", JSON.stringify({ a: pv["Kling 4.5 Preview"], b: pricing.models[K45] }));
 
 // ------------------------------------------------------------------ 2) 가짜 시댄스 앱(클링 판 — 설명서 칸은 앱이 정하기 전이라 시댄스 꼴 + provider "kling")
 const VERSION = "26.12.1501-test";
@@ -159,8 +177,8 @@ const sd25 = { id: "dreamina-seedance-2-5-260628", name: "Seedance 2.5", provide
 const FEATURES = ["send-any-project", "agent_model_defaults", "asset_refs", "wait_reason", "card_flags"];
 const manual = { app: "seedance", appVersion: "26.12.1501", version: VERSION, features: FEATURES, ratios: { seedance: ["adaptive", "21:9", "16:9", "4:3", "1:1", "3:4", "9:16"], omni: ["16:9", "9:16"] },
   outputCount: { min: 1, max: 3 }, settings: Object.fromEntries(["model", "mode", "omniTask", "ratio", "duration", "resolution", "output_count", "generate_audio", "return_last_frame", "draft", "output_format", "dynamic_range", "audio_mode", "multi_shot"].map((k) => [k, k])),
-  models: [sd25, kModel(K4, "Kling 4.0", ["720p", "1080p", "4k"], 30), kModel(KF, "Kling 4.0 Flash", ["720p"], 20), kModel("kling-v3-omni", "Kling 3.0 Omni", ["720p", "1080p"], 15), kModel("kling-video-o1", "Kling O1", ["720p", "1080p"], 10)] };
-const ALLOWED = [sd25.id, K4, KF, "kling-v3-omni", "kling-video-o1"];
+  models: [sd25, kModel(K4, "Kling 4.0", ["720p", "1080p", "4k"], 30), kModel(KF, "Kling 4.0 Flash", ["720p"], 20), kModel("kling-v3-omni", "Kling 3.0 Omni", ["720p", "1080p"], 15), kModel("kling-video-o1", "Kling O1", ["720p", "1080p"], 10), kModel(K45, "Kling 4.5 Preview", ["480p", "1080p"], 45)] };
+const ALLOWED = [sd25.id, K4, KF, "kling-v3-omni", "kling-video-o1", K45];
 const project = () => ({ id: "p1", name: "시험", group: "", billing: { name: "시험 코드", id: "b1" }, allowedModels: ALLOWED, fourK: true, fourK25: false, current: true, shown: true });
 const json = (res, code, body) => { res.writeHead(code, { "Content-Type": "application/json" }); res.end(JSON.stringify(body)); };
 const server = http.createServer((req, res) => {
@@ -237,6 +255,9 @@ t = await dry([P3({ generate_audio: false, mode: "multimodal_reference", ratio: 
 ok(t.includes(`약 ${cost(0.168 * 5)} (1080p 5초 × 1편 · 소리 끔) · 레퍼런스 영상이 있어 초당 ${cost(0.168)}`) && !/부터/.test(t.split("예상 값")[1] || ""), "값: 3.0 Omni 레퍼런스 영상 — 그 줄의 초당 값 그대로(2배 아님)", t);
 t = await dry([P3({ prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` }), kJob({ name: "o1", model: "kling-video-o1", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(70)}` }), kJob({ name: "k4ok", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` })]);
 ok(/k3: 클링 3\.0 프롬프트는 3,072자까지다/.test(t) && /o1: 클링 O1 프롬프트는 2,500자까지다/.test(t) && !/k4ok: 클링/.test(t), "점검: 세대마다 프롬프트 한도(3.0 3,072자 · O1 2,500자 · 4.0 은 글자 비율)", t);
+
+t = await dry([kJob({ name: "k45ok", model: K45, prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(1000)}` }), kJob({ name: "k45en", model: K45, prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(1500)}` }), kJob({ name: "k45etc", model: K45, prompt: `${PROMPT} ${"é".repeat(22100)}` })]);
+ok(!/k45ok: 클링 4\.5 프롬프트/.test(t) && /k45en: 클링 4\.5 프롬프트가 한도\(16,000토큰/.test(t) && /k45etc: 클링 4\.5 프롬프트가 한도/.test(t), "점검: 4.5 Preview 프롬프트 한도(영어 52,000자 · 그 밖 22,000자 꼴) → 보내기 전 멈춤", t.slice(0, 900));
 
 t = await dry([P3({ name: "noRes", resolution: undefined }), kJob({ name: "flashNoRes", model: KF, resolution: undefined })]);
 ok(/noRes: resolution 를? ?[^\n]*안 적었다[^\n]*말하지 않았으면 1080p\(사용자 12\/30\)/.test(t) && /flashNoRes: resolution/.test(t) && !/flashNoRes: resolution[^\n]*1080p\(사용자/.test(t) && STOP.test(t),

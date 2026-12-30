@@ -40,8 +40,10 @@
 | `muse-video` | `official:muse-video` | Meta 공식 문서(원문에서 바로) | 모드별 쓰는 법 · 증상표. seedance-prompting 18절과 같이 | API | #5463dc6a · 2026-12-25 |
 | `minimax` | `official:minimax-video` | MiniMax 공식 문서(원문에서 바로) | 모드 · 입력 한도 · 소리 켜기(카메라 대괄호 표시는 쓰지 않는다 — 14절) | API · Context-IR · 2K 재생성 — 앱이 쓰지 않는다 | #d8ce8da0 · 2026-12-17 |
 | `minimax` | `official:minimax-video-prompts` | MiniMax 공식 문서(원문에서 바로) | 쓰임별 짧은 공식 예시 — 그대로 보내지 말고 14절 구조(h3-prompt-writing)로 | 결과 영상 · 체험 링크 | #64426d17 · 2026-12-14 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 4.0 공식 설명 — 작업 종류 · 한도 · 기능별 쓰는 법 · 프롬프트 쓰는 법. seedance-prompting 15절과 같이 | API · 워터마크 — 앱이 한다 | #3dda8113 · 2026-12-25 |
-| `kling-4` · `kling-v4` · `kling-video-v4` | `official:kling-video-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 | API 예시 코드 · 엘리먼트 만들기 절차 | #4cecee1d · 2026-12-15 |
+| `kling-4.0` · `kling-v4.0` · `kling-video-v4.0` | `official:kling-video` | Kling 공식 문서(원문에서 바로) | 4.0 공식 설명 — 작업 종류 · 한도 · 기능별 쓰는 법 · 프롬프트 쓰는 법. seedance-prompting 15절과 같이 | API · 워터마크 — 앱이 한다 | #3dda8113 · 2026-12-25 |
+| `kling-4.0` · `kling-v4.0` · `kling-video-v4.0` | `official:kling-video-prompts` | Kling 공식 문서(원문에서 바로) | 작업별 공식 예시 프롬프트 | API 예시 코드 · 엘리먼트 만들기 절차 | #4cecee1d · 2026-12-15 |
+| `kling-4.5` · `kling-v4.5` · `kling-v45` · `kling-video-v4.5` | `official:kling-v45-preview-prompt` | Kling 공식 문서(원문에서 바로) | 4.5 Preview 공식 프롬프트 스킬 — 글 · 첫 프레임 한 장으로 쓰기, 여러 샷 나누기, 결과를 보고 한 컷만 고치기 | '프롬프트 글만 내라'는 출력 규칙 — 확인 카드 · 한국어 요약은 우리 순서대로 | #d08c5f87 · 2026-12-30 |
+| `kling-4.5` · `kling-v4.5` · `kling-v45` · `kling-video-v4.5` | `official:kling-video-4-5-preview` | Kling 공식 문서(원문에서 바로) | 4.5 Preview — 프롬프트 한도 · 3~45초 · 첫끝과 여러 그림 레퍼런스(9장) · 그림 조건 · 초안 | 요청 · 응답 코드 — 앱이 한다 | #ed4e3f61 · 2026-12-30 |
 | `kling-3` · `kling-v3` · `kling-video-v3` | `official:kling-video-3-omni` | Kling 공식 문서(원문에서 바로) | 3.0 Omni 프롬프트 칸 규칙(3,072자 · 여러 컷 'shot n, m, words;') · 표기 · 레퍼런스 한도 | 요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다) | #0373d08f · 2026-12-15 |
 | `kling-o1` · `kling-video-o1` | `official:kling-video-o1` | Kling 공식 문서(원문에서 바로) | O1 — 프롬프트 2,500자 · 3~10초 · 소리 · 레퍼런스 한도 | 요청 · 응답 코드 — 앱이 한다(공식 사용 설명서 내용은 15절에 있다) | #80677864 · 2026-12-15 |
 | `seedance-2-6` | `official:sd25-pe/<앱 mode>` | 공식 가이드 없음 (BytePlus) | 2.6 전용 공식 프롬프트 스킬이 아직 없다(12/16 모델 페이지 · 값표, 12/19 BytePlus 2.6 · 2.5 설명 페이지 — 그 페이지는 붙이지 않고 프롬프트는 일단 2.5 처럼, 사용자 12/21). 2.6 은 2.5 를 바탕으로 한 다음 세대라 2.5 공식 스킬(sd25-pe)의 모드별 틀 + seedance-prompting 16절(2.6 에서 다른 점). BytePlus 가 sd26-pe 를 내면 감시가 자동으로 붙이고 이 줄은 빠진다 | — | — |

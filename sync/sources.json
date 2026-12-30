@@ -1099,9 +1099,9 @@
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
       "mode": "auto",
       "families": [
-        "kling-4",
-        "kling-v4",
-        "kling-video-v4"
+        "kling-4.0",
+        "kling-v4.0",
+        "kling-video-v4.0"
       ],
       "use": "4.0 공식 설명 — 작업 종류 · 한도 · 기능별 쓰는 법 · 프롬프트 쓰는 법. seedance-prompting 15절과 같이",
       "skip": "API · 워터마크 — 앱이 한다",
@@ -1118,12 +1118,52 @@
       "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
       "mode": "auto",
       "families": [
-        "kling-4",
-        "kling-v4",
-        "kling-video-v4"
+        "kling-4.0",
+        "kling-v4.0",
+        "kling-video-v4.0"
       ],
       "use": "작업별 공식 예시 프롬프트",
       "skip": "API 예시 코드 · 엘리먼트 만들기 절차",
+      "house": "seedance-prompting#15"
+    },
+    {
+      "name": "kling-v45-preview-prompt",
+      "vendor": "Kling",
+      "url": "https://raw.githubusercontent.com/klingai-dev/kling-v45-preview-prompt/main/SKILL.md",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "kling-4.5",
+        "kling-v4.5",
+        "kling-v45",
+        "kling-video-v4.5"
+      ],
+      "use": "4.5 Preview 공식 프롬프트 스킬 — 글 · 첫 프레임 한 장으로 쓰기, 여러 샷 나누기, 결과를 보고 한 컷만 고치기",
+      "skip": "'프롬프트 글만 내라'는 출력 규칙 — 확인 카드 · 한국어 요약은 우리 순서대로",
+      "house": "seedance-prompting#15"
+    },
+    {
+      "name": "kling-video-4-5-preview",
+      "vendor": "Kling",
+      "url": "https://kling.ai/document-api/api/video/4-5-preview/image-to-video/create-image-to-video.md",
+      "sections": [
+        "Create Task"
+      ],
+      "drop": "API Overview|Headers|Response Body|Request Example|Response Example|Error Response Example",
+      "dropFences": "json|bash|shell|sh|curl|python|javascript|java|go",
+      "html": "strip",
+      "store": false,
+      "license": "라이선스 표시 없음 — 저장소에 복사하지 않고 커넥터가 원문에서 바로 뽑아 내려준다",
+      "mode": "auto",
+      "families": [
+        "kling-4.5",
+        "kling-v4.5",
+        "kling-v45",
+        "kling-video-v4.5"
+      ],
+      "use": "4.5 Preview — 프롬프트 한도 · 3~45초 · 첫끝과 여러 그림 레퍼런스(9장) · 그림 조건 · 초안",
+      "skip": "요청 · 응답 코드 — 앱이 한다",
       "house": "seedance-prompting#15"
     },
     {
@@ -1344,6 +1384,27 @@
       "house": "seedance-prompting#15"
     },
     {
+      "name": "kling-45-reference-sheet",
+      "vendor": "Kling",
+      "urls": [
+        "https://raw.githubusercontent.com/klingai-dev/kling-v45-preview-multi-image-ref-video/main/SKILL.md",
+        "https://raw.githubusercontent.com/klingai-dev/kling-v45-preview-intro-trim/main/SKILL.md"
+      ],
+      "why": "클링 4.5 Preview — 레퍼런스를 한 장에 모아 첫 프레임으로 넣기 · 앞에 비친 시트 잘라 내기. API 를 직접 부르는 실행 스킬이고 라이선스 표시도 없어 복사하지 않는다(12/30)",
+      "note": "seedance-prompting.md 15절 '4.5 Preview — 레퍼런스를 한 장에 모아 첫 프레임으로' 를 새 원문에 맞춘다",
+      "house": "seedance-prompting#15"
+    },
+    {
+      "name": "kling-skills-page",
+      "vendor": "Kling",
+      "urls": [
+        "https://kling.ai/document-api/api/get-started/kling-skills.md"
+      ],
+      "why": "클링 API 문서의 스킬 소개 쪽 — 새 공식 스킬이 여기에 올라온다(12/25 에 4.5 스킬 셋이 올라온 것을 놓쳤다, 12/30)",
+      "note": "새 스킬이 생겼는지 보고, 프롬프트 쓰는 법이면 docs 에 붙이고 실행 스킬이면 요령만 15절에 옮긴다",
+      "house": "seedance-prompting#15"
+    },
+    {
       "name": "happywan-prompt-guide",
       "vendor": "HappyWan(알리바바)",
       "urls": [
@@ -1443,7 +1504,7 @@
     {
       "vendor": "Kling",
       "url": "https://kling.ai/document-api/llms.txt",
-      "match": "usage-guide/|kling-skills"
+      "match": "usage-guide/|kling-skills|api/video/o?\\d[^/]*/[^/]+\\.md"
     },
     {
       "vendor": "OpenAI",

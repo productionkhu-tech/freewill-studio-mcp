@@ -1970,11 +1970,11 @@ async function main() {
     // HDR 은 1080p · 4K 에서만(720p 는 SDR). 설정 칸 이름은 앱이 정한다 — 공식 이름 dynamic_range 와 hdr(참/거짓) 둘 다 본다
     if (KLING(st.model)) {
       if (j.refs.some(isAsset)) out.push("클링은 BytePlus 에셋 ID 레퍼런스를 받지 않는다 — 그 그림 · 영상 파일을 경로로");
-      // 세대마다 한도가 다르다(공식 API 문서 12/15): 4.0 · Flash 8,000토큰(글자 비율), 3.0 · 3.0 Omni 3,072자(2,500자 권장), O1 · 2.x 2,500자. 4.5 Preview 는 16,000토큰(글자 꼴 미공개 — 안 잰다)
+      // 세대마다 한도가 다르다(공식 API 문서 12/15): 4.0 · Flash 8,000토큰(글자 비율), 3.0 · 3.0 Omni 3,072자(2,500자 권장), O1 · 2.x 2,500자. 4.5 Preview 는 16,000토큰 — 영어 52,000 · 그 밖 22,000 글자 비율(API 문서 12/30)
       const chars = [...String(j.prompt)], en = chars.filter((c) => c.charCodeAt(0) < 128).length, g = klingGen(st.model);
-      if (g.major === 4 && g.minor === 0) {
-        const load = en / 26000 + (chars.length - en) / 11000;
-        if (load > 1) out.push(`클링 프롬프트가 한도(8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000 ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
+      if (g.major === 4 && (g.minor === 0 || g.minor === 5)) {
+        const v45 = g.minor === 5, load = (en / 26000 + (chars.length - en) / 11000) / (v45 ? 2 : 1);
+        if (load > 1) out.push(`클링${v45 ? " 4.5" : ""} 프롬프트가 한도(${v45 ? "16,000토큰 — 영어 글자/52,000 + 그 밖 글자/22,000" : "8,000토큰 — 영어 글자/26,000 + 그 밖 글자/11,000"} ≤ 1)를 넘는다(지금 ${load.toFixed(2)}) — 줄일 것`);
       } else if (g.major === 3 && !g.o1 && chars.length > 3072) out.push(`클링 3.0 프롬프트는 3,072자까지다(2,500자 이하 권장, 지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
       else if ((g.o1 || (g.major > 0 && g.major < 3)) && chars.length > 2500) out.push(`클링 ${g.o1 ? "O1" : `${g.major}.${g.minor}`} 프롬프트는 2,500자까지다(지금 ${chars.length.toLocaleString()}자) — 줄일 것`);
       // 3.0 · 3.0 Omni 의 소리 · 멀티샷(앱 src/lib/kling.ts 규칙, 12/25) — 앱도 거절하지만 확인 카드 앞에서 먼저 알린다
