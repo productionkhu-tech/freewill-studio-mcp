@@ -43,8 +43,8 @@ ok(/11절.*12절.*13절.*14절/.test(read(path.join(GEN, "GUIDE.md"))) && ["grou
 const models = JSON.parse(read(path.join(GEN, "models.json")));
 const M = models.models;
 ok(ALL.every((id) => M[id]?.app === "nanobanana" && M[id].kind === "image" && M[id].tier !== "sota" && M[id].rank > 15) && M["gpt-image-2.6-sunburst"].rank === 1 &&
-  models.rules.some((r) => /^FLUX · Recraft · Ideogram · Muse/.test(r) && /기본 추천이 아니다/.test(r) && /한글이 핵심이면 GPT/.test(r)) && ["kling-3.0", "kling-3.0-omni"].every((id) => M[id]?.kind === "video" && M[id].tier === "other" && /출시 예정/.test(M[id].summary) && !/4\.0 을 쓰고/.test(M[id].summary)),
-  "추천표: 새 모델은 선택지(기본 추천 순위는 그대로) · 앱에 든 클링 3.0 두 개도(아직 잠김이라고) 등록", JSON.stringify(ALL.map((id) => M[id]?.tier)));
+  models.rules.some((r) => /^FLUX · Recraft · Ideogram · Muse/.test(r) && /기본 추천이 아니다/.test(r) && /한글이 핵심이면 GPT/.test(r)) && ["kling-3.0", "kling-3.0-omni"].every((id) => M[id]?.kind === "video" && M[id].tier === "other" && /1080p 바로 최종/.test(M[id].summary) && !/4\.0 을 쓰고/.test(M[id].summary)),
+  "추천표: 새 모델은 선택지(기본 추천 순위는 그대로) · 앱에 든 클링 3.0 두 개도 등록", JSON.stringify(ALL.map((id) => M[id]?.tier)));
 
 // 4) 값 파서 — 문서 모양 조각으로
 const { parseBfl, parseRecraft, parseIdeogram, parseMeta } = await imp("sync/pricing.mjs");

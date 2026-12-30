@@ -112,7 +112,7 @@
   쓰는 법은 `seedance-prompting.md` 14절 = MiniMax 공식 프롬프트 스킬(MiniMax-H3 저장소 `h3-prompt-writing`)의 구조를 우리 말로 옮긴 것 — 그 저장소 라이선스(H3 Community License)가
   **대한민국을 적용 지역에서 빼서 저장소에 복사 · 커넥터로 배포하지 않는다**(tracked · docs 에 넣지 말 것). 원문이 바뀌면 sync 의 `watchFiles`(지문만)가 알린다 → 사람이 14절 · 구조 점검을 맞춘다.
   공식 문서 `official:minimax-video` · `official:minimax-video-prompts`(플랫폼 문서 — 원문에서 바로, 라이선스 표시가 없어 복사 안 함). 값은 MiniMax 값표(`parseMiniMax` — 대표 모델만). 시험 `node tools/minimax-test.mjs`(요구 R25).
-- **Kling — 지금 앱(26.12.2101)에 든 것은 `kling-3.0` · `kling-3.0-omni` 둘이고 '출시 예정'으로 잠겨 있다**(4.0 · Flash 는 앱에서 뺌, 12/25 앱 코드로 확인). 전용 칸 `audio_mode` · `multi_shot` 은 앱 `src/lib/kling.ts` · `agent-inbox.ts` 규칙대로 보내기 점검이 먼저 본다.
+- **Kling — 앱에 든 것은 `kling-3.0` · `kling-3.0-omni` 둘**(4.0 · Flash 는 앱에서 뺌, 12/25 앱 코드로 확인). 열고 닫는 것은 앱이 한다 — 지침에 '잠겨 있다'를 적지 않는다 · 초안이 없어 해상도 말 없으면 1080p 바로 최종(둘 다 사용자 12/30). 전용 칸 `audio_mode` · `multi_shot` 은 앱 `src/lib/kling.ts` · `agent-inbox.ts` 규칙대로 보내기 점검이 먼저 본다.
   아래는 12/15 에 4.0 기준으로 준비한 것 — 세대 표로 3.0 도 덮는다. 같은 작업함 · 같은 `[Image N]` 표기로 나갈 것으로 보고 준비했다(앱이 클링 표기 `@image_N` 등으로 바꿔 보낼 것 — 첫 실측에서 확인).
   설명서의 provider 이름을 아직 몰라 보내기 점검은 **모델 ID `kling-`** 로 가른다(`KLING`). 클링 전용: 프롬프트 한도(영어/26000 + 그 밖/11000 ≤ 1) · 720p HDR · 에셋 ID · 편집 첫 문장 'Edit' · 자막 · 음악 말 · 카드 '초안 없음'.
   값은 클링 영상 값표(`parseKling` — 표 머리로 읽음, sources.json pricing 의 `key` — 한 회사 값표가 여러 장일 때 쓰는 칸): 영상은 `withVideoByResolution`(넣은 영상이 있으면 바뀌는 초당 값 · 과금 초 출력 2배 이상) · `hdrByResolution`(더하는 값).

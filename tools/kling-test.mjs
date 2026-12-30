@@ -101,6 +101,14 @@ const guide = read(path.join(GEN, "GUIDE.md"));
 ok(/클링 15절/.test(guide) && /클링은 같은 mode · 같은 표기/.test(read(path.join(GEN, "references", "app-rules.md"))) &&
   /클링\(Kling 4\.0 · 4\.0 Flash\)/.test(read(path.join(GEN, "references", "send-seedance.md"))),
   "지침: 시작 지침 · 보내기 안내에 클링 갈래(15절)");
+// 12/30 사용자 — 고를 수 있는지는 앱이 정한다. 지침이 '잠겨 있다'고 적어 두면 앱이 연 뒤에 앱 목록과 다른 말을 한다
+const mdIn = (dir) => fs.readdirSync(dir).filter((f) => /\.(md|json)$/.test(f)).map((f) => path.join(dir, f));
+const locked = [...mdIn(GEN), ...mdIn(path.join(GEN, "references"))].flatMap((f) => read(f).split(/\r?\n/).filter((l) => /클링|kling/i.test(l))
+  .flatMap((l) => l.split(/(?<=[.다요])\s|\|/)).filter((x) => /클링|kling/i.test(x) && /잠겨|잠김|잠금|출시 예정|못 고[르른름]|못 골라|고를 수 (?:없|있는 것이 없)|지금은 권하지 않/.test(x)).map((x) => `${path.basename(f)}: ${x.trim().slice(0, 120)}`));
+ok(!locked.length, "지침: 클링이 잠겼다는 말을 적지 않는다(앱 목록이 정한다)", locked.join("\n"));
+ok(["kling-3.0", "kling-3.0-omni"].every((id) => /해상도를 안 말하면 1080p 바로 최종/.test(models.models[id].summary)) && /해상도를 따로 말하지 않았으면 1080p/.test(rule) &&
+  /\*\*해상도를 따로 말하지 않았으면 1080p 바로 최종\*\*/.test(s15) && /첫 프레임 · 첫끝 · 편집만 `adaptive`/.test(s15) && /클링 3\.0 · 3\.0 Omni\*\* 는 초안이 없다 — 해상도를 안 말했으면 1080p/.test(read(path.join(GEN, "references", "send-seedance.md"))),
+  "지침: 클링은 해상도 말이 없으면 1080p(추천표 · 15절 · 보내기 안내가 같은 말) · 비율 adaptive 는 프레임 · 편집만");
 
 // 값 — 클링 값표 두 장(마크다운 표 · "1.0 Unit ($0.157) /s" 칸)
 const { parseKling } = await imp("sync/pricing.mjs");
@@ -229,6 +237,10 @@ t = await dry([P3({ generate_audio: false, mode: "multimodal_reference", ratio: 
 ok(t.includes(`약 ${cost(0.168 * 5)} (1080p 5초 × 1편 · 소리 끔) · 레퍼런스 영상이 있어 초당 ${cost(0.168)}`) && !/부터/.test(t.split("예상 값")[1] || ""), "값: 3.0 Omni 레퍼런스 영상 — 그 줄의 초당 값 그대로(2배 아님)", t);
 t = await dry([P3({ prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` }), kJob({ name: "o1", model: "kling-video-o1", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(70)}` }), kJob({ name: "k4ok", prompt: `${PROMPT} ${"Soft light falls across the counter. ".repeat(80)}` })]);
 ok(/k3: 클링 3\.0 프롬프트는 3,072자까지다/.test(t) && /o1: 클링 O1 프롬프트는 2,500자까지다/.test(t) && !/k4ok: 클링/.test(t), "점검: 세대마다 프롬프트 한도(3.0 3,072자 · O1 2,500자 · 4.0 은 글자 비율)", t);
+
+t = await dry([P3({ name: "noRes", resolution: undefined }), kJob({ name: "flashNoRes", model: KF, resolution: undefined })]);
+ok(/noRes: resolution 를? ?[^\n]*안 적었다[^\n]*말하지 않았으면 1080p\(사용자 12\/30\)/.test(t) && /flashNoRes: resolution/.test(t) && !/flashNoRes: resolution[^\n]*1080p\(사용자/.test(t) && STOP.test(t),
+  "점검: 해상도 없는 클링 → 보내기 전 멈추고 1080p 를 알림(720p 뿐인 Flash 엔 안 붙임)", t);
 
 // 앱에 든 3.0 · 3.0 Omni 의 소리(audio_mode) · 멀티샷(multi_shot) — 앱 src/lib/kling.ts 규칙 그대로(12/25)
 t = await dry([P3({ generate_audio: undefined, audio_mode: "off", multi_shot: true })]);
