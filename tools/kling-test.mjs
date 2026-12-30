@@ -93,23 +93,23 @@ ok(s15.length > 2000 && ["[Asset roles]", "[Overall settings]", "[Sequence of ev
   /\*\*세대마다\*\*/.test(s15) && /클링 웹 · 앱과 API/.test(s15) && !/클링 자기 앱에서만\*\*/.test(s15) && /\*\*3,072자\*\*/.test(s15) && /\*\*2,500자\*\*/.test(s15) && /shot 1, 3, …; shot 2, 4, …;/.test(s15) &&
   /움직임 먼저 순서/.test(s15) && /5초 컷에 카메라 동사를 쌓지 않는다/.test(s15) && /\*\*길이 합 = 전체\*\*/.test(s15) && /no burned-in subtitles, clean frame/.test(s15) && /훅 · 맥락 · 증거 · 마무리/.test(s15) && /official:kling-ai-generate-video/.test(s15),
   "사내 쓰는 법: 영상 15절 — 공식 네 칸 · 편집은 Edit · 편집 원본 조건(700px · 480p 초안 안 됨) · 콘티는 완성 화면 · 자막 · 음악 · 한도 · 세대마다 · 플러그인 요령 · 값 · 실측 전", s15.slice(0, 300));
-// 12/30 사용자 "일단 우리도 이 4.5 mcp에 넣긴 해둬야할듯" — 여러 그림 레퍼런스(Multi-Ref 베타)는 웹 · API 다 된다. 첫 화면까지 그림으로 정할 때만 한 장에 모은다
-const s45 = s15.slice(s15.indexOf("**4.5 Preview — 레퍼런스 그림이 여럿일 때"), s15.indexOf("**틀 — 공식 네 칸.**"));
-const way1 = s45.slice(s45.indexOf("**① "), s45.indexOf("**② ")), way2 = s45.slice(s45.indexOf("**② "), s45.indexOf("**받은 뒤 앞부분"));
-ok(/Multi-Ref 베타/.test(way1) && /9장까지 따로/.test(way1) && /웹은 옴니 레퍼런스가 아니라 \*\*키프레임\*\*에서[^\n]*다중 이미지 참조 Beta/.test(way1) && /API 도 된다/.test(way1) && /첫 · 끝 프레임과 같이 못 넣는다/.test(way1) && /@image_1 is /.test(way1) && /합칠 필요가 없다/.test(way1) && /`refer_image`/.test(way1) && /Open with the composition of @image_1/.test(way1) && /보통은 ①/.test(s45) &&
-  ![s15, models.models[K45]?.summary || "", read(path.join(REPO, "REQUIREMENTS.md"))].some((x) => /웹은 키프레임 모드뿐|API 만 (?:그림|여러)/.test(x)),
-  "4.5: 레퍼런스가 여럿이면 Multi-Ref 먼저(웹 · API, 9장) — '웹엔 없다'는 틀린 말이 없음", way1.slice(0, 400));
-ok(/①은 첫 프레임을 못 받는다/.test(way2) && /합친 그림 전체의 비율이 영상 비율/.test(way2) && /글자 · 번호 · 테두리/.test(way2) && /자리로 부르고/.test(way2) && /reference only/.test(way2) && /already fills the frame at 00:00/.test(way2) && !/@image_\d is/.test(way2) && /실측 전/.test(s45),
-  "4.5: 한 장에 모아 첫 프레임으로 — 언제 · 그림 만들기 · 프롬프트 순서", way2.slice(0, 400));
+// 12/30 사용자 "그냥 뭐 잇네 없네 그런 말 없이 그냥 4.5 가이드 넣으면" · "2가지 모드 갈라서"
+const s45 = s15.slice(s15.indexOf("**4.5 Preview — 모드 둘**"), s15.indexOf("**틀 — 공식 네 칸.**"));
+const key45 = s45.slice(s45.indexOf("- **키프레임 쓰는 법**"), s45.indexOf("- **다중 이미지 참조 쓰는 법**")), ref45 = s45.slice(s45.indexOf("- **다중 이미지 참조 쓰는 법**"), s45.indexOf("- **다중 이미지 참조는 받은 뒤"));
+ok(s15.includes("**4.5 Preview — 모드 둘**") && /\| \| \*\*키프레임\*\* \| \*\*다중 이미지 참조\*\*/.test(s45) && /둘을 섞지 못한다/.test(s45) && /\| 시작 1장, 또는 시작 \+ 끝 \| \*\*1~9장\*\*/.test(s45) && /\| `first_frame` · `last_frame` \| `refer_image` \+ `id` \|/.test(s45) && /시작 그림의 비율 \| 설정에서/.test(s45) &&
+  !/히든 트릭|한 장에 모아|합친 그림|앱 목록에 없|앱에 없|웹엔 없|웹에도|API 도 된다|실측 전/.test(s45) && !/앱에 없다/.test(models.models[K45]?.summary || "앱에 없다") && /키프레임\(시작, 시작 \+ 끝\) \/ 다중 이미지 참조\(그림 1~9장\)/.test(models.models[K45].summary),
+  "4.5: 모드 둘로 갈라 적음 — 키프레임 / 다중 이미지 참조(1~9장), 있네 없네 하는 말 없음", s45.slice(0, 900));
+ok(/다시 묘사하지 않고/.test(key45) && /`From this frame, /.test(key45) && !/@image_/.test(key45) && /@image_1 is /.test(ref45) && /무엇을 맡는지/.test(ref45) && /Open with the composition of @image_1/.test(ref45) && /Do not display the reference images/.test(ref45),
+  "4.5: 모드마다 쓰는 법과 예문", key45 + ref45);
 ok(/다시 인코딩/.test(s45) && /-c copy/.test(s45) && /영상마다 다르/.test(s45) && /trim=start_frame=/.test(s45) && /atrim=start=/.test(s45) && /원본은 그대로/.test(s45) && /14일/.test(s45) && /같은 초안/.test(s45),
-  "4.5: 앞에 비친 시트 잘라 내기 · 초안 → 1080p 본편", s45.slice(-600));
-ok(/앱 목록에 없으면 프롬프트만/.test(s45) && /official:kling-v45-preview-prompt/.test(s15) && /official:kling-video-4-5-preview/.test(s15) && models.models[K45]?.tier === "other" && models.models[K45].kind === "video" && /앱 목록에 없으면 권하지 않는다/.test(models.models[K45].summary),
-  "4.5: 앱 목록에 없으면 프롬프트만 — 기본 추천이 아니고 공식 스킬 · API 문서로 이어짐", JSON.stringify(models.models[K45] || null));
+  "4.5: 앞에 비친 그림 잘라 내기 · 초안 → 1080p 본편", s45.slice(-600));
+ok(/official:kling-v45-preview-prompt/.test(s15) && /official:kling-video-4-5-preview/.test(s15) && models.models[K45]?.tier === "other" && models.models[K45].kind === "video" && /앱 목록에 없으면 권하지 않는다/.test(models.models[K45].summary),
+  "4.5: 기본 추천이 아니고 공식 스킬 · API 문서로 이어짐", JSON.stringify(models.models[K45] || null));
 const w45 = (sources.watchFiles || []).filter((w) => /^kling-(?:45-reference-sheet|skills-page)$/.test(w.name)), idxK = sources.index.find((w) => w.vendor === "Kling");
 ok(w45.length === 2 && w45.every((w) => w.house === "seedance-prompting#15" && w.urls.every((u) => /^https:\/\/(?:raw\.githubusercontent\.com\/klingai-dev|kling\.ai\/document-api)\//.test(u))) &&
   new RegExp(idxK.match, "i").test("https://kling.ai/document-api/api/video/5-0/image-to-video.md") && !["kling-v45-preview-prompt", "kling-v45-preview-multi-image-ref-video", "kling-v45-preview-intro-trim"].some((n) => fs.existsSync(path.join(GEN, "official", n))) &&
   !/docs\.google\.com|qingque/.test(JSON.stringify(sources)),
-  "4.5: 새 세대 API 문서 · 클링 스킬 쪽 · 한 장 모으기 스킬을 감시(라이선스 표시가 없어 사본은 없음)", JSON.stringify(w45.map((w) => w.name)));
+  "4.5: 새 세대 API 문서 · 클링 스킬 쪽 · 다중 이미지 참조 스킬을 감시(라이선스 표시가 없어 사본은 없음)", JSON.stringify(w45.map((w) => w.name)));
 const ip = read(path.join(GEN, "references", "image-prompting.md"));
 ok(!/클링|kling/i.test(ip) && !/kling-image/.test(read(path.join(GEN, "GUIDE.md"))) && !(sources.pricing || []).some((p) => p.key === "kling-image") &&
   /클링 이미지는 쓰지 않는다/.test(read(path.join(REPO, "CLAUDE.md"))) && /official:kling-ai-generate-image/.test(s15) === false,
