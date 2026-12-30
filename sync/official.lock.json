@@ -212,11 +212,10 @@
         "gpt-image"
       ],
       "version": null,
-      "hash": "da2dacef08af655d05d7b3bbc8da1fd5cd0d09ca82135173b4e9562b156fecb9",
+      "hash": "80a8926bfa1e8eabc8e87963c6d924ff58e71a612cd81899443b91d5618751b3",
       "digest": null,
-      "appliedAt": "2026-12-11",
-      "chars": 89049,
-      "files": [],
+      "appliedAt": "2026-12-30",
+      "chars": 89018,
       "heads": {
         "Image prompting": "8312abd2",
         "GPT-Image-2.6 prompting guide": "db7134b2",
@@ -260,7 +259,8 @@
         "View the complete example": "dc944b61",
         "Check the result": "4bcae795"
       },
-      "print": "ccc7a42132fec5c99fb2586c0b4d8fb3e8fe9a35e73905649a7c12b9505cee3a"
+      "print": "ccc7a42132fec5c99fb2586c0b4d8fb3e8fe9a35e73905649a7c12b9505cee3a",
+      "files": []
     },
     "higgsfield-seedance-2-5": {
       "kind": "skill",
@@ -1357,17 +1357,17 @@
         "seedream-5-"
       ],
       "version": null,
-      "hash": "60c2ff29ff7743f7e8980f3a4016f4268fc73a8ac1c3f672f40c57d8c20cb1d9",
+      "hash": "a4a70ec17c654a7af1e2fc6b28f9db4976787b917a3513236d591f55da4c19c6",
       "digest": null,
-      "appliedAt": "2026-12-25",
-      "chars": 3780,
-      "files": [],
+      "appliedAt": "2026-12-30",
+      "chars": 3800,
       "heads": {
-        "Key step: Convert the target area into normalized coordinate": "394bd159",
+        "Key step: Convert the target area into normalized coordinate": "80511f72",
         "Scenarios": "c71180cc",
         "Tips for specifying the subject": "a2a7e882"
       },
-      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c"
+      "print": "d5faa7e9aa8ad27bb6c7fdde96aa69e5a42caa900790018f4eb6e14215c5003b",
+      "files": []
     },
     "gemini-omni-docs": {
       "kind": "doc",
@@ -1979,7 +1979,7 @@
       "at": "2026-12-25"
     },
     "gpt-image": {
-      "hash": "da2dacef08af655d05d7b3bbc8da1fd5cd0d09ca82135173b4e9562b156fecb9",
+      "hash": "80a8926bfa1e8eabc8e87963c6d924ff58e71a612cd81899443b91d5618751b3",
       "at": "2026-12-25",
       "heads": {
         "Image prompting": "8312abd2",
@@ -2048,7 +2048,8 @@
         "Scenarios": "c71180cc",
         "Tips for specifying the subject": "a2a7e882"
       },
-      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c"
+      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c",
+      "told": "2026-12-30"
     },
     "seedream-5-5": {
       "hash": "9391c5a77893cad295a91e89f2c428589e9d7e86904e1ad32b1f171aab7a2cdc",

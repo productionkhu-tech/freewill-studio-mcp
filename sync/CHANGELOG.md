@@ -2,6 +2,11 @@
 
 자동 생성 파일 — `sync/sync.mjs` 가 씀.
 
+## 2026-12-30
+
+- **gpt-image** (OpenAI 공식 문서 · 커넥터가 원문에서 바로) #da2dacef → #80a8926b · 89018자
+- **seedream-edit** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #60c2ff29 → #a4a70ec1 · 3800자
+
 ## 2026-12-28
 
 - **seedream-5-5** (BytePlus 공식 문서 · 커넥터가 원문에서 바로) #72d8bd26 → #9391c5a7 · 11518자
