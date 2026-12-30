@@ -1391,7 +1391,7 @@
         "https://raw.githubusercontent.com/klingai-dev/kling-v45-preview-intro-trim/main/SKILL.md"
       ],
       "why": "클링 4.5 Preview — 레퍼런스를 한 장에 모아 첫 프레임으로 넣기 · 앞에 비친 시트 잘라 내기. API 를 직접 부르는 실행 스킬이고 라이선스 표시도 없어 복사하지 않는다(12/30)",
-      "note": "seedance-prompting.md 15절 '4.5 Preview — 레퍼런스를 한 장에 모아 첫 프레임으로' 를 새 원문에 맞춘다",
+      "note": "seedance-prompting.md 15절 '4.5 Preview — 레퍼런스 그림이 여럿일 때' 를 새 원문에 맞춘다",
       "house": "seedance-prompting#15"
     },
     {

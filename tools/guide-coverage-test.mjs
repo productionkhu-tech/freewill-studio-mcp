@@ -26,7 +26,7 @@ const VIDEO = [
   [/^kling-3\.0-omni$/, /클링|Kling/, [R, E]],
   [/^kling-4\.0$/, /클링|Kling/, [T, F, FL, R, E]],
   [/^kling-4\.0-flash$/, /클링|Kling/, [T, F, R, E]],
-  [/^kling-4\.5-preview$/, /클링|Kling/, [T, F, FL]],            // 여러 그림 레퍼런스는 API 만 — 앱에 들어오면 다시 본다
+  [/^kling-4\.5-preview$/, /클링|Kling/, [T, F, FL, R]],
   [/^flux-3\.1-video(-fast)?$/, /^FLUX.*Video/, [T, F, R, E]],
   [/^flux-3-video$/, /^FLUX.*Video/, [T, F, FL, X]],
   [/^muse-video-2\.0$/, /^Muse Video/, [T, R, E, X]],
