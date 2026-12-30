@@ -1241,8 +1241,7 @@ non_diegetic_music: N/A
 
 - **모드마다 쓰는 법은 이 절에 다 있다.** 공식 문서는 예시를 더 볼 때 — `official:kling-video`(4.0 · Flash 설명서: 작업 종류 · 한도 · 출력 설정 · 프롬프트 쓰는 법)와 `official:kling-video-prompts`(작업별 공식 예시 —
   인물 · 동작 · 카메라 · 콘티 레퍼런스, 편집, 화풍 바꾸기, 화면 글자, 키프레임).
-  3.0 계열과 O1 은 API 문서의 프롬프트 칸 설명을 받아 온다 — `official:kling-video-3-omni` · `official:kling-video-o1`. 공식 사용 설명서 네 권(3.0 · 3.0 Omni · O1 · 엘리먼트)의
-  내용은 아래 '3.0 · 3.0 Omni · O1' 에 우리 말로 다 옮겼다.
+  3.0 계열과 O1 은 API 문서의 프롬프트 칸 설명을 받아 온다 — `official:kling-video-3-omni` · `official:kling-video-o1`. 공식 사용 설명서 네 권의 내용은 아래 '3.0 · 3.0 Omni · O1' 에 다 옮겼다.
 - **클링 공식 Claude 플러그인**(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬을 받아 둔다(클링 이미지는 쓰지 않아 이미지 스킬은 안 받음) — `official:kling-ai-generate-video`(4.5 Preview · 4.0 · Flash 가 받는 것,
   움직임 먼저 순서 · 카메라 · 길이 · 여러 컷 · 손과 물건 이어지기 · 화면 글자). 그 안의 MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 절차와
   기본값('4.5 Preview · 30초')은 따르지 않는다 — 생성은 앱이 하고 우리 기본은 시댄스 · 첫 작업은 짧게(`CLAUDE.md` '절대 하지 말 것' 4).
@@ -1291,17 +1290,18 @@ non_diegetic_music: N/A
 - 2.x 는 다루지 않는다(앱에 들어오면 매일 동기화가 알린다).
 
 **4.5 Preview — 레퍼런스 그림이 여럿일 때**(공식 안내 12/28 · 우리 작업으로는 실측 전)
-- **보내는 길** — 앱 목록에 없으면 프롬프트만 건넨다(클링 웹에서 4.5 Preview, 480p 초안으로 본 뒤 1080p). 길은 둘 — 보통은 ①, 첫 화면까지 그림으로 정해야 하면 ②.
-- **① 여러 그림 레퍼런스(Multi-Ref 베타)** — 인물 · 소품 · 장소 · 제품 그림을 **9장까지 따로** 넣는다. 웹은 First frame 메뉴를 Multi-Ref 로 바꿔 올리고, API 도 된다. 첫 · 끝 프레임과 같이 못 넣는다. 비율은 설정에서 고른다.
+- **보내는 길** — 앱 목록에 없으면 프롬프트만 건넨다(클링 웹에서 4.5 Preview, 480p 초안으로 본 뒤 1080p). 길은 둘 — 보통은 ①, 첫 화면이 그 그림 그대로여야 하면 ②.
+- **① 여러 그림 레퍼런스(Multi-Ref 베타)** — 인물 · 소품 · 장소 · 제품 그림을 **9장까지 따로** 넣는다. 한 장으로 합칠 필요가 없다. 웹은 First frame 메뉴를 Multi-Ref 로 바꿔 올리고, API 도 된다(같은 image-to-video 주소에 `first_frame` 대신 `refer_image`). 첫 · 끝 프레임과 같이 못 넣는다. 비율은 설정에서 고른다.
   그림마다 `@` 로 부르고 무엇인지 적은 뒤(웹은 입력 칸에서 `@` 로 그 그림을 고른다) 샷 순서를 쓴다: `@image_1 is the courier. @image_2 is her red helmet. @image_3 is the night market. Shot 1 (0–4s): the courier steps up to a noodle stall in the market and sets the helmet on the counter.`
-- **② 한 장에 모아 첫 프레임으로** — 첫 화면을 그림으로 못 박으면서 레퍼런스도 지킬 때(①은 첫 프레임을 못 받는다). 위에 레퍼런스를 한 줄로, 아래에 첫 화면을 크게 붙인다.
+  첫 화면으로 삼을 그림도 레퍼런스로 넣고 `Open with the composition of @image_1` 로 시작한다. 그림이 화면에 비치지 않게 `Do not display the reference images, collages or split screens.` 를 붙인다(공식 예시).
+- **② 한 장에 모아 첫 프레임으로** — 첫 화면을 그 그림 그대로 못 박으면서 레퍼런스도 지킬 때(①은 첫 프레임을 못 받는다 — 구도만 따른다). 공식 안내의 '히든 트릭'이 이것이다. 위에 레퍼런스를 한 줄로, 아래에 첫 화면을 크게 붙인다.
   첫 프레임 모드는 비율 칸을 무시하므로 **합친 그림 전체의 비율이 영상 비율**이 된다(16:9 영상이면 전체를 16:9 로). 칸마다 짧은 변 256px 이상, 찌그러뜨리지 않고, 글자 · 번호 · 테두리 · 워터마크는 넣지 않는다(영상에 나온다). 끝 프레임은 비운다.
-  프롬프트는 칸을 **자리로 부르고**(낱장이 따로 없으니 `@image_1` 은 안 쓴다) → 아래 그림이 이미 화면을 가득 채운 채 시작 → 0초부터의 동작 → 카메라 · 소리.
+  프롬프트는 칸을 **자리로 부르고**(`@image_1` 은 안 쓴다) → 아래 그림이 이미 화면을 가득 채운 채 시작 → 0초부터의 동작 → 카메라 · 소리.
   `The top row is reference only and never appears in the video; left to right: the courier, her red helmet, the night market. The large picture below is the opening shot and already fills the frame at 00:00. She steps up to a noodle stall, sets the helmet on the counter and looks up; the camera drifts right with her. Rain on awnings, low chatter. No music. No subtitles.`
-  '아래 그림으로 밀고 들어가라'로 열지 않는다(공식 안내에 두 말이 있다 — 밀고 들어가는 동안 시트가 보일 수 있다).
+  '아래 그림으로 밀고 들어가라'로 열지 않는다(그동안 시트가 보일 수 있다).
 - **받은 뒤 앞부분 확인** — 모아 붙인 그림이 처음 몇 프레임에 비칠 수 있다(①도 — 공식 API 문서). 앞 12프레임을 뽑아 눈으로 본다: `ffmpeg -n -i in.mp4 -vf showinfo -frames:v 12 -fps_mode passthrough f_%02d.png`
   비치면 깨끗한 첫 프레임부터 남겨 **다시 인코딩**한다(X = 버릴 장수, T = 깨끗한 첫 프레임의 pts_time): `ffmpeg -n -i in.mp4 -vf "trim=start_frame=X,setpts=PTS-STARTPTS" -af "atrim=start=T,asetpts=PTS-STARTPTS" -fps_mode passthrough -c:v libx264 -crf 18 -c:a aac out.mp4`
-  `-c copy` 로 자르지 않는다(앞부분이 파일에 남아 다른 프로그램에서 보인다). 버릴 장수는 영상마다 다르다. 원본은 그대로 두고, 자른 파일의 첫 프레임을 다시 뽑아 확인한다. 소리가 없으면 `-af` · `-c:a` 를 뺀다.
+  `-c copy` 로 자르지 않는다(앞부분이 파일에 남는다). 버릴 장수는 영상마다 다르다. 원본은 그대로 두고, 자른 파일의 첫 프레임을 다시 확인한다. 소리가 없으면 `-af` · `-c:a` 를 뺀다.
 - **초안 → 본편** — 1080p 본편은 **같은 초안**을 올리는 것이라 프롬프트 · 길이 · 비율을 못 바꾸고, 초안이 된 뒤 14일 안에만 된다. 초안과 본편 값을 따로 낸다.
   꼭 있어야 할 동작이 없으면 — 안 일어났으면 앞 동작을 줄이고, 일어났는데 안 보이면 구도를 바꾼다. 그 컷만 고친다.
 - **4.5 글쓰기에서 더 볼 것**(공식 프롬프트 스킬) — 결과 말고 과정을 쓴다('뚜껑 열린 병'이 아니라 `her thumb presses the side button and the lid pops open`). 시간만 나눠 적으면 컷이 되지 않는다 — 몇 샷인지와 `cut to` 를 쓴다.

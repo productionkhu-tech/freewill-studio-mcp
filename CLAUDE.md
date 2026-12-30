@@ -122,7 +122,7 @@
   가이드는 VERSIONS 패턴(`kling-4` … 공식 플러그인 / `kling-4.0` … 4.0 설명서 / `kling-4.5` … 4.5 스킬 · API 문서 / `kling-3` … / `kling-o1` …). **가이드 패턴엔 글자 · 숫자 · `.` `*` `-` 만** — 서버(logic.mjs guideTopicsFor)가 `\` `^` `(` 든 패턴은 버린다.
   세대 한도(3.0 3,072자 · O1 2,500자 · 4.0 글자 비율)는 보내기 점검 `klingGen`, 3세대 값(소리 끔 `silentByResolution` · 레퍼런스 영상 줄 그대로)은 `parseKling`. 3.0 Omni · O1 은 API 문서 칸 설명을 원문에서 바로, 공식 사용 설명서 네 권(kling.ai/quickstart — 웹 화면이라 뽑기가 안 됨)은 15절에 우리 말로 옮기고 sync `watchFiles` 의 `kling-user-guides` 가 글의 지문을 본다(`text: {from, to}`).
   클링 공식 Claude 플러그인(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬(`kling-ai-generate-video`)은 tracked(사본 · LICENSE · 제3자 고지) — 그 안의 MCP · 로그인 · 회원 · 크레딧 · 제출 절차는 따르지 않는다(절대 하지 말 것 4).
-  **4.5 Preview(12/30)** — 앱엔 없다(프롬프트만). 여러 그림 레퍼런스(Multi-Ref 베타, 9장)는 웹 · API 다 된다 — 처음엔 옛 제품 페이지 한 장만 보고 '웹엔 없다'고 잘못 적었다(같은 날 고침 — 날짜 있는 공식 글과 대조할 것). 공식 프롬프트 스킬 · API 문서는 `store:false`(라이선스 표시 없음), 한 장 모으기 · 앞부분 자르기 스킬은 실행 도구라 요령만 15절에 옮기고 `watchFiles` 로 지문만 본다.
+  **4.5 Preview(12/30)** — 앱엔 없다(프롬프트만). 여러 그림 레퍼런스(Multi-Ref 베타, 9장)는 웹 · API 다 된다(API 는 새 주소가 아니라 같은 image-to-video 에 `contents[].type` 을 `refer_image` 로, `id` 를 프롬프트에서 `@id` 로) — 처음엔 옛 제품 페이지 한 장만 보고 '웹엔 없다'고 잘못 적었다(같은 날 고침 — 날짜 있는 공식 글과 대조할 것). 공식 프롬프트 스킬 · API 문서는 `store:false`(라이선스 표시 없음), 한 장 모으기 · 앞부분 자르기 스킬은 실행 도구라 요령만 15절에 옮기고 `watchFiles` 로 지문만 본다.
   앱에 4.5 가 들어오면 — 초안 → 본편(같은 초안 · 14일)을 앱이 어떻게 받는지, 여러 그림 레퍼런스 표기, 해상도 기본(지금은 1080p)부터 정한다. 누구나 볼 수 있는 공식 주소만 저장소에 적는다.
   ClawHub `klingai`(MIT-0)는 API 실행 도구라 받지 않는다. 시험 `node tools/kling-test.mjs`(요구 R28).
 - **FLUX · Recraft · Ideogram · Muse(이미지 — 앱 v2026-12-2501~, 12/25 · 요구 R35)** — 앱 사양의 새 칸 `vendor` · `opts`(전용 칸 이름) · `source`(원본 크기) · `custom`(크기 한도)을 읽는다 — 모델 이름이 아니라 칸으로 가른다.
