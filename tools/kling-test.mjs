@@ -96,7 +96,7 @@ ok(s15.length > 2000 && ["[Asset roles]", "[Overall settings]", "[Sequence of ev
 // 12/30 사용자 "일단 우리도 이 4.5 mcp에 넣긴 해둬야할듯" — 여러 그림 레퍼런스(Multi-Ref 베타)는 웹 · API 다 된다. 첫 화면까지 그림으로 정할 때만 한 장에 모은다
 const s45 = s15.slice(s15.indexOf("**4.5 Preview — 레퍼런스 그림이 여럿일 때"), s15.indexOf("**틀 — 공식 네 칸.**"));
 const way1 = s45.slice(s45.indexOf("**① "), s45.indexOf("**② ")), way2 = s45.slice(s45.indexOf("**② "), s45.indexOf("**받은 뒤 앞부분"));
-ok(/Multi-Ref 베타/.test(way1) && /9장까지 따로/.test(way1) && /웹은 First frame 메뉴/.test(way1) && /API 도 된다/.test(way1) && /첫 · 끝 프레임과 같이 못 넣는다/.test(way1) && /@image_1 is /.test(way1) && /합칠 필요가 없다/.test(way1) && /`refer_image`/.test(way1) && /Open with the composition of @image_1/.test(way1) && /보통은 ①/.test(s45) &&
+ok(/Multi-Ref 베타/.test(way1) && /9장까지 따로/.test(way1) && /웹은 옴니 레퍼런스가 아니라 \*\*키프레임\*\*에서[^\n]*다중 이미지 참조 Beta/.test(way1) && /API 도 된다/.test(way1) && /첫 · 끝 프레임과 같이 못 넣는다/.test(way1) && /@image_1 is /.test(way1) && /합칠 필요가 없다/.test(way1) && /`refer_image`/.test(way1) && /Open with the composition of @image_1/.test(way1) && /보통은 ①/.test(s45) &&
   ![s15, models.models[K45]?.summary || "", read(path.join(REPO, "REQUIREMENTS.md"))].some((x) => /웹은 키프레임 모드뿐|API 만 (?:그림|여러)/.test(x)),
   "4.5: 레퍼런스가 여럿이면 Multi-Ref 먼저(웹 · API, 9장) — '웹엔 없다'는 틀린 말이 없음", way1.slice(0, 400));
 ok(/①은 첫 프레임을 못 받는다/.test(way2) && /합친 그림 전체의 비율이 영상 비율/.test(way2) && /글자 · 번호 · 테두리/.test(way2) && /자리로 부르고/.test(way2) && /reference only/.test(way2) && /already fills the frame at 00:00/.test(way2) && !/@image_\d is/.test(way2) && /실측 전/.test(s45),

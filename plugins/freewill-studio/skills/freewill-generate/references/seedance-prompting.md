@@ -1245,7 +1245,7 @@ non_diegetic_music: N/A
 - **클링 공식 Claude 플러그인**(`klingai-tech/claude-plugin`, MIT)의 영상 쓰는 법 스킬을 받아 둔다(클링 이미지는 쓰지 않아 이미지 스킬은 안 받음) — `official:kling-ai-generate-video`(4.5 Preview · 4.0 · Flash 가 받는 것,
   움직임 먼저 순서 · 카메라 · 길이 · 여러 컷 · 손과 물건 이어지기 · 화면 글자). 그 안의 MCP 도구 · 로그인 · 회원 · 크레딧 · 제출 절차와
   기본값('4.5 Preview · 30초')은 따르지 않는다 — 생성은 앱이 하고 우리 기본은 시댄스 · 첫 작업은 짧게(`CLAUDE.md` '절대 하지 말 것' 4).
-  ClawHub 의 `klingai` 스킬은 API 를 직접 부르는 실행 도구라 받지 않는다.
+  ClawHub `klingai` 는 실행 도구라 받지 않는다.
 - **4.5 Preview** 는 공식 프롬프트 스킬(`official:kling-v45-preview-prompt` — 글 · 첫 프레임 한 장 · 결과를 보고 한 컷만 고치기)과 API 문서(`official:kling-video-4-5-preview` — 한도 · 여러 그림 레퍼런스)를 원문에서 바로 준다. '프롬프트 글만 내라'는 출력 규칙은 따르지 않는다(확인 카드 · 한국어 요약은 우리 순서대로).
 
 **언제 클링인가** — 기본은 그대로 시댄스(2.5 초안 → 본편). 사용자가 클링을 말했을 때 말고는 **장점이 필요할 때만** 권한다 — HDR(1080p · 4K) ·
@@ -1290,8 +1290,8 @@ non_diegetic_music: N/A
 - 2.x 는 다루지 않는다(앱에 들어오면 매일 동기화가 알린다).
 
 **4.5 Preview — 레퍼런스 그림이 여럿일 때**(공식 안내 12/28 · 우리 작업으로는 실측 전)
-- **보내는 길** — 앱 목록에 없으면 프롬프트만 건넨다(클링 웹에서 4.5 Preview, 480p 초안으로 본 뒤 1080p). 길은 둘 — 보통은 ①, 첫 화면이 그 그림 그대로여야 하면 ②.
-- **① 여러 그림 레퍼런스(Multi-Ref 베타)** — 인물 · 소품 · 장소 · 제품 그림을 **9장까지 따로** 넣는다. 한 장으로 합칠 필요가 없다. 웹은 First frame 메뉴를 Multi-Ref 로 바꿔 올리고, API 도 된다(같은 image-to-video 주소에 `first_frame` 대신 `refer_image`). 첫 · 끝 프레임과 같이 못 넣는다. 비율은 설정에서 고른다.
+- 앱 목록에 없으면 프롬프트만 건넨다(클링 웹에서 480p 초안으로 본 뒤 1080p). 길은 둘 — 보통은 ①, 첫 화면이 그 그림 그대로여야 하면 ②.
+- **① 여러 그림 레퍼런스(Multi-Ref 베타)** — 인물 · 소품 · 장소 · 제품 그림을 **9장까지 따로** 넣는다. 한 장으로 합칠 필요가 없다. 웹은 옴니 레퍼런스가 아니라 **키프레임**에서 4.5 Preview → '시작 프레임' 칸 → '다중 이미지 참조 Beta' 탭(화면 확인 12/30), API 도 된다(같은 image-to-video 주소에 `first_frame` 대신 `refer_image`). 첫 · 끝 프레임과 같이 못 넣는다. 비율은 설정에서.
   그림마다 `@` 로 부르고 무엇인지 적은 뒤(웹은 입력 칸에서 `@` 로 그 그림을 고른다) 샷 순서를 쓴다: `@image_1 is the courier. @image_2 is her red helmet. @image_3 is the night market. Shot 1 (0–4s): the courier steps up to a noodle stall in the market and sets the helmet on the counter.`
   첫 화면으로 삼을 그림도 레퍼런스로 넣고 `Open with the composition of @image_1` 로 시작한다. 그림이 화면에 비치지 않게 `Do not display the reference images, collages or split screens.` 를 붙인다(공식 예시).
 - **② 한 장에 모아 첫 프레임으로** — 첫 화면을 그 그림 그대로 못 박으면서 레퍼런스도 지킬 때(①은 첫 프레임을 못 받는다 — 구도만 따른다). 공식 안내의 '히든 트릭'이 이것이다. 위에 레퍼런스를 한 줄로, 아래에 첫 화면을 크게 붙인다.
