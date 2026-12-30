@@ -2149,15 +2149,14 @@
       "print": "5e3f5c30326f741fb4f29453cb013f84265f37d9e0ccc00cb3c68833ed16b995"
     },
     "seedream-edit": {
-      "hash": "60c2ff29ff7743f7e8980f3a4016f4268fc73a8ac1c3f672f40c57d8c20cb1d9",
-      "at": "2026-12-25",
+      "hash": "a4a70ec17c654a7af1e2fc6b28f9db4976787b917a3513236d591f55da4c19c6",
+      "print": "d5faa7e9aa8ad27bb6c7fdde96aa69e5a42caa900790018f4eb6e14215c5003b",
       "heads": {
-        "Key step: Convert the target area into normalized coordinate": "394bd159",
+        "Key step: Convert the target area into normalized coordinate": "80511f72",
         "Scenarios": "c71180cc",
         "Tips for specifying the subject": "a2a7e882"
       },
-      "print": "ddd7dea89e19108984e7703de5129c0eb5ab84fa8e90fd67cc0603b6cbc3373c",
-      "told": "2026-12-30"
+      "at": "2026-12-30"
     },
     "seedream-5-5": {
       "hash": "9391c5a77893cad295a91e89f2c428589e9d7e86904e1ad32b1f171aab7a2cdc",
