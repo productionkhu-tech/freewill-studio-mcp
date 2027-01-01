@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-30T09:04:50Z",
+  "updated": "2027-01-01T06:52:39Z",
   "sources": {
     "byteplus": "https://docs.byteplus.com/docs/en/modelark/model-pricing.md",
     "google": "https://aistudio.google.com/docs/pricing.md.txt",
@@ -242,7 +242,7 @@
         "4K": 16000000
       },
       "tierPick": "nearest",
-      "basis": "장당 · 출력 크기가 구간 사이면 가까운 구간 · 레퍼런스 값 없음 · 행사 할인(25% off until 31 Dec) 전 정가",
+      "basis": "장당 · 출력 크기가 구간 사이면 가까운 구간 · 레퍼런스 값 없음",
       "byQuality": {
         "fast": {
           "1K": 0.015,
